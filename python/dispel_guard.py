@@ -23,18 +23,18 @@ DEFAULT_DISPEL_GUARD = {
 CLASS_DISPEL_HINTS = {
     'priest': {'can_dispel': True, 'skill': '驅散魔法', 'kind': '魔法增益 (/eab 選「目標可驅散魔法」)'},
     'mage': {'can_dispel': True, 'skill': '法術竊取', 'kind': '魔法增益 (/eab 選「目標可驅散魔法」)'},
-    'shaman': {'can_dispel': True, 'skill': '淨化術', 'kind': '魔法增益 (/eab 選「目標可驅散魔法」)'},
+    'shaman': {'can_dispel': True, 'skill': '淨魔術', 'kind': '魔法增益 (/eab 選「目標可驅散魔法」)'},
     'hunter': {'can_dispel': True, 'skill': '寧神射擊', 'kind': '魔法與激怒 (/eab 選「目標可驅散魔法」或「目標激怒」)'},
     'druid': {'can_dispel': True, 'skill': '安撫', 'kind': '激怒增益 (/eab 選「目標激怒狀態」)'},
     'demon_hunter': {'can_dispel': True, 'skill': '吞噬魔法', 'kind': '魔法增益 (/eab 選「目標可驅散魔法」)'},
     'demonhunter': {'can_dispel': True, 'skill': '吞噬魔法', 'kind': '魔法增益 (/eab 選「目標可驅散魔法」)'},
     'warlock': {'can_dispel': True, 'skill': '吞噬魔法 (惡魔犬)', 'kind': '魔法增益 (/eab 選「目標可驅散魔法」)'},
-    'rogue': {'can_dispel': True, 'skill': '毒刃 (麻痺/鎮靜)', 'kind': '激怒增益 (/eab 選「目標激怒狀態」)'},
-    'evoker': {'can_dispel': True, 'skill': '鎮壓 / 壓迫怒吼', 'kind': '激怒增益 (/eab 選「目標激怒狀態」)'},
+    'rogue': {'can_dispel': True, 'skill': '毒襲', 'kind': '激怒增益 (/eab 選「目標激怒狀態」)'},
+    'evoker': {'can_dispel': True, 'skill': '壓制咆哮（需點驅除激怒的天賦）', 'kind': '激怒增益 (/eab 選「目標激怒狀態」)'},
     'warrior': {'can_dispel': False, 'skill': '無一般驅散', 'kind': '僅碎甲投擲破無敵（平時建議關閉）'},
     'paladin': {'can_dispel': False, 'skill': '無敵對驅散', 'kind': '僅友方淨化（平時建議關閉）'},
     'death_knight': {'can_dispel': False, 'skill': '無敵對驅散', 'kind': '本職業無敵對驅散（建議關閉）'},
-    'monk': {'can_dispel': False, 'skill': '無敵對驅散', 'kind': '僅友方驅毒／解病（建議關閉）'},
+    'monk': {'can_dispel': False, 'skill': '無敵對驅散', 'kind': '僅友方化毒袪病（建議關閉）'},
 }
 
 

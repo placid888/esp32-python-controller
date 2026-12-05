@@ -2,11 +2,12 @@
 ## Title: |cff38bdf8ESP32 全職業色塊輔助|r (/eab)
 ## Notes: 整合全 13 職業狀態色塊、快捷欄 1~0 紅綠燈信號條、100 巨集庫與自動聊天紀錄（輸入 /eab 開啟）
 ## Author: Local
-## Version: 4.0
+## Version: 4.3
 ## SavedVariables: ESP32AssistBlocksDB
 
 ESP32AssistBlocks_MacrosData.lua
 ESP32AssistBlocks_MacrosUI.lua
 ESP32AssistBlocks_ActionBar.lua
 ESP32AssistBlocks_LayoutSync.lua
+ESP32AssistBlocks_Identity.lua
 ESP32AssistBlocks.lua

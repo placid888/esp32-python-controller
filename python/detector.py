@@ -13,6 +13,7 @@ from reflex_guard import (
 )
 from decision import DecisionEngine, node_matches
 from heartbeat_guard import HeartbeatMonitor
+from identity_guard import IdentityMonitor
 import priority_boost
 from mark_icon import (
     DEFAULT_ICON_ROI,
@@ -41,7 +42,7 @@ def sample_node(vision, node, pixels=None):
         'total_pixels':len(pixels),'ratio':ratio,'mode':node['mode'],**metadata}
 
 class DetectorWorker:
-    def __init__(self,nodes,sender,vision_factory,interval=.01,clock=time.monotonic,combat_mode='auto',hunter_mark_mode='off',hunter_mark_key='3',hunter_mark_retry_ms=500,hunter_mark_max_attempts=2,hunter_mark_detect_mode='both',hunter_mark_icon_roi=DEFAULT_ICON_ROI,hunter_mark_icon_size=DEFAULT_ICON_SIZE,hunter_mark_icon_threshold=DEFAULT_ICON_THRESHOLD,mark_icon_detector=None,cast_guard=None,mark_trace=None,output_observer=None,skill_priority=None,boss_priority=None,aoe_mode=None,aoe_controller=None,party_healer=None,dispel_guard=None,reflex_guard=None,heartbeat_guard=None,priority_boosts=None):
+    def __init__(self,nodes,sender,vision_factory,interval=.01,clock=time.monotonic,combat_mode='auto',hunter_mark_mode='off',hunter_mark_key='3',hunter_mark_retry_ms=500,hunter_mark_max_attempts=2,hunter_mark_detect_mode='both',hunter_mark_icon_roi=DEFAULT_ICON_ROI,hunter_mark_icon_size=DEFAULT_ICON_SIZE,hunter_mark_icon_threshold=DEFAULT_ICON_THRESHOLD,mark_icon_detector=None,cast_guard=None,mark_trace=None,output_observer=None,skill_priority=None,boss_priority=None,aoe_mode=None,aoe_controller=None,party_healer=None,dispel_guard=None,reflex_guard=None,heartbeat_guard=None,priority_boosts=None,combat_recorder=None,identity_guard=None,expected_identity=None):
         if combat_mode not in ('auto','manual_first_hit'):raise ValueError('Unknown combat_mode')
         self.cast_guard=validate_cast_guard(cast_guard)
         self.cast_allow_keys=allow_key_set(self.cast_guard)
@@ -55,6 +56,11 @@ class DetectorWorker:
         # 插件心跳：心跳停止閃爍時，所有送鍵路徑（補血、反射、驅散、印記、換目標、輸出）一律暫停
         self.heartbeat=HeartbeatMonitor(heartbeat_guard,clock=clock)
         self.heartbeat_hold_count=0
+        # 角色身分比對：插件身分色塊顯示的職業／專精與 Python 選的不同時，暫停所有送鍵
+        exp=expected_identity or {}
+        self.identity=IdentityMonitor(identity_guard if exp else {'enabled':False},exp.get('class',''),exp.get('spec',''),clock=clock)
+        self.identity_hold_count=0
+        self.identity_detail=None
         # 條件式插隊（例如鋒銳射擊滿 2 層時排到最前面），只改排序不改送鍵規則
         self.priority_boosts=priority_boost.validate(priority_boosts)
         self.boost_applied=[]
@@ -104,6 +110,21 @@ class DetectorWorker:
         self.scan_count=0;self.dispatch_count=0;self.cancel_count=0;self.samples=[]
         self.started=None;self.last_snapshot=None
         self.output_observer=output_observer
+        # 戰鬥紀錄器（combat_recorder.CombatRecorder）：只排入佇列，寫檔在它自己的背景執行緒
+        self.combat_recorder=combat_recorder
+    def _rec(self,method,**kwargs):
+        # 紀錄失敗絕不能改變決策或阻擋送鍵
+        r=self.combat_recorder
+        if r is None:return
+        try:getattr(r,method)(self.clock(),**kwargs)
+        except Exception:pass
+    def _rec_frame(self,conditions,active_priority,gate,reason):
+        # 這一輪有取樣到戰鬥節點才用它判斷「戰鬥中」；auto 模式通常不取樣戰鬥節點，改用「有目標」
+        active=bool(conditions['Node_Combat']) if 'Node_Combat' in conditions and self.nodes.get('Node_Combat',{}).get('enabled',False) else bool(conditions.get('Node_Target'))
+        lit={n for n in SKILL_PRIORITY if conditions.get(n) and self.nodes.get(n,{}).get('enabled',False)}
+        self._rec('frame',active=active,gate=gate,lit=lit,chosen=self.brain.chosen_skill,
+            arbitration=self.brain.arbitration,priority=tuple(active_priority),
+            casting=bool(conditions.get('Node_Casting')),aoe=self.aoe_controller.is_active(),reason=reason)
     def trace_call(self,method,*args,**kwargs):
         # Evidence failure must never change a decision or block command submission.
         try:
@@ -270,8 +291,8 @@ class DetectorWorker:
             return 'waiting_for_post_combat_mark' if self.mark_mode=='post_combat' else 'waiting_for_hunters_mark'
         if self.combat_mode=='manual_first_hit' and not conditions.get('Node_Combat'):return 'waiting_for_combat'
         return 'gate_open'
-    def _hold_for_heartbeat(self,t,hb_detail,lost_now):
-        """插件心跳不正常：取消所有排隊中的動作，這一輪不送任何鍵。"""
+    def _hold_for_heartbeat(self,t,hb_detail,lost_now,reason='heartbeat_lost',source='Heartbeat_Guard',detail_key='Heartbeat'):
+        """插件心跳不正常或角色身分不符：取消所有排隊中的動作，這一輪不送任何鍵。"""
         had_pending=bool(self.brain.pending) or self.opener.pending is not None
         self.brain.reset()
         if self.opener.reset_target():self.cancel_count+=1
@@ -281,14 +302,19 @@ class DetectorWorker:
             with self.lock:
                 if not self.stop_event.is_set():
                     actual=self.clock()
-                    self.sender({'action':'release_all'},source_node='Heartbeat_Guard',
+                    self.sender({'action':'release_all'},source_node=source,
                         schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual})
-        self.heartbeat_hold_count+=1
+                    self._rec('dispatch',source=source,key=None,queued=True)
+        self._rec('frame',active=False,gate=False,lit=set(),chosen=None,arbitration={},
+            priority=self.skill_priority,reason=reason)
+        if reason=='identity_mismatch':self.identity_hold_count+=1
+        else:self.heartbeat_hold_count+=1
         self.scan_count+=1;self.samples.append((self.clock()-t)*1000)
         self.last_snapshot={'combat_mode':self.combat_mode,'hunter_mark_mode':self.mark_mode,
             'hunter_mark_detect_mode':self.mark_detect_mode,'opener_key':self.opener.key,'spell_id':MARK_SPELL_ID,
-            'Gate':False,'reason':'heartbeat_lost','heartbeat':hb_detail,
-            'aoe':self.aoe_controller.status_snapshot(),'conditions':{},'details':{'Heartbeat':hb_detail},
+            'Gate':False,'reason':reason,'heartbeat':hb_detail if detail_key=='Heartbeat' else None,
+            'identity':self.identity_detail,
+            'aoe':self.aoe_controller.status_snapshot(),'conditions':{},'details':{detail_key:hb_detail},
             'priority_selected':None,'arbitration':{}}
     def step(self,vision):
         t=self.clock();before=dict(self.brain.pending)
@@ -301,6 +327,17 @@ class DetectorWorker:
                 self.emit(name,**ev)
             if not alive:
                 self._hold_for_heartbeat(t,hb_detail,lost_now)
+                return
+        if self.identity.enabled:
+            was_blocked=self.identity.state=='mismatch'
+            blocked,id_detail,id_events=self.identity.observe(vision)
+            if id_detail is not None:self.identity_detail=id_detail
+            for ev in id_events:
+                ev=dict(ev);name=ev.pop('event')
+                self.emit(name,**ev)
+            if blocked:
+                self._hold_for_heartbeat(t,self.identity_detail,not was_blocked,
+                    reason='identity_mismatch',source='Identity_Guard',detail_key='Identity')
                 return
         try:
             if self.output_observer:self.output_observer.verify_sampling_surface(self,vision)
@@ -329,6 +366,9 @@ class DetectorWorker:
         if self.priority_boosts:
             active_priority,conditions,self.boost_applied=priority_boost.apply(active_priority,conditions,self.priority_boosts)
         self.brain.observe(conditions,self.nodes,self.combat_mode,skill_priority=active_priority)
+        self._rec_frame(conditions,active_priority,
+            gate=bool(self.brain.states.get('Skill_Gate')) and self.normal_allowed(conditions),
+            reason=self.gate_reason(conditions))
         if self.output_observer:self.output_observer.observe(self,conditions,details)
         if before and next(iter(before))!=self.brain.chosen_skill:
             cancel_reason=('preempted_by='+str(self.brain.chosen_skill)) if self.brain.chosen_skill else 'gate_or_condition_lost'
@@ -358,6 +398,7 @@ class DetectorWorker:
                     schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual}
                     queued=bool(self.sender(heal_action['command'],source_node=heal_action['source_node'],schedule=schedule))
                 heal_sent=True;self.dispatch_count+=int(queued)
+                self._rec('dispatch',source=heal_action['source_node'],key=heal_action['command'].get('key'),queued=queued)
                 self.emit('PARTY_HEAL_DISPATCH',node=heal_action['source_node'],slot=heal_action['slot'],
                     key=heal_action['command']['key'],reason=heal_action['reason'],phase=heal_action['phase'],
                     actual_dispatch_time=actual,outcome='queued' if queued else 'queue_rejected')
@@ -376,6 +417,7 @@ class DetectorWorker:
                         schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual}
                         queued=bool(self.sender(assist_action['command'],source_node=assist_action['source_node'],schedule=schedule))
                     heal_sent=True;self.dispatch_count+=int(queued)
+                    self._rec('dispatch',source=assist_action['source_node'],key=assist_action['command'].get('key'),queued=queued)
                     self.emit('PARTY_ASSIST_DISPATCH',node=assist_action['source_node'],
                         key=assist_action['command']['key'],reason=assist_action['reason'],phase=assist_action['phase'],
                         actual_dispatch_time=actual,outcome='queued' if queued else 'queue_rejected')
@@ -398,6 +440,7 @@ class DetectorWorker:
                     schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual}
                     queued=bool(self.sender(reflex_action['command'],source_node=reflex_action['source_node'],schedule=schedule))
                 reflex_sent=True;self.dispatch_count+=int(queued)
+                self._rec('dispatch',source=reflex_action['source_node'],key=reflex_action['key'],queued=queued)
                 self.emit('REFLEX_DISPATCH',node=reflex_action['source_node'],kind=reflex_action['kind'],key=reflex_action['key'],
                     reason=reflex_action['reason'],actual_dispatch_time=actual,
                     outcome='queued' if queued else 'queue_rejected')
@@ -419,6 +462,7 @@ class DetectorWorker:
                     schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual}
                     queued=bool(self.sender(dispel_action['command'],source_node=dispel_action['source_node'],schedule=schedule))
                 dispel_sent=True;self.dispatch_count+=int(queued)
+                self._rec('dispatch',source=dispel_action['source_node'],key=dispel_action['key'],queued=queued)
                 self.emit('DISPEL_DISPATCH',node=dispel_action['source_node'],key=dispel_action['key'],
                     reason=dispel_action['reason'],actual_dispatch_time=actual,
                     outcome='queued' if queued else 'queue_rejected')
@@ -436,6 +480,8 @@ class DetectorWorker:
                 self.opener.attempted(self.clock())
             self.trace_call('cancel',self,conditions,details,'MARK_QUEUE_RESULT',queued=queued,reason='queue_accepted' if queued else 'queue_rejected')
             opener_sent=True;self.dispatch_count+=int(queued)
+            self._rec('dispatch',source='Opener_Mark',key=self.opener.key,queued=queued,
+                sched_err_ms=(actual-deadline)*1000)
             self.emit('OPENER_DISPATCH',node='Opener_Mark',key=self.opener.key,
                 hunter_mark_mode=self.mark_mode,spell_id=MARK_SPELL_ID,
                 reason='hunters_mark_missing',retry_delay_ms=self.opener.retry_ms,
@@ -454,6 +500,7 @@ class DetectorWorker:
                 # 不論排入成功或遭拒皆推進嘗試次數，達上限即停送避免無限狂按
                 tab_result=self.aoe_controller.mark_tab_dispatched(actual)
             aoe_tab_sent=True;self.dispatch_count+=int(queued)
+            self._rec('dispatch',source='Aoe_AutoTab',key=tab_result['key'],queued=queued)
             self.emit('AOE_TAB_DISPATCH',node='Aoe_AutoTab',key=tab_result['key'],
                 attempt=tab_result['attempt'],max_attempts=tab_result['max_attempts'],
                 exhausted=tab_result['exhausted'],deadline=deadline,actual_dispatch_time=actual,
@@ -467,6 +514,8 @@ class DetectorWorker:
                 actual=self.clock()
                 queued=bool(self.sender(skill_command(name),source_node=name, schedule={'deadline':deadline,'chosen_delay_ms':event['delay_ms'],'first_detected_time':deadline-event['delay_ms']/1000}))
             self.dispatch_count+=int(queued)
+            self._rec('dispatch',source=name,key=skill_command(name)['key'],queued=queued,
+                delay_ms=event['delay_ms'],sched_err_ms=(actual-deadline)*1000)
             self.emit('GATE_DISPATCH',hunter_mark_mode=self.mark_mode,Node_Mark=conditions.get('Node_Mark'),combat_mode=self.combat_mode,Node_Target=bool(conditions.get('Node_Target')),Node_Combat=conditions.get('Node_Combat'),skill=name,key=skill_command(name)['key'],Gate=True,
                 first_detected_time=deadline-event['delay_ms']/1000,
                 chosen_delay_ms=event['delay_ms'],deadline=deadline,actual_dispatch_time=actual,
@@ -481,6 +530,7 @@ class DetectorWorker:
             'Node_Casting':conditions.get('Node_Casting'),
             'opener_complete':self.mark_mode!='off' and bool(conditions.get('Node_Mark')),
             'Gate':self.normal_allowed(conditions),'reason':self.gate_reason(conditions),
+            'identity':self.identity_detail,
             'aoe':self.aoe_controller.status_snapshot(),'active_priority':list(active_priority),
             'party_healer':{'enabled':self.party_healer['enabled'],'strategy':self.party_healer['strategy'],'reason':self.party_healer_engine.last_reason,'summary':details.get('Party_Healer',{}).get('summary','')},
             'reflex_guard':{'lowhp_enabled':self.reflex_guard['lowhp_enabled'],'interrupt_enabled':self.reflex_guard['interrupt_enabled'],'reason':self.reflex_engine.last_reason},
@@ -498,7 +548,9 @@ class DetectorWorker:
             aoe_active=self.aoe_controller.is_active(),
             dispatch_count=self.dispatch_count,cancel_count=self.cancel_count,
             heartbeat_state=self.heartbeat.state if self.heartbeat.enabled else 'disabled',
-            heartbeat_hold_count=self.heartbeat_hold_count)
+            heartbeat_hold_count=self.heartbeat_hold_count,
+            identity_state=self.identity.state if self.identity.enabled else 'disabled',
+            identity_hold_count=self.identity_hold_count)
     def run(self):
         vision=None;self.started=self.clock();next_diag=self.started+.5;next_perf=self.started+1
         self.trace_call("begin",self)

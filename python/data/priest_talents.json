@@ -1,0 +1,7609 @@
+{
+ "schema_version": 2,
+ "game_version": "12.1 (Midnight)",
+ "class_id": "priest",
+ "class_name": "牧師",
+ "class_en_name": "Priest",
+ "default_spec": "holy",
+ "max_level": 90,
+ "hero_unlock_level": 71,
+ "level_milestones": [
+  10,
+  15,
+  20,
+  30,
+  45,
+  60,
+  70,
+  90
+ ],
+ "spec_ids": {
+  "discipline": 256,
+  "holy": 257,
+  "shadow": 258
+ },
+ "starter_spec_ids": [
+  1452
+ ],
+ "aoe_priorities": {
+  "holy": [
+   "Skill_4",
+   "Skill_1",
+   "Skill_2",
+   "Skill_3",
+   "Skill_5",
+   "Skill_6",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "discipline": [
+   "Skill_1",
+   "Skill_3",
+   "Skill_2",
+   "Skill_4",
+   "Skill_5",
+   "Skill_6",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "shadow": [
+   "Skill_5",
+   "Skill_3",
+   "Skill_1",
+   "Skill_2",
+   "Skill_4",
+   "Skill_6",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ]
+ },
+ "draft": {
+  "holy": {
+   "combat_mode": "auto",
+   "lowhp_key": null,
+   "interrupt_key": null
+  },
+  "discipline": {
+   "combat_mode": "auto",
+   "lowhp_key": null,
+   "interrupt_key": null
+  },
+  "shadow": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  }
+ },
+ "sources": [
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/holy-priest-pve-healing-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/discipline-priest-pve-healing-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/shadow-priest-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/holy-priest-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/discipline-priest-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/shadow-priest-leveling-guide"
+  },
+  {
+   "site": "Wowhead（2026-10-13 更新）",
+   "url": "https://www.wowhead.com/guide/classes/priest/holy/talent-builds-pve-healer",
+   "note": "Oracle best for Raid and Mythic+ (Archon can be stronger in 30-player raids); Delves build is Archon with crowd control tools"
+  },
+  {
+   "site": "Wowhead（2026-10-13 更新）",
+   "url": "https://www.wowhead.com/guide/classes/priest/discipline/talent-builds-pve-healer",
+   "note": "Voidweaver stronger overall for raid and mythic+ and delves"
+  },
+  {
+   "site": "Wowhead（2026-10-13 更新）",
+   "url": "https://www.wowhead.com/guide/classes/priest/shadow/talent-builds-pve-dps",
+   "note": "Archon is the default choice for all max level content; Voidweaver High M+ only for +20 and above"
+  }
+ ],
+ "class_tree": {
+  "title": "牧師通用職業樹（Class Tree）",
+  "cols": 4,
+  "rows": 5,
+  "nodes": [
+   {
+    "id": "pr_cls_121536",
+    "name": "天使之羽",
+    "en_name": "Angelic Feather",
+    "row": 0,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     121536
+    ],
+    "plain_desc": "在指定地點放置一根羽毛，走過的第一名盟友的移動速度提高一定比例，持續一段時間。同一時間內只能放置3根羽毛。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "pr_cls_1250818",
+    "name": "精神導引",
+    "en_name": "Spiritual Guidance",
+    "row": 0,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     1250818
+    ],
+    "plain_desc": "你的智力提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_8122",
+    "name": "心靈尖嘯",
+    "en_name": "Psychic Scream",
+    "row": 0,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 30,
+    "spell_ids": [
+     8122
+    ],
+    "plain_desc": "發出心靈尖嘯，讓附近敵人恐懼逃跑數秒；受到傷害可能提前解除。被圍毆時保命用。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "pr_cls_73325",
+    "name": "虔信之躍",
+    "en_name": "Leap of Faith",
+    "row": 0,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     73325
+    ],
+    "plain_desc": "拉引隊伍或團隊成員的靈魂，將他瞬間移動到你面前。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "pr_cls_10060",
+    "name": "注入能量",
+    "en_name": "Power Infusion",
+    "row": 1,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     10060
+    ],
+    "plain_desc": "對目標注入能量，使其加速提高一段時間（只能對玩家施放）。給自己或隊上輸出開爆發。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "pr_cls_1251030",
+    "name": "痛苦祈願",
+    "en_name": "Painful Invocation",
+    "row": 1,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 14,
+    "spell_ids": [
+     1251030
+    ],
+    "plain_desc": "被動強化（12.1 新天賦，詳細效果請在遊戲內把滑鼠移到天賦上查看）。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_32375",
+    "name": "群體驅魔",
+    "en_name": "Mass Dispel",
+    "row": 1,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 48,
+    "spell_ids": [
+     32375
+    ],
+    "plain_desc": "驅散範圍內敵人的增益魔法與盟友的減益魔法，可移除一般驅散法術移除不了的魔法。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "pr_cls_373466",
+    "name": "太陽祭司的雙子",
+    "en_name": "Twins of the Sun Priestess",
+    "row": 1,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 20,
+    "spell_ids": [
+     373466
+    ],
+    "plain_desc": "對盟友使用時，注入能量也會賦予你一定比例效果。如果未指定目標盟友，則會賦予附近一位盟友一定比例效果，以傷害輸出角色為優先。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_1250820",
+    "name": "決心之力",
+    "en_name": "Strength of Resolve",
+    "row": 2,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 18,
+    "spell_ids": [
+     1250820
+    ],
+    "plain_desc": "你的耐力提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_1251077",
+    "name": "雙生戒律",
+    "en_name": "Twin Disciplines",
+    "row": 2,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 26,
+    "spell_ids": [
+     1251077
+    ],
+    "plain_desc": "你神聖和暗影法術的傷害和治療效果提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_1250835",
+    "name": "黑暗啟蒙",
+    "en_name": "Dark Enlightenment",
+    "row": 2,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 28,
+    "spell_ids": [
+     1250835
+    ],
+    "plain_desc": "你的加速提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_368275",
+    "name": "束縛治療",
+    "en_name": "Binding Heals",
+    "row": 2,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 36,
+    "spell_ids": [
+     368275
+    ],
+    "plain_desc": "對其他目標施放快速治療時，可同時為你恢復其治療效果一定比例的生命力。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_373218",
+    "name": "血紅教誨",
+    "en_name": "Sanguine Teachings",
+    "row": 3,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 40,
+    "spell_ids": [
+     373218
+    ],
+    "plain_desc": "你的汲取提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_19236",
+    "name": "絕望禱言",
+    "en_name": "Desperate Prayer",
+    "row": 3,
+    "col": 1,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 40,
+    "spell_ids": [
+     19236
+    ],
+    "plain_desc": "生命力上限提高一定比例，持續數秒，並且立即恢復等量的生命力。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "pr_cls_390972",
+    "name": "命運無常",
+    "en_name": "Twist of Fate",
+    "row": 3,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 32,
+    "spell_ids": [
+     390972
+    ],
+    "plain_desc": "對低血量目標造成傷害或治療後，接下來一段時間傷害與治療效果提高。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_586",
+    "name": "漸隱術",
+    "en_name": "Fade",
+    "row": 3,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 30,
+    "spell_ids": [
+     586
+    ],
+    "plain_desc": "暫時移除你的威脅值，讓怪物轉去打別人。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "pr_cls_193063",
+    "name": "保護之光",
+    "en_name": "Protective Light",
+    "row": 4,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 56,
+    "spell_ids": [
+     193063
+    ],
+    "plain_desc": "對自己施放快速治療後，使受到的所有傷害降低一定比例，持續一段時間。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_390670",
+    "name": "強化漸隱術",
+    "en_name": "Improved Fade",
+    "row": 4,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 58,
+    "spell_ids": [
+     390670
+    ],
+    "plain_desc": "漸隱術的冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_390667",
+    "name": "抗法結界",
+    "en_name": "Spell Warding",
+    "row": 4,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 58,
+    "spell_ids": [
+     390667
+    ],
+    "plain_desc": "受到的所有魔法傷害降低一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "pr_cls_373446",
+    "name": "清澈幻影",
+    "en_name": "Translucent Image",
+    "row": 4,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 64,
+    "spell_ids": [
+     373446
+    ],
+    "plain_desc": "漸隱術使你受到的傷害降低一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   }
+  ],
+  "edges": []
+ },
+ "hero_trees": {
+  "oracle": {
+   "id": "oracle",
+   "name": "神諭者",
+   "en_name": "Oracle",
+   "specs": [
+    "holy",
+    "discipline"
+   ],
+   "summary": "預知未來保護隊友：套盾、癒合禱言等技能會先幫隊友上強化，聖言術冷卻更快，被動為主、不新增按鍵。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "pr_ora_440671",
+     "name": "先制護理",
+     "en_name": "Preemptive Care",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      440671
+     ],
+     "plain_desc": "使你恢復的持續時間延長一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_440670",
+     "name": "神聖之羽",
+     "en_name": "Divine Feathers",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      440670
+     ],
+     "plain_desc": "你的天使之羽會使移動速度額外提高一定比例。當一個盟友穿過你的天使之羽時，也會一併為你賦予其一定比例的效果。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_440681",
+     "name": "分秒必爭",
+     "en_name": "Waste No Time",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      440681
+     ],
+     "plain_desc": "縮短癒合禱言的冷卻時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_440738",
+     "name": "神機妙算",
+     "en_name": "Foreseen Circumstances",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      440738
+     ],
+     "plain_desc": "守護聖靈的持續時間額外延長數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_440662",
+     "name": "預防手段",
+     "en_name": "Preventive Measures",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      440662
+     ],
+     "plain_desc": "癒合禱言造成的治療效果提高一定比例。懲擊、神聖之火和神聖新星造成的所有傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_1246802",
+     "name": "虔敬",
+     "en_name": "Piety",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      1246802
+     ],
+     "plain_desc": "一部分過量治療會重新分配給附近受傷的盟友。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_1272352",
+     "name": "智者之言",
+     "en_name": "Words of the Wise",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      1272352
+     ],
+     "plain_desc": "被動強化（12.1 新天賦，詳細效果請在遊戲內把滑鼠移到天賦上查看）。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_1272359",
+     "name": "預言者的洞察",
+     "en_name": "Prophet's Insight",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      1272359
+     ],
+     "plain_desc": "神聖法術造成的贖罪治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_1246799",
+     "name": "即時治癒",
+     "en_name": "Prompt Prognosis",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      1246799
+     ],
+     "plain_desc": "被動強化（12.1 新天賦，詳細效果請在遊戲內把滑鼠移到天賦上查看）。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_440742",
+     "name": "雙重視野",
+     "en_name": "Twinsight",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      440742
+     ],
+     "plain_desc": "用懺悟治療盟友或攻擊敵人時，懺悟會額外射向另一個目標。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_440766",
+     "name": "確保安全",
+     "en_name": "Assured Safety",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      440766
+     ],
+     "plain_desc": "施放癒合禱言時，對你的目標施加真言術：盾。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_ora_1272363",
+     "name": "開展視野",
+     "en_name": "Unfolding Vision",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      1272363
+     ],
+     "plain_desc": "當真言術：盾或虛無之盾在失效時仍有剩餘的吸收效果，其會改為跳至附近一名受傷的盟友身上。每個護盾效果只能觸發一次。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "archon": {
+   "id": "archon",
+   "name": "御靈者",
+   "en_name": "Archon",
+   "specs": [
+    "holy",
+    "shadow"
+   ],
+   "summary": "晉升為光與影的終極型態：輝環強化並延長效果，爆發期傷害／治療大增，適合人多的團本與暗影輸出。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "pr_arc_453109",
+     "name": "能量激增",
+     "en_name": "Power Surge",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      453109
+     ],
+     "plain_desc": "施放輝環後，接下來一段時間會持續自動產生額外的輝環。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_arc_1272308",
+     "name": "能量節約",
+     "en_name": "Energy Conservation",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      1272308
+     ],
+     "plain_desc": "能量激增額外持續數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_arc_453845",
+     "name": "鳴響能量",
+     "en_name": "Resonant Energy",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      453845
+     ],
+     "plain_desc": "製造輝環會使你造成的治療效果提高一定比例，持續一段時間，最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_arc_449806",
+     "name": "神性輝環",
+     "en_name": "Divine Halo",
+     "row": 3,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      449806
+     ],
+     "plain_desc": "輝環現在會以你為中心，並在達到最大距離後收回，對經過的盟友和敵人分別造成治療效果和傷害。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "pr_arc_453783",
+     "name": "顯現之力",
+     "en_name": "Manifested Power",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      453783
+     ],
+     "plain_desc": "製造輝環會賦予光之澎湃。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_arc_453799",
+     "name": "強化澎湃",
+     "en_name": "Empowered Surges",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      453799
+     ],
+     "plain_desc": "在光之澎湃作用期間，你的法術受光之澎湃影響時，治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_arc_453828",
+     "name": "能量循環",
+     "en_name": "Energy Cycle",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      453828
+     ],
+     "plain_desc": "被動強化（12.1 新天賦，詳細效果請在遊戲內把滑鼠移到天賦上查看）。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_arc_453917",
+     "name": "完美形態",
+     "en_name": "Perfected Form",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      453917
+     ],
+     "plain_desc": "在虛無形態作用期間，你造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_arc_453918",
+     "name": "連環尖嘯",
+     "en_name": "Incessant Screams",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      453918
+     ],
+     "plain_desc": "心靈尖嘯會在你的位置留下幻象，稍後幻象會再發出一次心靈尖嘯。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_arc_449874",
+     "name": "能量壓縮",
+     "en_name": "Energy Compression",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      449874
+     ],
+     "plain_desc": "輝環的傷害和治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_arc_1272320",
+     "name": "專注爆發",
+     "en_name": "Focused Outburst",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      1272320
+     ],
+     "plain_desc": "虛無箭雨造成的傷害提高一定比例，且在虛無形態期間施放暗言術：瘋會對你的目標釋放一次效果強度為一定比例的虛無箭雨。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_arc_453726",
+     "name": "至高之言",
+     "en_name": "Word of Supremacy",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      453726
+     ],
+     "plain_desc": "真言術：韌會賦予你額外一定比例的耐力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "voidweaver": {
+   "id": "voidweaver",
+   "name": "虛織者",
+   "en_name": "Voidweaver",
+   "specs": [
+    "discipline",
+    "shadow"
+   ],
+   "summary": "駕馭虛空：虛無衝擊取代懲擊等基礎技、召喚虛無之力造成額外傷害，戒律的團本／傳奇鑰石首選。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "pr_voi_450405",
+     "name": "虛無衝擊",
+     "en_name": "Void Blast",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      450405
+     ],
+     "plain_desc": "混亂裂隙作用期間，懲擊會升級成傷害更高的虛無衝擊。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "pr_voi_449880",
+     "name": "虛無之心",
+     "en_name": "Voidheart",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      449880
+     ],
+     "plain_desc": "在混亂裂隙作用期間，你的贖罪的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_voi_1266856",
+     "name": "虛無之觸",
+     "en_name": "Touch of the Void",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      1266856
+     ],
+     "plain_desc": "現在混亂裂隙結束後，虛無之心仍會持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_voi_1266883",
+     "name": "威壓暗影",
+     "en_name": "Overwhelming Shadows",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      1266883
+     ],
+     "plain_desc": "心靈震爆造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_voi_448403",
+     "name": "崩潰虛無",
+     "en_name": "Collapsing Void",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      448403
+     ],
+     "plain_desc": "懺悟每次命中都會強化混亂裂隙；裂隙結束時崩解，造成範圍傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_voi_448278",
+     "name": "萬念俱灰",
+     "en_name": "Inner Quietus",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      448278
+     ],
+     "plain_desc": "真言術：盾額外吸收一定比例傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_voi_451234",
+     "name": "虛無怨靈",
+     "en_name": "Voidwraith",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      451234
+     ],
+     "plain_desc": "混亂裂隙結束後，從塌縮的裂隙召喚虛無怨靈協助作戰一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_voi_450138",
+     "name": "虛空賦能",
+     "en_name": "Void Empowerment",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      450138
+     ],
+     "plain_desc": "召喚混亂裂隙會賦予你幽暗洞察。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_voi_450612",
+     "name": "虛無灌注",
+     "en_name": "Void Infusion",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      450612
+     ],
+     "plain_desc": "虛無衝擊產生的瘋狂額外提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_voi_451018",
+     "name": "黑暗能量",
+     "en_name": "Dark Energy",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      451018
+     ],
+     "plain_desc": "在混亂裂隙作用期間，你的移動速度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_voi_451840",
+     "name": "吞噬物質",
+     "en_name": "Devour Matter",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      451840
+     ],
+     "plain_desc": "目標有護盾時，暗言術：死會吃掉護盾、造成額外傷害，並為你回復法力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_voi_1266845",
+     "name": "加速心跳",
+     "en_name": "Quickened Pulse",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      1266845
+     ],
+     "plain_desc": "暗言術：痛和混亂裂隙造成傷害的頻率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  }
+ },
+ "specs": {
+  "holy": {
+   "name": "神聖（Holy）",
+   "short_name": "神聖",
+   "recommended": true,
+   "hero_tree_options": [
+    "oracle",
+    "archon"
+   ],
+   "tree_title": "神聖專精樹（Holy Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "pr_hol_2050",
+     "name": "聖言術：寧",
+     "en_name": "Holy Word: Serenity",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      2050
+     ],
+     "plain_desc": "瞬發大量治療一名盟友。施放快速治療會縮短它的冷卻。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "pr_hol_34861",
+     "name": "聖言術：庇",
+     "en_name": "Holy Word: Sanctify",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      34861
+     ],
+     "plain_desc": "在目標位置爆發聖光，治療範圍內數名盟友。施放治療禱言會縮短它的冷卻。",
+     "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "pr_hol_47788",
+     "name": "守護聖靈",
+     "en_name": "Guardian Spirit",
+     "row": 0,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      47788
+     ],
+     "plain_desc": "呼喚一名守護聖靈，守護友方目標，使其受到的治療效果提高一定比例。如果目標死亡，聖靈犧牲自己並使目標恢復至一定比例生命力。可於昏迷時施放。目標受到極大的傷害時仍會死亡。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "pr_hol_88625",
+     "name": "聖言術：譴",
+     "en_name": "Holy Word: Chastise",
+     "row": 0,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      88625
+     ],
+     "plain_desc": "對目標造成神聖傷害並使其癱瘓。施放懲擊會縮短它的冷卻。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "pr_hol_391124",
+     "name": "抵償",
+     "en_name": "Restitution",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      391124
+     ],
+     "plain_desc": "在救贖之靈時間結束後，你最高可以一定比例的生命力復活，依救贖之靈持續時間內你造成的治療而定。在復活後，你無法從救贖之靈獲益，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_238136",
+     "name": "無垠波動",
+     "en_name": "Cosmic Ripple",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 37,
+     "spell_ids": [
+      238136
+     ],
+     "plain_desc": "聖言術：寧或聖言術：庇冷卻結束時，會爆發聖光治療附近數名盟友。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_390994",
+     "name": "和諧之聲",
+     "en_name": "Voice of Harmony",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      390994
+     ],
+     "plain_desc": "施放癒合禱言會縮短聖言術：寧的冷卻，施放神聖之火會縮短聖言術：譴的冷卻。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_1250562",
+     "name": "振奮之言",
+     "en_name": "Uplifting Words",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      1250562
+     ],
+     "plain_desc": "你聖言術：寧和聖言術：庇的致命一擊機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_64843",
+     "name": "神聖禮頌",
+     "en_name": "Divine Hymn",
+     "row": 2,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      64843
+     ],
+     "plain_desc": "引導聖歌持續治療附近所有盟友，並讓他們受到的治療效果提高。大量掉血時的團隊大招。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "pr_hol_193157",
+     "name": "聖光復甦",
+     "en_name": "Light's Resurgence",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      193157
+     ],
+     "plain_desc": "你的癒合禱言在每個受到治療的目標身上有一定比例機率留下恢復法術效果。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_419110",
+     "name": "純潔強音",
+     "en_name": "Seraphic Crescendo",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      419110
+     ],
+     "plain_desc": "使神聖禮頌的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_341997",
+     "name": "恢復信念",
+     "en_name": "Renewed Faith",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      341997
+     ],
+     "plain_desc": "你對身上有恢復效果的盟友造成的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_1250565",
+     "name": "天使之觸",
+     "en_name": "Angelic Touch",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 49,
+     "spell_ids": [
+      1250565
+     ],
+     "plain_desc": "你的治療法術造成極效治療時，治療量從原本的一定比例提高至一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_200183",
+     "name": "神化",
+     "en_name": "Apotheosis",
+     "row": 3,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      200183
+     ],
+     "plain_desc": "聖言術的冷卻時間重置，並且進入純淨的神聖形態，持續一段時間，使聖言術的冷卻時間縮短效果提高一定比例，消耗的法力降低一定比例。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "pr_hol_235587",
+     "name": "奇蹟使者",
+     "en_name": "Miracle Worker",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 53,
+     "spell_ids": [
+      235587
+     ],
+     "plain_desc": "聖言術：寧額外獲得一次使用次數。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_1215245",
+     "name": "永恆聖諭",
+     "en_name": "Eternal Sanctity",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      1215245
+     ],
+     "plain_desc": "神化的持續時間延長數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_1246517",
+     "name": "終極寧靜",
+     "en_name": "Ultimate Serenity",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 69,
+     "spell_ids": [
+      1246517
+     ],
+     "plain_desc": "聖言術：寧造成的治療效果提高一定比例，並使其為附近一定比例治療量的生命力。影響聖言術：庇的天賦變成影響聖言術：寧。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_390967",
+     "name": "稜光迴響",
+     "en_name": "Prismatic Echoes",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 55,
+     "spell_ids": [
+      390967
+     ],
+     "plain_desc": "使精通：光明迴響造成的治療效果提高一定比例，恢復造成的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_1215275",
+     "name": "神聖迅敏",
+     "en_name": "Holy Celerity",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      1215275
+     ],
+     "plain_desc": "使聖言術的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_hol_471504",
+     "name": "不滅之言",
+     "en_name": "Lasting Words",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 63,
+     "spell_ids": [
+      471504
+     ],
+     "plain_desc": "聖言術：寧會對其目標施加持續數秒的恢復。聖言術：庇會對治療的盟友施加持續數秒的恢復。讓目標徹底信仰聖光，在數秒內治療大量生命力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "神聖之火",
+     "category": "高傷起手技",
+     "unlock_level": 16,
+     "resource_hint": "CD 好就打｜燒灼有額外傷害"
+    },
+    {
+     "key": "2",
+     "skill": "聖言術：譴",
+     "category": "控場＋爆發",
+     "unlock_level": 13,
+     "resource_hint": "有就放｜懲擊會縮短冷卻",
+     "required_talent": "pr_hol_88625"
+    },
+    {
+     "key": "3",
+     "skill": "暗言術：痛",
+     "category": "持續傷害",
+     "unlock_level": 4,
+     "resource_hint": "目標沒有痛才補｜防連發 12 秒",
+     "dot_lock_sec": 12
+    },
+    {
+     "key": "4",
+     "skill": "神聖新星",
+     "category": "近身群攻",
+     "unlock_level": 10,
+     "resource_hint": "3 隻以上敵人圍身才按"
+    },
+    {
+     "key": "5",
+     "skill": "懲擊",
+     "category": "填充輸出",
+     "unlock_level": 1,
+     "resource_hint": "其他技能都在冷卻時才按"
+    },
+    {
+     "key": "6",
+     "skill": "真言術：盾",
+     "category": "自保護盾",
+     "unlock_level": 10,
+     "resource_hint": "自己被打時套盾"
+    },
+    {
+     "key": "7",
+     "skill": "癒合禱言",
+     "category": "HoT／輔助",
+     "unlock_level": 10,
+     "resource_hint": "CD 到就掛｜優先掉血者或近戰"
+    },
+    {
+     "key": "8",
+     "skill": "聖言術：寧",
+     "category": "危急大補（<45%）",
+     "unlock_level": 11,
+     "resource_hint": "瞬發超高單補｜冷卻中改快速治療",
+     "required_talent": "pr_hol_2050"
+    },
+    {
+     "key": "9",
+     "skill": "快速治療",
+     "category": "常規單補（<80%）",
+     "unlock_level": 3,
+     "resource_hint": "有光之澎湃時優先"
+    },
+    {
+     "key": "0",
+     "skill": "聖言術：庇",
+     "category": "群體補血（2 人以上）",
+     "unlock_level": 23,
+     "resource_hint": "冷卻中改治療禱言",
+     "required_talent": "pr_hol_34861"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・神諭者）",
+     "hero_tree": "oracle",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。注意：Icy Veins 建議出任務練等用暗影比較快，神聖適合排地城當補師。",
+     "one_liner": "有人掉血先補（7→8→9→0），沒人掉血就神聖之火、聖言術：譴、懲擊打怪。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（癒合禱言、聖言術：寧、快速治療、群補）；沒人掉血就用 1～5 打怪，懲擊和神聖之火會讓聖言術冷卻更快。",
+     "opener_burst": "【王戰／大量掉血】神聖禮頌 → 神化（聖言術都沒充能時開）→ 聖言術：庇 → 輝環 → 治療禱言。",
+     "class_points": [
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 44
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 85
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_ora_440671",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_ora_440670",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_ora_440681",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_ora_440738",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_ora_440662",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_ora_1246802",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_ora_1272352",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_ora_1272359",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_ora_1246799",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_ora_440742",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_ora_440766",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_ora_1272363",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_hol_2050",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_hol_88625",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "pr_hol_390994",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_hol_34861",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_hol_47788",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_hol_193157",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_hol_341997",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "pr_hol_64843",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_hol_238136",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "pr_hol_391124",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "pr_hol_419110",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_hol_200183",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_hol_1250562",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_hol_1250565",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "pr_hol_1215245",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_hol_235587",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "pr_hol_390967",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_hol_471504",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_hol_1215275",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "pr_hol_1246517",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：補血四鍵＋懲擊打怪",
+       "text": "先記住【鍵 9 快速治療】單補、【鍵 7 癒合禱言】掛 HoT、【鍵 5 懲擊】打怪。單刷時沒人掉血就專心打怪。"
+      },
+      {
+       "min_level": 13,
+       "title": "Lv.11～13：聖言術解鎖",
+       "text": "聖言術：寧（鍵 8）是瞬發大補；聖言術：譴（鍵 2）打怪＋控場。快速治療和懲擊會縮短它們的冷卻。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 神聖之火",
+       "text": "【鍵 1 神聖之火】CD 好就打，傷害最高；練等單刷可依 Icy Veins 建議用暗影專精，速度更快。"
+      },
+      {
+       "min_level": 23,
+       "title": "Lv.23 聖言術：庇",
+       "text": "多人掉血按【鍵 0】群補；15 級後可排隨機地城練補師手感。"
+      },
+      {
+       "min_level": 45,
+       "title": "Lv.45～51：神化",
+       "text": "神化讓聖言術冷卻大幅縮短，大量掉血時開。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點英雄天賦（多為被動），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/holy-priest-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_oracle": {
+     "name": "團本流（神諭者｜目前首選）",
+     "hero_tree": "oracle",
+     "summary": "Icy Veins 12.1.7 滿級團本配點（Oracle Raid Build），英雄天賦【神諭者】：預知未來保護隊友：套盾、癒合禱言等技能會先幫隊友上強化，聖言術冷卻更快，被動為主、不新增按鍵。",
+     "one_liner": "有人掉血先補（7→8→9→0），沒人掉血就神聖之火、聖言術：譴、懲擊打怪。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（癒合禱言、聖言術：寧、快速治療、群補）；沒人掉血就用 1～5 打怪，懲擊和神聖之火會讓聖言術冷卻更快。",
+     "opener_burst": "【王戰／大量掉血】神聖禮頌 → 神化（聖言術都沒充能時開）→ 聖言術：庇 → 輝環 → 治療禱言。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_ora_440671",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_ora_440670",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_ora_440681",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_ora_440738",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_ora_440662",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_ora_1246802",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_ora_1272352",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_ora_1272359",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_ora_1246799",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_ora_440742",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_ora_440766",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_ora_1272363",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_hol_2050",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_hol_88625",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "pr_hol_390994",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_hol_34861",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_hol_47788",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_hol_193157",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_hol_341997",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "pr_hol_64843",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_hol_238136",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "pr_hol_391124",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "pr_hol_419110",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_hol_200183",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_hol_1250562",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_hol_1250565",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "pr_hol_1215245",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_hol_235587",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "pr_hol_390967",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_hol_471504",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_hol_1215275",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "pr_hol_1246517",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：補血四鍵＋懲擊打怪",
+       "text": "先記住【鍵 9 快速治療】單補、【鍵 7 癒合禱言】掛 HoT、【鍵 5 懲擊】打怪。單刷時沒人掉血就專心打怪。"
+      },
+      {
+       "min_level": 13,
+       "title": "Lv.11～13：聖言術解鎖",
+       "text": "聖言術：寧（鍵 8）是瞬發大補；聖言術：譴（鍵 2）打怪＋控場。快速治療和懲擊會縮短它們的冷卻。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 神聖之火",
+       "text": "【鍵 1 神聖之火】CD 好就打，傷害最高；練等單刷可依 Icy Veins 建議用暗影專精，速度更快。"
+      },
+      {
+       "min_level": 23,
+       "title": "Lv.23 聖言術：庇",
+       "text": "多人掉血按【鍵 0】群補；15 級後可排隨機地城練補師手感。"
+      },
+      {
+       "min_level": 45,
+       "title": "Lv.45～51：神化",
+       "text": "神化讓聖言術冷卻大幅縮短，大量掉血時開。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點英雄天賦（多為被動），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/holy-priest-pve-healing-spec-builds-talents",
+      "build": "Oracle Raid Build"
+     }
+    },
+    "mplus_oracle": {
+     "name": "傳奇鑰石流（神諭者｜目前首選）",
+     "hero_tree": "oracle",
+     "summary": "Icy Veins 12.1.7 滿級傳奇鑰石配點（Oracle Mythic+ Talents），英雄天賦【神諭者】：預知未來保護隊友：套盾、癒合禱言等技能會先幫隊友上強化，聖言術冷卻更快，被動為主、不新增按鍵。",
+     "one_liner": "有人掉血先補（7→8→9→0），沒人掉血就神聖之火、聖言術：譴、懲擊打怪。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（癒合禱言、聖言術：寧、快速治療、群補）；沒人掉血就用 1～5 打怪，懲擊和神聖之火會讓聖言術冷卻更快。",
+     "opener_burst": "【王戰／大量掉血】神聖禮頌 → 神化（聖言術都沒充能時開）→ 聖言術：庇 → 輝環 → 治療禱言。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_ora_440671",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_ora_440670",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_ora_440681",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_ora_440738",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_ora_440662",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_ora_1246802",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_ora_1272352",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_ora_1272359",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_ora_1246799",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_ora_440742",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_ora_440766",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_ora_1272363",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_hol_2050",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_hol_88625",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "pr_hol_390994",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_hol_34861",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_hol_47788",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_hol_193157",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_hol_341997",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "pr_hol_64843",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_hol_238136",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "pr_hol_391124",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "pr_hol_419110",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_hol_200183",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_hol_1250562",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_hol_1250565",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "pr_hol_1215245",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_hol_235587",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "pr_hol_471504",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_hol_1215275",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "pr_hol_1246517",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：補血四鍵＋懲擊打怪",
+       "text": "先記住【鍵 9 快速治療】單補、【鍵 7 癒合禱言】掛 HoT、【鍵 5 懲擊】打怪。單刷時沒人掉血就專心打怪。"
+      },
+      {
+       "min_level": 13,
+       "title": "Lv.11～13：聖言術解鎖",
+       "text": "聖言術：寧（鍵 8）是瞬發大補；聖言術：譴（鍵 2）打怪＋控場。快速治療和懲擊會縮短它們的冷卻。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 神聖之火",
+       "text": "【鍵 1 神聖之火】CD 好就打，傷害最高；練等單刷可依 Icy Veins 建議用暗影專精，速度更快。"
+      },
+      {
+       "min_level": 23,
+       "title": "Lv.23 聖言術：庇",
+       "text": "多人掉血按【鍵 0】群補；15 級後可排隨機地城練補師手感。"
+      },
+      {
+       "min_level": 45,
+       "title": "Lv.45～51：神化",
+       "text": "神化讓聖言術冷卻大幅縮短，大量掉血時開。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點英雄天賦（多為被動），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/holy-priest-pve-healing-spec-builds-talents",
+      "build": "Oracle Mythic+ Talents"
+     }
+    },
+    "raid_archon": {
+     "name": "團本流（御靈者｜30 人團可更強）",
+     "hero_tree": "archon",
+     "summary": "Icy Veins 12.1.7 滿級團本配點（Archon Raid Build），英雄天賦【御靈者】：晉升為光與影的終極型態：輝環強化並延長效果，爆發期傷害／治療大增，適合人多的團本與暗影輸出。",
+     "one_liner": "有人掉血先補（7→8→9→0），沒人掉血就神聖之火、聖言術：譴、懲擊打怪。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（癒合禱言、聖言術：寧、快速治療、群補）；沒人掉血就用 1～5 打怪，懲擊和神聖之火會讓聖言術冷卻更快。",
+     "opener_burst": "【王戰／大量掉血】神聖禮頌 → 神化（聖言術都沒充能時開）→ 聖言術：庇 → 輝環 → 治療禱言。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_arc_453109",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_arc_1272308",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_arc_453845",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_arc_449806",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_arc_453783",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_arc_453799",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_arc_453828",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_arc_453917",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_arc_449874",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_arc_1272320",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_arc_453726",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_hol_2050",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_hol_390994",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_hol_34861",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_hol_47788",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_hol_193157",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_hol_341997",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "pr_hol_64843",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_hol_238136",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "pr_hol_391124",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "pr_hol_419110",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_hol_200183",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_hol_1250562",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_hol_1250565",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "pr_hol_1215245",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_hol_235587",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "pr_hol_390967",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_hol_471504",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_hol_1215275",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "pr_hol_1246517",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：補血四鍵＋懲擊打怪",
+       "text": "先記住【鍵 9 快速治療】單補、【鍵 7 癒合禱言】掛 HoT、【鍵 5 懲擊】打怪。單刷時沒人掉血就專心打怪。"
+      },
+      {
+       "min_level": 13,
+       "title": "Lv.11～13：聖言術解鎖",
+       "text": "聖言術：寧（鍵 8）是瞬發大補；聖言術：譴（鍵 2）打怪＋控場。快速治療和懲擊會縮短它們的冷卻。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 神聖之火",
+       "text": "【鍵 1 神聖之火】CD 好就打，傷害最高；練等單刷可依 Icy Veins 建議用暗影專精，速度更快。"
+      },
+      {
+       "min_level": 23,
+       "title": "Lv.23 聖言術：庇",
+       "text": "多人掉血按【鍵 0】群補；15 級後可排隨機地城練補師手感。"
+      },
+      {
+       "min_level": 45,
+       "title": "Lv.45～51：神化",
+       "text": "神化讓聖言術冷卻大幅縮短，大量掉血時開。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點英雄天賦（多為被動），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/holy-priest-pve-healing-spec-builds-talents",
+      "build": "Archon Raid Build"
+     }
+    },
+    "mplus_archon": {
+     "name": "傳奇鑰石流（御靈者・持久之言）",
+     "hero_tree": "archon",
+     "summary": "Icy Veins 12.1.7 滿級傳奇鑰石配點（Archon Mythic+ Lasting Words Talents），英雄天賦【御靈者】：晉升為光與影的終極型態：輝環強化並延長效果，爆發期傷害／治療大增，適合人多的團本與暗影輸出。",
+     "one_liner": "有人掉血先補（7→8→9→0），沒人掉血就神聖之火、聖言術：譴、懲擊打怪。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（癒合禱言、聖言術：寧、快速治療、群補）；沒人掉血就用 1～5 打怪，懲擊和神聖之火會讓聖言術冷卻更快。",
+     "opener_burst": "【王戰／大量掉血】神聖禮頌 → 神化（聖言術都沒充能時開）→ 聖言術：庇 → 輝環 → 治療禱言。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_arc_453109",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_arc_1272308",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_arc_453845",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_arc_449806",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_arc_453783",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_arc_453799",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_arc_453828",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_arc_453917",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_arc_453918",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_arc_1272320",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_arc_453726",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_hol_2050",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_hol_88625",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "pr_hol_390994",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_hol_34861",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_hol_47788",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_hol_193157",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_hol_341997",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "pr_hol_64843",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_hol_238136",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "pr_hol_391124",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "pr_hol_419110",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_hol_200183",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_hol_1250562",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_hol_1250565",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "pr_hol_1215245",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_hol_235587",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "pr_hol_390967",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_hol_471504",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_hol_1215275",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "pr_hol_1246517",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：補血四鍵＋懲擊打怪",
+       "text": "先記住【鍵 9 快速治療】單補、【鍵 7 癒合禱言】掛 HoT、【鍵 5 懲擊】打怪。單刷時沒人掉血就專心打怪。"
+      },
+      {
+       "min_level": 13,
+       "title": "Lv.11～13：聖言術解鎖",
+       "text": "聖言術：寧（鍵 8）是瞬發大補；聖言術：譴（鍵 2）打怪＋控場。快速治療和懲擊會縮短它們的冷卻。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 神聖之火",
+       "text": "【鍵 1 神聖之火】CD 好就打，傷害最高；練等單刷可依 Icy Veins 建議用暗影專精，速度更快。"
+      },
+      {
+       "min_level": 23,
+       "title": "Lv.23 聖言術：庇",
+       "text": "多人掉血按【鍵 0】群補；15 級後可排隨機地城練補師手感。"
+      },
+      {
+       "min_level": 45,
+       "title": "Lv.45～51：神化",
+       "text": "神化讓聖言術冷卻大幅縮短，大量掉血時開。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點英雄天賦（多為被動），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/holy-priest-pve-healing-spec-builds-talents",
+      "build": "Archon Mythic+ Lasting Words Talents"
+     }
+    }
+   }
+  },
+  "discipline": {
+   "name": "戒律（Discipline）",
+   "short_name": "戒律",
+   "recommended": false,
+   "hero_tree_options": [
+    "voidweaver",
+    "oracle"
+   ],
+   "tree_title": "戒律專精樹（Discipline Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "pr_dis_81749",
+     "name": "贖罪",
+     "en_name": "Atonement",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      81749
+     ],
+     "plain_desc": "真言術：盾、快速治療、暗影癒合、祈求和真言術：輝會對你的目標施加贖罪，持續一段時間。你的法術造成的一定比例傷害會同時治療所有受贖罪效果影響的目標。治療超過，治療效果降低…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_194509",
+     "name": "真言術：輝",
+     "en_name": "Power Word: Radiance",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      194509
+     ],
+     "plain_desc": "治療目標與附近數名盟友，並同時施加贖罪（持續時間較短）。",
+     "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "pr_dis_33206",
+     "name": "痛苦鎮壓",
+     "en_name": "Pain Suppression",
+     "row": 0,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      33206
+     ],
+     "plain_desc": "使一名友方目標受到的所有傷害降低一定比例，持續一段時間。可於昏迷時施放。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "pr_dis_198068",
+     "name": "黑暗原力",
+     "en_name": "Power of the Dark Side",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      198068
+     ],
+     "plain_desc": "暗言術：痛有一定機率以暗影強化你的下一個懺悟，使其效果強度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_322115",
+     "name": "聖光之誓",
+     "en_name": "Light's Promise",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      322115
+     ],
+     "plain_desc": "真言術：輝額外獲得一次使用次數。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_373035",
+     "name": "弱者保衛者",
+     "en_name": "Protector of the Frail",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      373035
+     ],
+     "plain_desc": "痛苦鎮壓額外獲得一次使用次數。真言術：盾可使痛苦鎮壓的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_372972",
+     "name": "黑暗沉溺",
+     "en_name": "Dark Indulgence",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      372972
+     ],
+     "plain_desc": "心靈震爆有一定比例的機率賦予黑暗原力，且額外造成一定比例傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_390685",
+     "name": "恆久光輝",
+     "en_name": "Enduring Luminescence",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      390685
+     ],
+     "plain_desc": "使真言術：輝的施法時間縮短一定比例，且施加的贖罪效果持續時間額外延長平時的一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_421453",
+     "name": "終極懺罪",
+     "en_name": "Ultimate Penitence",
+     "row": 2,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      421453
+     ],
+     "plain_desc": "升到空中連續釋放大量懺悟，攻擊敵人或治療盟友；升空期間獲得護盾，且不受擊退與控場影響。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "pr_dis_390686",
+     "name": "痛苦懲罪",
+     "en_name": "Painful Punishment",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      390686
+     ],
+     "plain_desc": "每次懺悟命中，都會延長敵人身上暗言術：痛的持續時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_372969",
+     "name": "神聖射線",
+     "en_name": "Holy Ray",
+     "row": 2,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      372969
+     ],
+     "plain_desc": "引導期間每次成功命中的懺悟都會使傷害和治療效果提高一定比例。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "pr_dis_238063",
+     "name": "寬恕",
+     "en_name": "Lenience",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      238063
+     ],
+     "plain_desc": "贖罪會使受到的傷害降低一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_1235211",
+     "name": "暗影分流",
+     "en_name": "Shadow Tap",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      1235211
+     ],
+     "plain_desc": "心靈震爆造成的傷害提高一定比例，但消耗的法力提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_1250218",
+     "name": "驅淨邪惡",
+     "en_name": "Purge the Wicked",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      1250218
+     ],
+     "plain_desc": "神聖傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_193134",
+     "name": "厲懲",
+     "en_name": "Castigation",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      193134
+     ],
+     "plain_desc": "懺悟在持續時間內額外發出一道聖光。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_1250293",
+     "name": "神秘學者",
+     "en_name": "Occultist",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      1250293
+     ],
+     "plain_desc": "造成的暗影傷害和治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_373180",
+     "name": "嚴苛戒律",
+     "en_name": "Harsh Discipline",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 49,
+     "spell_ids": [
+      373180
+     ],
+     "plain_desc": "真言術：輝會讓下一次懺悟額外多射出光束，最多可累積數層。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_472433",
+     "name": "佈道",
+     "en_name": "Evangelism",
+     "row": 4,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      472433
+     ],
+     "plain_desc": "立刻對目標施放一次真言術：輝，並讓下一次真言術：輝變成瞬發、法力消耗降低。",
+     "hotkey_impact": "放在【鍵 6】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "pr_dis_197862",
+     "name": "大天使",
+     "en_name": "Archangel",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 62,
+     "spell_ids": [
+      197862
+     ],
+     "plain_desc": "佈道會使你的治療效果和吸收效果提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_dis_1253724",
+     "name": "強效懲擊",
+     "en_name": "Greater Smite",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      1253724
+     ],
+     "plain_desc": "施放懲擊會使懲擊的傷害提高一定比例，最多可堆疊，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "懺悟",
+     "category": "核心引導（打怪回血）",
+     "unlock_level": 10,
+     "resource_hint": "CD 好就打｜贖罪轉成治療"
+    },
+    {
+     "key": "2",
+     "skill": "心靈震爆",
+     "category": "爆發傷害",
+     "unlock_level": 4,
+     "resource_hint": "CD 好就打"
+    },
+    {
+     "key": "3",
+     "skill": "暗言術：痛",
+     "category": "持續傷害＋持續贖罪",
+     "unlock_level": 4,
+     "resource_hint": "目標沒有痛才補｜防連發 12 秒",
+     "dot_lock_sec": 12
+    },
+    {
+     "key": "4",
+     "skill": "暗言術：死",
+     "category": "斬殺／短 CD",
+     "unlock_level": 28,
+     "resource_hint": "目標血量低時優先"
+    },
+    {
+     "key": "5",
+     "skill": "懲擊",
+     "category": "填充輸出",
+     "unlock_level": 1,
+     "resource_hint": "其他技能都在冷卻時才按"
+    },
+    {
+     "key": "6",
+     "skill": "佈道",
+     "category": "爆發延長贖罪",
+     "unlock_level": 35,
+     "resource_hint": "全隊鋪好贖罪後才按",
+     "required_talent": "pr_dis_472433"
+    },
+    {
+     "key": "7",
+     "skill": "真言術：盾",
+     "category": "護盾／鋪贖罪",
+     "unlock_level": 10,
+     "resource_hint": "每人自動鎖 7.5 秒不重複按"
+    },
+    {
+     "key": "8",
+     "skill": "快速治療",
+     "category": "危急大補（<45%）",
+     "unlock_level": 3,
+     "resource_hint": "危急直接硬補"
+    },
+    {
+     "key": "9",
+     "skill": "快速治療",
+     "category": "常規單補（<80%）",
+     "unlock_level": 3,
+     "resource_hint": ""
+    },
+    {
+     "key": "0",
+     "skill": "真言術：輝",
+     "category": "群體補血（3 人以上）",
+     "unlock_level": 19,
+     "resource_hint": "全隊鋪贖罪後接佈道與打怪｜自動鎖 10 秒"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・虛織者）",
+     "hero_tree": "voidweaver",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "盾和輝先鋪贖罪，懺悟、心靈震爆、暗言術：死打怪回血，懲擊填充。",
+     "beginner_principle": "【先鋪贖罪，再打怪回血】先用【鍵 7 真言術：盾】或【鍵 0 真言術：輝】幫隊友掛上「贖罪」，之後打怪造成的傷害會自動變成治療；危急時再用【鍵 8 快速治療】硬補。",
+     "opener_burst": "【佈道爆發】補暗言術：痛 → 真言術：盾 → 快速治療 → 真言術：輝 1~2 次 → 佈道 → 暗言術：死 → 心靈震爆 → 懺悟 → 懲擊填充。",
+     "class_points": [
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_voi_450405",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_voi_449880",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_voi_1266856",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_voi_1266883",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_voi_448403",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_voi_448278",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_voi_451234",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_voi_450138",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_voi_450612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_voi_451018",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_voi_451840",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_voi_1266845",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_dis_81749",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_dis_198068",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "pr_dis_372972",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_dis_421453",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_dis_194509",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_dis_322115",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_dis_390685",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_dis_390686",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_dis_1235211",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_dis_1250293",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "pr_dis_372969",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_dis_193134",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_dis_472433",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_dis_33206",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "pr_dis_373035",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_dis_238063",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_dis_373180",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "pr_dis_1253724",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：盾＋懲擊",
+       "text": "【鍵 7 真言術：盾】給要被打的人，【鍵 5 懲擊】打怪；危急用【鍵 8 快速治療】。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 贖罪",
+       "text": "點出贖罪後，先套盾讓隊友帶「贖罪」，打怪的傷害就會補到他們身上。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 真言術：輝",
+       "text": "【鍵 0】一次幫多人掛贖罪，打團前先鋪。"
+      },
+      {
+       "min_level": 35,
+       "title": "Lv.35 佈道",
+       "text": "【鍵 6 佈道】延長全隊贖罪，鋪好再按，接著全力打怪。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "虛織者是目前團本與傳奇鑰石首選，照流派點即可。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/discipline-priest-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_voidweaver": {
+     "name": "團本流（虛織者｜目前首選）",
+     "hero_tree": "voidweaver",
+     "summary": "Icy Veins 12.1.7 滿級團本配點（Voidweaver Raid Build），英雄天賦【虛織者】：駕馭虛空：虛無衝擊取代懲擊等基礎技、召喚虛無之力造成額外傷害，戒律的團本／傳奇鑰石首選。",
+     "one_liner": "盾和輝先鋪贖罪，懺悟、心靈震爆、暗言術：死打怪回血，懲擊填充。",
+     "beginner_principle": "【先鋪贖罪，再打怪回血】先用【鍵 7 真言術：盾】或【鍵 0 真言術：輝】幫隊友掛上「贖罪」，之後打怪造成的傷害會自動變成治療；危急時再用【鍵 8 快速治療】硬補。",
+     "opener_burst": "【佈道爆發】補暗言術：痛 → 真言術：盾 → 快速治療 → 真言術：輝 1~2 次 → 佈道 → 暗言術：死 → 心靈震爆 → 懺悟 → 懲擊填充。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_voi_450405",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_voi_449880",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_voi_1266856",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_voi_1266883",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_voi_448403",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_voi_448278",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_voi_451234",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_voi_450612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_voi_451018",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_voi_451840",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_voi_1266845",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_dis_81749",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_dis_198068",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "pr_dis_372972",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_dis_421453",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_dis_194509",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_dis_322115",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_dis_390685",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_dis_390686",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_dis_1235211",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_dis_1250293",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "pr_dis_372969",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_dis_193134",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_dis_472433",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_dis_33206",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "pr_dis_373035",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_dis_238063",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_dis_1250218",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_dis_373180",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "pr_dis_197862",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "pr_dis_1253724",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：盾＋懲擊",
+       "text": "【鍵 7 真言術：盾】給要被打的人，【鍵 5 懲擊】打怪；危急用【鍵 8 快速治療】。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 贖罪",
+       "text": "點出贖罪後，先套盾讓隊友帶「贖罪」，打怪的傷害就會補到他們身上。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 真言術：輝",
+       "text": "【鍵 0】一次幫多人掛贖罪，打團前先鋪。"
+      },
+      {
+       "min_level": 35,
+       "title": "Lv.35 佈道",
+       "text": "【鍵 6 佈道】延長全隊贖罪，鋪好再按，接著全力打怪。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "虛織者是目前團本與傳奇鑰石首選，照流派點即可。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/discipline-priest-pve-healing-spec-builds-talents",
+      "build": "Voidweaver Raid Build"
+     }
+    },
+    "mplus_voidweaver": {
+     "name": "傳奇鑰石流（虛織者｜目前首選）",
+     "hero_tree": "voidweaver",
+     "summary": "Icy Veins 12.1.7 滿級傳奇鑰石配點（Voidweaver Mythic+ Build），英雄天賦【虛織者】：駕馭虛空：虛無衝擊取代懲擊等基礎技、召喚虛無之力造成額外傷害，戒律的團本／傳奇鑰石首選。",
+     "one_liner": "盾和輝先鋪贖罪，懺悟、心靈震爆、暗言術：死打怪回血，懲擊填充。",
+     "beginner_principle": "【先鋪贖罪，再打怪回血】先用【鍵 7 真言術：盾】或【鍵 0 真言術：輝】幫隊友掛上「贖罪」，之後打怪造成的傷害會自動變成治療；危急時再用【鍵 8 快速治療】硬補。",
+     "opener_burst": "【佈道爆發】補暗言術：痛 → 真言術：盾 → 快速治療 → 真言術：輝 1~2 次 → 佈道 → 暗言術：死 → 心靈震爆 → 懺悟 → 懲擊填充。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_voi_450405",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_voi_449880",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_voi_1266856",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_voi_1266883",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_voi_448403",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_voi_448278",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_voi_451234",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_voi_450612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_voi_451018",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_voi_451840",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_voi_1266845",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_dis_81749",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_dis_198068",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "pr_dis_372972",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_dis_421453",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_dis_194509",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_dis_322115",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_dis_390685",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_dis_390686",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_dis_1235211",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_dis_1250293",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "pr_dis_372969",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_dis_193134",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_dis_472433",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_dis_33206",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "pr_dis_373035",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_dis_238063",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_dis_1250218",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_dis_373180",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "pr_dis_197862",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "pr_dis_1253724",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：盾＋懲擊",
+       "text": "【鍵 7 真言術：盾】給要被打的人，【鍵 5 懲擊】打怪；危急用【鍵 8 快速治療】。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 贖罪",
+       "text": "點出贖罪後，先套盾讓隊友帶「贖罪」，打怪的傷害就會補到他們身上。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 真言術：輝",
+       "text": "【鍵 0】一次幫多人掛贖罪，打團前先鋪。"
+      },
+      {
+       "min_level": 35,
+       "title": "Lv.35 佈道",
+       "text": "【鍵 6 佈道】延長全隊贖罪，鋪好再按，接著全力打怪。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "虛織者是目前團本與傳奇鑰石首選，照流派點即可。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/discipline-priest-pve-healing-spec-builds-talents",
+      "build": "Voidweaver Mythic+ Build"
+     }
+    },
+    "delve_voidweaver": {
+     "name": "探究單刷流（虛織者）",
+     "hero_tree": "voidweaver",
+     "summary": "Icy Veins 12.1.7 滿級探究配點（Voidweaver Delve Build），英雄天賦【虛織者】：駕馭虛空：虛無衝擊取代懲擊等基礎技、召喚虛無之力造成額外傷害，戒律的團本／傳奇鑰石首選。",
+     "one_liner": "盾和輝先鋪贖罪，懺悟、心靈震爆、暗言術：死打怪回血，懲擊填充。",
+     "beginner_principle": "【先鋪贖罪，再打怪回血】先用【鍵 7 真言術：盾】或【鍵 0 真言術：輝】幫隊友掛上「贖罪」，之後打怪造成的傷害會自動變成治療；危急時再用【鍵 8 快速治療】硬補。",
+     "opener_burst": "【佈道爆發】補暗言術：痛 → 真言術：盾 → 快速治療 → 真言術：輝 1~2 次 → 佈道 → 暗言術：死 → 心靈震爆 → 懺悟 → 懲擊填充。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_voi_450405",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_voi_449880",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_voi_1266856",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_voi_1266883",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_voi_448403",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_voi_448278",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_voi_451234",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_voi_450612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_voi_451018",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_voi_451840",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_voi_1266845",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_dis_81749",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_dis_198068",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "pr_dis_372972",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_dis_421453",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_dis_194509",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_dis_322115",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_dis_390685",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_dis_390686",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_dis_1235211",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_dis_1250293",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "pr_dis_372969",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_dis_193134",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_dis_472433",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_dis_33206",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "pr_dis_373035",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_dis_238063",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_dis_1250218",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_dis_373180",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "pr_dis_197862",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "pr_dis_1253724",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：盾＋懲擊",
+       "text": "【鍵 7 真言術：盾】給要被打的人，【鍵 5 懲擊】打怪；危急用【鍵 8 快速治療】。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 贖罪",
+       "text": "點出贖罪後，先套盾讓隊友帶「贖罪」，打怪的傷害就會補到他們身上。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 真言術：輝",
+       "text": "【鍵 0】一次幫多人掛贖罪，打團前先鋪。"
+      },
+      {
+       "min_level": 35,
+       "title": "Lv.35 佈道",
+       "text": "【鍵 6 佈道】延長全隊贖罪，鋪好再按，接著全力打怪。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "虛織者是目前團本與傳奇鑰石首選，照流派點即可。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/discipline-priest-pve-healing-spec-builds-talents",
+      "build": "Voidweaver Delve Build"
+     }
+    },
+    "raid_oracle": {
+     "name": "團本流（神諭者）",
+     "hero_tree": "oracle",
+     "summary": "Icy Veins 12.1.7 滿級團本配點（Oracle Raid Build），英雄天賦【神諭者】：預知未來保護隊友：套盾、癒合禱言等技能會先幫隊友上強化，聖言術冷卻更快，被動為主、不新增按鍵。",
+     "one_liner": "盾和輝先鋪贖罪，懺悟、心靈震爆、暗言術：死打怪回血，懲擊填充。",
+     "beginner_principle": "【先鋪贖罪，再打怪回血】先用【鍵 7 真言術：盾】或【鍵 0 真言術：輝】幫隊友掛上「贖罪」，之後打怪造成的傷害會自動變成治療；危急時再用【鍵 8 快速治療】硬補。",
+     "opener_burst": "【佈道爆發】補暗言術：痛 → 真言術：盾 → 快速治療 → 真言術：輝 1~2 次 → 佈道 → 暗言術：死 → 心靈震爆 → 懺悟 → 懲擊填充。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_ora_440671",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_ora_440670",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_ora_440681",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_ora_440738",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_ora_440662",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_ora_1246802",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_ora_1272352",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_ora_1272359",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_ora_1246799",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_ora_440742",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_ora_440766",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_ora_1272363",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_dis_81749",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_dis_198068",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "pr_dis_372972",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_dis_421453",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_dis_194509",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_dis_322115",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_dis_390685",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_dis_390686",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_dis_1235211",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_dis_372969",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_dis_193134",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_dis_472433",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_dis_33206",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "pr_dis_373035",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_dis_238063",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_dis_1250218",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_dis_373180",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "pr_dis_197862",
+       "rank": 1,
+       "at_level": 62
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：盾＋懲擊",
+       "text": "【鍵 7 真言術：盾】給要被打的人，【鍵 5 懲擊】打怪；危急用【鍵 8 快速治療】。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 贖罪",
+       "text": "點出贖罪後，先套盾讓隊友帶「贖罪」，打怪的傷害就會補到他們身上。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 真言術：輝",
+       "text": "【鍵 0】一次幫多人掛贖罪，打團前先鋪。"
+      },
+      {
+       "min_level": 35,
+       "title": "Lv.35 佈道",
+       "text": "【鍵 6 佈道】延長全隊贖罪，鋪好再按，接著全力打怪。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "虛織者是目前團本與傳奇鑰石首選，照流派點即可。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/discipline-priest-pve-healing-spec-builds-talents",
+      "build": "Oracle Raid Build"
+     }
+    },
+    "mplus_oracle": {
+     "name": "傳奇鑰石流（神諭者）",
+     "hero_tree": "oracle",
+     "summary": "Icy Veins 12.1.7 滿級傳奇鑰石配點（Oracle Mythic+ Build），英雄天賦【神諭者】：預知未來保護隊友：套盾、癒合禱言等技能會先幫隊友上強化，聖言術冷卻更快，被動為主、不新增按鍵。",
+     "one_liner": "盾和輝先鋪贖罪，懺悟、心靈震爆、暗言術：死打怪回血，懲擊填充。",
+     "beginner_principle": "【先鋪贖罪，再打怪回血】先用【鍵 7 真言術：盾】或【鍵 0 真言術：輝】幫隊友掛上「贖罪」，之後打怪造成的傷害會自動變成治療；危急時再用【鍵 8 快速治療】硬補。",
+     "opener_burst": "【佈道爆發】補暗言術：痛 → 真言術：盾 → 快速治療 → 真言術：輝 1~2 次 → 佈道 → 暗言術：死 → 心靈震爆 → 懺悟 → 懲擊填充。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_ora_440671",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_ora_440670",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_ora_440681",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_ora_440738",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_ora_440662",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_ora_1246802",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_ora_1272352",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_ora_1272359",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_ora_1246799",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_ora_440742",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_ora_440766",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_ora_1272363",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_dis_81749",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_dis_198068",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "pr_dis_372972",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_dis_421453",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_dis_194509",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_dis_322115",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_dis_390685",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_dis_390686",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_dis_372969",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_dis_193134",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_dis_472433",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "pr_dis_33206",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "pr_dis_373035",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_dis_238063",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "pr_dis_1250218",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_dis_373180",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "pr_dis_197862",
+       "rank": 1,
+       "at_level": 62
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：盾＋懲擊",
+       "text": "【鍵 7 真言術：盾】給要被打的人，【鍵 5 懲擊】打怪；危急用【鍵 8 快速治療】。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 贖罪",
+       "text": "點出贖罪後，先套盾讓隊友帶「贖罪」，打怪的傷害就會補到他們身上。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 真言術：輝",
+       "text": "【鍵 0】一次幫多人掛贖罪，打團前先鋪。"
+      },
+      {
+       "min_level": 35,
+       "title": "Lv.35 佈道",
+       "text": "【鍵 6 佈道】延長全隊贖罪，鋪好再按，接著全力打怪。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "虛織者是目前團本與傳奇鑰石首選，照流派點即可。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/discipline-priest-pve-healing-spec-builds-talents",
+      "build": "Oracle Mythic+ Build"
+     }
+    }
+   }
+  },
+  "shadow": {
+   "name": "暗影（Shadow）",
+   "short_name": "暗影",
+   "recommended": false,
+   "hero_tree_options": [
+    "archon",
+    "voidweaver"
+   ],
+   "tree_title": "暗影專精樹（Shadow Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "pr_sha_335467",
+     "name": "暗言術：瘋",
+     "en_name": "Shadow Word: Madness",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      335467
+     ],
+     "plain_desc": "對目標造成暗影傷害並持續造成傷害，同時治療自己；重複施放時剩餘傷害會疊加到新的效果上。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "pr_sha_199484",
+     "name": "心靈連結",
+     "en_name": "Psychic Link",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      199484
+     ],
+     "plain_desc": "心靈震爆等直接傷害法術，會把一部分傷害複製給其他受你吸血之觸影響的敵人。群怪輸出大幅提升。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_377065",
+     "name": "心靈堅韌",
+     "en_name": "Mental Fortitude",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      377065
+     ],
+     "plain_desc": "如果你的生命力達到上限，吸血之觸和暗言術：瘋的治療效果會為你施加一面等量的吸收護盾。護盾的吸收量上限為你生命力上限的一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_1227280",
+     "name": "觸手猛擊",
+     "en_name": "Tentacle Slam",
+     "row": 0,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      1227280
+     ],
+     "plain_desc": "召喚暗影觸手猛擊目標附近的地面，對數名敵人造成傷害並上吸血之觸，同時產生瘋狂值。",
+     "hotkey_impact": "放在【鍵 5】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "pr_sha_341491",
+     "name": "暗影幻靈",
+     "en_name": "Shadowy Apparitions",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      341491
+     ],
+     "plain_desc": "暗言術：瘋會召喚暗影幻靈，飄向所有受你吸血之觸影響的目標並造成傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_1250492",
+     "name": "折磨低語",
+     "en_name": "Tormenting Whispers",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      1250492
+     ],
+     "plain_desc": "暗言術：瘋的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_391399",
+     "name": "瘋狂高漲",
+     "en_name": "Surge of Insanity",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      391399
+     ],
+     "plain_desc": "精神鞭笞的傷害提高一定比例，產生的瘋狂提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_228260",
+     "name": "虛無形態",
+     "en_name": "Voidform",
+     "row": 1,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      228260
+     ],
+     "plain_desc": "以虛無箭雨轟炸你的目標，並以虛無魔法扭曲你的暗影形態，使你的法術傷害提高一定比例，持續一段時間。在虛無形態期間，虛無箭雨會取代此法術，且最多可使用。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "pr_sha_391228",
+     "name": "催狂之觸",
+     "en_name": "Maddening Touch",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      391228
+     ],
+     "plain_desc": "吸血之觸額外造成一定比例傷害，而且每次造成傷害時，有一定機率產生大量瘋狂。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_1231346",
+     "name": "遠古瘋狂",
+     "en_name": "Ancient Madness",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      1231346
+     ],
+     "plain_desc": "虛無形態期間施放暗言術：瘋會提高加速並延長虛無形態，最多可堆疊；虛無形態結束後加速效果還會殘留一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_73510",
+     "name": "暗影爆裂",
+     "en_name": "Shadeburst",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      73510
+     ],
+     "plain_desc": "飄向主要目標的暗影幻靈會爆炸，對附近敵人造成傷害（目標太多時傷害遞減）。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_391151",
+     "name": "智囊",
+     "en_name": "Mastermind",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 47,
+     "spell_ids": [
+      391151
+     ],
+     "plain_desc": "心靈震爆、精神鞭笞和暗言術：死的致命一擊機率提高一定比例，致命一擊傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_407470",
+     "name": "心靈之眼",
+     "en_name": "Mind's Eye",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      407470
+     ],
+     "plain_desc": "使暗言術：瘋消耗的瘋狂降低大量。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_155271",
+     "name": "祥瑞之靈",
+     "en_name": "Auspicious Spirits",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 56,
+     "spell_ids": [
+      155271
+     ],
+     "plain_desc": "你的暗影幻靈造成的傷害提高一定比例，並且有機會產生大量瘋狂。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_1279353",
+     "name": "催狂觸手",
+     "en_name": "Maddening Tentacles",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      1279353
+     ],
+     "plain_desc": "觸手猛擊會對你的目標施加效果強度為一定比例的暗言術：瘋。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_375767",
+     "name": "虛無尖嘯",
+     "en_name": "Screams of the Void",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 55,
+     "spell_ids": [
+      375767
+     ],
+     "plain_desc": "暗言術：瘋使你暗言術：痛和吸血之觸對所有目標造成傷害的速度提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_373212",
+     "name": "陰險憤怒",
+     "en_name": "Insidious Ire",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 65,
+     "spell_ids": [
+      373212
+     ],
+     "plain_desc": "當你的暗言術：痛、暗言術：瘋及吸血之觸同時作用於一個目標時，你的心靈震爆、虛無洪流、精神鞭笞和虛無箭雨造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_1279354",
+     "name": "虛無碾壓",
+     "en_name": "Crushing Void",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 63,
+     "spell_ids": [
+      1279354
+     ],
+     "plain_desc": "觸手猛擊與虛無箭雨的傷害提高。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_373280",
+     "name": "恩若司塑像",
+     "en_name": "Idol of N'Zoth",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 70,
+     "spell_ids": [
+      373280
+     ],
+     "plain_desc": "對敵人施放有害法術會累積恐怖幻象，累積夠多後目標會看見夢魘並受到額外傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "pr_sha_373273",
+     "name": "尤格薩倫塑像",
+     "en_name": "Idol of Yogg-Saron",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 70,
+     "spell_ids": [
+      373273
+     ],
+     "plain_desc": "施放暗影幻靈會累積層數，疊滿後召喚異界之物朝附近敵人施放虛無鑽刺。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "暗言術：瘋",
+     "category": "主力爆發",
+     "unlock_level": 11,
+     "resource_hint": "狂亂值夠就按｜快結束時刷新",
+     "required_talent": "pr_sha_335467"
+    },
+    {
+     "key": "2",
+     "skill": "心靈震爆",
+     "category": "產狂亂值",
+     "unlock_level": 4,
+     "resource_hint": "CD 好就打"
+    },
+    {
+     "key": "3",
+     "skill": "吸血之觸",
+     "category": "核心 DoT",
+     "unlock_level": 10,
+     "resource_hint": "目標沒有才補｜防連發 12 秒",
+     "dot_lock_sec": 12
+    },
+    {
+     "key": "4",
+     "skill": "暗言術：痛",
+     "category": "DoT",
+     "unlock_level": 4,
+     "resource_hint": "點了悲慘可免放｜防連發 12 秒",
+     "dot_lock_sec": 12
+    },
+    {
+     "key": "5",
+     "skill": "觸手猛擊",
+     "category": "群怪上 DoT",
+     "unlock_level": 15,
+     "resource_hint": "多隻怪時優先",
+     "required_talent": "pr_sha_1227280"
+    },
+    {
+     "key": "6",
+     "skill": "暗言術：死",
+     "category": "斬殺",
+     "unlock_level": 30,
+     "resource_hint": "目標血量 20% 以下"
+    },
+    {
+     "key": "7",
+     "skill": "沉默",
+     "category": "斷法",
+     "unlock_level": 20,
+     "resource_hint": "怪讀條時按",
+     "required_block": "interrupt"
+    },
+    {
+     "key": "8",
+     "skill": "虛無形態",
+     "category": "大招爆發",
+     "unlock_level": 27,
+     "resource_hint": "王戰或血多的怪開",
+     "required_talent": "pr_sha_228260"
+    },
+    {
+     "key": "9",
+     "skill": "影散",
+     "category": "保命",
+     "unlock_level": 20,
+     "resource_hint": "自己血量低時按",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "精神鞭笞",
+     "category": "填充引導",
+     "unlock_level": 12,
+     "resource_hint": "其他技能都在冷卻時才按"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・御靈者）",
+     "hero_tree": "archon",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "吸血之觸＋痛常駐，心靈震爆累狂亂值，暗言術：瘋不斷，精神鞭笞填充。",
+     "beginner_principle": "【DoT 掛滿→累積狂亂值→爆發】先上【鍵 3 吸血之觸】【鍵 4 暗言術：痛】，再用【鍵 2 心靈震爆】累積狂亂值，夠了就放【鍵 1 暗言術：瘋】；沒事做時【鍵 0 精神鞭笞】填充。",
+     "opener_burst": "【起手】吸血之觸＋暗言術：痛 → 輝環 → 虛無形態 → 注入能量 → 暗言術：瘋 → 心靈震爆，期間維持暗言術：瘋不斷。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 66
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 88
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_arc_453109",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_arc_1272308",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_arc_453845",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_arc_449806",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_arc_453783",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_arc_453799",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_arc_453828",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_arc_453917",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_arc_453918",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_arc_449874",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_arc_1272320",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_arc_453726",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_sha_335467",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_sha_1227280",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_sha_199484",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_sha_1250492",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_sha_377065",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_sha_341491",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_sha_391399",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_sha_228260",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_sha_407470",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_sha_391228",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_sha_391151",
+       "rank": 2,
+       "at_level": 47
+      },
+      {
+       "id": "pr_sha_1279353",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_sha_375767",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_sha_373212",
+       "rank": 2,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：DoT＋心靈震爆",
+       "text": "【鍵 3 吸血之觸】【鍵 4 暗言術：痛】掛好，再按【鍵 2 心靈震爆】，【鍵 0 精神鞭笞】填充。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 暗言術：瘋",
+       "text": "狂亂值夠了就按【鍵 1 暗言術：瘋】，快結束前刷新。"
+      },
+      {
+       "min_level": 15,
+       "title": "Lv.15 觸手猛擊",
+       "text": "多隻怪時先按【鍵 5 觸手猛擊】一次上 DoT。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 虛無形態",
+       "text": "【鍵 8 虛無形態】是爆發大招，王戰或血多的怪開。"
+      },
+      {
+       "min_level": 30,
+       "title": "Lv.30 暗言術：死",
+       "text": "目標血量低時【鍵 6】斬殺；怪讀條按【鍵 7 沉默】。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "御靈者是目前所有高等內容的預設首選。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/shadow-priest-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_archon": {
+     "name": "團本流（御靈者｜目前首選）",
+     "hero_tree": "archon",
+     "summary": "Icy Veins 12.1.7 滿級團本配點（Archon Raid Build），英雄天賦【御靈者】：晉升為光與影的終極型態：輝環強化並延長效果，爆發期傷害／治療大增，適合人多的團本與暗影輸出。",
+     "one_liner": "吸血之觸＋痛常駐，心靈震爆累狂亂值，暗言術：瘋不斷，精神鞭笞填充。",
+     "beginner_principle": "【DoT 掛滿→累積狂亂值→爆發】先上【鍵 3 吸血之觸】【鍵 4 暗言術：痛】，再用【鍵 2 心靈震爆】累積狂亂值，夠了就放【鍵 1 暗言術：瘋】；沒事做時【鍵 0 精神鞭笞】填充。",
+     "opener_burst": "【起手】吸血之觸＋暗言術：痛 → 輝環 → 虛無形態 → 注入能量 → 暗言術：瘋 → 心靈震爆，期間維持暗言術：瘋不斷。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_arc_453109",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_arc_1272308",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_arc_453845",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_arc_449806",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_arc_453783",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_arc_453799",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_arc_453828",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_arc_453917",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_arc_453918",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_arc_1272320",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_arc_453726",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_sha_335467",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_sha_1227280",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_sha_199484",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_sha_1250492",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_sha_377065",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_sha_341491",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_sha_391399",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_sha_228260",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_sha_407470",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_sha_391228",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_sha_73510",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_1231346",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_391151",
+       "rank": 2,
+       "at_level": 47
+      },
+      {
+       "id": "pr_sha_1279353",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_sha_375767",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_sha_155271",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_sha_1279354",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_sha_373212",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "pr_sha_373280",
+       "rank": 1,
+       "at_level": 70
+      },
+      {
+       "id": "pr_sha_373273",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：DoT＋心靈震爆",
+       "text": "【鍵 3 吸血之觸】【鍵 4 暗言術：痛】掛好，再按【鍵 2 心靈震爆】，【鍵 0 精神鞭笞】填充。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 暗言術：瘋",
+       "text": "狂亂值夠了就按【鍵 1 暗言術：瘋】，快結束前刷新。"
+      },
+      {
+       "min_level": 15,
+       "title": "Lv.15 觸手猛擊",
+       "text": "多隻怪時先按【鍵 5 觸手猛擊】一次上 DoT。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 虛無形態",
+       "text": "【鍵 8 虛無形態】是爆發大招，王戰或血多的怪開。"
+      },
+      {
+       "min_level": 30,
+       "title": "Lv.30 暗言術：死",
+       "text": "目標血量低時【鍵 6】斬殺；怪讀條按【鍵 7 沉默】。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "御靈者是目前所有高等內容的預設首選。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/shadow-priest-pve-dps-spec-builds-talents",
+      "build": "Archon Raid Build"
+     }
+    },
+    "mplus_archon": {
+     "name": "傳奇鑰石流（御靈者｜目前首選）",
+     "hero_tree": "archon",
+     "summary": "Icy Veins 12.1.7 滿級傳奇鑰石配點（Archon Mythic+ Build），英雄天賦【御靈者】：晉升為光與影的終極型態：輝環強化並延長效果，爆發期傷害／治療大增，適合人多的團本與暗影輸出。",
+     "one_liner": "吸血之觸＋痛常駐，心靈震爆累狂亂值，暗言術：瘋不斷，精神鞭笞填充。",
+     "beginner_principle": "【DoT 掛滿→累積狂亂值→爆發】先上【鍵 3 吸血之觸】【鍵 4 暗言術：痛】，再用【鍵 2 心靈震爆】累積狂亂值，夠了就放【鍵 1 暗言術：瘋】；沒事做時【鍵 0 精神鞭笞】填充。",
+     "opener_burst": "【起手】吸血之觸＋暗言術：痛 → 輝環 → 虛無形態 → 注入能量 → 暗言術：瘋 → 心靈震爆，期間維持暗言術：瘋不斷。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_arc_453109",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_arc_1272308",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_arc_453845",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_arc_449806",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_arc_453783",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_arc_453799",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_arc_453828",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_arc_453917",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_arc_453918",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_arc_1272320",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_arc_453726",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_sha_335467",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_sha_1227280",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_sha_199484",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_sha_1250492",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_sha_377065",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_sha_341491",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_sha_391399",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_sha_228260",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_sha_407470",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_sha_391228",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_sha_73510",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_1231346",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_391151",
+       "rank": 2,
+       "at_level": 47
+      },
+      {
+       "id": "pr_sha_1279353",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_sha_375767",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_sha_155271",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_sha_1279354",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_sha_373212",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "pr_sha_373280",
+       "rank": 1,
+       "at_level": 70
+      },
+      {
+       "id": "pr_sha_373273",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：DoT＋心靈震爆",
+       "text": "【鍵 3 吸血之觸】【鍵 4 暗言術：痛】掛好，再按【鍵 2 心靈震爆】，【鍵 0 精神鞭笞】填充。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 暗言術：瘋",
+       "text": "狂亂值夠了就按【鍵 1 暗言術：瘋】，快結束前刷新。"
+      },
+      {
+       "min_level": 15,
+       "title": "Lv.15 觸手猛擊",
+       "text": "多隻怪時先按【鍵 5 觸手猛擊】一次上 DoT。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 虛無形態",
+       "text": "【鍵 8 虛無形態】是爆發大招，王戰或血多的怪開。"
+      },
+      {
+       "min_level": 30,
+       "title": "Lv.30 暗言術：死",
+       "text": "目標血量低時【鍵 6】斬殺；怪讀條按【鍵 7 沉默】。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "御靈者是目前所有高等內容的預設首選。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/shadow-priest-pve-dps-spec-builds-talents",
+      "build": "Archon Mythic+ Build"
+     }
+    },
+    "delve_archon": {
+     "name": "探究單刷流（御靈者）",
+     "hero_tree": "archon",
+     "summary": "Icy Veins 12.1.7 滿級探究配點（Archon Delves Build），英雄天賦【御靈者】：晉升為光與影的終極型態：輝環強化並延長效果，爆發期傷害／治療大增，適合人多的團本與暗影輸出。",
+     "one_liner": "吸血之觸＋痛常駐，心靈震爆累狂亂值，暗言術：瘋不斷，精神鞭笞填充。",
+     "beginner_principle": "【DoT 掛滿→累積狂亂值→爆發】先上【鍵 3 吸血之觸】【鍵 4 暗言術：痛】，再用【鍵 2 心靈震爆】累積狂亂值，夠了就放【鍵 1 暗言術：瘋】；沒事做時【鍵 0 精神鞭笞】填充。",
+     "opener_burst": "【起手】吸血之觸＋暗言術：痛 → 輝環 → 虛無形態 → 注入能量 → 暗言術：瘋 → 心靈震爆，期間維持暗言術：瘋不斷。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_arc_453109",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_arc_1272308",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_arc_453845",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_arc_449806",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_arc_453783",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_arc_453799",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_arc_453828",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_arc_453917",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "pr_arc_453918",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_arc_1272320",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_arc_453726",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_sha_335467",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_sha_1227280",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_sha_199484",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_sha_1250492",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_sha_377065",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_sha_341491",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_sha_391399",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_sha_228260",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_sha_407470",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_sha_391228",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_sha_73510",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_1231346",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_391151",
+       "rank": 2,
+       "at_level": 47
+      },
+      {
+       "id": "pr_sha_1279353",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_sha_375767",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_sha_155271",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_sha_1279354",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_sha_373212",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "pr_sha_373280",
+       "rank": 1,
+       "at_level": 70
+      },
+      {
+       "id": "pr_sha_373273",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：DoT＋心靈震爆",
+       "text": "【鍵 3 吸血之觸】【鍵 4 暗言術：痛】掛好，再按【鍵 2 心靈震爆】，【鍵 0 精神鞭笞】填充。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 暗言術：瘋",
+       "text": "狂亂值夠了就按【鍵 1 暗言術：瘋】，快結束前刷新。"
+      },
+      {
+       "min_level": 15,
+       "title": "Lv.15 觸手猛擊",
+       "text": "多隻怪時先按【鍵 5 觸手猛擊】一次上 DoT。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 虛無形態",
+       "text": "【鍵 8 虛無形態】是爆發大招，王戰或血多的怪開。"
+      },
+      {
+       "min_level": 30,
+       "title": "Lv.30 暗言術：死",
+       "text": "目標血量低時【鍵 6】斬殺；怪讀條按【鍵 7 沉默】。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "御靈者是目前所有高等內容的預設首選。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/shadow-priest-pve-dps-spec-builds-talents",
+      "build": "Archon Delves Build"
+     }
+    },
+    "raid_voidweaver": {
+     "name": "團本流（虛織者）",
+     "hero_tree": "voidweaver",
+     "summary": "Icy Veins 12.1.7 滿級團本配點（Voidweaver Raid Build），英雄天賦【虛織者】：駕馭虛空：虛無衝擊取代懲擊等基礎技、召喚虛無之力造成額外傷害，戒律的團本／傳奇鑰石首選。",
+     "one_liner": "吸血之觸＋痛常駐，心靈震爆累狂亂值，暗言術：瘋不斷，精神鞭笞填充。",
+     "beginner_principle": "【DoT 掛滿→累積狂亂值→爆發】先上【鍵 3 吸血之觸】【鍵 4 暗言術：痛】，再用【鍵 2 心靈震爆】累積狂亂值，夠了就放【鍵 1 暗言術：瘋】；沒事做時【鍵 0 精神鞭笞】填充。",
+     "opener_burst": "【起手】吸血之觸＋暗言術：痛 → 輝環 → 虛無形態 → 注入能量 → 暗言術：瘋 → 心靈震爆，期間維持暗言術：瘋不斷。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_voi_450405",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_voi_449880",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_voi_1266856",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_voi_1266883",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_voi_448403",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_voi_448278",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_voi_451234",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_voi_450612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_voi_451018",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_voi_451840",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_voi_1266845",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_sha_335467",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_sha_1227280",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_sha_199484",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_sha_1250492",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_sha_377065",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_sha_341491",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_sha_391399",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_sha_228260",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_sha_407470",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_sha_391228",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_sha_73510",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_1231346",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_391151",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "pr_sha_1279353",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_sha_375767",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_sha_155271",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_sha_1279354",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_sha_373212",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "pr_sha_373280",
+       "rank": 1,
+       "at_level": 70
+      },
+      {
+       "id": "pr_sha_373273",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：DoT＋心靈震爆",
+       "text": "【鍵 3 吸血之觸】【鍵 4 暗言術：痛】掛好，再按【鍵 2 心靈震爆】，【鍵 0 精神鞭笞】填充。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 暗言術：瘋",
+       "text": "狂亂值夠了就按【鍵 1 暗言術：瘋】，快結束前刷新。"
+      },
+      {
+       "min_level": 15,
+       "title": "Lv.15 觸手猛擊",
+       "text": "多隻怪時先按【鍵 5 觸手猛擊】一次上 DoT。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 虛無形態",
+       "text": "【鍵 8 虛無形態】是爆發大招，王戰或血多的怪開。"
+      },
+      {
+       "min_level": 30,
+       "title": "Lv.30 暗言術：死",
+       "text": "目標血量低時【鍵 6】斬殺；怪讀條按【鍵 7 沉默】。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "御靈者是目前所有高等內容的預設首選。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/shadow-priest-pve-dps-spec-builds-talents",
+      "build": "Voidweaver Raid Build"
+     }
+    },
+    "mplus_voidweaver": {
+     "name": "傳奇鑰石流（虛織者｜高層推王）",
+     "hero_tree": "voidweaver",
+     "summary": "Icy Veins 12.1.7 滿級傳奇鑰石配點（Voidweaver Mythic+ Build），英雄天賦【虛織者】：駕馭虛空：虛無衝擊取代懲擊等基礎技、召喚虛無之力造成額外傷害，戒律的團本／傳奇鑰石首選。",
+     "one_liner": "吸血之觸＋痛常駐，心靈震爆累狂亂值，暗言術：瘋不斷，精神鞭笞填充。",
+     "beginner_principle": "【DoT 掛滿→累積狂亂值→爆發】先上【鍵 3 吸血之觸】【鍵 4 暗言術：痛】，再用【鍵 2 心靈震爆】累積狂亂值，夠了就放【鍵 1 暗言術：瘋】；沒事做時【鍵 0 精神鞭笞】填充。",
+     "opener_burst": "【起手】吸血之觸＋暗言術：痛 → 輝環 → 虛無形態 → 注入能量 → 暗言術：瘋 → 心靈震爆，期間維持暗言術：瘋不斷。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_373466",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_voi_450405",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_voi_449880",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_voi_1266856",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_voi_1266883",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_voi_448403",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_voi_448278",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_voi_451234",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_voi_450612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_voi_451018",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_voi_451840",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_voi_1266845",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_sha_335467",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_sha_1227280",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_sha_199484",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_sha_1250492",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_sha_377065",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_sha_341491",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_sha_391399",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_sha_228260",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_sha_407470",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_sha_391228",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_sha_73510",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_1231346",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_391151",
+       "rank": 2,
+       "at_level": 47
+      },
+      {
+       "id": "pr_sha_1279353",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_sha_375767",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_sha_155271",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_sha_1279354",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_sha_373212",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "pr_sha_373280",
+       "rank": 1,
+       "at_level": 70
+      },
+      {
+       "id": "pr_sha_373273",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：DoT＋心靈震爆",
+       "text": "【鍵 3 吸血之觸】【鍵 4 暗言術：痛】掛好，再按【鍵 2 心靈震爆】，【鍵 0 精神鞭笞】填充。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 暗言術：瘋",
+       "text": "狂亂值夠了就按【鍵 1 暗言術：瘋】，快結束前刷新。"
+      },
+      {
+       "min_level": 15,
+       "title": "Lv.15 觸手猛擊",
+       "text": "多隻怪時先按【鍵 5 觸手猛擊】一次上 DoT。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 虛無形態",
+       "text": "【鍵 8 虛無形態】是爆發大招，王戰或血多的怪開。"
+      },
+      {
+       "min_level": 30,
+       "title": "Lv.30 暗言術：死",
+       "text": "目標血量低時【鍵 6】斬殺；怪讀條按【鍵 7 沉默】。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "御靈者是目前所有高等內容的預設首選。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/shadow-priest-pve-dps-spec-builds-talents",
+      "build": "Voidweaver Mythic+ Build"
+     }
+    },
+    "delve_voidweaver": {
+     "name": "探究單刷流（虛織者）",
+     "hero_tree": "voidweaver",
+     "summary": "Icy Veins 12.1.7 滿級探究配點（Voidweaver Delves Build），英雄天賦【虛織者】：駕馭虛空：虛無衝擊取代懲擊等基礎技、召喚虛無之力造成額外傷害，戒律的團本／傳奇鑰石首選。",
+     "one_liner": "吸血之觸＋痛常駐，心靈震爆累狂亂值，暗言術：瘋不斷，精神鞭笞填充。",
+     "beginner_principle": "【DoT 掛滿→累積狂亂值→爆發】先上【鍵 3 吸血之觸】【鍵 4 暗言術：痛】，再用【鍵 2 心靈震爆】累積狂亂值，夠了就放【鍵 1 暗言術：瘋】；沒事做時【鍵 0 精神鞭笞】填充。",
+     "opener_burst": "【起手】吸血之觸＋暗言術：痛 → 輝環 → 虛無形態 → 注入能量 → 暗言術：瘋 → 心靈震爆，期間維持暗言術：瘋不斷。",
+     "class_points": [
+      {
+       "id": "pr_cls_1250818",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_121536",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "pr_cls_10060",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_73325",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "pr_cls_1251030",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "pr_cls_1250820",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "pr_cls_1251077",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "pr_cls_1250835",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "pr_cls_8122",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_586",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "pr_cls_390972",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "pr_cls_368275",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "pr_cls_19236",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_373218",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "pr_cls_32375",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "pr_cls_193063",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_cls_390670",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_390667",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "pr_cls_373446",
+       "rank": 1,
+       "at_level": 64
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "pr_voi_450405",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "pr_voi_449880",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "pr_voi_1266856",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "pr_voi_1266883",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "pr_voi_448403",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "pr_voi_448278",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "pr_voi_451234",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "pr_voi_450612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "pr_voi_451018",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "pr_voi_451840",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "pr_voi_1266845",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "pr_sha_335467",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "pr_sha_1227280",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "pr_sha_199484",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "pr_sha_1250492",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "pr_sha_377065",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "pr_sha_341491",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "pr_sha_391399",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "pr_sha_228260",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "pr_sha_407470",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "pr_sha_391228",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "pr_sha_73510",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_1231346",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "pr_sha_391151",
+       "rank": 2,
+       "at_level": 47
+      },
+      {
+       "id": "pr_sha_1279353",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "pr_sha_375767",
+       "rank": 2,
+       "at_level": 55
+      },
+      {
+       "id": "pr_sha_155271",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "pr_sha_1279354",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "pr_sha_373212",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "pr_sha_373280",
+       "rank": 1,
+       "at_level": 70
+      },
+      {
+       "id": "pr_sha_373273",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 起步：DoT＋心靈震爆",
+       "text": "【鍵 3 吸血之觸】【鍵 4 暗言術：痛】掛好，再按【鍵 2 心靈震爆】，【鍵 0 精神鞭笞】填充。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11 暗言術：瘋",
+       "text": "狂亂值夠了就按【鍵 1 暗言術：瘋】，快結束前刷新。"
+      },
+      {
+       "min_level": 15,
+       "title": "Lv.15 觸手猛擊",
+       "text": "多隻怪時先按【鍵 5 觸手猛擊】一次上 DoT。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 虛無形態",
+       "text": "【鍵 8 虛無形態】是爆發大招，王戰或血多的怪開。"
+      },
+      {
+       "min_level": 30,
+       "title": "Lv.30 暗言術：死",
+       "text": "目標血量低時【鍵 6】斬殺；怪讀條按【鍵 7 沉默】。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "御靈者是目前所有高等內容的預設首選。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/shadow-priest-pve-dps-spec-builds-talents",
+      "build": "Voidweaver Delves Build"
+     }
+    }
+   }
+  }
+ }
+}

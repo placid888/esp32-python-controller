@@ -1,8 +1,23 @@
 # ESP32 Python Controller（魔獸世界硬體 HID 自動化控制台）
 
-本專案結合 **ESP32-S3 原生 USB HID 韌體**、**Windows Python 圖形化控制台**，以及 **魔獸世界 12.1 (Midnight) 唯讀狀態色塊插件 (`ESP32AssistBlocks` / `/eab`)**，透過純畫面採色與區域網路 UDP JSON 指令，實現高度客製化的戰鬥輔助、5 人本自動補血、敵對目標優先驅散、AoE 群怪切換、施法條防打斷與自動釣魚。
+本專案結合 **ESP32-S3 原生 USB HID 韌體**、**Windows Python 圖形化控制台**，以及 **魔獸世界 12.1 (Midnight) 唯讀狀態色塊插件 (`ESP32AssistBlocks` / `/eab`)**，透過純畫面採色與區域網路 UDP JSON 指令，實現客製化的戰鬥輔助、5 人本自動補血、敵對目標優先驅散、AoE 群怪切換、施法條防打斷與 USB 音訊自動釣魚。
 
-> **安全設計原則**：Python 端完全不讀取或修改魔獸記憶體；僅透過官方畫面像素採樣與 WoW SavedVariables 唯讀檔案連動，並由獨立硬體 ESP32-S3 模擬 USB 鍵盤／滑鼠輸入。
+> **安全設計原則**：Python 端完全不讀取或修改魔獸記憶體；只透過畫面像素取樣與 WoW SavedVariables 唯讀檔案連動，並由獨立硬體 ESP32-S3 模擬 USB 鍵盤／滑鼠輸入。插件心跳、角色身分比對等多層保護在狀態不確定時一律「不按」。
+
+---
+
+## 目錄
+
+1. [專案目錄結構](#專案目錄結構)
+2. [最新功能總覽（2026-12）](#最新功能總覽2026-12)
+3. [快速上手](#快速上手)
+4. [ESP32 韌體（esp32-uac-fishing）](#esp32-韌體esp32-uac-fishing)
+5. [魔獸插件 ESP32AssistBlocks v4.3（/eab）](#魔獸插件-esp32assistblocks-v43eab)
+6. [Python 控制台模組說明（65 支）](#python-控制台模組說明65-支)
+7. [資料檔](#資料檔)
+8. [UDP 通訊協定](#udp-通訊協定)
+9. [測試](#測試)
+10. [安全與使用提醒](#安全與使用提醒)
 
 ---
 
@@ -10,19 +25,50 @@
 
 ```text
 esp32-python-controller/
-├── README.md                        本說明文件（含架構、操作與全部 51 支 Python 檔案導覽）
-├── VALIDATION.md                    歷次驗證與測試紀錄
-├── docs/                            進度與技術文件
-├── esp32-uac-fishing/               ESP32-S3 雙模韌體（USB HID + UAC 音訊釣魚 + ST7789 LCD）
-├── wow-addon/ESP32AssistBlocks/     魔獸世界 12.1 插件 (/eab)：36 種狀態燈、單鍵規則、介面整理、法術書快照
-└── python/                          Windows Python 控制台（共 51 支 .py 模組）
+├── README.md                          本說明文件
+├── VALIDATION.md                      歷次驗證與測試紀錄（含每項功能的實測狀態）
+├── docs/                              進度與技術文件
+├── esp32-uac-fishing/                 ESP32-S3 韌體（ESP-IDF 5.5）：USB HID 鍵鼠 + UAC 音訊釣魚 + ST7789 LCD + Wi-Fi UDP
+│   └── main/
+│       ├── main.c                     主迴圈、釣魚狀態機、LCD 顯示切換、螢幕保護與睡眠
+│       ├── wifi_udp.c / .h            UDP 8888 指令伺服器（送鍵、LCD、釣魚、Wi-Fi 指令）
+│       ├── wifi_prov.c / .h           Wi-Fi 帳密（NVS）、自動重連、設定熱點 + 手機設定頁
+│       ├── lcd_ui.c / .h              釣魚／戰鬥／身分／拾取／Wi-Fi 設定畫面與中文點陣圖
+│       ├── wow_screensaver.c / .h     螢幕保護：聯盟 vs 部落全職業對戰動畫（中文招式與對話）
+│       ├── zh_phrases.h               螢幕保護用中文點陣字（由 python/tools 產生）
+│       ├── usb_descriptors.c / .h     TinyUSB 複合裝置（UAC2 喇叭 + HID 鍵盤 + HID 滑鼠）
+│       └── wifi_secrets.example.h     Wi-Fi 預設帳密範本（複製成 wifi_secrets.h，已被 .gitignore 排除）
+├── wow-addon/
+│   ├── ESP32AssistBlocks/             魔獸 12.1 插件（/eab）
+│   └── INSTALL_WOW_ADDON.cmd          一鍵安裝到 World of Warcraft\_retail_\Interface\AddOns
+└── python/                            Windows Python 控制台（65 支 .py、16 個測試檔）
+    ├── data/                          天賦頁資料（盜賊、牧師）與 12.1 技能名稱參考表
+    ├── tests/                         unittest 測試
+    └── tools/                         開發工具（中文點陣字產生器等）
 ```
 
 ---
 
-## 快速上手流程
+## 最新功能總覽（2026-12）
 
-### 1. 啟動 Python 控制台
+| 類別 | 功能 | 說明 |
+| :--- | :--- | :--- |
+| 技能鍵智能化 | 第一階段：戰鬥回放與診斷報告 | 每場戰鬥自動記錄燈號、選鍵、被擋原因與 ESP32 回覆，「📊 戰鬥報告」分頁顯示空轉時間、反應延遲、順位檢查。 |
+| 技能鍵智能化 | 第二階段：全職業單鍵條件 | `/eab` 第三頁每格可設主／次資源上下限、充能、目標血量 %、自身增益、觸發高亮、潛行；依專精分開儲存；讀不到（12.x 秘密值）時可選「不亮燈」或「忽略」；`/eab probe` 檢測哪些數值戰鬥中讀得到。 |
+| 安全 | 角色身分比對 | 插件畫出「身分色塊」（職業、專精、英雄天賦、角色名稱），Python 比對選的職業，不符立刻暫停送鍵並放開所有按鍵，ESP32 顯示紅色 WRONG CLASS。 |
+| 安全 | 插件心跳 | 心跳色塊停止白／橘交替超過 0.3 秒即暫停所有送鍵；心跳位置可在 `/eab` 拖曳，Python 自動跟上。 |
+| ESP32 | Wi-Fi 設定不用重新燒錄 | 帳密存 ESP32 記憶體；連不上 30 秒自動開熱點 `ESP32-WOW-XXXX`，手機連上會跳出設定頁；Python「📶 ESP32 Wi-Fi 設定…」可直接送新帳密；「🔍 自動尋找 ESP32」自動填 IP。 |
+| ESP32 | 中文 LCD | 戰鬥標題顯示「角色名·專精」，停手 3 秒切身分畫面；釣魚即時顯示拾取物品（品質上色，拾取瞬間大字 4 秒）。 |
+| ESP32 | 螢幕保護美化 | 中文職業／招式（12.1 台服名稱）、對話泡泡、粒子特效、畫面震動、殘血「奧義爆發」大招。 |
+| 天賦頁 | 多職業 | 盜賊、牧師三區模擬天賦樹、10～90 級逐級點法、Icy Veins／Wowhead 流派、1~0 配鍵建議與 `/eab` 連動檢查。 |
+| 資料 | 12.1 台服名稱 | 全職業技能名稱、打法循環（40 專精＋7 補師）依 wago.tools DB2 與 Icy Veins 12.1.7 校正。 |
+
+---
+
+## 快速上手
+
+### 1. 安裝與啟動 Python 控制台
+
 ```powershell
 cd python
 python -m venv .venv
@@ -30,121 +76,226 @@ python -m venv .venv
 Copy-Item config.example.json config.json
 .venv\Scripts\python.exe gui.py
 ```
-> 亦可使用 `pythonw.exe START_GUI.pyw` 或桌面捷徑無黑窗啟動（啟動異常會寫入 `python/gui-startup.log`）。
 
-### 2. 日常設定與聯動步驟
-1. **魔獸內開啟 `/eab`**：
-   - **第一頁「色塊設定 (13)」**：可點擊 `#1～#13` 任一卡片自訂 **36 種偵測條件**（含進戰、敵對目標、王戰、自動斷法、目標可驅散魔法、目標激怒等）。
-   - **第三頁「快捷欄燈號」**：對應主快捷欄 `1~0` 純綠燈 `(0,255,0)`，點任一格可自訂該鍵冷卻／射程／資源／DoT 防連發秒數。
-   - **第四頁「介面整理」**：一鍵同步 EditMode、Dominos 快捷列、MiliUI 單位框架（血條／施法條）、Chattynator 聊天室、XIV 資訊條與 `/eab` 座標，並支援一鍵 `/reload`。
-2. **遊戲輸入 `/reload`**：讓魔獸將最新 `/eab` 設定與角色真實法術書／天賦快照寫入 SavedVariables。
-3. **Python 控制台同步**：
-   - 切到 **`🎯 技能與採色設定`** → 點 **`🔄 從魔獸 /eab 同步設定`**（自動帶入座標、等級與真實天賦，例如暗牧點了「悲慘」會自動免放暗言術：痛）。
-   - 依需求在子分頁設定 **施法條防打斷**、**目標增益優先驅散**、**AoE 白名單**、或 **5 人本小隊補血（含滑鼠框選小隊血條）**。
-   - 按 **`儲存設定（目前 Profile）`**。
-4. **開始使用**：切到 **`⚔️ 戰鬥主控台`** → 填 ESP32 IPv4 → **`初始化 UDP`** → 確認右上角亮綠燈 → **`啟動視覺監控`**。
+> 也可以用 `pythonw.exe START_GUI.pyw` 無黑窗啟動（啟動異常寫入 `python/gui-startup.log`）。控制台有單一實例鎖，重複開啟會直接結束。
 
----
+### 2. 安裝魔獸插件
 
-## `python/` 全部 51 支檔案完整說明
+執行 `wow-addon/INSTALL_WOW_ADDON.cmd`（或手動把 `wow-addon/ESP32AssistBlocks` 複製到 `World of Warcraft\_retail_\Interface\AddOns`），進遊戲後 `/reload`。
 
-### 一、主程式與介面殼層（GUI / UI）
-| 檔案名稱 | 功能說明 |
-| :--- | :--- |
-| `gui.py` | Tkinter 主控台入口：整合 4 大主分頁（戰鬥主控台、自動釣魚、技能與採色設定、硬體與進階）、UDP 狀態輪詢、單一實例 Mutex 鎖 (`SingleInstanceLock`) 與啟動防呆檢查。 |
-| `dashboard_layout.py` | 深色電競風格主題與 4 分頁可捲動主殼層版面配置（含頂部新手教學、ESP32 連線狀態徽章與緊急「停止全部」按鈕）。 |
-| `profile_ui.py` | 設定檔管理與「技能與採色設定」核心介面：包含 4 個模組化子分頁（基礎輸出與 `/eab` 同步、防打斷與王戰、AoE 與小隊補血、獵人進階）、10 格免逗號順序、滑鼠框選小隊 ROI 與節點採色表格。 |
-| `spec_ui.py` | 版本／等級／職業／專精選擇列與技能書建議卡片：顯示全等級建議鍵位、39 專精主流天賦／循環口訣、7 大補師 `7/8/9/0` 補血鍵位，以及單點 6 色 WA 設定與自訂技能表編輯視窗。 |
-| `mini_hud.py` | 精簡置頂可拖曳的迷你浮窗（Mini HUD），適合無邊框視窗化遊玩時快速查看監控狀態與切換 AoE／啟停。 |
-| `guided_tour.py` | 互動式新手導覽模組：於控制台上繪製平滑移動的虛擬滑鼠與高亮框，並內嵌擬真《魔獸世界》模擬畫面 (`WowMiniScene`) 逐步演示操作。 |
-| `settings_backup_ui.py` | 本機設定檔備份與還原圖形介面，還原前會強制確認目前非監控狀態並經使用者確認。 |
-| `wa_simulator_ui.py` | 離線 WeakAuras 6 色塊模擬測試器，免開魔獸即可在本機驗證色塊採色與 ESP32 送鍵反應。 |
+### 3. 連接 ESP32
 
-### 二、核心視覺偵測與決策引擎
-| 檔案名稱 | 功能說明 |
-| :--- | :--- |
-| `main.py` | 命令列 (CLI) 入口，與 GUI 共用同一套 `DetectorWorker` 核心偵測與決策管線。 |
-| `detector.py` | 獨立背景偵測工作執行緒 (`DetectorWorker`)：100Hz 畫面取樣與優先權仲裁（讀條保護 → 5 人本補血 → 目標增益優先驅散 → 獵人印記 → AoE 換目標 → 一般技能），`stop()` 具超時與 `daemon=True` 防卡死保護。 |
-| `decision.py` | 技能仲裁與隨機延遲排程引擎 (`DecisionEngine`)：負責最高優先技能挑選、單一 in-flight 事件管理與防連發延遲。 |
-| `vision.py` | 基於 `mss` 的高速螢幕擷取封裝 (`GameVision`)，提供單點／3×3／5×5 區域 RGB 取樣。 |
-| `skill_model.py` | 技能順序 (`Skill_1..Skill_0`)、固定 HID 按鍵對照、順位正規化與鋒銳射擊預設的單一事實來源。 |
-| `wow_sampling.py` | Fail-closed 安全節點取樣工具（純畫面取樣，不碰 GUI 與網路輸出）。 |
+1. ESP32 插上電腦 USB，等螢幕最下方出現 IP。
+2. 控制台「戰鬥主控台」按 **🔍 自動尋找 ESP32**（自動填 IP）→ **初始化 UDP** → **測試 LCD**。
+3. 第一次使用或換 Wi-Fi：按 **📶 ESP32 Wi-Fi 設定…**，或讓 ESP32 開設定熱點用手機設定（見下方韌體章節）。
+4. 燒錄或拔插 ESP32 後，遊戲內輸入 `/console Sound_Restart`，讓魔獸聲音重新送到 ESP32（釣魚需要）。
 
-### 三、戰鬥策略與防護模組
-| 檔案名稱 | 功能說明 |
-| :--- | :--- |
-| `cast_guard.py` | 玩家施法條防打斷守衛：支援 `dark`（變暗）、`brightness`（變亮）、`color`（指定 RGB）模式與容許穿插鍵，保護讀條與引導法術不中斷。 |
-| `dispel_guard.py` | 敵對目標增益優先驅散模組：獨立偵測目標可驅散魔法／激怒色塊，高於所有一般輸出優先送出驅散鍵，內建冷卻節流與全 13 職業驅散技對照提示。 |
-| `party_healer.py` | 5 人副本小隊血條掃描器 (`PartyBarScanner`) 與補血／支援策略引擎 (`PartyHealerEngine`)：分離全域 ROI 掃描設定與各職業專精策略（直覺補血、預鋪鎖定、隊友輔助＋協助主坦切怪）。 |
-| `aoe_mode.py` | 全職業 AoE 模式狀態機：支援嚴格技能白名單、全域熱鍵切換（如 `F7`）、戰鬥死怪自動換目標、脫戰自動切回單體、提示音與點擊穿透大字浮層。 |
-| `boss_priority.py` | 高血量／菁英／首領目標偵測模組：偵測到王戰色塊時自動切換至王戰專屬技能順位。 |
-| `mark_opener.py` | 獵人印記開怪狀態機 (`OpenerMark`)：管理開戰前／開戰後印記重試間隔與次數上限。 |
-| `mark_icon.py` | 純 NumPy 實作的原生目標減益圖示偵測器，支援與 WA 色塊組成雙保險印記偵測。 |
+### 4. 日常使用
 
-### 四、角色專精資料與魔獸 `/eab` 聯動
-| 檔案名稱 | 功能說明 |
-| :--- | :--- |
-| `class_registry.py` | 全 13 職業、39 專精的純資料註冊表（含名稱、專精 ID 與各專精建議補血策略）。 |
-| `wow_spellbook.py` | 魔獸 12.1（與經典服）各等級練級技能書：內建 1~0 順排建議鍵位、全等級總覽、全 39 專精主流天賦與循環口訣、7 大補師 `7/8/9/0` 補血鍵位對照，以及遊戲天賦連動規則（如暗牧「悲慘」自動排除痛）。 |
-| `eab_sync.py` | 魔獸 `/eab` SavedVariables (`ESP32AssistBlocks.lua`) 解析與同步器：讀取真實色塊座標、單鍵開關與角色法術書／天賦快照，並提供節點中文名稱對照。 |
-| `spec_data.py` | 設定檔核心樹狀資料結構管理：負責全域設定、職業共用閘門節點與各專精獨立設定（`aoe_mode`、`party_support`、`dispel_guard` 等）的讀寫與相容視圖生成。 |
-| `profile_store.py` | 版本化 Profile 儲存層（`config.json`）：負責設定檔遷移、驗證與原子性寫入。 |
-
-### 五、校準、熱鍵、視窗與診斷工具
-| 檔案名稱 | 功能說明 |
-| :--- | :--- |
-| `hotkey_capture.py` | Windows 全域 `F8` 座標與顏色採集背景執行緒（獨立擁有 Win32 訊息迴圈與 MSS 實例，不阻塞 Tk 主執行緒）。 |
-| `calibration_hotkeys.py` | 全域 `F9 / F10` 亮度校準熱鍵監聽器，事件安全回傳至 Tk 主執行緒路由。 |
-| `calibration_ui.py` | 亮度與色塊校準流程圖形介面，負責引導亮／暗取樣並計算建議門檻。 |
-| `brightness_calibration.py` | 唯讀亮度校準演算法，完全獨立於偵測器與傳輸層。 |
-| `wow_calibration.py` | 針對魔獸視窗相對座標 (`wow_client`) 的唯讀 `F8` 校準工具。 |
-| `wow_window.py` | 唯讀魔獸視窗幾何資訊查詢（取得視窗標題、客戶區座標與前景狀態，不掛鉤也不讀記憶體）。 |
-| `wow_geometry_trace.py` | 唯讀視窗幾何變化追蹤記錄器，協助排查視窗移動或縮放造成的取樣偏移。 |
-| `target_diagnostics.py` | 節流式即時診斷記錄器（支援 `sink=None` 避免主執行緒卡頓），追蹤節點像素、閘門與送鍵延遲。 |
-| `mark_trace.py` | 背景守護寫入執行緒的印記與事件日誌記錄器（輸出至 `python/logs/mark_trace.log`）。 |
-| `dry_monitor.py` | Dry Run 觀察模式診斷器：完整運行 `DetectorWorker` 邏輯但阻斷最終實體輸出，用於安全驗證。 |
-| `output_guard.py` | 行程內診斷輸出守衛，於 Dry Run 模式阻擋任何意外的 UDP 封包發送。 |
-| `output_mode_session.py` | GUI 輸出模式啟動與切換交接模組（預設以正常 UDP 模式啟動，僅明確指定時才進 Dry Run）。 |
-| `focus_digits.py` | 固定版面數字辨識原型（用於讀取獵人集中值等可見數字）。 |
-| `focus_monitor.py` | 唯讀固定版面資源數值估算器，不涉及輸入與網路。 |
-
-### 六、自動釣魚、音訊與拾取追蹤
-| 檔案名稱 | 功能說明 |
-| :--- | :--- |
-| `auto_fishing.py` | 視覺浮標＋水花偵測自動釣魚控制器，透過 ESP32 UDP HID 執行拋竿與收竿。 |
-| `uac_fishing_monitor.py` | ESP32-S3 UAC 音訊釣魚監控面板：透過硬體音訊能量偵測上鉤水聲，含即時波形／紀錄與完整控制介面。 |
-| `audio_switcher.py` | 零外部依賴的 Windows 預設音訊播放裝置切換器，方便釣魚模式自動切換輸出至 ESP32 UAC。 |
-| `fishing_settings.py` | 依 Profile 讀寫與驗證自動釣魚參數設定。 |
-| `wow_loot_tracker.py` | 非侵入式魔獸拾取統計追蹤器，透過解析官方 `/chatlog` 文字檔統計釣魚與打怪收穫。 |
-
-### 七、網路傳輸、硬體設定與備份底層
-| 檔案名稱 | 功能說明 |
-| :--- | :--- |
-| `transport.py` | 非阻塞有界佇列 UDP JSON 傳輸器 (`ESP32Controller`)，背景執行緒負責收發封包與紀錄傳送證據。 |
-| `endpoint_settings.py` | ESP32 目標 IP 與 Port 的驗證與持久化儲存。 |
-| `lcd_settings.py` | ESP32 雙模 ST7789 LCD（釣魚／戰鬥模式、螢幕保護與休眠秒數）設定與測試模組。 |
-| `settings_backup.py` | 本機設定檔驗證與快照備份／還原核心邏輯。 |
-
-### 八、AI 桌面工具與自動化教學腳本
-| 檔案名稱 | 功能說明 |
-| :--- | :--- |
-| `mcp_desktop_server.py` | 本機 Streamable HTTP MCP 伺服器（`http://127.0.0.1:8765/mcp`），提供桌面資訊、全螢幕截圖、滑鼠／鍵盤操作與自動釣魚遠端控制介面。 |
-| `windows_automation_tutorial.py` | Windows 自動化控制（螢幕截圖、滑鼠移動、鍵盤輸入）繁體中文入門教學範例腳本（支援安全 Dry Run 演示）。 |
+1. 魔獸內 `/eab`：
+   - **色塊設定**：13 顆狀態燈（進戰、目標、王戰、斷法、驅散、激怒…），「解鎖拖曳」可移動所有方塊。
+   - **快捷欄燈號**：主快捷欄 1~0 綠燈，點任一格設定單鍵條件（資源、充能、目標血量、增益…）。
+   - **介面整理**：一鍵同步 EditMode、Dominos、單位框架、聊天室與 `/eab` 座標。
+   - **身分／拾取**：身分與拾取色塊的開關、位置、目前寫入內容與重疊檢查。
+2. 遊戲 `/reload`，把設定與角色快照寫入 SavedVariables。
+3. 控制台「技能與採色設定」→ **🔄 從魔獸 /eab 同步設定** → 選職業／專精 → **儲存設定**。
+4. 「戰鬥主控台」→ **啟動視覺監控**。UDP 區下方的「🪪 遊戲角色」顯示身分比對結果。
 
 ---
 
-## UDP 通訊協定簡介
+## ESP32 韌體（esp32-uac-fishing）
 
-預設目的 Port 為 **`8888`**，每個封包為單一 UTF-8 JSON 物件（上限 1024 bytes）：
+- **開發環境**：ESP-IDF 5.5.5，目標 ESP32-S3（2MB Flash）。
+- **編譯燒錄**：
+  ```powershell
+  cd esp32-uac-fishing
+  Copy-Item main\wifi_secrets.example.h main\wifi_secrets.h   # 可留空，之後用手機或 Python 設定
+  idf.py build
+  idf.py -p COM7 flash      # 按住 BOOT 插 USB 進入燒錄模式；燒完拔插一次（不按 BOOT）
+  ```
+- **USB 複合裝置**：UAC2 喇叭（Windows 顯示「ESP32 Fishing Speaker」）＋ HID 鍵盤 ＋ HID 滑鼠。
+- **Wi-Fi**：
+  - 帳密存在 NVS（`wifi_cfg`），沒存過才用 `wifi_secrets.h` 的預設值。
+  - 開機或斷線後 30 秒連不上 → 開熱點 `ESP32-WOW-XXXX`（8 位數字密碼顯示在螢幕），手機連上自動跳出設定頁（`192.168.4.1`）。
+  - 螢幕最下行顯示狀態與 ESP-IDF 斷線代碼，例如 `WIFI:NO AP 201`、`WIFI:BAD PW 15`。
+- **LCD 畫面**：
+  - 釣魚：音量條、門檻、上鉤數、IP；拾取時大字 4 秒，之後保留小字一行。
+  - 戰鬥：大字按鍵、計數；標題列中文「角色·專精」；停手 3 秒切身分畫面；職業不符顯示紅色 WRONG CLASS。
+  - 螢幕保護：聯盟 vs 部落 9 職業對戰動畫，可設定閒置秒數與背光睡眠。
+- **中文點陣字**：動態文字（角色名、物品）由 Python 畫好用 `lcd_bitmap` 傳送；螢幕保護的固定句子由 `python/tools/gen_lcd_zh_phrases.py` 產生 `main/zh_phrases.h`。
 
-```json
-{"action":"lcd_test","message":"UDP OK"}
-{"action":"tap","key":"1"}
-{"action":"release_all"}
+---
+
+## 魔獸插件 ESP32AssistBlocks v4.3（/eab）
+
+| 分頁／指令 | 說明 |
+| :--- | :--- |
+| 色塊設定 (13) | Y=166 一排 13 顆狀態燈＋心跳（白／橘交替）。每格 36 種條件可選；「解鎖拖曳 / 常亮測試」可移動全部方塊（含心跳、身分／拾取色塊）。 |
+| 常用巨集庫 | 各職業常用巨集一鍵建立。 |
+| 快捷欄燈號 | 主快捷欄 1~0 綠燈（預設 Y=194）。單鍵條件：主資源 ≥／≤（法力用 %）、次要資源（連擊點、聖能、靈魂碎片、精華、符文、真氣、秘法充能）、充能層數、目標血量 %、自身增益有／沒有／層數、觸發高亮、潛行；讀不到時「不亮燈」或「忽略」；條件依專精分開儲存。 |
+| 介面整理 | EditMode、Dominos、單位框架、Chattynator、XIV 資訊條與座標一鍵同步。 |
+| 身分／拾取 | 56 格身分色塊（預設 X=412, Y=166）與下方拾取色塊（Y+10）：開關、座標、解鎖拖曳、目前寫入內容、重疊警告。 |
+| `/eab probe [秒數]` | 檢測 13 類數值在戰鬥外／戰鬥中是否為 12.x 秘密值，結果存 `ESP32AssistBlocksDB.secretProbe`（`/eab probe stop` 提早結束）。 |
+| 自動聊天紀錄 | 登入自動開 `/chatlog`（拾取清單用；檔案非即時寫入，即時顯示改用拾取色塊）。 |
+
+**色塊編碼（身分／拾取）**：每格 4×8 實體像素，R/G/B 各四階（0/85/170/255）＝6 bits；開頭洋紅＋青色定位，接著 `[magic][版本][長度][資料][CRC-8]`。身分 magic `E`（職業、專精、等級、英雄天賦、名稱 UTF-8），拾取 magic `L`（序號、品質、數量、物品 ID、名稱）。Python 端實作在 `identity_guard.py`，兩邊有 LuaJIT 交叉測試。
+
+---
+
+## Python 控制台模組說明（65 支）
+
+### 一、主程式與介面
+
+| 檔案 | 功能 |
+| :--- | :--- |
+| `gui.py` | Tkinter 主控台：4 大分頁、UDP 狀態輪詢、單一實例鎖、偵測事件處理（心跳、身分比對、AoE…）、ESP32 中文身分推送、自動尋找 ESP32。 |
+| `dashboard_layout.py` | 深色主題與分頁版面、頂部狀態徽章與緊急停止。 |
+| `profile_ui.py` | 「技能與採色設定」：基礎輸出與 `/eab` 同步、防打斷與王戰、AoE 與小隊補血、獵人進階、節點採色表格。 |
+| `spec_ui.py` | 版本／等級／職業／專精選擇、技能書建議卡、打法循環與補師 7/8/9/0、天賦頁入口。 |
+| `rogue_talent_guide.py` | 多職業天賦頁（目前盜賊、牧師）：三區模擬天賦樹、10～90 級流派、1~0 配鍵建議、套用草稿、`/eab` 連動檢查。依主視窗職業載入 `data/<職業>_talents.json`。 |
+| `combat_report_ui.py` | 「📊 戰鬥報告」分頁：最近戰鬥列表、時間軸與文字報告。 |
+| `safety_ui.py` | 「💓 心跳與緊急反射」設定分頁。 |
+| `wifi_setup_ui.py` | 「📶 ESP32 Wi-Fi 設定」視窗：尋找 ESP32、套用 IP、送出新 Wi-Fi 帳密、手機設定說明。 |
+| `mini_hud.py` | 置頂迷你浮窗。 |
+| `guided_tour.py` | 互動式新手導覽（虛擬滑鼠＋模擬魔獸畫面）。 |
+| `settings_backup_ui.py` | 設定備份與還原介面。 |
+| `wa_simulator_ui.py` | 離線 WeakAuras 6 色塊模擬測試器。 |
+
+### 二、偵測與決策
+
+| 檔案 | 功能 |
+| :--- | :--- |
+| `main.py` | 命令列入口，與 GUI 共用 `DetectorWorker`。 |
+| `detector.py` | 背景偵測執行緒：心跳 → 身分比對 → 讀條保護 → 補血 → 驅散 → 印記 → AoE → 一般技能；所有紀錄掛鉤皆 try/except，不影響送鍵。 |
+| `decision.py` | 技能仲裁與延遲排程、防連發鎖。 |
+| `vision.py` | `mss` 螢幕擷取（單點、3×3、5×5、任意區域）。 |
+| `skill_model.py` | 技能順序與 HID 按鍵對照的單一事實來源。 |
+| `wow_sampling.py` | Fail-closed 節點取樣。 |
+| `hid_keys.py` | ESP32 韌體按鍵規格的 Python 實作。 |
+
+### 三、戰鬥策略與防護
+
+| 檔案 | 功能 |
+| :--- | :--- |
+| `heartbeat_guard.py` | 插件心跳監控：白／橘停止交替即暫停送鍵並送一次 release_all。 |
+| `identity_guard.py` | 身分／拾取色塊解碼；身分與 Python 選的職業／專精不符（連續 2 次）即暫停送鍵；讀不到不擋。 |
+| `reflex_guard.py` | 緊急反射層：自身低血量保命與自動斷法插隊。 |
+| `priority_boost.py` | 條件式插隊（依色塊把技能排到最前面，最多 5 條）。 |
+| `cast_guard.py` | 施法條防打斷。 |
+| `dispel_guard.py` | 敵對目標增益優先驅散（13 職業驅散技對照）。 |
+| `party_healer.py` | 5 人本小隊血條掃描與補血策略。 |
+| `aoe_mode.py` | AoE 模式狀態機（白名單、F7 熱鍵、自動換目標、脫戰切回）。 |
+| `boss_priority.py` | 王戰色塊切換王戰順位。 |
+| `mark_opener.py` / `mark_icon.py` | 獵人印記開怪與減益圖示偵測。 |
+
+### 四、診斷與紀錄
+
+| 檔案 | 功能 |
+| :--- | :--- |
+| `combat_recorder.py` | 戰鬥紀錄器：只排入佇列，背景執行緒依「進戰到脫戰 3 秒」切檔，存 `diagnostics/combat_logs/fight_*.jsonl`（最多 60 場）。 |
+| `combat_report.py` | 戰鬥分析：各鍵亮燈秒數、送出次數、反應延遲、被擋原因、空轉、ESP32 回覆、順位檢查。 |
+| `firmware_replies.py` | ESP32 回覆錯誤說明與「錯誤太多就停止」判斷。 |
+| `target_diagnostics.py` / `mark_trace.py` | 節流式診斷與印記事件日誌。 |
+| `dry_monitor.py` / `output_guard.py` / `output_mode_session.py` | Dry Run 觀察模式與輸出阻擋。 |
+| `wow_window.py` / `wow_geometry_trace.py` | 唯讀魔獸視窗幾何查詢與追蹤。 |
+| `focus_digits.py` / `focus_monitor.py` | 固定版面數字辨識原型。 |
+
+### 五、職業資料與 `/eab` 聯動
+
+| 檔案 | 功能 |
+| :--- | :--- |
+| `class_registry.py` | 13 職業、40 專精註冊表與補血策略。 |
+| `wow_spellbook.py` | 12.1 技能書（台服名稱）、1~0 建議、40 專精打法循環與群怪循環、7 補師 7/8/9/0。 |
+| `eab_sync.py` | SavedVariables 解析：色塊座標、單鍵規則（依專精）、角色快照、`secretProbe`、身分色塊與心跳位置。 |
+| `spec_data.py` / `profile_store.py` | 設定檔資料結構、版本遷移與原子寫入。 |
+
+### 六、校準與熱鍵
+
+| 檔案 | 功能 |
+| :--- | :--- |
+| `hotkey_capture.py` | F8 座標與顏色採集。 |
+| `calibration_hotkeys.py` / `calibration_ui.py` / `brightness_calibration.py` | F9／F10 亮度校準。 |
+| `wow_calibration.py` | 魔獸視窗相對座標校準。 |
+
+### 七、自動釣魚與 LCD
+
+| 檔案 | 功能 |
+| :--- | :--- |
+| `uac_fishing_monitor.py` | ESP32 UAC 音訊釣魚面板；拾取清單（`/chatlog`）＋即時拾取色塊 → ESP32 釣魚畫面顯示物品。 |
+| `auto_fishing.py` | 視覺浮標偵測釣魚（舊方案）。 |
+| `audio_switcher.py` | Windows 預設播放裝置切換（切到 ESP32 喇叭）。 |
+| `fishing_settings.py` | 釣魚參數讀寫。 |
+| `wow_loot_tracker.py` | `/chatlog` 拾取解析。 |
+| `lcd_settings.py` | LCD 樣式編輯器與測試。 |
+| `lcd_identity.py` | 中文轉 1-bit 點陣圖（微軟正黑體）：身分標題、名稱、職業資訊、拾取（含拾取大字兩行）。 |
+
+### 八、網路、Wi-Fi 與備份
+
+| 檔案 | 功能 |
+| :--- | :--- |
+| `transport.py` | 非阻塞 UDP JSON 傳輸（`ESP32Controller`）與傳送紀錄。 |
+| `esp32_wifi.py` | 廣播尋找 ESP32（`discover`）、送出 `wifi_set`、讀 Windows 目前 SSID 與已存密碼。 |
+| `endpoint_settings.py` | ESP32 IP／Port 儲存。 |
+| `settings_backup.py` | 設定檔備份與還原。 |
+
+### 九、其他工具
+
+| 檔案 | 功能 |
+| :--- | :--- |
+| `mcp_desktop_server.py` | 本機 MCP 伺服器（桌面截圖、鍵鼠、釣魚遠端控制）。 |
+| `windows_automation_tutorial.py` | Windows 自動化入門範例。 |
+| `tools/gen_lcd_zh_phrases.py` | 產生螢幕保護中文點陣字 `zh_phrases.h`。 |
+| `tools/fast_reaction.py` | 一次性工具：把舊預設 180–280ms 的技能反應延遲改成 25–60ms（先備份 config.json）。 |
+
+---
+
+## 資料檔
+
+| 檔案 | 內容 |
+| :--- | :--- |
+| `python/data/rogue_talents.json` | 盜賊三專精天賦樹、英雄天賦、每專精 6 套流派（含 Icy Veins 12.1.7 來源）、1~0 配鍵。 |
+| `python/data/priest_talents.json` | 牧師：職業樹 20 格、三專精各 20 格、英雄樹（神諭者／御靈者／虛織者）各 12 格；Icy Veins 12.1.7 練等逐級點法與團本／傳奇鑰石／探究流派，Wowhead 交叉確認英雄首選。 |
+| `python/data/spell_reference_12_1.json` | 12.1.7 台服技能名稱精簡參考表（測試用）。 |
+
+天賦頁資料由 wago.tools 12.1.7.71319 DB2（SpellName zhTW／enUS、Spell 說明、Trait* 位置）與 Icy Veins／Wowhead 頁面整理。
+
+---
+
+## UDP 通訊協定
+
+預設 Port **8888**，每個封包一個 UTF-8 JSON 物件（上限 1024 bytes）。
+
+| action | 說明 |
+| :--- | :--- |
+| `tap` / `press` / `release` / `release_all` | 鍵盤 HID（`{"action":"tap","key":"1"}`）。 |
+| `click` / `move` / `scroll` | 滑鼠 HID。 |
+| `lcd_test` | 螢幕顯示測試文字（不觸發 HID）。 |
+| `lcd_config` / `lcd_style` / `lcd_labels` | 螢幕保護、睡眠、樣式（存 NVS）。 |
+| `combat_status` | 戰鬥摘要（專精、ST/AOE、RUN/PAUSED/MISMATCH）。 |
+| `lcd_bitmap` | 中文點陣圖：`slot` = `title`／`name`／`info`／`loot`／`loot_big`，`w`、`h`、`data`（base64）、`color`。 |
+| `fish_start` / `fish_stop` / `fish_status` / `fish_config` / `fish_subscribe` … | 自動釣魚控制與狀態。 |
+| `discover` / `wifi_status` | 回傳裝置資訊（IP、MAC、Wi-Fi 狀態、訊號；不含密碼）。 |
+| `wifi_set` | `{"action":"wifi_set","ssid":"...","password":"..."}` 存入 NVS 後重新開機。 |
+
+---
+
+## 測試
+
+```powershell
+cd python
+Copy-Item config.example.json config.json   # 第一次
+$env:PYTHONPATH="$PWD;$PWD\tests"
+Get-ChildItem tests\test_*.py | % { python -B -m unittest $_.BaseName }
 ```
+
+- 目前 16 個測試檔共 148 項通過（詳見 `VALIDATION.md`）。
+- `test_addon_slot_rules.py`、`test_identity_guard.py` 的部分測試用 [lupa](https://pypi.org/project/lupa/)（LuaJIT）直接執行插件 Lua 檔；沒安裝 lupa 時自動略過。
+- 實機狀態：各功能是否已在遊戲內／ESP32 實測，請以 `VALIDATION.md` 為準。
+
+---
 
 ## 安全與使用提醒
 
-- UDP 封包無加密與身分驗證，**僅限可信區域網路（LAN）使用**，切勿開放至公網。
-- `config.json` 與 `esp32/src/wifi_secrets.h` 含個人座標或 Wi-Fi 機密，請勿公開分享至公開儲存庫。
-- 使用任何遊戲輔助工具前請自行評估並遵守遊戲平台規範。
+- UDP 封包無加密與身分驗證（含 `wifi_set`），**僅限可信區域網路使用**，切勿開放至公網。
+- `python/config.json`、`esp32-uac-fishing/main/wifi_secrets.h` 含個人座標或 Wi-Fi 機密，已列入 `.gitignore`，請勿上傳。
+- 本專案不做任何規避偵測的功能（例如擬人化亂數時間）。使用任何遊戲輔助工具前請自行評估並遵守遊戲平台規範。

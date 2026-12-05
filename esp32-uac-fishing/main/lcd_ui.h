@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 typedef struct {
@@ -9,6 +10,7 @@ typedef struct {
     bool armed;
     const char *state_label;
     const char *ip_str;   // Empty string if Wi-Fi not connected
+    const char *wifi_note;// Wi-Fi 狀態短字（未連線時顯示在最下行），可為 NULL
     uint16_t level;       // 0..1000 current RMS level
     uint16_t peak;        // 0..1000 peak hold
     uint16_t threshold;   // 0..1000 trigger threshold
@@ -57,12 +59,28 @@ typedef struct {
     uint32_t hid_count;   // total HID actions executed
     uint32_t udp_count;   // total UDP control packets received
     uint32_t rate_per_sec;// HID actions in the last 1000 ms
+    bool idle_identity;   // 超過 3 秒沒有新指令 → 顯示角色身分畫面（有中文點陣圖時）
     lcd_style_cfg_t style;
 } lcd_combat_state_t;
+
+// Python 傳來的中文點陣圖（1 bit/像素，每列補滿 8 的倍數，MSB 在左）
+typedef enum {
+    LCD_BMP_TITLE = 0,   // 戰鬥標題列（最大 200x16）
+    LCD_BMP_NAME  = 1,   // 身分畫面角色名稱（最大 240x32）
+    LCD_BMP_INFO  = 2,   // 身分畫面職業／專精／英雄天賦（最大 240x16）
+    LCD_BMP_LOOT  = 3,   // 釣魚畫面最新拾取（最大 240x16）
+    LCD_BMP_LOOT_BIG = 4,// 拾取瞬間大字（最大 116x32，畫面上放大 2 倍顯示 4 秒）
+    LCD_BMP_COUNT
+} lcd_bmp_slot_t;
+// w 或 h 為 0 表示清除。成功回傳 true。
+bool lcd_ui_set_bitmap(int slot, int w, int h, const uint8_t *bits, size_t len, uint32_t rgb);
+bool lcd_ui_has_bitmap(int slot);
 
 void lcd_ui_init(void);
 void lcd_ui_set_sleep(bool sleeping);
 bool lcd_ui_is_sleeping(void);
 void lcd_ui_render(const lcd_ui_state_t *st);
 void lcd_ui_render_combat(const lcd_combat_state_t *st);
+// Wi-Fi 設定熱點畫面：熱點名稱、密碼、網址與失敗原因
+void lcd_ui_render_setup(const char *ap_ssid, const char *ap_pass, const char *reason);
 void lcd_ui_render_screensaver(uint32_t now_ms, const char *ip_str);

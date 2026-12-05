@@ -184,7 +184,11 @@ def load_eab_sync(class_id: str, saved_vars_path=None) -> dict:
     start_x = int(ab.get('startX', 24))
     step_x = int(ab.get('stepX', 28))
     bar_y = int(ab.get('y', 194))
-    slot_rules = ab.get('slotRules') if isinstance(ab.get('slotRules'), dict) else {}
+    snap_root = db.get('playerSnapshot') if isinstance(db.get('playerSnapshot'), dict) else {}
+    raw_snap = snap_root.get(wow_class) if isinstance(snap_root.get(wow_class), dict) else None
+    player_snapshot = _normalize_snapshot(raw_snap) if raw_snap else None
+    spec_id = player_snapshot['spec_id'] if player_snapshot else 0
+    slot_rules = effective_slot_rules(ab, spec_id)
 
     node_patches = {}
 
@@ -212,7 +216,7 @@ def load_eab_sync(class_id: str, saved_vars_path=None) -> dict:
     # 2. 第二排快捷欄 1~0 綠燈條
     for idx, key in enumerate('1234567890'):
         slot_num = idx + 1
-        rule = slot_rules.get(slot_num) or slot_rules.get(str(slot_num))
+        rule = slot_rules.get(slot_num)
         slot_enabled = True
         if isinstance(rule, dict) and rule.get('enabled') is False:
             slot_enabled = False
@@ -245,10 +249,6 @@ def load_eab_sync(class_id: str, saved_vars_path=None) -> dict:
     ]
     custom_slot_count = sum(1 for v in slot_rules.values() if isinstance(v, dict))
 
-    snap_root = db.get('playerSnapshot') if isinstance(db.get('playerSnapshot'), dict) else {}
-    raw_snap = snap_root.get(wow_class) if isinstance(snap_root.get(wow_class), dict) else None
-    player_snapshot = _normalize_snapshot(raw_snap) if raw_snap else None
-
     snap_suffix = ''
     if player_snapshot:
         snap_suffix = (
@@ -277,8 +277,39 @@ def load_eab_sync(class_id: str, saved_vars_path=None) -> dict:
             'ignoreGcd': bool(ab.get('ignoreGcd', True)),
         },
         'player_snapshot': player_snapshot,
+        'secret_probe': db.get('secretProbe') if isinstance(db.get('secretProbe'), dict) else None,
         'summary': summary,
     }
+
+
+def _lua_get(table, key):
+    """Lua 表的鍵可能被解析成 int 或 str，兩種都試。"""
+    if not isinstance(table, dict):
+        return None
+    if key in table:
+        return table[key]
+    return table.get(str(key))
+
+
+def effective_slot_rules(ab: dict, spec_id: int) -> dict:
+    """照插件邏輯取得目前專精實際生效的單鍵規則 {格號: 規則}。
+
+    順序：actionBar.specRules[專精][格] → 舊版全角色共用 actionBar.slotRules[格] → 預設（不列出）。
+    specRules 的值為 false 代表「此專精明確使用預設」。
+    """
+    ab = ab if isinstance(ab, dict) else {}
+    by_spec = _lua_get(ab.get('specRules'), int(spec_id or 0))
+    legacy = ab.get('slotRules') if isinstance(ab.get('slotRules'), dict) else {}
+    out = {}
+    for slot in range(1, 11):
+        rule = _lua_get(by_spec, slot) if isinstance(by_spec, dict) else None
+        if rule is False:
+            continue
+        if not isinstance(rule, dict):
+            rule = _lua_get(legacy, slot)
+        if isinstance(rule, dict):
+            out[slot] = rule
+    return out
 
 
 def _normalize_snapshot(raw_snap: dict) -> dict:
@@ -322,4 +353,72 @@ def load_player_snapshot(class_id: str, saved_vars_path=None) -> dict | None:
         data = load_eab_sync(class_id, saved_vars_path=saved_vars_path)
         return data.get('player_snapshot')
     except Exception:
+        return None
+
+
+_STRIP_CACHE = {}   # path → (mtime, 設定)，SavedVariables 沒變就不重新解析
+
+
+def identity_strip_config_cached(saved_vars_path=None) -> dict:
+    """同 identity_strip_config，但只在 SavedVariables 檔案更新（/reload 後）才重新讀取。"""
+    try:
+        path = Path(saved_vars_path) if saved_vars_path else find_saved_variables()
+        mtime = path.stat().st_mtime if path is not None and path.is_file() else None
+    except OSError:
+        return {}
+    if mtime is None:
+        return {}
+    hit = _STRIP_CACHE.get(str(path))
+    if hit and hit[0] == mtime:
+        return dict(hit[1])
+    cfg = identity_strip_config(path)
+    _STRIP_CACHE[str(path)] = (mtime, cfg)
+    return dict(cfg)
+
+
+def identity_strip_config(saved_vars_path=None) -> dict:
+    """讀插件 /eab「身分／拾取」分頁存的色塊位置；讀不到回傳 {}（使用預設 412, 166）。
+
+    回傳格式可直接給 identity_guard.validate（只含 enabled/x/y）。
+    """
+    try:
+        path = Path(saved_vars_path) if saved_vars_path else find_saved_variables()
+        if path is None or not path.is_file():
+            return {}
+        db = parse_saved_variables_lua(path.read_text(encoding='utf-8', errors='replace'))
+    except (OSError, ValueError):
+        return {}
+    raw = db.get('identityStrip') if isinstance(db, dict) else None
+    if not isinstance(raw, dict):
+        return {}
+    out = {}
+    if isinstance(raw.get('enabled'), bool):
+        out['enabled'] = raw['enabled']
+    for key in ('x', 'y'):
+        try:
+            out[key] = int(round(float(raw.get(key))))
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
+def block_position(class_id: str, block_key: str, saved_vars_path=None):
+    """讀插件存的某個色塊座標（例如心跳 heartbeat）；回傳 (x, y) 或 None。"""
+    try:
+        path = Path(saved_vars_path) if saved_vars_path else find_saved_variables()
+        if path is None or not path.is_file():
+            return None
+        db = parse_saved_variables_lua(path.read_text(encoding='utf-8', errors='replace'))
+    except (OSError, ValueError):
+        return None
+    wow_class = CLASS_ID_TO_WOW.get(str(class_id or '').lower())
+    classes = db.get('classes') if isinstance(db, dict) else None
+    cls = classes.get(wow_class) if isinstance(classes, dict) and wow_class else None
+    blocks = cls.get('blocks') if isinstance(cls, dict) else None
+    b = blocks.get(block_key) if isinstance(blocks, dict) else None
+    if not isinstance(b, dict):
+        return None
+    try:
+        return int(round(float(b['x']))), int(round(float(b['y'])))
+    except (KeyError, TypeError, ValueError):
         return None

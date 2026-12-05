@@ -5,6 +5,7 @@ idf_component_register(
         "lcd_ui.c"
         "wow_screensaver.c"
         "wifi_udp.c"
+        "wifi_prov.c"
     INCLUDE_DIRS "."
     REQUIRES
         esp_lcd
@@ -12,6 +13,7 @@ idf_component_register(
         esp_driver_gpio
         esp_timer
         esp_wifi
+        esp_http_server
         esp_netif
         esp_event
         nvs_flash

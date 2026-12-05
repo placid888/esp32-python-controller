@@ -728,6 +728,23 @@ local function evalCondition(key, cfg)
     return false
 end
 
+-- 目前畫面上其他色塊佔用的範圍（實體像素），給身分色塊檢查是否重疊
+function NS.ListOccupiedRects()
+    local out = {}
+    if not dbClass then return out end
+    for _, def in ipairs(DEFAULT_BLOCKS) do
+        local cfg = dbClass.blocks[def.key]
+        if cfg and (cfg.enabled or def.key == "heartbeat") then
+            local sz = (def.key == "heartbeat") and 24 or (dbClass.blockSize or DEFAULT_BLOCK_SIZE)
+            out[#out + 1] = { name = def.name, x = cfg.x - sz / 2, y = cfg.y - sz / 2, w = sz, h = sz }
+        end
+    end
+    if NS.ListActionBarRects then
+        for _, r in ipairs(NS.ListActionBarRects()) do out[#out + 1] = r end
+    end
+    return out
+end
+
 local function setMoveMode(on)
     moveMode = on
     for _, def in ipairs(DEFAULT_BLOCKS) do
@@ -743,6 +760,10 @@ local function setMoveMode(on)
     end
     if NS.SetActionBarMoveMode then
         NS.SetActionBarMoveMode(on)
+    end
+    -- 身分／拾取色塊也一起解鎖，一個按鈕就能移動全部方塊
+    if NS.SetIdentityStripUnlocked then
+        NS.SetIdentityStripUnlocked(on)
     end
     if uiRefs.moveBtn then
         uiRefs.moveBtn:SetText(on and "鎖定方塊 (恢復自動)" or "解鎖拖曳 / 常亮測試")
@@ -862,9 +883,9 @@ local function buildUI()
     f.TitleBg:SetHeight(30)
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.title:SetPoint("CENTER", f.TitleBg, "CENTER", 0, 0)
-    f.title:SetText("ESP32 全職業整合色塊與巨集助手 v4.1 (/eab)  [" .. preset.label .. "]")
+    f.title:SetText("ESP32 全職業整合色塊與巨集助手 v4.3 (/eab)  [" .. preset.label .. "]")
 
-    -- 頂部 4 分頁列：[1] 色塊設定 | [2] 常用巨集庫 | [3] 快捷欄燈號 (1~0) | [4] 介面整理
+    -- 頂部 5 分頁列：[1] 色塊設定 | [2] 常用巨集庫 | [3] 快捷欄燈號 (1~0) | [4] 介面整理 | [5] 身分／拾取
     local blocksPanel = CreateFrame("Frame", nil, f)
     blocksPanel:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -56)
     blocksPanel:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
@@ -874,32 +895,40 @@ local function buildUI()
     local layoutPanel = NS and NS.BuildLayoutSyncPanel and NS.BuildLayoutSyncPanel(
         f, function() return dbClass end, DEFAULT_BLOCKS, applyBlockGeometry, refreshUIFields
     ) or nil
+    local identityPanel = NS and NS.BuildIdentityPanel and NS.BuildIdentityPanel(f) or nil
 
     local tabBlocksBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
-    tabBlocksBtn:SetSize(166, 24)
+    tabBlocksBtn:SetSize(132, 24)
     tabBlocksBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -32)
     tabBlocksBtn:SetText("色塊設定 (13)")
 
     local tabMacroBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
-    tabMacroBtn:SetSize(166, 24)
+    tabMacroBtn:SetSize(132, 24)
     tabMacroBtn:SetPoint("LEFT", tabBlocksBtn, "RIGHT", 8, 0)
     tabMacroBtn:SetText("常用巨集庫")
 
     local tabBarBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
-    tabBarBtn:SetSize(166, 24)
+    tabBarBtn:SetSize(132, 24)
     tabBarBtn:SetPoint("LEFT", tabMacroBtn, "RIGHT", 8, 0)
     tabBarBtn:SetText("快捷欄燈號")
 
     local tabLayoutBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
-    tabLayoutBtn:SetSize(166, 24)
+    tabLayoutBtn:SetSize(132, 24)
     tabLayoutBtn:SetPoint("LEFT", tabBarBtn, "RIGHT", 8, 0)
     tabLayoutBtn:SetText("介面整理")
+
+    local tabIdentityBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
+    tabIdentityBtn:SetSize(132, 24)
+    tabIdentityBtn:SetPoint("LEFT", tabLayoutBtn, "RIGHT", 8, 0)
+    tabIdentityBtn:SetText("身分／拾取")
 
     local function selectTab(which)
         blocksPanel:Hide()
         if macroPanel then macroPanel:Hide() end
         if barPanel then barPanel:Hide() end
         if layoutPanel then layoutPanel:Hide() end
+        if identityPanel then identityPanel:Hide() end
+        tabIdentityBtn:Enable()
         tabBlocksBtn:Enable()
         tabMacroBtn:Enable()
         tabBarBtn:Enable()
@@ -914,6 +943,9 @@ local function buildUI()
         elseif which == "layout" and layoutPanel then
             layoutPanel:Show()
             tabLayoutBtn:Disable()
+        elseif which == "identity" and identityPanel then
+            identityPanel:Show()
+            tabIdentityBtn:Disable()
         else
             blocksPanel:Show()
             tabBlocksBtn:Disable()
@@ -923,6 +955,7 @@ local function buildUI()
     tabMacroBtn:SetScript("OnClick", function() selectTab("macro") end)
     tabBarBtn:SetScript("OnClick", function() selectTab("actionbar") end)
     tabLayoutBtn:SetScript("OnClick", function() selectTab("layout") end)
+    tabIdentityBtn:SetScript("OnClick", function() selectTab("identity") end)
     f.SelectTab = selectTab
 
     local sub = blocksPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -1634,6 +1667,13 @@ SlashCmdList["ESP32ASSISTBLOCKS"] = function(msg)
         refreshUIFields()
         f.SelectTab("layout")
         f:Show()
+    elseif msg:match("^probe") then
+        local arg = msg:match("^probe%s+(%S+)")
+        if arg == "stop" then
+            if NS.StopSecretProbe then NS.StopSecretProbe(false) end
+        elseif NS.StartSecretProbe then
+            NS.StartSecretProbe(tonumber(arg) or 90)
+        end
     elseif msg == "sync" then
         if NS.ApplyStandardLayout then
             NS.ApplyStandardLayout(dbClass, DEFAULT_BLOCKS, applyBlockGeometry, refreshUIFields, false)

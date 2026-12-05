@@ -1,5 +1,5 @@
 #include "wifi_udp.h"
-#include "wifi_secrets.h"
+#include "wifi_prov.h"
 #include "fish_engine.h"
 #include "usb_descriptors.h"
 
@@ -126,15 +126,13 @@ void wifi_udp_get_ip(char *buf, size_t len)
 static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     (void)arg;
-    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
-        esp_wifi_connect();
-    } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+    // 連線／重連由 wifi_prov.c 負責；這裡只維護 UDP 用的連線旗標與 IP
+    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         s_wifi_connected = false;
         s_ip_str[0] = '\0';
         // 僅設待放開旗標，交由主迴圈安全執行 release_all，不在事件處理函式內呼叫 HID
         usb_hid_request_release_all();
-        ESP_LOGW(TAG, "Wi-Fi disconnected, release_all queued, reconnecting...");
-        esp_wifi_connect();
+        ESP_LOGW(TAG, "Wi-Fi disconnected, release_all queued");
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *ev = (ip_event_got_ip_t *)data;
         snprintf(s_ip_str, sizeof(s_ip_str), IPSTR, IP2STR(&ev->ip_info.ip));
@@ -249,6 +247,68 @@ static char *build_status_json(const char *action)
     cJSON_AddNumberToObject(jcfg, "max_casts", cfg.max_casts);
     cJSON_AddNumberToObject(jcfg, "max_catches", cfg.max_catches);
 
+    char *out = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    return out;
+}
+
+// 標準 base64 解碼；回傳位元組數，格式錯誤回傳 -1
+static int b64_decode(const char *in, uint8_t *out, size_t out_cap)
+{
+    uint32_t acc = 0;
+    int bits = 0;
+    size_t n = 0;
+    for (const char *p = in; *p; p++) {
+        int v;
+        char c = *p;
+        if (c >= 'A' && c <= 'Z') v = c - 'A';
+        else if (c >= 'a' && c <= 'z') v = c - 'a' + 26;
+        else if (c >= '0' && c <= '9') v = c - '0' + 52;
+        else if (c == '+') v = 62;
+        else if (c == '/') v = 63;
+        else if (c == '=') break;
+        else return -1;
+        acc = (acc << 6) | (uint32_t)v;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            if (n >= out_cap) return -1;
+            out[n++] = (uint8_t)((acc >> bits) & 0xFF);
+        }
+    }
+    return (int)n;
+}
+
+static int parse_bmp_slot(const char *s)
+{
+    if (!s) return -1;
+    if (strcmp(s, "title") == 0) return LCD_BMP_TITLE;
+    if (strcmp(s, "name") == 0) return LCD_BMP_NAME;
+    if (strcmp(s, "info") == 0) return LCD_BMP_INFO;
+    if (strcmp(s, "loot") == 0) return LCD_BMP_LOOT;
+    if (strcmp(s, "loot_big") == 0) return LCD_BMP_LOOT_BIG;
+    return -1;
+}
+
+// 供 Python「尋找 ESP32」與 Wi-Fi 設定視窗使用（不含密碼）
+static char *build_wifi_json(const char *action)
+{
+    wifi_prov_status_t ws;
+    wifi_prov_get_status(&ws);
+    cJSON *root = cJSON_CreateObject();
+    cJSON_AddStringToObject(root, "status", "ok");
+    cJSON_AddStringToObject(root, "action", action);
+    cJSON_AddStringToObject(root, "device", "esp32-wow");
+    cJSON_AddStringToObject(root, "firmware", "uac-fishing");
+    cJSON_AddStringToObject(root, "ip", s_ip_str);
+    cJSON_AddStringToObject(root, "mac", ws.mac);
+    cJSON_AddNumberToObject(root, "port", UDP_SERVER_PORT);
+    cJSON_AddStringToObject(root, "ssid", ws.ssid);
+    cJSON_AddStringToObject(root, "wifi_state", wifi_prov_state_name(ws.state));
+    cJSON_AddNumberToObject(root, "rssi", ws.rssi);
+    cJSON_AddNumberToObject(root, "last_reason", ws.last_reason);
+    cJSON_AddBoolToObject(root, "setup_ap", ws.ap_active);
+    if (ws.ap_active) cJSON_AddStringToObject(root, "setup_ap_ssid", ws.ap_ssid);
     char *out = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
     return out;
@@ -568,6 +628,47 @@ static char *handle_udp_json(const char *payload, const struct sockaddr_in *send
         fish_engine_set_config(&cfg);
         lcd_ctrl_wake(true);
         reply = build_status_json("fish_config");
+    } else if (strcmp(action, "lcd_bitmap") == 0) {
+        // Python 畫好的中文點陣圖：{"slot":"title|name|info|loot","w":N,"h":N,"data":"base64","color":"#RRGGBB"}
+        cJSON *jslot = cJSON_GetObjectItem(doc, "slot");
+        cJSON *jw = cJSON_GetObjectItem(doc, "w");
+        cJSON *jh = cJSON_GetObjectItem(doc, "h");
+        cJSON *jd = cJSON_GetObjectItem(doc, "data");
+        cJSON *jc = cJSON_GetObjectItem(doc, "color");
+        int slot = parse_bmp_slot(cJSON_IsString(jslot) ? jslot->valuestring : NULL);
+        int w = cJSON_IsNumber(jw) ? jw->valueint : 0;
+        int h = cJSON_IsNumber(jh) ? jh->valueint : 0;
+        uint32_t rgb = parse_hex_rgb(cJSON_IsString(jc) ? jc->valuestring : NULL, 0xFFFFFF);
+        if (slot < 0) {
+            reply = make_error_json("lcd_bitmap", "bad_slot");
+        } else if (w <= 0 || h <= 0) {
+            lcd_ui_set_bitmap(slot, 0, 0, NULL, 0, 0);
+        } else {
+            static uint8_t buf[240 * 32 / 8];
+            int n = (cJSON_IsString(jd) && jd->valuestring) ? b64_decode(jd->valuestring, buf, sizeof(buf)) : -1;
+            if (n < 0 || !lcd_ui_set_bitmap(slot, w, h, buf, (size_t)n, rgb)) {
+                reply = make_error_json("lcd_bitmap", "bad_bitmap");
+            }
+        }
+    } else if (strcmp(action, "discover") == 0 || strcmp(action, "wifi_status") == 0) {
+        reply = build_wifi_json(action);
+    } else if (strcmp(action, "wifi_set") == 0) {
+        cJSON *js = cJSON_GetObjectItem(doc, "ssid");
+        cJSON *jp = cJSON_GetObjectItem(doc, "password");
+        const char *ssid = (cJSON_IsString(js) && js->valuestring) ? js->valuestring : "";
+        const char *pass = (cJSON_IsString(jp) && jp->valuestring) ? jp->valuestring : "";
+        const char *err = NULL;
+        if (wifi_prov_set_credentials(ssid, pass, &err)) {
+            cJSON *resp = cJSON_CreateObject();
+            cJSON_AddStringToObject(resp, "status", "ok");
+            cJSON_AddStringToObject(resp, "action", "wifi_set");
+            cJSON_AddStringToObject(resp, "ssid", ssid);
+            cJSON_AddBoolToObject(resp, "restarting", true);
+            reply = cJSON_PrintUnformatted(resp);
+            cJSON_Delete(resp);
+        } else {
+            reply = make_error_json("wifi_set", err);
+        }
     } else {
         reply = strdup("{\"status\":\"error\",\"msg\":\"unknown_action\"}");
     }
@@ -590,7 +691,7 @@ static void udp_server_task(void *arg)
     static char rx_buf[1025];
 
     while (1) {
-        if (!s_wifi_connected) {
+        if (!s_wifi_connected && !wifi_prov_ap_active()) {
             vTaskDelay(pdMS_TO_TICKS(500));
             continue;
         }
@@ -622,7 +723,7 @@ static void udp_server_task(void *arg)
 
         ESP_LOGI(TAG, "UDP server listening on port %u", UDP_SERVER_PORT);
 
-        while (s_wifi_connected) {
+        while (s_wifi_connected || wifi_prov_ap_active()) {
             struct sockaddr_in src_addr = {0};
             socklen_t socklen = sizeof(src_addr);
             int len = recvfrom(sock, rx_buf, sizeof(rx_buf) - 1, 0,
@@ -698,11 +799,6 @@ void wifi_udp_start(void)
 {
     s_sock_mtx = xSemaphoreCreateMutex();
 
-    if (WIFI_SSID[0] == '\0') {
-        ESP_LOGW(TAG, "WIFI_SSID is empty; running in standalone USB mode");
-        return;
-    }
-
     esp_err_t ret = nvs_flash_init();
     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_ERROR_CHECK(nvs_flash_erase());
@@ -720,15 +816,8 @@ void wifi_udp_start(void)
     ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL, NULL));
     ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, NULL, NULL));
 
-    wifi_config_t sta_cfg = {0};
-    strncpy((char *)sta_cfg.sta.ssid, WIFI_SSID, sizeof(sta_cfg.sta.ssid) - 1);
-    strncpy((char *)sta_cfg.sta.password, WIFI_PASSWORD, sizeof(sta_cfg.sta.password) - 1);
-    sta_cfg.sta.threshold.authmode = (WIFI_PASSWORD[0] != '\0') ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
-
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &sta_cfg));
-    ESP_ERROR_CHECK(esp_wifi_start());
-    ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
+    // 帳密（NVS 優先）、自動重連、設定熱點都由 wifi_prov 處理
+    wifi_prov_start();
 
     xTaskCreatePinnedToCore(udp_server_task, "udp_srv", 6144, NULL, 5, NULL, 1);
 }

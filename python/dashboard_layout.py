@@ -377,6 +377,7 @@ def shell(app):
         ('fishing', '🎣 自動釣魚'),
         ('skills', '🎯 技能與採色設定'),
         ('settings', '⚙️ 硬體與進階'),
+        ('reports', '📊 戰鬥報告'),
     ]
     for key, title in tabs:
         page = ttk.Frame(app.main_tabs, style='App.TFrame')
@@ -408,6 +409,7 @@ def shell(app):
     app.fishing_body = bodies['fishing']
     app.skills_body = bodies['skills']
     app.settings_body = bodies['settings']
+    app.reports_body = bodies['reports']
     app.view_canvases = canvases
 
     # Compatibility aliases for profile / spec / backup sub-modules.

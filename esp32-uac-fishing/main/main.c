@@ -20,6 +20,7 @@
 #include "lcd_ui.h"
 #include "usb_descriptors.h"
 #include "wifi_udp.h"
+#include "wifi_prov.h"
 
 static const char *TAG = "uac_fishing";
 
@@ -292,9 +293,12 @@ static uint32_t compute_hid_rate_locked(uint32_t t_ms)
     return rate;
 }
 
+static uint32_t s_last_cmd_ms = 0;   // 最近一次送鍵／測試指令時間（身分畫面判斷用）
+
 void lcd_ctrl_note_hid_action(const char *action, const char *key_label, bool count_hid)
 {
     uint32_t t = now_ms();
+    s_last_cmd_ms = t;
     if (s_engine_mtx && xSemaphoreTake(s_engine_mtx, pdMS_TO_TICKS(50)) == pdTRUE) {
         s_last_activity_ms = t;
         s_screensaver_active = false;
@@ -386,6 +390,7 @@ void lcd_ctrl_get_style(lcd_style_cfg_t *out)
 void lcd_ctrl_note_lcd_test(const char *msg)
 {
     uint32_t t = now_ms();
+    s_last_cmd_ms = t;
     // Extract printable ASCII from msg, or fall back to "LCD OK" if non-ASCII (e.g. Chinese)
     char ascii[16] = "";
     size_t out_i = 0;
@@ -864,6 +869,29 @@ void app_main(void)
             last_lcd_ms = t;
             char ip_buf[20] = "";
             wifi_udp_get_ip(ip_buf, sizeof(ip_buf));
+            wifi_prov_status_t wst;
+            wifi_prov_get_status(&wst);
+            // 失敗時附上 ESP-IDF 斷線代碼（例如 201 找不到、202 密碼、210 加密不相容）
+            char wifi_note_buf[20] = "";
+            const char *wifi_note = NULL;
+            switch (wst.state) {
+                case WIFI_PROV_NO_CONFIG:  wifi_note = "WIFI:NOT SET"; break;
+                case WIFI_PROV_CONNECTING: wifi_note = "WIFI:CONNECT.."; break;
+                case WIFI_PROV_FAIL_NO_AP:
+                    snprintf(wifi_note_buf, sizeof(wifi_note_buf), "WIFI:NO AP %u", wst.last_reason);
+                    wifi_note = wifi_note_buf; break;
+                case WIFI_PROV_FAIL_AUTH:
+                    snprintf(wifi_note_buf, sizeof(wifi_note_buf), "WIFI:BAD PW %u", wst.last_reason);
+                    wifi_note = wifi_note_buf; break;
+                case WIFI_PROV_FAIL_OTHER:
+                    snprintf(wifi_note_buf, sizeof(wifi_note_buf), "WIFI:FAIL %u", wst.last_reason);
+                    wifi_note = wifi_note_buf; break;
+                default: break;
+            }
+            const char *setup_reason = "NO WIFI CONFIG";
+            if (wst.state == WIFI_PROV_FAIL_NO_AP) setup_reason = "ERR:NO AP FOUND";
+            else if (wst.state == WIFI_PROV_FAIL_AUTH) setup_reason = "ERR:WRONG PASS";
+            else if (wst.state == WIFI_PROV_FAIL_OTHER || wst.state == WIFI_PROV_CONNECTING) setup_reason = "ERR:CONNECT FAIL";
             fish_engine_get_stats(&st);
 
             lcd_power_cfg_t pcfg;
@@ -892,6 +920,7 @@ void app_main(void)
                     cst.hid_count = s_combat_hid_count;
                     cst.udp_count = s_combat_udp_count;
                     cst.rate_per_sec = compute_hid_rate_locked(t);
+                    cst.idle_identity = (t - s_last_cmd_ms) >= 3000U;
                     cst.style = s_lcd_style;
                 }
                 xSemaphoreGive(s_engine_mtx);
@@ -900,13 +929,19 @@ void app_main(void)
             }
 
             uint32_t idle_ms = t - last_act;
-            bool should_sleep = !st.armed && pcfg.sleep_enabled && pcfg.sleep_seconds > 0 &&
+            // 設定熱點開著時固定顯示設定畫面（不進螢保／睡眠），方便看熱點密碼
+            bool show_setup = wst.ap_active && !st.armed && view_mode == LCD_VIEW_FISHING;
+            bool should_sleep = !show_setup && !st.armed && pcfg.sleep_enabled && pcfg.sleep_seconds > 0 &&
                                 idle_ms >= (pcfg.sleep_seconds * 1000UL);
-            bool should_saver = !st.armed && !should_sleep && pcfg.screensaver_enabled &&
+            bool should_saver = !show_setup && !st.armed && !should_sleep && pcfg.screensaver_enabled &&
                                 pcfg.screensaver_seconds > 0 &&
                                 idle_ms >= (pcfg.screensaver_seconds * 1000UL);
 
-            if (should_sleep) {
+            if (show_setup) {
+                lcd_ui_set_sleep(false);
+                s_screensaver_active = false;
+                lcd_ui_render_setup(wst.ap_ssid, wst.ap_pass, setup_reason);
+            } else if (should_sleep) {
                 s_screensaver_active = false;
                 lcd_ui_set_sleep(true);
             } else if (should_saver) {
@@ -925,6 +960,7 @@ void app_main(void)
                         .armed = st.armed,
                         .state_label = fish_state_name(st.state),
                         .ip_str = ip_buf,
+                        .wifi_note = wifi_note,
                         .level = st.level,
                         .peak = st.peak,
                         .threshold = cfg.threshold,

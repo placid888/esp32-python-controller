@@ -39,6 +39,6 @@ if errorlevel 1 (
 )
 
 echo.
-echo [完成] 已成功安裝 ESP32AssistBlocks v4.1！
+echo [完成] 已成功安裝 ESP32AssistBlocks v4.3！
 echo 請在《魔獸世界》內輸入 /reload 重新載入介面即可生效。
 pause

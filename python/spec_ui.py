@@ -218,6 +218,10 @@ def refresh_spellbook(app):
             guide_lines.append('🧭 ' + rg['talents'])
         if rg.get('rotation'):
             guide_lines.append('⚔️ ' + rg['rotation'])
+        if rg.get('aoe'):
+            guide_lines.append('🌀 ' + rg['aoe'])
+        if rg and getattr(spellbook, 'SPEC_ROTATION_SOURCE', ''):
+            guide_lines.append(f'（循環依據：{spellbook.SPEC_ROTATION_SOURCE}）')
         for note in info.get('snapshot_notes') or []:
             guide_lines.append(note)
         app.spellbook_guide_var.set('\n'.join(guide_lines))
@@ -374,7 +378,7 @@ WA_SIX_COLOR_PRESET = [
 
 
 def open_talent_guide_window(app):
-    """開啟獨立的模擬天賦樹與配鍵引導視窗（目前以盜賊為完整示範範本）。"""
+    """開啟獨立的模擬天賦樹與配鍵引導視窗（目前有盜賊、牧師資料；其他職業顯示盜賊示範）。"""
     import rogue_talent_guide
     rogue_talent_guide.open_rogue_talent_guide(app)
 
@@ -789,6 +793,8 @@ def refresh(app, profile):
     app.class_var.set(reg.name)
     app.spec_var.set(app.selected_spec)
     _update_active_character_label(app)
+    if hasattr(app, 'push_lcd_identity'):
+        app.push_lcd_identity()   # 切換職業／專精後同步 ESP32 中文身分畫面（UDP 未初始化時不送）
 
     for child in app.spec_buttons_frame.winfo_children():
         child.destroy()

@@ -21,6 +21,7 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 
 import audio_switcher
 from wow_loot_tracker import WowChatLogTailer, guess_chatlog_path
+import lcd_identity
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -85,6 +86,12 @@ class UacFishingPanel(ttk.Frame):
         self.loot_counts: dict[str, int] = {}
         self.loot_total: int = 0
         self._last_loot_poll = 0.0
+        # 插件拾取色塊（即時）：聊天紀錄檔不是即時寫入，ESP32 畫面改看色塊
+        self._loot_vision = None
+        self._loot_seq = None
+        self._strip_loot_seen = False
+        self._strip_counts: dict[str, int] = {}
+        self._last_strip_poll = 0.0
 
         self._ensure_csv_header()
         self._load_ui_cfg()
@@ -390,6 +397,22 @@ class UacFishingPanel(ttk.Frame):
             except Exception:
                 continue
 
+    def _send_lcd_quiet(self, payload: dict):
+        """送 LCD 顯示用指令：沒填 IP 或送不出去時只記錄，不跳出錯誤視窗。"""
+        host = self.var_host.get().strip()
+        try:
+            port = int(self.var_port.get().strip())
+        except ValueError:
+            return
+        if not host:
+            return
+        try:
+            self._ensure_socket()
+            raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            self.sock.sendto(raw, (host, port))
+        except (OSError, ValueError, TypeError) as e:
+            self._log(f"LCD 拾取顯示送出失敗: {e}")
+
     def send_cmd(self, payload: dict):
         host = self.var_host.get().strip()
         try:
@@ -476,7 +499,9 @@ class UacFishingPanel(ttk.Frame):
 
     def clear_loot_list(self):
         self.loot_counts.clear()
+        self._strip_counts.clear()
         self.loot_total = 0
+        self._send_lcd_quiet(lcd_identity.loot_command(''))   # 同步清掉 ESP32 釣魚畫面的拾取行
         for row in self.loot_tree.get_children():
             self.loot_tree.delete(row)
         self._refresh_loot_status()
@@ -496,6 +521,35 @@ class UacFishingPanel(ttk.Frame):
         self._refresh_loot_status()
         self._log(f"已從 Log 載入歷史拾取：共 {self.loot_total} 件（{len(self.loot_counts)} 種）")
 
+    def _poll_loot_strip(self):
+        """讀插件拾取色塊；序號改變代表剛拾取新物品 → 立刻送到 ESP32 釣魚畫面（含品質顏色）。"""
+        try:
+            if self._loot_vision is None:
+                from vision import GameVision
+                self._loot_vision = GameVision()
+            import eab_sync
+            import identity_guard
+            # /eab 分頁存的色塊位置；遊戲 /reload 後設定檔更新就會自動換新座標
+            cfg = eab_sync.identity_strip_config_cached() or None
+            loot = identity_guard.read_loot(self._loot_vision, cfg)
+        except Exception:
+            return
+        if not loot:
+            return
+        self._strip_loot_seen = True
+        if self._loot_seq is None:
+            self._loot_seq = loot['seq']   # 開啟時已在畫面上的是舊拾取，不重複顯示
+            return
+        if loot['seq'] == self._loot_seq:
+            return
+        self._loot_seq = loot['seq']
+        name, qty = loot['name'], loot['qty'] or 1
+        self._strip_counts[name] = self._strip_counts.get(name, 0) + qty
+        total = self._strip_counts[name]
+        self._send_lcd_quiet(lcd_identity.loot_command(name, qty, quality=loot['quality'], total=total))
+        self._send_lcd_quiet(lcd_identity.loot_big_command(name, qty, quality=loot['quality']))
+        self._log(f"🎣 即時拾取：{name} x{qty}")
+
     def _poll_loot_log(self):
         new_items = self.loot_tailer.poll_new_loot()
         if not new_items:
@@ -509,6 +563,11 @@ class UacFishingPanel(ttk.Frame):
                 self.loot_total += qty
                 w.writerow([ts, name, qty, self.loot_counts[name], self.loot_total])
                 self._log(f"🎣 拾取：{name} x{qty} (累計 {self.loot_counts[name]})")
+        # ESP32 釣魚畫面顯示最新一筆；有插件即時色塊時以色塊為準（聊天紀錄會晚很久才寫入，避免蓋掉新資料）
+        if not self._strip_loot_seen:
+            last_name, last_qty = new_items[-1]
+            self._send_lcd_quiet(lcd_identity.loot_command(last_name, last_qty, total=self.loot_counts.get(last_name, 0)))
+            self._send_lcd_quiet(lcd_identity.loot_big_command(last_name, last_qty))
 
         for row in self.loot_tree.get_children():
             self.loot_tree.delete(row)
@@ -608,6 +667,9 @@ class UacFishingPanel(ttk.Frame):
         except queue.Empty:
             pass
         now = time.monotonic()
+        if now - self._last_strip_poll >= 0.3:
+            self._last_strip_poll = now
+            self._poll_loot_strip()
         if now - self._last_loot_poll >= 0.8:
             self._last_loot_poll = now
             self._poll_loot_log()

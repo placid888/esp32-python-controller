@@ -34,6 +34,10 @@ from uac_fishing_monitor import UacFishingPanel
 from hotkey_capture import F8Capture
 from target_diagnostics import TargetDiagnostics
 import firmware_replies
+import combat_recorder
+import combat_report_ui
+import class_registry
+import wow_spellbook
 
 class RedirectText:
     """將 print() 與錯誤訊息寫入 GUI 的文字框。"""
@@ -215,12 +219,24 @@ class MacroDashboard(ProfileMixin):
         self.btn_lcd_test = ttk.Button(endpoint_row, text="測試 LCD", width=8, command=self.test_lcd, state="disabled")
         self.btn_lcd_test.pack(side="left")
 
+        wifi_row = ttk.Frame(frame_hw)
+        wifi_row.pack(fill="x", pady=(0, 6))
+        self.btn_find_esp32 = ttk.Button(wifi_row, text="🔍 自動尋找 ESP32", command=self.find_esp32_ip)
+        self.btn_find_esp32.pack(side="left", padx=(0, 6))
+        ttk.Button(wifi_row, text="📶 ESP32 Wi-Fi 設定…", command=self.open_wifi_setup).pack(side="left")
+        self.find_esp32_var = tk.StringVar(value="IP 不確定時按「自動尋找」；ESP32 要換 Wi-Fi 或密碼按「Wi-Fi 設定」。")
+        ttk.Label(wifi_row, textvariable=self.find_esp32_var, foreground="#94a3b8").pack(side="left", padx=(10, 0))
+
         self.lbl_udp = ttk.Label(frame_hw, text="UDP 未初始化；請填寫 ESP32 IPv4", foreground="#94a3b8", wraplength=860, justify="left")
         self.lbl_udp.pack(fill="x", pady=(0, 2))
         self.last_tx_var = tk.StringVar(value='最近發送：尚無')
         self.last_reply_var = tk.StringVar(value='最近回覆：尚無')
         ttk.Label(frame_hw, textvariable=self.last_tx_var, foreground="#94a3b8", wraplength=860, justify="left").pack(anchor="w", pady=(2, 0))
         ttk.Label(frame_hw, textvariable=self.last_reply_var, foreground="#94a3b8", wraplength=860, justify="left").pack(anchor="w", pady=(2, 0))
+
+        self.identity_warning_var = tk.StringVar(value='🪪 遊戲角色：開始監控後自動比對')
+        self.identity_warning_label = ttk.Label(frame_hw, textvariable=self.identity_warning_var, foreground="#94a3b8", wraplength=860, justify="left")
+        self.identity_warning_label.pack(anchor="w", pady=(2, 0))
 
         # --- 區塊 2：自動戰鬥監控 ---
         frame_vision = ttk.LabelFrame(self.dashboard_body, text="自動戰鬥監控", padding=10)
@@ -299,6 +315,12 @@ class MacroDashboard(ProfileMixin):
             dark_theme=True,
         )
         self.uac_fishing_panel.pack(fill="both", expand=True, padx=4, pady=4)
+
+        # ================= 分頁 5：戰鬥報告（第一階段：回放與診斷） =================
+        self.combat_recorder = None
+        self.combat_logs_dir = self.app_config_path.parent / 'diagnostics' / 'combat_logs'
+        self.combat_report_panel = combat_report_ui.CombatReportPanel(self.reports_body, self.combat_logs_dir)
+        self.combat_report_panel.pack(fill="both", expand=True, padx=4, pady=4)
 
         # ================= 分頁 3：技能與採色設定 =================
         self.create_profile_bar()
@@ -788,6 +810,7 @@ class MacroDashboard(ProfileMixin):
             self.ip_entry.config(state="disabled")
             self.port_entry.config(state="disabled")
             self.send_lcd_power_config()
+            self.push_lcd_identity()
         else:
             self.log_msg(f"UDP 初始化失敗：{self.controller.last_error}")
             self.lbl_udp.config(text="初始化失敗；請檢查 IP/Port，必要時稍後重試")
@@ -1034,6 +1057,65 @@ class MacroDashboard(ProfileMixin):
         parts = [f"鍵{k}×{cnt}" for k, cnt in sorted(self.cast_counts.items(), key=lambda kv: -kv[1])]
         self.cast_stats_var.set(f"📊 本次送鍵：{'  |  '.join(parts)}   （總計 {total} 次）")
 
+    def open_wifi_setup(self):
+        import wifi_setup_ui
+        wifi_setup_ui.open_window(self)
+
+    def apply_discovered_ip(self, ip):
+        """套用找到的 ESP32 IP；UDP 已初始化時自動重新連線到新 IP。"""
+        ip = str(ip or "").strip()
+        if not ip:
+            return "沒有可套用的 IP"
+        if ip == self.target_ip_var.get().strip() and self.controller.is_open:
+            return f"IP {ip} 已在使用中"
+        was_open = self.controller.is_open
+        if was_open:
+            self.disconnect_hw()
+        self.target_ip_var.set(ip)
+        try:
+            endpoint_settings.save(self.app_config_path, ip, self.target_port_var.get().strip())
+        except (OSError, ValueError, TypeError) as exc:
+            self.log_msg(f"IP 已套用但無法儲存：{exc}")
+        if was_open:
+            self.connect_hw()
+            return f"已改用 {ip} 並重新初始化 UDP"
+        return f"已套用 IP {ip}（已儲存）；按「初始化 UDP」開始使用"
+
+    def find_esp32_ip(self):
+        import threading
+        import esp32_wifi
+        self.btn_find_esp32.config(state="disabled")
+        self.find_esp32_var.set("尋找中…")
+        try:
+            port = int(self.target_port_var.get())
+        except ValueError:
+            port = esp32_wifi.DEFAULT_PORT
+        extra = [self.target_ip_var.get().strip()]
+
+        def work():
+            try:
+                devs = esp32_wifi.discover(timeout=2.0, port=port, extra_hosts=extra)
+            except OSError:
+                devs = []
+            self.root.after(0, lambda: self._on_find_esp32(devs))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_find_esp32(self, devs):
+        self.btn_find_esp32.config(state="normal")
+        if not devs:
+            self.find_esp32_var.set("沒找到 ESP32：確認已開機；螢幕若是黃色 WIFI SETUP，請按「Wi-Fi 設定」看手機設定步驟。")
+            self.log_msg("自動尋找 ESP32：沒有回應。")
+            return
+        if len(devs) > 1:
+            self.find_esp32_var.set(f"找到 {len(devs)} 台 ESP32，請在「Wi-Fi 設定」視窗選擇要用哪一台。")
+            self.open_wifi_setup()
+            return
+        dev = devs[0]
+        msg = self.apply_discovered_ip(dev.get("ip", ""))
+        self.find_esp32_var.set(f"✅ 找到 ESP32 {dev.get('ip')}（{dev.get('ssid', '')}）— {msg}")
+        self.log_msg(f"自動尋找 ESP32：{dev.get('ip')} MAC {dev.get('mac', '')}；{msg}")
+
     def open_lcd_editor(self):
         if self.lcd_editor and self.lcd_editor.window.winfo_exists():
             self.lcd_editor.window.lift()
@@ -1067,6 +1149,8 @@ class MacroDashboard(ProfileMixin):
             if event["kind"] == "ack":
                 self.last_udp_ack_at = event["received_at"]
                 reply = event["reply"]
+                if getattr(self, 'combat_recorder', None) is not None:
+                    self.combat_recorder.ack(event["received_at"], reply)
                 from datetime import datetime
                 reply_summary = json.dumps(reply, ensure_ascii=False)
                 if len(reply_summary) > 48:
@@ -1199,7 +1283,8 @@ class MacroDashboard(ProfileMixin):
         self.log_msg("監控已啟動；最高優先技能每次發送後重新等待 Min/Max Delay，發送前重查條件。")
         self.controller.mark_trace.gui_context = {"config_path":str(self.app_config_path.resolve()),"profile":self.active_profile_name,"selected_class":self.selected_class,"selected_spec":self.selected_spec}
         active_prof = self.profile_data.get('profiles', {}).get(self.active_profile_name, {})
-        self.detector = DetectorWorker(self.runtime_nodes, self.controller.send_command, GameVision, combat_mode=self.runtime_combat_mode, cast_guard=getattr(self,'runtime_cast_guard',None), mark_trace=self.controller.mark_trace, output_observer=self.dry_diagnostics if dry else None, skill_priority=getattr(self,'runtime_skill_priority',SKILL_PRIORITY), boss_priority=getattr(self,'runtime_boss_priority',None), aoe_mode=getattr(self,'runtime_aoe_mode',None), party_healer=getattr(self,'runtime_party_healer',None), dispel_guard=getattr(self,'runtime_dispel_guard',None), reflex_guard=getattr(self,'runtime_reflex_guard',active_prof.get('reflex_guard')), heartbeat_guard=getattr(self,'runtime_heartbeat_guard',active_prof.get('heartbeat_guard')), priority_boosts=getattr(self,'runtime_priority_boosts',None), **self.runtime_mark_settings)
+        self.combat_recorder = self._new_combat_recorder(dry)
+        self.detector = DetectorWorker(self.runtime_nodes, self.controller.send_command, GameVision, combat_mode=self.runtime_combat_mode, cast_guard=getattr(self,'runtime_cast_guard',None), mark_trace=self.controller.mark_trace, output_observer=self.dry_diagnostics if dry else None, skill_priority=getattr(self,'runtime_skill_priority',SKILL_PRIORITY), boss_priority=getattr(self,'runtime_boss_priority',None), aoe_mode=getattr(self,'runtime_aoe_mode',None), party_healer=getattr(self,'runtime_party_healer',None), dispel_guard=getattr(self,'runtime_dispel_guard',None), reflex_guard=getattr(self,'runtime_reflex_guard',active_prof.get('reflex_guard')), heartbeat_guard=self._heartbeat_guard_config(active_prof), identity_guard=self._identity_guard_config(active_prof), expected_identity={'class':self.selected_class,'spec':self.selected_spec}, priority_boosts=getattr(self,'runtime_priority_boosts',None), combat_recorder=self.combat_recorder, **self.runtime_mark_settings)
         self.reply_watch = firmware_replies.ReplyWatch()
         self.detector.start()
         self._start_aoe_hotkey()
@@ -1216,6 +1301,41 @@ class MacroDashboard(ProfileMixin):
             self.dry_diagnostics.record('MONITOR_START',reason='25_second_output_blocked_observation')
             self.dry_stop_after_id=self.root.after(25000,lambda:self.stop_loop('duration_elapsed'))
 
+    def _new_combat_recorder(self, dry=False):
+        """建立這次監控用的戰鬥紀錄器；失敗時回傳 None（不影響監控）。"""
+        try:
+            cls_id = getattr(self, 'selected_class', '') or ''
+            spec_id = getattr(self, 'selected_spec', '') or ''
+            cls_name = spec_name = ''
+            try:
+                reg = class_registry.definition(cls_id)
+                cls_name = reg.name
+                spec_name = class_registry.spec_definition(cls_id, spec_id).name
+            except Exception:
+                pass
+            names = {}
+            guide = ''
+            try:
+                info = wow_spellbook.get_spells(getattr(self, 'game_version', 'retail'), cls_id, spec_id,
+                                                int(getattr(self, 'character_level', 90) or 90))
+                for sp in info.get('unlocked') or []:
+                    names.setdefault(str(sp.key), sp.name)
+                guide = (info.get('rotation_guide') or {}).get('rotation', '')
+            except Exception:
+                pass
+            for node_name, node in (self.runtime_nodes or {}).items():
+                if node_name.startswith('Skill_') and isinstance(node, dict) and node.get('draft_skill_name'):
+                    names[node_name.removeprefix('Skill_')] = node['draft_skill_name']
+            priority = [str(n).removeprefix('Skill_') for n in getattr(self, 'runtime_skill_priority', SKILL_PRIORITY)]
+            rec = combat_recorder.CombatRecorder(self.combat_logs_dir)
+            rec.set_meta(class_id=cls_id, spec_id=spec_id, class_name=cls_name, spec_name=spec_name,
+                         profile=self.active_profile_name, priority=priority, skill_names=names,
+                         rotation_guide=guide, dry_run=bool(dry), combat_mode=self.runtime_combat_mode)
+            return rec
+        except Exception as exc:
+            self.log_msg(f'⚠️ 戰鬥紀錄器啟動失敗（不影響監控）：{exc}')
+            return None
+
     def stop_loop(self,reason='user_stop'):
         was_running=self.is_running
         self._stop_aoe_hotkey()
@@ -1226,6 +1346,14 @@ class MacroDashboard(ProfileMixin):
         self.is_running = False
         if self.detector is not None:
             self.detector.stop()
+        if getattr(self, 'combat_recorder', None) is not None:
+            try:
+                self.combat_recorder.close(reason, timeout=1.0)
+            except Exception:
+                pass
+            self.combat_recorder = None
+            if hasattr(self, 'combat_report_panel'):
+                self.root.after(300, self.combat_report_panel.refresh)
         if self.aoe_overlay is not None and self.aoe_overlay.window.winfo_exists() and not self.aoe_overlay_unlocked:
             self.aoe_overlay.hide()
         self._refresh_aoe_ui()
@@ -1393,6 +1521,8 @@ class MacroDashboard(ProfileMixin):
                 self.log_msg(f"✨ 目標增益優先驅散：送出鍵 [{record.get('key')}] -> {record.get('outcome')}")
             elif event=='HEARTBEAT_LOST':
                 self.log_msg(f"⛔ 插件心跳停止，已暫停所有送鍵：{record.get('reason','')}")
+            elif event in ('IDENTITY_MISMATCH','IDENTITY_OK','IDENTITY_UNKNOWN'):
+                self._on_identity_event(event, record)
             elif event=='HEARTBEAT_OK':
                 self.log_msg("💓 插件心跳正常，恢復送鍵" if record.get('recovered') else "💓 已偵測到插件心跳，開始送鍵")
             elif event=='DETECTOR_ERROR':
@@ -1400,6 +1530,105 @@ class MacroDashboard(ProfileMixin):
         if aoe_dirty or self.is_running:
             self._refresh_aoe_ui()
         if self.is_running:self.detector_after_id=self.root.after(250,self.detector_ui_tick)
+
+    def _heartbeat_guard_config(self, active_prof):
+        """心跳色塊座標以插件設定為準（在 /eab 拖曳移動心跳後，/reload 即自動跟上）。"""
+        cfg = getattr(self, 'runtime_heartbeat_guard', active_prof.get('heartbeat_guard'))
+        try:
+            import eab_sync
+            pos = eab_sync.block_position(self.selected_class, 'heartbeat')
+        except Exception:
+            pos = None
+        if not pos:
+            return cfg
+        merged = dict(cfg or {})
+        if merged.get('x') != pos[0] or merged.get('y') != pos[1]:
+            self.log_msg(f"💓 心跳色塊位置依插件設定：({pos[0]}, {pos[1]})")
+        merged['x'], merged['y'] = pos
+        return merged
+
+    def _identity_guard_config(self, active_prof):
+        """Profile 有 identity_guard 就用它；沒有時讀插件 /eab「身分／拾取」分頁存的座標。"""
+        cfg = active_prof.get('identity_guard')
+        if cfg is not None:
+            return cfg
+        try:
+            import eab_sync
+            return eab_sync.identity_strip_config() or None
+        except Exception:
+            return None
+
+    def push_lcd_identity(self, mismatch_record=None):
+        """把角色身分畫成中文點陣圖送到 ESP32 LCD（標題列、閒置身分畫面）。
+
+        有遊戲身分色塊時用遊戲裡的名稱／英雄天賦；還沒讀到時用 Python 選的職業與 Profile 名稱。
+        """
+        ctrl = getattr(self, 'controller', None)
+        if ctrl is None or not getattr(ctrl, 'is_open', False):
+            return
+        try:
+            import identity_guard
+            import lcd_identity
+            import class_registry
+            if mismatch_record is not None:
+                cmds = lcd_identity.mismatch_commands(
+                    identity_guard.describe(mismatch_record.get('identity')).split('／', 1)[-1],
+                    identity_guard.describe_expected(self.selected_class, self.selected_spec))
+            else:
+                ident = getattr(self, 'last_game_identity', None)
+                cls = self.selected_class
+                try:
+                    spec_zh = class_registry.spec_definition(cls, self.selected_spec).name
+                except (KeyError, StopIteration):
+                    spec_zh = ''
+                class_zh = identity_guard.CLASS_NAME_ZH.get(cls, cls)
+                if ident and ident.get('class') == cls:
+                    name, hero = ident.get('name', ''), ident.get('hero', '')
+                    if ident.get('starter_spec'):
+                        spec_zh = '未選專精'
+                else:
+                    name, hero = str(getattr(self, 'active_profile_name', '') or ''), ''
+                cmds = lcd_identity.identity_commands(name, class_zh, spec_zh, hero)
+        except Exception as exc:  # 字型或 PIL 問題不能影響送鍵
+            self.log_msg(f"LCD 中文身分畫面產生失敗：{exc}")
+            return
+        for cmd in cmds:
+            ctrl.send_command(cmd, source_node='LCD_Identity')
+
+    def _on_identity_event(self, event, record):
+        """角色身分比對結果：不符時警告並同步 ESP32 LCD（送鍵已由偵測執行緒暫停）。"""
+        import identity_guard
+        ident = record.get('identity')
+        if event == 'IDENTITY_MISMATCH':
+            got = identity_guard.describe(ident)
+            want = identity_guard.describe_expected(self.selected_class, self.selected_spec)
+            what = '職業' if record.get('reason') == 'class' else '專精'
+            msg = f"⛔ {what}不符，已暫停所有送鍵！遊戲裡：{got}；Python 選的：{want}。請切換 Python 職業／專精，或在遊戲裡換回正確角色。"
+            self.log_msg(msg)
+            self.identity_warning_var.set(msg)
+            self.identity_warning_label.config(foreground='#f87171')
+            self.push_esp32_combat_status(state='MISMATCH')
+            self.push_lcd_identity(mismatch_record=record)
+            try:
+                self.root.bell()
+            except tk.TclError:
+                pass
+        elif event == 'IDENTITY_OK':
+            text = identity_guard.describe(ident)
+            self.last_game_identity = dict(ident) if ident else None
+            self.push_lcd_identity()
+            if record.get('recovered'):
+                self.log_msg(f"✅ 角色身分已一致（{text}），恢復送鍵。")
+                self.push_esp32_combat_status()
+            else:
+                self.log_msg(f"🪪 遊戲角色：{text}（與 Python 設定一致）")
+            self.identity_warning_var.set(f"🪪 遊戲角色：{text}（一致）")
+            self.identity_warning_label.config(foreground='#34d399')
+        else:
+            msg = "🪪 沒讀到插件身分色塊，職業比對暫不生效（請更新插件到 v4.3 並 /reload）。"
+            self.log_msg(msg)
+            self.identity_warning_var.set(msg)
+            self.identity_warning_label.config(foreground='#94a3b8')
 
     def start_guided_tour(self):
         """開啟互動式新手導覽與擬真魔獸示範畫面。"""

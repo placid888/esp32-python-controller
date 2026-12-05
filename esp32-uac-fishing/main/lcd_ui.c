@@ -10,6 +10,9 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_vendor.h"
 #include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 
 static const char *TAG = "lcd_ui";
 
@@ -145,6 +148,93 @@ static void fb_draw_char(int x, int y, char c, int scale, uint16_t color)
     }
 }
 
+// ---------------------------------------------------------------- 中文點陣圖
+#define BMP_MAX_BYTES (240 * 32 / 8)
+static const uint16_t s_bmp_max_w[LCD_BMP_COUNT] = {200, 240, 240, 240, 116};
+static const uint16_t s_bmp_max_h[LCD_BMP_COUNT] = {16, 32, 16, 16, 32};
+static int64_t s_bmp_set_us[LCD_BMP_COUNT];
+#define LOOT_BIG_SHOW_US (4LL * 1000000LL)
+static uint8_t  s_bmp_bits[LCD_BMP_COUNT][BMP_MAX_BYTES];
+static uint16_t s_bmp_w[LCD_BMP_COUNT], s_bmp_h[LCD_BMP_COUNT];
+static uint32_t s_bmp_rgb[LCD_BMP_COUNT];
+static SemaphoreHandle_t s_bmp_mtx = NULL;
+
+bool lcd_ui_set_bitmap(int slot, int w, int h, const uint8_t *bits, size_t len, uint32_t rgb)
+{
+    if (slot < 0 || slot >= LCD_BMP_COUNT) return false;
+    if (!s_bmp_mtx) s_bmp_mtx = xSemaphoreCreateMutex();
+    if (!s_bmp_mtx) return false;
+    bool clear = (w <= 0 || h <= 0);
+    if (!clear) {
+        if (w > s_bmp_max_w[slot] || h > s_bmp_max_h[slot]) return false;
+        size_t need = (size_t)((w + 7) / 8) * (size_t)h;
+        if (!bits || len < need) return false;
+    }
+    if (xSemaphoreTake(s_bmp_mtx, pdMS_TO_TICKS(50)) != pdTRUE) return false;
+    if (clear) {
+        s_bmp_w[slot] = s_bmp_h[slot] = 0;
+    } else {
+        memcpy(s_bmp_bits[slot], bits, (size_t)((w + 7) / 8) * (size_t)h);
+        s_bmp_w[slot] = (uint16_t)w;
+        s_bmp_h[slot] = (uint16_t)h;
+        s_bmp_rgb[slot] = rgb;
+        s_bmp_set_us[slot] = esp_timer_get_time();
+    }
+    xSemaphoreGive(s_bmp_mtx);
+    return true;
+}
+
+bool lcd_ui_has_bitmap(int slot)
+{
+    return slot >= 0 && slot < LCD_BMP_COUNT && s_bmp_w[slot] > 0 && s_bmp_h[slot] > 0;
+}
+
+static inline uint16_t rgb24_to_565(uint32_t rgb);
+
+// 在 (x,y) 畫點陣圖，最多畫到 max_w 寬；回傳實際寬度
+static int fb_draw_bitmap(int slot, int x, int y, int max_w)
+{
+    if (!lcd_ui_has_bitmap(slot) || !s_bmp_mtx) return 0;
+    if (xSemaphoreTake(s_bmp_mtx, pdMS_TO_TICKS(10)) != pdTRUE) return 0;
+    int w = s_bmp_w[slot], h = s_bmp_h[slot];
+    int stride = (w + 7) / 8;
+    int dw = (max_w > 0 && w > max_w) ? max_w : w;
+    uint16_t col = rgb24_to_565(s_bmp_rgb[slot]);
+    for (int row = 0; row < h; row++) {
+        int py = y + row;
+        if (py < 0 || py >= LCD_H) continue;
+        const uint8_t *line = &s_bmp_bits[slot][row * stride];
+        for (int c = 0; c < dw; c++) {
+            if (line[c >> 3] & (0x80 >> (c & 7))) {
+                int px = x + c;
+                if (px >= 0 && px < LCD_W && s_fb) s_fb[py * LCD_W + px] = col;
+            }
+        }
+    }
+    xSemaphoreGive(s_bmp_mtx);
+    return dw;
+}
+
+// 2 倍放大畫點陣圖（拾取瞬間大字用）
+static void fb_draw_bitmap_x2(int slot, int x, int y)
+{
+    if (!lcd_ui_has_bitmap(slot) || !s_bmp_mtx) return;
+    if (xSemaphoreTake(s_bmp_mtx, pdMS_TO_TICKS(10)) != pdTRUE) return;
+    int w = s_bmp_w[slot], h = s_bmp_h[slot];
+    int stride = (w + 7) / 8;
+    uint16_t col = rgb24_to_565(s_bmp_rgb[slot]);
+    for (int row = 0; row < h; row++) {
+        const uint8_t *line = &s_bmp_bits[slot][row * stride];
+        for (int c = 0; c < w; c++) {
+            if (line[c >> 3] & (0x80 >> (c & 7))) fb_fill_rect(x + c * 2, y + row * 2, 2, 2, col);
+        }
+    }
+    xSemaphoreGive(s_bmp_mtx);
+}
+
+static int bitmap_w(int slot) { return lcd_ui_has_bitmap(slot) ? s_bmp_w[slot] : 0; }
+static int bitmap_h(int slot) { return lcd_ui_has_bitmap(slot) ? s_bmp_h[slot] : 0; }
+
 static void fb_draw_text(int x, int y, const char *s, int scale, uint16_t color)
 {
     while (*s) {
@@ -231,6 +321,22 @@ void lcd_ui_render(const lcd_ui_state_t *st)
 
     fb_fill_rect(0, 0, LCD_W, LCD_H, COL_BG);
 
+    // 剛拾取的 4 秒內：整個畫面顯示大字物品名稱
+    if (lcd_ui_has_bitmap(LCD_BMP_LOOT_BIG) &&
+        (esp_timer_get_time() - s_bmp_set_us[LCD_BMP_LOOT_BIG]) < LOOT_BIG_SHOW_US) {
+        uint16_t qcol = rgb24_to_565(s_bmp_rgb[LCD_BMP_LOOT_BIG]);
+        fb_fill_rect(0, 0, LCD_W, 24, qcol);
+        fb_draw_text(6, 5, "LOOT!", 2, COL_BG);
+        char cnt_str[16];
+        snprintf(cnt_str, sizeof(cnt_str), "OK:%lu", (unsigned long)st->catches);
+        fb_draw_text(LCD_W - 6 - (int)strlen(cnt_str) * 12, 5, cnt_str, 2, COL_BG);
+        int bw = bitmap_w(LCD_BMP_LOOT_BIG) * 2, bh = bitmap_h(LCD_BMP_LOOT_BIG) * 2;
+        int bx = (LCD_W - bw) / 2, by = 24 + (LCD_H - 24 - bh) / 2;
+        fb_draw_bitmap_x2(LCD_BMP_LOOT_BIG, bx < 4 ? 4 : bx, by);
+        esp_lcd_panel_draw_bitmap(s_panel, 0, 0, LCD_W, LCD_H, s_fb);
+        return;
+    }
+
     // Row 1 (y=0..24): Big state badge + AUD status (all scale=2, 12x14px per char)
     uint16_t badge_col = st->armed ? COL_BLUE : rgb565_be(48, 56, 74);
     if (st->armed && strcmp(st->state_label, "BITE!") == 0) {
@@ -285,12 +391,18 @@ void lcd_ui_render(const lcd_ui_state_t *st)
     int thr_x = bar_x + (thr * (bar_w - 4)) / 1000;
     fb_fill_rect(thr_x, bar_y - 3, 4, bar_h + 6, COL_CYAN);
 
-    // Row 3 (y=64..85): HUGE scale=3 live Level & Peak (18x21px per char)
+    // Row 3: live Level & Peak；有最新拾取時縮小一級，下方多一行中文物品名稱
     char lvl_str[12], pk_str[12];
     snprintf(lvl_str, sizeof(lvl_str), "L:%3u", (unsigned)lvl);
     snprintf(pk_str, sizeof(pk_str), "P:%3u", (unsigned)pk);
-    fb_draw_text(8, 64, lvl_str, 3, (lvl >= thr) ? COL_RED : COL_WHITE);
-    fb_draw_text(124, 64, pk_str, 3, COL_YELLOW);
+    if (lcd_ui_has_bitmap(LCD_BMP_LOOT)) {
+        fb_draw_text(8, 61, lvl_str, 2, (lvl >= thr) ? COL_RED : COL_WHITE);
+        fb_draw_text(124, 61, pk_str, 2, COL_YELLOW);
+        fb_draw_bitmap(LCD_BMP_LOOT, 8, 77, LCD_W - 16);
+    } else {
+        fb_draw_text(8, 64, lvl_str, 3, (lvl >= thr) ? COL_RED : COL_WHITE);
+        fb_draw_text(124, 64, pk_str, 3, COL_YELLOW);
+    }
 
     // Row 4 (y=94..108): scale=2 Threshold + Catches/Casts
     char thr_str[16], cnt_str[16];
@@ -303,9 +415,29 @@ void lcd_ui_render(const lcd_ui_state_t *st)
     // Row 5 (y=116..130): scale=2 Wi-Fi IP when connected, otherwise button hint
     if (st->ip_str && st->ip_str[0] != '\0') {
         fb_draw_text(8, 116, st->ip_str, 2, COL_GRAY);
+    } else if (st->wifi_note && st->wifi_note[0] != '\0') {
+        fb_draw_text(8, 116, st->wifi_note, 2, COL_YELLOW);
     } else {
         fb_draw_text(8, 116, st->armed ? "BOOT:STOP" : "BOOT:GO  HLD:T", 2, COL_GRAY);
     }
+
+    esp_lcd_panel_draw_bitmap(s_panel, 0, 0, LCD_W, LCD_H, s_fb);
+}
+
+void lcd_ui_render_setup(const char *ap_ssid, const char *ap_pass, const char *reason)
+{
+    if (!s_panel || !s_fb || s_sleeping) return;
+    fb_fill_rect(0, 0, LCD_W, LCD_H, COL_BG);
+    fb_fill_rect(0, 0, LCD_W, 24, COL_YELLOW);
+    fb_draw_text(6, 5, "WIFI SETUP", 2, COL_BG);
+
+    char line[24];
+    snprintf(line, sizeof(line), "%s", ap_ssid ? ap_ssid : "");
+    fb_draw_text(6, 32, line, 2, COL_WHITE);
+    snprintf(line, sizeof(line), "PW:%s", ap_pass ? ap_pass : "");
+    fb_draw_text(6, 54, line, 2, COL_CYAN);
+    fb_draw_text(6, 76, "PHONE->192.168.4.1", 2, COL_GREEN);
+    fb_draw_text(6, 104, (reason && reason[0]) ? reason : "NO WIFI CONFIG", 2, COL_RED);
 
     esp_lcd_panel_draw_bitmap(s_panel, 0, 0, LCD_W, LCD_H, s_fb);
 }
@@ -370,12 +502,19 @@ void lcd_ui_render_combat(const lcd_combat_state_t *st)
     uint16_t hdr_col = rgb24_to_565(sty->hdr_st_rgb);
     const char *base_name = (sty->title[0] != '\0') ? sty->title : (st->spec[0] ? st->spec : "COMBAT");
     char title_buf[24] = "COMBAT";
-    if (strcmp(st->last_action, "TEST") == 0 || strcmp(st->last_action, "CFG") == 0) {
+    // 身分畫面（停手 3 秒後）不再顯示 TEST／CFG／REL ALL 這類短暫提示
+    bool transient = !(st->idle_identity && lcd_ui_has_bitmap(LCD_BMP_NAME));
+    if (strcmp(st->state, "MISMATCH") != 0 && transient &&
+        (strcmp(st->last_action, "TEST") == 0 || strcmp(st->last_action, "CFG") == 0)) {
         hdr_col = rgb565_be(24, 130, 82);
         snprintf(title_buf, sizeof(title_buf), "%s", (strcmp(st->last_action, "TEST") == 0) ? "LCD TEST" : "LCD CFG");
-    } else if (strcmp(st->last_action, "REL ALL") == 0) {
+    } else if (transient && strcmp(st->state, "MISMATCH") != 0 && strcmp(st->last_action, "REL ALL") == 0) {
         hdr_col = COL_RED;
         snprintf(title_buf, sizeof(title_buf), "REL ALL");
+    } else if (strcmp(st->state, "MISMATCH") == 0) {
+        // Python 偵測到遊戲角色職業／專精與設定不符，已暫停送鍵
+        hdr_col = COL_RED;
+        snprintf(title_buf, sizeof(title_buf), "WRONG CLASS");
     } else if (strcmp(st->state, "PAUSED") == 0) {
         hdr_col = rgb24_to_565(sty->hdr_pause_rgb);
         snprintf(title_buf, sizeof(title_buf), "%.7s PAUSE", base_name);
@@ -399,7 +538,19 @@ void lcd_ui_render_combat(const lcd_combat_state_t *st)
     }
     int hscale = (sty->hdr_scale == 1) ? 1 : 2;
     int hy = (hscale == 1) ? 8 : 5;
-    fb_draw_text(tx, hy, title_buf, hscale, COL_WHITE);
+    bool special_hdr = (strcmp(st->state, "MISMATCH") == 0) ||
+                       (transient && (strcmp(st->last_action, "TEST") == 0 || strcmp(st->last_action, "CFG") == 0 ||
+                                      strcmp(st->last_action, "REL ALL") == 0));
+    if (!special_hdr && lcd_ui_has_bitmap(LCD_BMP_TITLE)) {
+        // 中文標題（例如「測試角色·刺殺」）＋小字模式
+        const char *suffix = (strcmp(st->state, "PAUSED") == 0) ? "PAUSE" : (strcmp(st->mode, "AOE") == 0 ? "AOE" : "ST");
+        int right_limit = (sty->show_rate || !st->usb_mounted) ? (LCD_W - 66) : (LCD_W - 6);
+        int max_bw = right_limit - tx - (int)strlen(suffix) * 6 - 6;
+        int bw = fb_draw_bitmap(LCD_BMP_TITLE, tx, 4 + (16 - bitmap_h(LCD_BMP_TITLE)) / 2, max_bw);
+        fb_draw_text(tx + bw + 5, 9, suffix, 1, COL_WHITE);
+    } else {
+        fb_draw_text(tx, hy, title_buf, hscale, COL_WHITE);
+    }
 
     if (!st->usb_mounted) {
         fb_draw_text(168, 5, "NO USB", 2, COL_YELLOW);
@@ -408,6 +559,26 @@ void lcd_ui_render_combat(const lcd_combat_state_t *st)
         snprintf(rate_str, sizeof(rate_str), "%lu/S", (unsigned long)st->rate_per_sec);
         int rw = (int)strlen(rate_str) * 12;
         fb_draw_text(LCD_W - rw - 6, 5, rate_str, 2, COL_CYAN);
+    }
+
+    // 超過 3 秒沒有新指令：改顯示角色身分（中文名稱＋職業／專精／英雄天賦）
+    if (st->idle_identity && lcd_ui_has_bitmap(LCD_BMP_NAME)) {
+        int nh = bitmap_h(LCD_BMP_NAME);
+        int nx = (LCD_W - bitmap_w(LCD_BMP_NAME)) / 2;
+        fb_draw_bitmap(LCD_BMP_NAME, nx < 4 ? 4 : nx, 30 + (32 - nh) / 2, LCD_W - 8);
+        if (lcd_ui_has_bitmap(LCD_BMP_INFO)) {
+            int ix = (LCD_W - bitmap_w(LCD_BMP_INFO)) / 2;
+            fb_draw_bitmap(LCD_BMP_INFO, ix < 4 ? 4 : ix, 68, LCD_W - 8);
+        }
+        char ms[24];
+        snprintf(ms, sizeof(ms), "%s  %s", strcmp(st->mode, "AOE") == 0 ? "AOE" : "ST",
+                 st->state[0] ? st->state : "PAUSED");
+        fb_draw_text(8, 94, ms, 2, stat_col);
+        if (st->ip_str && st->ip_str[0] != '\0') {
+            fb_draw_text(8, 116, st->ip_str, 2, COL_GRAY);
+        }
+        esp_lcd_panel_draw_bitmap(s_panel, 0, 0, LCD_W, LCD_H, s_fb);
+        return;
     }
 
     // Row 2 (y=32..64): HUGE active key / action display (custom prefix, scale & color)

@@ -27,7 +27,7 @@
       },
       {
         "id": "cls_vial",
-        "name": "猩紅之瓶",
+        "name": "赤紅藥瓶",
         "en_name": "Crimson Vial",
         "row": 0,
         "col": 1,
@@ -66,7 +66,7 @@
       },
       {
         "id": "cls_vigor",
-        "name": "精力",
+        "name": "精力旺盛",
         "en_name": "Vigor",
         "row": 1,
         "col": 0,
@@ -86,13 +86,13 @@
         "type": "passive",
         "max_rank": 1,
         "unlock_level": 15,
-        "spell_ids": [108211],
+        "spell_ids": [280716],
         "plain_desc": "讓你的傷害附帶吸血效果，邊打怪邊自動回血，新手練等單刷容錯率大幅上升。",
         "hotkey_impact": "純被動（記得上毒藥），不佔戰鬥快捷鍵。"
       },
       {
         "id": "cls_elusive",
-        "name": "飄忽不定",
+        "name": "隱匿",
         "en_name": "Elusiveness",
         "row": 1,
         "col": 2,
@@ -100,7 +100,7 @@
         "max_rank": 1,
         "unlock_level": 18,
         "spell_ids": [79008],
-        "plain_desc": "強化佯攻，讓佯攻不只減免範圍傷害，而是對『所有傷害』都提供額外減傷。",
+        "plain_desc": "被動減傷：閃避期間受到的傷害降低，佯攻期間受到的非範圍傷害也降低。",
         "hotkey_impact": "強化【鍵 0】佯攻的保命價值，不需新增快捷鍵。"
       },
       {
@@ -144,7 +144,7 @@
       },
       {
         "id": "cls_cheat_death",
-        "name": "裝死",
+        "name": "死亡謊言",
         "en_name": "Cheat Death",
         "row": 2,
         "col": 2,
@@ -170,7 +170,7 @@
       },
       {
         "id": "cls_deeper",
-        "name": "深層詭計",
+        "name": "精明戰略",
         "en_name": "Deeper Stratagem",
         "row": 3,
         "col": 0,
@@ -178,7 +178,7 @@
         "max_rank": 1,
         "unlock_level": 35,
         "spell_ids": [193531],
-        "plain_desc": "連擊點數上限增加，且所有終結技傷害提升 5%，是盜賊三系通用的核心增傷點。",
+        "plain_desc": "連擊點數上限多 1 點，終結技可以打得更痛。",
         "hotkey_impact": "純被動強化，讓【鍵 2 / 鍵 3】終結技更痛，無需改鍵。"
       },
       {
@@ -190,13 +190,13 @@
         "type": "active",
         "max_rank": 1,
         "unlock_level": 40,
-        "spell_ids": [381623],
+        "spell_ids": [469779, 1298826],
         "plain_desc": "立即回復 100 點能量並短暫提高精通（低能量時也可自動觸發），爆發期不斷檔。",
         "hotkey_impact": "可自動觸發或綁在爆發階段，幾乎不增加額外操作負擔。"
       },
       {
         "id": "cls_supercharger",
-        "name": "超級充能",
+        "name": "超級充能器",
         "en_name": "Supercharger",
         "row": 4,
         "col": 1,
@@ -209,33 +209,72 @@
       }
     ],
     "edges": [
-      ["cls_kick", "cls_vigor"],
-      ["cls_vial", "cls_leeching"],
-      ["cls_evasion", "cls_elusive"],
-      ["cls_feint", "cls_cloak"],
-      ["cls_vigor", "cls_shiv"],
-      ["cls_leeching", "cls_tricks"],
-      ["cls_elusive", "cls_cheat_death"],
-      ["cls_cloak", "cls_numbing"],
-      ["cls_shiv", "cls_deeper"],
-      ["cls_tricks", "cls_thistle_tea"],
-      ["cls_deeper", "cls_supercharger"],
-      ["cls_thistle_tea", "cls_supercharger"]
+      [
+        "cls_kick",
+        "cls_vigor"
+      ],
+      [
+        "cls_vial",
+        "cls_leeching"
+      ],
+      [
+        "cls_evasion",
+        "cls_elusive"
+      ],
+      [
+        "cls_feint",
+        "cls_cloak"
+      ],
+      [
+        "cls_vigor",
+        "cls_shiv"
+      ],
+      [
+        "cls_leeching",
+        "cls_tricks"
+      ],
+      [
+        "cls_elusive",
+        "cls_cheat_death"
+      ],
+      [
+        "cls_cloak",
+        "cls_numbing"
+      ],
+      [
+        "cls_shiv",
+        "cls_deeper"
+      ],
+      [
+        "cls_tricks",
+        "cls_thistle_tea"
+      ],
+      [
+        "cls_deeper",
+        "cls_supercharger"
+      ],
+      [
+        "cls_thistle_tea",
+        "cls_supercharger"
+      ]
     ]
   },
   "hero_trees": {
     "fatebound": {
       "id": "fatebound",
-      "name": "命運縛靈（命縛者）",
+      "name": "命縛",
       "en_name": "Fatebound",
-      "specs": ["outlaw", "assassination"],
-      "summary": "滿星終結技自動擲出『命運硬幣』：正面疊增傷、反面打宇宙傷害；Midnight 改版後任意擲 7 次即可觸發 15 秒全硬幣強化爆發！",
+      "specs": [
+        "outlaw",
+        "assassination"
+      ],
+      "summary": "滿星終結技自動擲出『命縛硬幣』：正面疊增傷、反面打宇宙傷害；Midnight 改版後任意擲 7 次即可觸發 15 秒全硬幣強化爆發！",
       "cols": 3,
       "rows": 4,
       "nodes": [
         {
           "id": "hf_hand_of_fate",
-          "name": "命運之手",
+          "name": "天命之手",
           "en_name": "Hand of Fate",
           "row": 0,
           "col": 1,
@@ -243,51 +282,51 @@
           "max_rank": 1,
           "unlock_level": 71,
           "spell_ids": [452536],
-          "plain_desc": "英雄天賦起點！每次用 5 顆以上連擊點數砸終結技就會擲出一枚命運硬幣：正面提高所有傷害、反面造成額外宇宙爆發傷害。",
+          "plain_desc": "英雄天賦起點！終結技消耗 5 點以上連擊點數時擲出命縛硬幣：正面讓你的攻擊增傷，反面對目標造成星宙傷害。",
           "hotkey_impact": "純被動觸發！完全不新增按鍵，照原本 1~0 循環滿星砸終結技就會自動擲幣。"
         },
         {
           "id": "hf_edge_case",
-          "name": "極端情況",
+          "name": "邊緣情況",
           "en_name": "Edge Case",
           "row": 1,
           "col": 0,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 73,
-          "spell_ids": [452548],
-          "plain_desc": "施放核心爆發大招（如能量刺激／死亡印記）後，下一次擲幣必定連續出現相同一面，快速疊高硬幣連勝傷害。",
+          "spell_ids": [453457],
+          "plain_desc": "開能量刺激（暴徒）或死印（刺殺）時，會擲出一枚「立起來」的命縛硬幣，同時算正面和反面。",
           "hotkey_impact": "強化【鍵 5】大招爆發價值，不需新增快捷鍵。"
         },
         {
           "id": "hf_deal_fate",
-          "name": "命運交易",
+          "name": "賦予命運",
           "en_name": "Deal Fate",
           "row": 1,
           "col": 1,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 74,
-          "spell_ids": [452551],
-          "plain_desc": "硬幣每次連續出現同一面時，大幅放大該面效果，讓穩定輸出上限拉高一大截。",
+          "spell_ids": [454419],
+          "plain_desc": "集星技觸發特定效果時（暴徒的大好機會、刺殺的封印命運），有機率多產生 1 點連擊點數。",
           "hotkey_impact": "純被動增傷，不佔快捷鍵。"
         },
         {
-          "id": "hf_double_jeopardy",
-          "name": "雙重危機",
-          "en_name": "Double Jeopardy",
+          "id": "hf_lucky_coin",
+          "name": "幸運硬幣",
+          "en_name": "Lucky Coin",
           "row": 1,
           "col": 2,
           "type": "choice",
           "max_rank": 1,
           "unlock_level": 75,
-          "spell_ids": [452556],
-          "plain_desc": "二選一功能節點：強化反面宇宙傷害可順劈周遭敵人，或縮短保命招冷卻。",
+          "spell_ids": [1248970],
+          "plain_desc": "每擲出一定次數的硬幣，就得到一段時間的幸運硬幣：敏捷提高、命縛硬幣的傷害與加成提高，而且更容易擲到和上次同一面。",
           "hotkey_impact": "純被動強化，不佔快捷鍵。"
         },
         {
           "id": "hf_mean_streak",
-          "name": "連勝勢頭",
+          "name": "惡意連擲",
           "en_name": "Mean Streak",
           "row": 2,
           "col": 0,
@@ -295,52 +334,79 @@
           "max_rank": 1,
           "unlock_level": 77,
           "spell_ids": [453428],
-          "plain_desc": "提高硬幣維持連勝的機率，大幅減少臉黑斷層，讓輸出曲線更平順穩定。",
+          "plain_desc": "用抹殺（暴徒）或毒化（刺殺）擲出命縛硬幣時，擲到和上次同一面的機率提高，正面增傷更容易一路疊上去。",
           "hotkey_impact": "純被動強化，不佔快捷鍵。"
         },
         {
-          "id": "hf_inevitability",
-          "name": "命中註定",
-          "en_name": "Inevitability",
+          "id": "hf_overflowing_purse",
+          "name": "硬幣滿溢",
+          "en_name": "Overflowing Purse",
           "row": 2,
           "col": 2,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 79,
-          "spell_ids": [452563],
-          "plain_desc": "當你連續命中關鍵終結技時，自動附帶額外延遲爆發與回能效果。",
+          "spell_ids": [1249190],
+          "plain_desc": "抹殺（暴徒）或毒化（刺殺）有機率額外擲出命縛硬幣，硬幣效果觸發得更頻繁。",
           "hotkey_impact": "純被動強化，不佔快捷鍵。"
         },
         {
-          "id": "hf_fateful_ending",
-          "name": "命定終局",
-          "en_name": "Fateful Ending",
+          "id": "hf_delivered_doom",
+          "name": "末日降臨",
+          "en_name": "Delivered Doom",
           "row": 3,
           "col": 1,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 80,
-          "spell_ids": [452562],
-          "plain_desc": "命運縛靈頂點天賦！Midnight 改版後，只要累計擲出任意 7 次硬幣，就自動開啟 15 秒『雙面齊發』超級增傷視窗。",
+          "spell_ids": [1249194],
+          "plain_desc": "消耗 5 點以上連擊點數時，毒化（刺殺）或抹殺與正中眉心（暴徒）的傷害提高。",
           "hotkey_impact": "純被動終極增傷！完全不增加操作難度，非常適合搭配自動化按鍵循環。"
         }
       ],
       "edges": [
-        ["hf_hand_of_fate", "hf_edge_case"],
-        ["hf_hand_of_fate", "hf_deal_fate"],
-        ["hf_hand_of_fate", "hf_double_jeopardy"],
-        ["hf_edge_case", "hf_mean_streak"],
-        ["hf_deal_fate", "hf_mean_streak"],
-        ["hf_double_jeopardy", "hf_inevitability"],
-        ["hf_mean_streak", "hf_fateful_ending"],
-        ["hf_inevitability", "hf_fateful_ending"]
+        [
+          "hf_hand_of_fate",
+          "hf_edge_case"
+        ],
+        [
+          "hf_hand_of_fate",
+          "hf_deal_fate"
+        ],
+        [
+          "hf_hand_of_fate",
+          "hf_lucky_coin"
+        ],
+        [
+          "hf_edge_case",
+          "hf_mean_streak"
+        ],
+        [
+          "hf_deal_fate",
+          "hf_mean_streak"
+        ],
+        [
+          "hf_lucky_coin",
+          "hf_overflowing_purse"
+        ],
+        [
+          "hf_mean_streak",
+          "hf_delivered_doom"
+        ],
+        [
+          "hf_overflowing_purse",
+          "hf_delivered_doom"
+        ]
       ]
     },
     "trickster": {
       "id": "trickster",
       "name": "欺詐者",
       "en_name": "Trickster",
-      "specs": ["outlaw", "subtlety"],
+      "specs": [
+        "outlaw",
+        "subtlety"
+      ],
       "summary": "以『隱刃』額外砍擊與『無瑕態勢』疊高精通，集滿層數觸發超痛終結技『憐憫之擊』，副本順劈與爆發手感的頂尖首選！",
       "cols": 3,
       "rows": 4,
@@ -355,20 +421,20 @@
           "max_rank": 1,
           "unlock_level": 71,
           "spell_ids": [441146],
-          "plain_desc": "英雄天賦起點！主要集星招與佯攻會觸發額外幻影刀光『隱刃』，追加傷害並讓敵人陷入困惑易傷狀態。",
+          "plain_desc": "英雄天賦起點！邪惡攻擊／背刺與伏擊／暗影打擊會額外用「隱刃」砍一下，被打中的目標會陷入慌張。",
           "hotkey_impact": "純被動觸發（佯攻【鍵 0】也變成可回豆＋射隱刃的攻防一體招）。"
         },
         {
-          "id": "ht_fazed",
-          "name": "困惑不解",
-          "en_name": "Fazed",
+          "id": "ht_disorienting",
+          "name": "困惑打擊",
+          "en_name": "Disorienting Strikes",
           "row": 1,
           "col": 0,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 73,
-          "spell_ids": [441224],
-          "plain_desc": "被隱刃命中的敵人受到你的物理與終結技傷害額外提高，讓單體與順劈都更痛。",
+          "spell_ids": [441274],
+          "plain_desc": "狂舞殘殺（暴徒）／幻影秘技（敏銳）的冷卻縮短，而且接下來 2 次隱刃攻擊不受冷卻限制。",
           "hotkey_impact": "純被動增傷，不佔快捷鍵。"
         },
         {
@@ -381,7 +447,7 @@
           "max_rank": 1,
           "unlock_level": 74,
           "spell_ids": [441321],
-          "plain_desc": "施放狂舞殘殺／秘技或觸發隱刃時自動疊加精通與全傷害增益，越打越痛。",
+          "plain_desc": "隱刃與狂舞殘殺／幻影秘技會讓終結技增傷一段時間，可以疊多層。",
           "hotkey_impact": "純被動強化，不佔快捷鍵。"
         },
         {
@@ -394,33 +460,33 @@
           "max_rank": 1,
           "unlock_level": 75,
           "spell_ids": [441367],
-          "plain_desc": "強化群怪順劈！讓隱刃與終結技的額外傷害同步擴散到周遭敵人，副本刷小怪神技。",
+          "plain_desc": "無瑕態勢期間：暴徒的劍刃亂舞傷害提高；敏銳的自動攻擊、隱刃與憐憫之擊也會打到附近敵人。",
           "hotkey_impact": "大幅強化副本 AoE 效率，配合【鍵 4】劍刃亂舞／手裏劍風暴使用。"
         },
         {
           "id": "ht_thousand_cuts",
           "name": "千刀萬剮",
-          "en_name": "A Thousand Cuts",
+          "en_name": "Thousand Cuts",
           "row": 2,
           "col": 0,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 77,
-          "spell_ids": [441372],
-          "plain_desc": "加快隱刃的觸發冷卻，並有機率一次連砍兩刀，讓層數疊得飛快。",
+          "spell_ids": [441346],
+          "plain_desc": "切割額外提高攻擊速度，自動攻擊有機率重置隱刃的攻擊機會。",
           "hotkey_impact": "純被動強化，不佔快捷鍵。"
         },
         {
-          "id": "ht_no_surprises",
-          "name": "毫無意外",
-          "en_name": "No Surprises",
+          "id": "ht_surprising",
+          "name": "奇襲",
+          "en_name": "Surprising Strikes",
           "row": 2,
           "col": 2,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 79,
-          "spell_ids": [441274],
-          "plain_desc": "強化裝死與佯攻生存，並讓對困惑目標的攻擊更容易打出爆擊。",
+          "spell_ids": [441273],
+          "plain_desc": "集星技打在慌張的目標上時，致命一擊傷害提高。",
           "hotkey_impact": "純被動攻防兼顧，不佔快捷鍵。"
         },
         {
@@ -432,34 +498,61 @@
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 80,
-          "spell_ids": [441776],
-          "plain_desc": "欺詐者頂點天賦！累計 4 次隱刃後，你的下一次【斬擊／刺骨】會自動升級成超華麗『憐憫之擊』，傷害暴增且無視裝甲！",
-          "hotkey_impact": "自動替換【鍵 3】斬擊或【鍵 2】刺骨，免設新鍵、按原終結技鍵位即可轟出！"
+          "spell_ids": [441423],
+          "plain_desc": "隱刃打中一定次數後，下一次抹殺（暴徒）／剔骨（敏銳）會變成憐憫之擊，視為多消耗連擊點數，並給你無瑕態勢層數。",
+          "hotkey_impact": "自動替換【鍵 3】抹殺或【鍵 2】剔骨，免設新鍵、按原終結技鍵位即可轟出！"
         }
       ],
       "edges": [
-        ["ht_unseen_blade", "ht_fazed"],
-        ["ht_unseen_blade", "ht_flawless_form"],
-        ["ht_unseen_blade", "ht_nimble_flurry"],
-        ["ht_fazed", "ht_thousand_cuts"],
-        ["ht_flawless_form", "ht_thousand_cuts"],
-        ["ht_nimble_flurry", "ht_no_surprises"],
-        ["ht_thousand_cuts", "ht_coup_de_grace"],
-        ["ht_no_surprises", "ht_coup_de_grace"]
+        [
+          "ht_unseen_blade",
+          "ht_disorienting"
+        ],
+        [
+          "ht_unseen_blade",
+          "ht_flawless_form"
+        ],
+        [
+          "ht_unseen_blade",
+          "ht_nimble_flurry"
+        ],
+        [
+          "ht_disorienting",
+          "ht_thousand_cuts"
+        ],
+        [
+          "ht_flawless_form",
+          "ht_thousand_cuts"
+        ],
+        [
+          "ht_nimble_flurry",
+          "ht_surprising"
+        ],
+        [
+          "ht_thousand_cuts",
+          "ht_coup_de_grace"
+        ],
+        [
+          "ht_surprising",
+          "ht_coup_de_grace"
+        ]
       ]
     },
     "deathstalker": {
       "id": "deathstalker",
-      "name": "死亡獵手",
+      "name": "亡靈哨兵",
       "en_name": "Deathstalker",
-      "specs": ["assassination", "subtlety"],
-      "summary": "潛行起手貼上『死亡獵手印記』，每次滿星終結技引爆一層；引爆完最後一層觸發『至暗之夜』必爆重擊並自動續貼印記！",
+      "specs": [
+        "assassination",
+        "subtlety"
+      ],
+      "summary": "潛行起手貼上『亡靈哨兵印記』，每次滿星終結技引爆一層；引爆完最後一層觸發『深沉暗夜』必爆重擊並自動續貼印記！",
       "cols": 3,
       "rows": 4,
       "nodes": [
         {
           "id": "hd_mark",
-          "name": "死亡獵手印記",
+          "name": "亡靈哨兵印記",
           "en_name": "Deathstalker's Mark",
           "row": 0,
           "col": 1,
@@ -467,77 +560,77 @@
           "max_rank": 1,
           "unlock_level": 71,
           "spell_ids": [457052],
-          "plain_desc": "英雄天賦起點！從潛行打出伏擊／暗影打擊時給目標貼 3 層印記，之後每次滿星終結技都會引爆 1 層造成大量瘟疫／暗影傷害。",
+          "plain_desc": "英雄天賦起點！絞喉（刺殺）或暗影打擊（敏銳）會在目標身上貼亡靈哨兵印記；同時學會「死亡印記」技能，可以手動轉移印記。",
           "hotkey_impact": "純被動觸發！只要記得開戰前潛行起手，其餘照 1~0 循環打即可。"
         },
         {
-          "id": "hd_hunt_them_down",
-          "name": "追獵到底",
-          "en_name": "Hunt Them Down",
+          "id": "hd_singular_focus",
+          "name": "一心一意",
+          "en_name": "Singular Focus",
           "row": 1,
           "col": 0,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 73,
-          "spell_ids": [457068],
-          "plain_desc": "攻擊帶有死亡獵手印記的目標時，平砍與技能額外附帶暗影傷害，大幅拉高單體壓制力。",
+          "spell_ids": [457055],
+          "plain_desc": "打在印記目標以外的敵人時，也會對印記目標造成一部分瘟疫傷害；多目標戰鬥能把傷害集中到首領身上。",
           "hotkey_impact": "純被動增傷，不佔快捷鍵。"
         },
         {
           "id": "hd_symbolic_victory",
-          "name": "象徵勝利",
+          "name": "勝利之兆",
           "en_name": "Symbolic Victory",
           "row": 1,
           "col": 1,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 74,
-          "spell_ids": [457058],
-          "plain_desc": "施放毒襲／死亡印記符文後，下一次核心終結技傷害大幅提高，讓爆發波峰更誇張。",
+          "spell_ids": [457062],
+          "plain_desc": "王禍（刺殺）讓接下來兩次毒化增傷；暗影之舞（敏銳）讓下一次剔骨或黑火藥增傷。",
           "hotkey_impact": "強化【鍵 5 / 鍵 8】爆發連動，不需新增快捷鍵。"
         },
         {
           "id": "hd_clear_witnesses",
-          "name": "清除目擊者",
+          "name": "不留活口",
           "en_name": "Clear the Witnesses",
           "row": 1,
           "col": 2,
           "type": "choice",
           "max_rank": 1,
           "unlock_level": 75,
-          "spell_ids": [457061],
-          "plain_desc": "強化刀扇／手裏劍風暴傷害與爆擊率，引爆印記時順便波及附近小怪，副本群怪必點。",
+          "spell_ids": [1248793],
+          "plain_desc": "飛舞刀刃（刺殺）／手裏劍風暴（敏銳）的傷害提高，群怪更痛。",
           "hotkey_impact": "強化【鍵 4】群怪 AoE 技能威力，不佔新鍵位。"
         },
         {
           "id": "hd_corrupt_blood",
-          "name": "腐化之血",
+          "name": "腐化血液",
           "en_name": "Corrupt the Blood",
           "row": 2,
           "col": 0,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 77,
-          "spell_ids": [457161],
-          "plain_desc": "延長流血與暗影印記的傷害加乘，目標血量越低印記爆炸越痛。",
+          "spell_ids": [1248785],
+          "plain_desc": "割裂（刺殺）或亡靈哨兵印記（敏銳）的傷害提高。",
           "hotkey_impact": "純被動增傷，不佔快捷鍵。"
         },
         {
           "id": "hd_momentum",
-          "name": "絕望勢頭",
+          "name": "絕處逢生",
           "en_name": "Momentum of Despair",
           "row": 2,
           "col": 2,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 79,
-          "spell_ids": [457114],
-          "plain_desc": "每次爆擊或目標死亡都會提高爆擊傷害與能量回復，副本連續清怪節奏超順。",
+          "spell_ids": [457067],
+          "plain_desc": "飛舞刀刃／手裏劍風暴打出致命一擊後，一段時間內它和赤紅風暴／黑火藥的致命一擊機率與爆擊傷害提高。",
           "hotkey_impact": "純被動強化，不佔快捷鍵。"
         },
         {
           "id": "hd_darkest_night",
-          "name": "至暗之夜",
+          "name": "深沉暗夜",
           "en_name": "Darkest Night",
           "row": 3,
           "col": 1,
@@ -545,19 +638,43 @@
           "max_rank": 1,
           "unlock_level": 80,
           "spell_ids": [457058],
-          "plain_desc": "死亡獵手頂點天賦！當最後一層印記被引爆（或目標死亡）時，立刻回能並讓下一次滿星終結技 100% 必爆＋大幅增傷並重新掛滿 3 層印記！",
-          "hotkey_impact": "純被動核心閉環，讓【鍵 2】毒傷／刺骨自動進入『爆完再貼印記』的無縫斬殺循環。"
+          "plain_desc": "消耗目標身上最後一層印記（或目標死亡）時回能量，且下一次 5 星以上的毒化／剔骨必定致命一擊並額外增傷，還會自動重新貼上印記。",
+          "hotkey_impact": "純被動核心閉環，讓【鍵 2】毒化／剔骨自動進入『爆完再貼印記』的無縫斬殺循環。"
         }
       ],
       "edges": [
-        ["hd_mark", "hd_hunt_them_down"],
-        ["hd_mark", "hd_symbolic_victory"],
-        ["hd_mark", "hd_clear_witnesses"],
-        ["hd_hunt_them_down", "hd_corrupt_blood"],
-        ["hd_symbolic_victory", "hd_corrupt_blood"],
-        ["hd_clear_witnesses", "hd_momentum"],
-        ["hd_corrupt_blood", "hd_darkest_night"],
-        ["hd_momentum", "hd_darkest_night"]
+        [
+          "hd_mark",
+          "hd_singular_focus"
+        ],
+        [
+          "hd_mark",
+          "hd_symbolic_victory"
+        ],
+        [
+          "hd_mark",
+          "hd_clear_witnesses"
+        ],
+        [
+          "hd_singular_focus",
+          "hd_corrupt_blood"
+        ],
+        [
+          "hd_symbolic_victory",
+          "hd_corrupt_blood"
+        ],
+        [
+          "hd_clear_witnesses",
+          "hd_momentum"
+        ],
+        [
+          "hd_corrupt_blood",
+          "hd_darkest_night"
+        ],
+        [
+          "hd_momentum",
+          "hd_darkest_night"
+        ]
       ]
     }
   },
@@ -566,7 +683,10 @@
       "name": "暴徒（Outlaw）",
       "short_name": "暴徒",
       "recommended": true,
-      "hero_tree_options": ["fatebound", "trickster"],
+      "hero_tree_options": [
+        "fatebound",
+        "trickster"
+      ],
       "tree_title": "暴徒專精樹（Outlaw Spec Tree）",
       "cols": 4,
       "rows": 5,
@@ -599,7 +719,7 @@
         },
         {
           "id": "out_dispatch",
-          "name": "斬擊",
+          "name": "抹殺",
           "en_name": "Dispatch",
           "row": 0,
           "col": 2,
@@ -621,7 +741,7 @@
           "unlock_level": 15,
           "spell_ids": [315341],
           "plain_desc": "朝目標開槍的高傷核心終結技，還會大幅提高你接下來對目標的爆擊率！",
-          "hotkey_impact": "固定放【鍵 2】（優先於斬擊），滿 4～5 顆豆子且能量 25~100 時優先轟出。"
+          "hotkey_impact": "固定放【鍵 2】（優先於抹殺），滿 4～5 顆豆子且能量 25~100 時優先轟出。"
         },
         {
           "id": "out_flurry",
@@ -638,7 +758,7 @@
         },
         {
           "id": "out_restless",
-          "name": "不息刀鋒",
+          "name": "不息之刃",
           "en_name": "Restless Blades",
           "row": 1,
           "col": 2,
@@ -671,13 +791,13 @@
           "type": "active",
           "max_rank": 1,
           "unlock_level": 25,
-          "spell_ids": [315508],
+          "spell_ids": [1214909],
           "plain_desc": "擲骰子獲得強力隨機戰鬥增益（加快回能、額外集星、提高爆擊等），王戰必備。",
           "hotkey_impact": "單刷可手動開戰補一次；團本流派可配合 /eab 防連發 25～30 秒自動維持。"
         },
         {
           "id": "out_deft",
-          "name": "靈巧策略",
+          "name": "巧手慧心",
           "en_name": "Deft Maneuvers",
           "row": 2,
           "col": 2,
@@ -685,12 +805,12 @@
           "max_rank": 1,
           "unlock_level": 30,
           "spell_ids": [381878],
-          "plain_desc": "強化劍刃亂舞！施放劍刃亂舞命中敵人時直接給你連擊點數並提高傷害，副本群怪超順手。",
+          "plain_desc": "劍刃亂舞的初始傷害提高，而且每打中一個目標就產生連擊點數（能量消耗會隨目標數增加）。",
           "hotkey_impact": "純被動強化【鍵 4】劍刃亂舞，不佔新鍵位。"
         },
         {
           "id": "out_dancing",
-          "name": "舞鋼",
+          "name": "鋼鐵之舞",
           "en_name": "Dancing Steel",
           "row": 3,
           "col": 2,
@@ -698,7 +818,7 @@
           "max_rank": 1,
           "unlock_level": 40,
           "spell_ids": [272026],
-          "plain_desc": "延長劍刃亂舞持續時間並增加順劈目標上限，讓副本拉一大波小怪輸出暴漲。",
+          "plain_desc": "劍刃亂舞會額外多打幾個敵人，持續時間也更長。",
           "hotkey_impact": "純被動強化【鍵 4】劍刃亂舞，不佔新鍵位。"
         },
         {
@@ -716,7 +836,7 @@
         },
         {
           "id": "out_kir",
-          "name": "延續骰勢",
+          "name": "骰個不停",
           "en_name": "Keep It Rolling",
           "row": 3,
           "col": 0,
@@ -724,57 +844,93 @@
           "max_rank": 1,
           "unlock_level": 45,
           "spell_ids": [381989],
-          "plain_desc": "直接將目前身上所有命運之骰增益延長 30 秒，骰到好牌時按一下爽打半分鐘！",
+          "plain_desc": "延長你身上命運之骰增益的剩餘時間，讓好的骰子效果維持更久。",
           "hotkey_impact": "團本單體流進階爆發技，單刷新手可先不點。"
         },
         {
           "id": "out_gravedigger",
-          "name": "掘墓子彈（頂點天賦）",
+          "name": "掘墓者（頂點天賦）",
           "en_name": "Gravedigger (Apex)",
           "row": 4,
           "col": 1,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 81,
-          "spell_ids": [470001],
-          "plain_desc": "Midnight Lv.81+ 頂點天賦！滿星斬擊累積子彈層數，疊滿 6 顆子彈時下一次【正中眉心】0 能量、無冷卻、瞬間回滿 6 顆豆子！",
-          "hotkey_impact": "純被動神技！大幅放大【鍵 2】正中眉心與【鍵 3】斬擊的連動威力。"
+          "spell_ids": [1265861, 1265862, 1265863],
+          "plain_desc": "暴徒頂點天賦（4 點）：正中眉心有機率多給一層加成；5 星以上抹殺會追加一次打擊；抹殺會累積彈藥，存滿後下一次正中眉心免費並立刻重置冷卻。",
+          "hotkey_impact": "純被動神技！大幅放大【鍵 2】正中眉心與【鍵 3】抹殺的連動威力。"
         }
       ],
       "edges": [
-        ["out_sinister", "out_bte"],
-        ["out_pistol", "out_flurry"],
-        ["out_dispatch", "out_restless"],
-        ["out_bte", "out_adrenaline"],
-        ["out_flurry", "out_rtb"],
-        ["out_restless", "out_deft"],
-        ["out_adrenaline", "out_kir"],
-        ["out_rtb", "out_killing_spree"],
-        ["out_deft", "out_dancing"],
-        ["out_kir", "out_gravedigger"],
-        ["out_killing_spree", "out_gravedigger"],
-        ["out_dancing", "out_gravedigger"]
+        [
+          "out_sinister",
+          "out_bte"
+        ],
+        [
+          "out_pistol",
+          "out_flurry"
+        ],
+        [
+          "out_dispatch",
+          "out_restless"
+        ],
+        [
+          "out_bte",
+          "out_adrenaline"
+        ],
+        [
+          "out_flurry",
+          "out_rtb"
+        ],
+        [
+          "out_restless",
+          "out_deft"
+        ],
+        [
+          "out_adrenaline",
+          "out_kir"
+        ],
+        [
+          "out_rtb",
+          "out_killing_spree"
+        ],
+        [
+          "out_deft",
+          "out_dancing"
+        ],
+        [
+          "out_kir",
+          "out_gravedigger"
+        ],
+        [
+          "out_killing_spree",
+          "out_gravedigger"
+        ],
+        [
+          "out_dancing",
+          "out_gravedigger"
+        ]
       ],
       "hotkeys": [
         {"key": "1", "skill": "手槍射擊", "category": "觸發搶按技", "unlock_level": 10, "resource_hint": "免費高亮才按｜一次+2星｜能量≥20", "proc_highlight": true, "required_talent": "out_pistol"},
         {"key": "2", "skill": "正中眉心", "category": "核心終結技", "unlock_level": 15, "resource_hint": "連擊點數≥4｜能量 25~100", "required_talent": "out_bte"},
-        {"key": "3", "skill": "斬擊", "category": "常駐終結技", "unlock_level": 10, "resource_hint": "連擊點數≥4｜能量 35~100", "required_talent": "out_dispatch"},
+        {"key": "3", "skill": "抹殺", "category": "常駐終結技", "unlock_level": 10, "resource_hint": "連擊點數≥4｜能量 35~100", "required_talent": "out_dispatch"},
         {"key": "4", "skill": "劍刃亂舞", "category": "群怪AoE開關", "unlock_level": 15, "resource_hint": "群怪才開｜/eab 防連發 10~12秒", "dot_lock_sec": 10, "required_talent": "out_flurry"},
         {"key": "5", "skill": "能量刺激", "category": "爆發回能大招", "unlock_level": 20, "resource_hint": "冷卻好就開或僅王戰/菁英", "required_talent": "out_adrenaline"},
         {"key": "6", "skill": "邪惡攻擊", "category": "基礎集星技", "unlock_level": 10, "resource_hint": "豆子未滿且能量≥45", "required_talent": "out_sinister"},
         {"key": "7", "skill": "腳踢", "category": "近戰斷法", "unlock_level": 10, "resource_hint": "連動 /eab 目標可打斷施法燈", "required_block": "interrupt", "required_talent": "cls_kick"},
         {"key": "8", "skill": "毒襲", "category": "驅散激怒", "unlock_level": 22, "resource_hint": "連動 /eab 目標激怒狀態燈", "required_block": "target_enrage", "required_talent": "cls_shiv"},
-        {"key": "9", "skill": "猩紅之瓶", "category": "自身回血", "unlock_level": 10, "resource_hint": "連動 /eab 自身低血量 <60%", "required_block": "lowhp", "required_talent": "cls_vial"},
+        {"key": "9", "skill": "赤紅藥瓶", "category": "自身回血", "unlock_level": 10, "resource_hint": "連動 /eab 自身低血量 <60%", "required_block": "lowhp", "required_talent": "cls_vial"},
         {"key": "0", "skill": "佯攻 / 閃避", "category": "緊急保命減傷", "unlock_level": 10, "resource_hint": "連動 /eab 自身危急血量 <35%", "required_block": "lowhp", "required_talent": "cls_evasion"}
       ],
       "builds": {
         "leveling_safe": {
           "name": "練等／單刷穩健流（新手預設推薦）",
           "hero_tree": "fatebound",
-          "summary": "操作最直覺、按鍵最精簡！主打吸血毒藥＋裝死＋猩紅之瓶超高容錯，搭配命運縛靈純被動擲幣增傷。",
-          "one_liner": "邪惡攻擊集豆子，手槍發亮馬上搶按，滿 4～5 顆豆子砸正中眉心或斬擊，血低就喝猩紅之瓶！",
-          "beginner_principle": "【什麼叫集豆子→砸終結技？】盜賊打怪就像存撲滿：先用【鍵 6 邪惡攻擊】跟發光的【鍵 1 手槍射擊】存滿 4～5 顆連擊點數（豆子），存滿後馬上用【鍵 2 正中眉心】或【鍵 3 斬擊】一口氣把豆子砸出去換超高傷害！這套流派特別點出『吸血毒藥＋裝死＋命運縛靈』，全部都是自動生效的被動，讓你不用記複雜技能也能穩穩單刷。",
-          "opener_burst": "【起手與爆發順序】① 進戰直接按【鍵 5 能量刺激】加速回能 → ② 多怪時按【鍵 4 劍刃亂舞】 → ③ 看到【鍵 1 手槍射擊】發光搶按，沒亮按【鍵 6 邪惡攻擊】集豆 → ④ 滿 4～5 豆優先砸【鍵 2 正中眉心】，冷卻中砸【鍵 3 斬擊】。",
+          "summary": "操作最直覺、按鍵最精簡！主打吸血毒藥＋死亡謊言＋赤紅藥瓶超高容錯，搭配命縛純被動擲幣增傷。",
+          "one_liner": "邪惡攻擊集豆子，手槍發亮馬上搶按，滿 4～5 顆豆子砸正中眉心或抹殺，血低就喝赤紅藥瓶！",
+          "beginner_principle": "【什麼叫集豆子→砸終結技？】盜賊打怪就像存撲滿：先用【鍵 6 邪惡攻擊】跟發光的【鍵 1 手槍射擊】存滿 4～5 顆連擊點數（豆子），存滿後馬上用【鍵 2 正中眉心】或【鍵 3 抹殺】一口氣把豆子砸出去換超高傷害！這套流派特別點出『吸血毒藥＋死亡謊言＋命縛』，全部都是自動生效的被動，讓你不用記複雜技能也能穩穩單刷。",
+          "opener_burst": "【起手與爆發順序】① 進戰直接按【鍵 5 能量刺激】加速回能 → ② 多怪時按【鍵 4 劍刃亂舞】 → ③ 看到【鍵 1 手槍射擊】發光搶按，沒亮按【鍵 6 邪惡攻擊】集豆 → ④ 滿 4～5 豆優先砸【鍵 2 正中眉心】，冷卻中砸【鍵 3 抹殺】。",
           "class_points": [
             {"id": "cls_kick", "rank": 1, "at_level": 10},
             {"id": "cls_vial", "rank": 1, "at_level": 10},
@@ -794,10 +950,10 @@
             {"id": "hf_hand_of_fate", "rank": 1, "at_level": 71},
             {"id": "hf_edge_case", "rank": 1, "at_level": 73},
             {"id": "hf_deal_fate", "rank": 1, "at_level": 74},
-            {"id": "hf_double_jeopardy", "rank": 1, "at_level": 75},
+            {"id": "hf_lucky_coin", "rank": 1, "at_level": 75},
             {"id": "hf_mean_streak", "rank": 1, "at_level": 77},
-            {"id": "hf_inevitability", "rank": 1, "at_level": 79},
-            {"id": "hf_fateful_ending", "rank": 1, "at_level": 80}
+            {"id": "hf_overflowing_purse", "rank": 1, "at_level": 79},
+            {"id": "hf_delivered_doom", "rank": 1, "at_level": 80}
           ],
           "spec_points": [
             {"id": "out_sinister", "rank": 1, "at_level": 10},
@@ -813,14 +969,14 @@
             {"id": "out_gravedigger", "rank": 1, "at_level": 90}
           ],
           "stage_guides": [
-            {"min_level": 10, "title": "Lv.10 新手起步：認識集豆子與保命", "text": "此時只要記住 3 個輸出鍵：【鍵 6 邪惡攻擊】集豆子 → 【鍵 1 手槍射擊】發亮搶按 → 滿 4 豆砸【鍵 3 斬擊】。血低按【鍵 9 猩紅之瓶】，怪讀條按【鍵 7 腳踢】！"},
-            {"min_level": 15, "title": "Lv.15 火力升級：解鎖正中眉心與群怪", "text": "新增超痛核心終結技【鍵 2 正中眉心】（滿豆優先按它，冷卻中才按斬擊）與群怪開關【鍵 4 劍刃亂舞】，同時點出精力＋吸血毒藥，打怪順手又不掉血。"},
-            {"min_level": 20, "title": "Lv.20 節奏成型：能量刺激＋不息刀鋒", "text": "解鎖【鍵 5 能量刺激】大招！搭配『不息刀鋒』每砸一次終結技就減冷卻，開始體會暴徒高速連砍的爽感。"},
-            {"min_level": 30, "title": "Lv.30 安全網完備：裝死＋毒襲驅散", "text": "點出『裝死』（免死金牌）與【鍵 8 毒襲】（驅散怪的激怒狀態），單刷精英怪非常穩。"},
-            {"min_level": 45, "title": "Lv.45 終結技強化：深層詭計＋靈巧策略", "text": "連擊點數上限提升且終結技更痛，開劍刃亂舞打多隻怪還會自動送豆子。"},
+            {"min_level": 10, "title": "Lv.10 新手起步：認識集豆子與保命", "text": "此時只要記住 3 個輸出鍵：【鍵 6 邪惡攻擊】集豆子 → 【鍵 1 手槍射擊】發亮搶按 → 滿 4 豆砸【鍵 3 抹殺】。血低按【鍵 9 赤紅藥瓶】，怪讀條按【鍵 7 腳踢】！"},
+            {"min_level": 15, "title": "Lv.15 火力升級：解鎖正中眉心與群怪", "text": "新增超痛核心終結技【鍵 2 正中眉心】（滿豆優先按它，冷卻中才按抹殺）與群怪開關【鍵 4 劍刃亂舞】，同時點出精力旺盛＋吸血毒藥，打怪順手又不掉血。"},
+            {"min_level": 20, "title": "Lv.20 節奏成型：能量刺激＋不息之刃", "text": "解鎖【鍵 5 能量刺激】大招！搭配『不息之刃』每砸一次終結技就減冷卻，開始體會暴徒高速連砍的爽感。"},
+            {"min_level": 30, "title": "Lv.30 安全網完備：死亡謊言＋毒襲驅散", "text": "點出『死亡謊言』（免死金牌）與【鍵 8 毒襲】（驅散怪的激怒狀態），單刷精英怪非常穩。"},
+            {"min_level": 45, "title": "Lv.45 終結技強化：精明戰略＋巧手慧心", "text": "連擊點數上限提升且終結技更痛，開劍刃亂舞打多隻怪還會自動送豆子。"},
             {"min_level": 60, "title": "Lv.60 續航無憂：菊花茶自動回能", "text": "點出『菊花茶』補能量，低能量自動喝茶完全不怕卡手。"},
-            {"min_level": 70, "title": "Lv.70 英雄前夕：超級充能上線", "text": "全通用樹核心點滿，準備進入 71 級解鎖中間的『命運縛靈』英雄天賦！"},
-            {"min_level": 71, "title": "Lv.71~90 滿級完全體：命運縛靈＋掘墓子彈", "text": "71 級開啟中間『命運縛靈』每次滿星自動擲硬幣增傷，81+ 級解鎖頂點天賦『掘墓子彈』疊滿 6 顆子彈直接送 0 能量免費正中眉心，零額外按鍵卻火力爆表！"}
+            {"min_level": 70, "title": "Lv.70 英雄前夕：超級充能器上線", "text": "全通用樹核心點滿，準備進入 71 級解鎖中間的『命縛』英雄天賦！"},
+            {"min_level": 71, "title": "Lv.71~90 滿級完全體：命縛＋掘墓者", "text": "71 級開啟中間『命縛』每次滿星自動擲硬幣增傷，81+ 級解鎖頂點天賦『掘墓者』疊滿 6 顆子彈直接送 0 能量免費正中眉心，零額外按鍵卻火力爆表！"}
           ]
         },
         "dungeon_aoe": {
@@ -828,14 +984,14 @@
           "hero_tree": "trickster",
           "summary": "專為 5 人本／M+ 設計！強化劍刃亂舞順劈＋欺詐者『隱刃＆憐憫之擊』，群怪傷害與爆發節奏極強。",
           "one_liner": "全程維持劍刃亂舞把單體招變群傷，靠隱刃＋狂舞殘殺＋憐憫之擊把整波小怪一次掃平！",
-          "beginner_principle": "【為什麼群怪選欺詐者？】暴徒只要開著【鍵 4 劍刃亂舞】，所有單體技能都會自動順劈周遭 8 隻怪！搭配『靈巧策略＋舞鋼』讓劍刃亂舞幾乎無縫常駐，再加上中間『欺詐者』的隱刃順劈與滿層升級的『憐憫之擊』，讓你用同一套按鍵打出驚人 AoE 秒傷。",
-          "opener_burst": "【副本群怪起手】① 對坦克開偷天換日防 OT → ② 按【鍵 4 劍刃亂舞】開啟群怪模式（/eab 設防連發 10 秒） → ③ 開【鍵 5 能量刺激】 → ④ 優先搶按【鍵 1 手槍】與【鍵 2 正中眉心】，觸發憐憫之擊直接按【鍵 3 斬擊】橫掃全場！",
+          "beginner_principle": "【為什麼群怪選欺詐者？】暴徒只要開著【鍵 4 劍刃亂舞】，所有單體技能都會自動順劈周遭 8 隻怪！搭配『巧手慧心＋鋼鐵之舞』讓劍刃亂舞幾乎無縫常駐，再加上中間『欺詐者』的隱刃順劈與滿層升級的『憐憫之擊』，讓你用同一套按鍵打出驚人 AoE 秒傷。",
+          "opener_burst": "【副本群怪起手】① 對坦克開偷天換日防 OT → ② 按【鍵 4 劍刃亂舞】開啟群怪模式（/eab 設防連發 10 秒） → ③ 開【鍵 5 能量刺激】 → ④ 優先搶按【鍵 1 手槍】與【鍵 2 正中眉心】，觸發憐憫之擊直接按【鍵 3 抹殺】橫掃全場！",
           "class_points": [
             {"id": "cls_kick", "rank": 1, "at_level": 10},
             {"id": "cls_vial", "rank": 1, "at_level": 10},
-            {"id": "cls_feint", "rank": 1, "at_level": 10},
+            {"id": "cls_feint", "rank": 1, "at_level": 12},
             {"id": "cls_vigor", "rank": 1, "at_level": 15},
-            {"id": "cls_elusive", "rank": 1, "at_level": 15},
+            {"id": "cls_elusive", "rank": 1, "at_level": 18},
             {"id": "cls_cloak", "rank": 1, "at_level": 20},
             {"id": "cls_shiv", "rank": 1, "at_level": 22},
             {"id": "cls_tricks", "rank": 1, "at_level": 25},
@@ -847,11 +1003,11 @@
           ],
           "hero_points": [
             {"id": "ht_unseen_blade", "rank": 1, "at_level": 71},
-            {"id": "ht_fazed", "rank": 1, "at_level": 73},
+            {"id": "ht_disorienting", "rank": 1, "at_level": 73},
             {"id": "ht_flawless_form", "rank": 1, "at_level": 74},
             {"id": "ht_nimble_flurry", "rank": 1, "at_level": 75},
             {"id": "ht_thousand_cuts", "rank": 1, "at_level": 77},
-            {"id": "ht_no_surprises", "rank": 1, "at_level": 79},
+            {"id": "ht_surprising", "rank": 1, "at_level": 79},
             {"id": "ht_coup_de_grace", "rank": 1, "at_level": 80}
           ],
           "spec_points": [
@@ -869,22 +1025,22 @@
             {"id": "out_gravedigger", "rank": 1, "at_level": 90}
           ],
           "stage_guides": [
-            {"min_level": 10, "title": "Lv.10 副本起步：先練穩基本集星", "text": "先熟悉【鍵 6 邪惡攻擊】＋【鍵 1 手槍】集星，滿星砸【鍵 3 斬擊】，同時練好【鍵 7 腳踢】幫隊友斷法。"},
+            {"min_level": 10, "title": "Lv.10 副本起步：先練穩基本集星", "text": "先熟悉【鍵 6 邪惡攻擊】＋【鍵 1 手槍】集星，滿星砸【鍵 3 抹殺】，同時練好【鍵 7 腳踢】幫隊友斷法。"},
             {"min_level": 15, "title": "Lv.15 群怪核心解鎖：劍刃亂舞", "text": "2 隻怪以上就開【鍵 4 劍刃亂舞】！務必到 /eab 第三頁將鍵 4 設防連發 10～12 秒，避免重複按浪費能量。"},
             {"min_level": 20, "title": "Lv.20 爆發對齊：能量刺激＋暗影披風", "text": "坦克拉定整波怪後按【鍵 5 能量刺激】，地板法術躲不掉可交暗影披風硬吃。"},
-            {"min_level": 30, "title": "Lv.30 群傷起飛：靈巧策略＋偷天換日", "text": "劍刃亂舞本身直接送連擊點數，搭配偷天換日放心全力輸出不怕 OT。"},
-            {"min_level": 45, "title": "Lv.45 範圍擴大：舞鋼延長順劈", "text": "劍刃亂舞持續時間更長、目標上限更高，群怪覆蓋率趨近 100%。"},
+            {"min_level": 30, "title": "Lv.30 群傷起飛：巧手慧心＋偷天換日", "text": "劍刃亂舞本身直接送連擊點數，搭配偷天換日放心全力輸出不怕 OT。"},
+            {"min_level": 45, "title": "Lv.45 範圍擴大：鋼鐵之舞延長順劈", "text": "劍刃亂舞持續時間更長、目標上限更高，群怪覆蓋率趨近 100%。"},
             {"min_level": 60, "title": "Lv.60 華麗爆發：狂舞殘殺上線", "text": "大波怪開完劍刃亂舞後施放狂舞殘殺，配合菊花茶回能一路砍到底。"},
-            {"min_level": 71, "title": "Lv.71~90 滿級欺詐者：隱刃順劈＋憐憫之擊", "text": "中間英雄樹點出『隱刃＋靈巧亂舞＋憐憫之擊』，每 4 次隱刃就把【鍵 3 斬擊】升級成超高傷『憐憫之擊』，AoE 爆發感拉滿！"}
+            {"min_level": 71, "title": "Lv.71~90 滿級欺詐者：隱刃順劈＋憐憫之擊", "text": "中間英雄樹點出『隱刃＋靈巧亂舞＋憐憫之擊』，每 4 次隱刃就把【鍵 3 抹殺】升級成超高傷『憐憫之擊』，AoE 爆發感拉滿！"}
           ]
         },
         "raid_single": {
-          "name": "團本／高壓單體王戰流（命運縛靈）",
+          "name": "團本／高壓單體王戰流（命縛）",
           "hero_tree": "fatebound",
-          "summary": "捨棄多餘群傷節點，全力拉高單體正中眉心與斬擊循環速度，靠『延續骰勢＋命運硬幣＋掘墓子彈』打出頂尖單體王傷。",
-          "one_liner": "關閉劍刃亂舞專心打王，維持好命運之骰增益並瘋狂刷冷卻，靠掘墓子彈與命運硬幣連發正中眉心！",
-          "beginner_principle": "【單體王戰為什麼跟刷圖不同？】打單隻團本王時不需要開【鍵 4 劍刃亂舞】，所以把天賦點全數投資在『延續骰勢＋菊花茶＋超級充能＋命運縛靈』上，專注讓【鍵 2 正中眉心】與【鍵 3 斬擊】用最快頻率狂砸，每 5 豆自動擲一次命運硬幣、每 7 次硬幣觸發 15 秒雙面爆發！",
-          "opener_burst": "【團本單體起手】① 開怪前預先擲命運之骰 → ② 開【鍵 5 能量刺激】 → ③ 集滿豆立刻砸【鍵 2 正中眉心】觸發高爆擊視窗 → ④ 狂打【鍵 1 手槍】／【鍵 6 邪惡】＋【鍵 3 斬擊】累積掘墓子彈，滿 6 發子彈免費轟出無冷卻正中眉心！",
+          "summary": "捨棄多餘群傷節點，全力拉高單體正中眉心與抹殺循環速度，靠『骰個不停＋命縛硬幣＋掘墓者』打出頂尖單體王傷。",
+          "one_liner": "關閉劍刃亂舞專心打王，維持好命運之骰增益並瘋狂刷冷卻，靠掘墓者與命縛硬幣連發正中眉心！",
+          "beginner_principle": "【單體王戰為什麼跟刷圖不同？】打單隻團本王時不需要開【鍵 4 劍刃亂舞】，所以把天賦點全數投資在『骰個不停＋菊花茶＋超級充能器＋命縛』上，專注讓【鍵 2 正中眉心】與【鍵 3 抹殺】用最快頻率狂砸，每 5 豆自動擲一次命縛硬幣、每 7 次硬幣觸發 15 秒雙面爆發！",
+          "opener_burst": "【團本單體起手】① 開怪前預先擲命運之骰 → ② 開【鍵 5 能量刺激】 → ③ 集滿豆立刻砸【鍵 2 正中眉心】觸發高爆擊視窗 → ④ 狂打【鍵 1 手槍】／【鍵 6 邪惡】＋【鍵 3 抹殺】累積掘墓者，滿 6 發子彈免費轟出無冷卻正中眉心！",
           "hotkey_overrides": {
             "4": {"skill": "命運之骰（單體替換）", "category": "常駐增益Buff", "resource_hint": "單體王戰建議換放命運之骰｜/eab 防連發 25秒", "dot_lock_sec": 25}
           },
@@ -905,10 +1061,10 @@
             {"id": "hf_hand_of_fate", "rank": 1, "at_level": 71},
             {"id": "hf_edge_case", "rank": 1, "at_level": 73},
             {"id": "hf_deal_fate", "rank": 1, "at_level": 74},
-            {"id": "hf_double_jeopardy", "rank": 1, "at_level": 75},
+            {"id": "hf_lucky_coin", "rank": 1, "at_level": 75},
             {"id": "hf_mean_streak", "rank": 1, "at_level": 77},
-            {"id": "hf_inevitability", "rank": 1, "at_level": 79},
-            {"id": "hf_fateful_ending", "rank": 1, "at_level": 80}
+            {"id": "hf_overflowing_purse", "rank": 1, "at_level": 79},
+            {"id": "hf_delivered_doom", "rank": 1, "at_level": 80}
           ],
           "spec_points": [
             {"id": "out_sinister", "rank": 1, "at_level": 10},
@@ -923,11 +1079,165 @@
             {"id": "out_gravedigger", "rank": 1, "at_level": 90}
           ],
           "stage_guides": [
-            {"min_level": 10, "title": "Lv.10 單體基礎：建立穩定終結節奏", "text": "專心練習【鍵 6 邪惡】＋【鍵 1 手槍】滿豆砸【鍵 3 斬擊】，不要讓能量溢出到 100。"},
-            {"min_level": 20, "title": "Lv.20 爆發冷卻循環成型", "text": "【鍵 2 正中眉心】＋【鍵 5 能量刺激】＋不息刀鋒串聯起來，打王每砸一次終結技都在幫大招減冷卻。"},
-            {"min_level": 45, "title": "Lv.45 骰子續杯：延續骰勢＋深層詭計", "text": "單體王戰將【鍵 4】改放命運之骰（設防連發 25 秒），骰出強力增益時用延續骰勢延長 30 秒。"},
-            {"min_level": 71, "title": "Lv.71~90 團本巔峰：命運硬幣＋掘墓子彈", "text": "開啟中間『命運縛靈』與 Lv.81 頂點『掘墓子彈』，整場戰鬥穩定疊加命運硬幣並觸發 0 能量正中眉心轟王！"}
+            {"min_level": 10, "title": "Lv.10 單體基礎：建立穩定終結節奏", "text": "專心練習【鍵 6 邪惡】＋【鍵 1 手槍】滿豆砸【鍵 3 抹殺】，不要讓能量溢出到 100。"},
+            {"min_level": 20, "title": "Lv.20 爆發冷卻循環成型", "text": "【鍵 2 正中眉心】＋【鍵 5 能量刺激】＋不息之刃串聯起來，打王每砸一次終結技都在幫大招減冷卻。"},
+            {"min_level": 45, "title": "Lv.45 骰子續杯：骰個不停＋精明戰略", "text": "單體王戰將【鍵 4】改放命運之骰（設防連發 25 秒），骰出強力增益時用骰個不停延長 30 秒。"},
+            {"min_level": 71, "title": "Lv.71~90 團本巔峰：命縛硬幣＋掘墓者", "text": "開啟中間『命縛』與 Lv.81 頂點『掘墓者』，整場戰鬥穩定疊加命縛硬幣並觸發 0 能量正中眉心轟王！"}
           ]
+        },
+        "raid_trickster": {
+          "name": "團本單體流（欺詐者｜目前版本首選）",
+          "hero_tree": "trickster",
+          "summary": "Icy Veins 目前的暴徒團本與高難度進度首選：比命縛單體流約高 5%，手感幾乎一樣，偶爾有小怪時還能靠劍刃亂舞順劈拉開差距。",
+          "one_liner": "能量刺激開爆發、手槍與正中眉心優先搶按，滿星抹殺；有第二隻目標就順手開劍刃亂舞。",
+          "beginner_principle": "【為什麼團本也選欺詐者？】12.1 之後兩棵英雄天賦的職業與專精天賦幾乎相同，打法差異只在終結時機。欺詐者的『隱刃』會累積層數，疊滿觸發『憐憫之擊』等同多吃 5 星的抹殺，並帶來大量冷卻縮減，所以純數值上贏命縛。代價是要多注意一個觸發的時機。",
+          "opener_burst": "【單體起手】① 潛行貼近 → ② 開【鍵 5 能量刺激】 → ③ 有命運之骰就先擲 → ④ 優先搶按【鍵 1 手槍】、【鍵 2 正中眉心】 → ⑤ 滿星按【鍵 3 抹殺】；憐憫之擊亮起時優先用掉。",
+          "class_points": [
+            {"id": "cls_kick", "rank": 1, "at_level": 10},
+            {"id": "cls_vial", "rank": 1, "at_level": 10},
+            {"id": "cls_evasion", "rank": 1, "at_level": 10},
+            {"id": "cls_feint", "rank": 1, "at_level": 12},
+            {"id": "cls_vigor", "rank": 1, "at_level": 15},
+            {"id": "cls_elusive", "rank": 1, "at_level": 18},
+            {"id": "cls_cloak", "rank": 1, "at_level": 20},
+            {"id": "cls_tricks", "rank": 1, "at_level": 25},
+            {"id": "cls_deeper", "rank": 1, "at_level": 35},
+            {"id": "cls_thistle_tea", "rank": 1, "at_level": 40},
+            {"id": "cls_supercharger", "rank": 1, "at_level": 50}
+          ],
+          "spec_points": [
+            {"id": "out_sinister", "rank": 1, "at_level": 10},
+            {"id": "out_pistol", "rank": 1, "at_level": 10},
+            {"id": "out_dispatch", "rank": 1, "at_level": 10},
+            {"id": "out_bte", "rank": 1, "at_level": 15},
+            {"id": "out_flurry", "rank": 1, "at_level": 15},
+            {"id": "out_restless", "rank": 1, "at_level": 20},
+            {"id": "out_adrenaline", "rank": 1, "at_level": 20},
+            {"id": "out_rtb", "rank": 1, "at_level": 25},
+            {"id": "out_deft", "rank": 1, "at_level": 30},
+            {"id": "out_kir", "rank": 1, "at_level": 45},
+            {"id": "out_killing_spree", "rank": 1, "at_level": 45},
+            {"id": "out_gravedigger", "rank": 1, "at_level": 90}
+          ],
+          "hero_points": [
+            {"id": "ht_unseen_blade", "rank": 1, "at_level": 71},
+            {"id": "ht_disorienting", "rank": 1, "at_level": 73},
+            {"id": "ht_flawless_form", "rank": 1, "at_level": 74},
+            {"id": "ht_nimble_flurry", "rank": 1, "at_level": 75},
+            {"id": "ht_thousand_cuts", "rank": 1, "at_level": 77},
+            {"id": "ht_surprising", "rank": 1, "at_level": 79},
+            {"id": "ht_coup_de_grace", "rank": 1, "at_level": 80}
+          ],
+          "stage_guides": [
+            {"min_level": 10, "title": "Lv.10 單體基礎：集星→終結的節奏", "text": "【鍵 6 邪惡攻擊】與【鍵 1 手槍】集星，滿星砸【鍵 3 抹殺】；能量不要長時間滿格。"},
+            {"min_level": 20, "title": "Lv.20 爆發成型：能量刺激", "text": "王戰一開就按【鍵 5 能量刺激】，期間能量回得很快，盡量把集星與終結塞滿。"},
+            {"min_level": 45, "title": "Lv.45 骰個不停＋狂舞殘殺", "text": "骰個不停讓好的命運之骰效果維持更久；狂舞殘殺留在能量刺激期間一起放。"},
+            {"min_level": 71, "title": "Lv.71~90 欺詐者完全體：憐憫之擊", "text": "隱刃層數疊滿時下一次抹殺會變成憐憫之擊，先用它再繼續正常循環；90 級點滿掘墓者，會定期送你一發免費正中眉心。"}
+          ],
+          "source": {"site": "Icy Veins 12.1.7（2026-11-30 更新）", "url": "https://www.icy-veins.com/wow/outlaw-rogue-pve-dps-spec-builds-talents", "build": "Trickster Single-Target Talents"}
+        },
+        "dungeon_fatebound": {
+          "name": "副本群怪流（命縛｜輕鬆版）",
+          "hero_tree": "fatebound",
+          "summary": "不想管欺詐者觸發時的替代 M+ 流派：群傷一樣靠劍刃亂舞＋鋼鐵之舞，操作更單純，但上限明顯比欺詐者群怪流低。",
+          "one_liner": "劍刃亂舞常駐、能量刺激對齊大波怪，終結技會自動擲命縛硬幣，不需額外按鍵。",
+          "beginner_principle": "【命縛的優點】命縛硬幣在每次滿星終結時自動擲出，正反面都會加傷害，不用追任何觸發，所以失誤空間很大，適合剛開始打 M+ 或不熟暴徒的人。Icy Veins 指出它的群怪上限比欺詐者低，想推高層再換欺詐者。",
+          "opener_burst": "【副本群怪起手】① 對坦克開偷天換日 → ② 按【鍵 4 劍刃亂舞】（/eab 防連發 10 秒） → ③ 開【鍵 5 能量刺激】 → ④ 搶按【鍵 1 手槍】、【鍵 2 正中眉心】 → ⑤ 滿星【鍵 3 抹殺】，劍刃亂舞會把傷害分給周圍的怪。",
+          "class_points": [
+            {"id": "cls_kick", "rank": 1, "at_level": 10},
+            {"id": "cls_vial", "rank": 1, "at_level": 10},
+            {"id": "cls_evasion", "rank": 1, "at_level": 10},
+            {"id": "cls_feint", "rank": 1, "at_level": 12},
+            {"id": "cls_vigor", "rank": 1, "at_level": 15},
+            {"id": "cls_elusive", "rank": 1, "at_level": 18},
+            {"id": "cls_cloak", "rank": 1, "at_level": 20},
+            {"id": "cls_tricks", "rank": 1, "at_level": 25},
+            {"id": "cls_deeper", "rank": 1, "at_level": 35},
+            {"id": "cls_thistle_tea", "rank": 1, "at_level": 40},
+            {"id": "cls_supercharger", "rank": 1, "at_level": 50}
+          ],
+          "spec_points": [
+            {"id": "out_sinister", "rank": 1, "at_level": 10},
+            {"id": "out_pistol", "rank": 1, "at_level": 10},
+            {"id": "out_dispatch", "rank": 1, "at_level": 10},
+            {"id": "out_bte", "rank": 1, "at_level": 15},
+            {"id": "out_flurry", "rank": 1, "at_level": 15},
+            {"id": "out_restless", "rank": 1, "at_level": 20},
+            {"id": "out_adrenaline", "rank": 1, "at_level": 20},
+            {"id": "out_rtb", "rank": 1, "at_level": 25},
+            {"id": "out_deft", "rank": 1, "at_level": 30},
+            {"id": "out_dancing", "rank": 1, "at_level": 40},
+            {"id": "out_kir", "rank": 1, "at_level": 45},
+            {"id": "out_killing_spree", "rank": 1, "at_level": 45},
+            {"id": "out_gravedigger", "rank": 1, "at_level": 90}
+          ],
+          "hero_points": [
+            {"id": "hf_hand_of_fate", "rank": 1, "at_level": 71},
+            {"id": "hf_edge_case", "rank": 1, "at_level": 73},
+            {"id": "hf_deal_fate", "rank": 1, "at_level": 74},
+            {"id": "hf_lucky_coin", "rank": 1, "at_level": 75},
+            {"id": "hf_mean_streak", "rank": 1, "at_level": 77},
+            {"id": "hf_overflowing_purse", "rank": 1, "at_level": 79},
+            {"id": "hf_delivered_doom", "rank": 1, "at_level": 80}
+          ],
+          "stage_guides": [
+            {"min_level": 15, "title": "Lv.15 群怪起步：劍刃亂舞", "text": "兩隻以上的怪就先開【鍵 4 劍刃亂舞】再打，單體技能都會順劈。"},
+            {"min_level": 40, "title": "Lv.40 鋼鐵之舞：順劈更久", "text": "點了鋼鐵之舞後劍刃亂舞持續更久、打更多目標，M+ 幾乎可以常駐。"},
+            {"min_level": 71, "title": "Lv.71~90 命縛：自動擲硬幣", "text": "滿星終結會自動擲命縛硬幣，不需要額外操作；專心維持劍刃亂舞與斷法即可。"}
+          ],
+          "source": {"site": "Icy Veins 12.1.7（2026-11-30 更新）", "url": "https://www.icy-veins.com/wow/outlaw-rogue-pve-dps-spec-builds-talents", "build": "Fatebound AoE Talents"}
+        },
+        "delves_trickster": {
+          "name": "探究單刷流（欺詐者）",
+          "hero_tree": "trickster",
+          "summary": "以 Icy Veins 的欺詐者群怪流為底，用在探究（Delves）單刷；本程式另外把死亡謊言點回來，單刷時多一條命。",
+          "one_liner": "跟群怪流一樣靠劍刃亂舞清怪，血量危險時記得赤紅藥瓶與閃避，死亡謊言當最後保險。",
+          "beginner_principle": "【探究和 M+ 差在哪？】探究多半只有你和 NPC 同伴，沒有補師，所以存活比傷害重要。Icy Veins 的探究匯入碼與群怪流同樣用欺詐者；本程式額外建議點回『死亡謊言』（Icy Veins 原始配點沒有點），單刷翻車時能救一次。",
+          "opener_burst": "【探究清怪】① 潛行接近 → ② 兩隻以上先開【鍵 4 劍刃亂舞】 → ③ 搶按【鍵 1 手槍】、【鍵 2 正中眉心】 → ④ 血量 <60% 按【鍵 9 赤紅藥瓶】、<35% 按【鍵 0 閃避】。",
+          "class_points": [
+            {"id": "cls_kick", "rank": 1, "at_level": 10},
+            {"id": "cls_vial", "rank": 1, "at_level": 10},
+            {"id": "cls_evasion", "rank": 1, "at_level": 10},
+            {"id": "cls_feint", "rank": 1, "at_level": 12},
+            {"id": "cls_vigor", "rank": 1, "at_level": 15},
+            {"id": "cls_elusive", "rank": 1, "at_level": 18},
+            {"id": "cls_cloak", "rank": 1, "at_level": 20},
+            {"id": "cls_tricks", "rank": 1, "at_level": 25},
+            {"id": "cls_cheat_death", "rank": 1, "at_level": 28},
+            {"id": "cls_deeper", "rank": 1, "at_level": 35},
+            {"id": "cls_thistle_tea", "rank": 1, "at_level": 40},
+            {"id": "cls_supercharger", "rank": 1, "at_level": 50}
+          ],
+          "spec_points": [
+            {"id": "out_sinister", "rank": 1, "at_level": 10},
+            {"id": "out_pistol", "rank": 1, "at_level": 10},
+            {"id": "out_dispatch", "rank": 1, "at_level": 10},
+            {"id": "out_bte", "rank": 1, "at_level": 15},
+            {"id": "out_flurry", "rank": 1, "at_level": 15},
+            {"id": "out_restless", "rank": 1, "at_level": 20},
+            {"id": "out_adrenaline", "rank": 1, "at_level": 20},
+            {"id": "out_rtb", "rank": 1, "at_level": 25},
+            {"id": "out_deft", "rank": 1, "at_level": 30},
+            {"id": "out_dancing", "rank": 1, "at_level": 40},
+            {"id": "out_kir", "rank": 1, "at_level": 45},
+            {"id": "out_killing_spree", "rank": 1, "at_level": 45},
+            {"id": "out_gravedigger", "rank": 1, "at_level": 90}
+          ],
+          "hero_points": [
+            {"id": "ht_unseen_blade", "rank": 1, "at_level": 71},
+            {"id": "ht_disorienting", "rank": 1, "at_level": 73},
+            {"id": "ht_flawless_form", "rank": 1, "at_level": 74},
+            {"id": "ht_nimble_flurry", "rank": 1, "at_level": 75},
+            {"id": "ht_thousand_cuts", "rank": 1, "at_level": 77},
+            {"id": "ht_surprising", "rank": 1, "at_level": 79},
+            {"id": "ht_coup_de_grace", "rank": 1, "at_level": 80}
+          ],
+          "stage_guides": [
+            {"min_level": 10, "title": "Lv.10 先學會保命鍵", "text": "單刷先熟悉【鍵 9 赤紅藥瓶】與【鍵 0 閃避】，在 /eab 第一頁設好自身低血量色塊。"},
+            {"min_level": 28, "title": "Lv.28 死亡謊言：單刷保險", "text": "點出死亡謊言後致命一擊會先保住你，脫戰再補血；這是本程式為單刷額外建議的天賦。"},
+            {"min_level": 71, "title": "Lv.71~90 欺詐者探究：清怪＋存活", "text": "用群怪流的打法清怪，危險的精英怪先斷法再打；憐憫之擊亮起時優先用掉。"}
+          ],
+          "source": {"site": "Icy Veins 12.1.7（2026-11-30 更新）", "url": "https://www.icy-veins.com/wow/outlaw-rogue-pve-dps-spec-builds-talents", "build": "Outlaw Delves - Trickster（+裝死為本程式建議）"}
         }
       }
     },
@@ -935,14 +1245,17 @@
       "name": "刺殺（Assassination）",
       "short_name": "刺殺",
       "recommended": false,
-      "hero_tree_options": ["deathstalker", "fatebound"],
+      "hero_tree_options": [
+        "deathstalker",
+        "fatebound"
+      ],
       "tree_title": "刺殺專精樹（Assassination Spec Tree）",
       "cols": 4,
       "rows": 5,
       "nodes": [
         {
           "id": "ass_mutilate",
-          "name": "毀傷",
+          "name": "截肢",
           "en_name": "Mutilate",
           "row": 0,
           "col": 0,
@@ -955,7 +1268,7 @@
         },
         {
           "id": "ass_envenom",
-          "name": "毒傷",
+          "name": "毒化",
           "en_name": "Envenom",
           "row": 0,
           "col": 1,
@@ -963,7 +1276,7 @@
           "max_rank": 1,
           "unlock_level": 10,
           "spell_ids": [32645],
-          "plain_desc": "消耗豆子打出高額自然毒傷，並短暫大幅提高毒藥觸發機率，刺殺核心終結技！",
+          "plain_desc": "消耗豆子打出高額自然毒化，並短暫大幅提高毒藥觸發機率，刺殺核心終結技！",
           "hotkey_impact": "固定放【鍵 2】，連擊點數 >= 4 且割裂已在目標身上時主力狂砸。"
         },
         {
@@ -981,7 +1294,7 @@
         },
         {
           "id": "ass_garrote",
-          "name": "鎖喉",
+          "name": "絞喉",
           "en_name": "Garrote",
           "row": 1,
           "col": 0,
@@ -994,7 +1307,7 @@
         },
         {
           "id": "ass_fok",
-          "name": "刀扇",
+          "name": "飛舞刀刃",
           "en_name": "Fan of Knives",
           "row": 1,
           "col": 1,
@@ -1015,12 +1328,12 @@
           "max_rank": 1,
           "unlock_level": 20,
           "spell_ids": [79134],
-          "plain_desc": "刺殺回能核心！目標身上只要同時有毒藥和流血（割裂／鎖喉），每次跳傷都自動幫你回能量。",
-          "hotkey_impact": "純被動引擎，所以起手一定要先掛上【鍵 1 割裂】與【鍵 3 鎖喉】！"
+          "plain_desc": "刺殺回能核心！目標身上只要同時有毒藥和流血（割裂／絞喉），每次跳傷都自動幫你回能量。",
+          "hotkey_impact": "純被動引擎，所以起手一定要先掛上【鍵 1 割裂】與【鍵 3 絞喉】！"
         },
         {
           "id": "ass_deathmark",
-          "name": "死亡印記",
+          "name": "死印",
           "en_name": "Deathmark",
           "row": 2,
           "col": 0,
@@ -1028,25 +1341,25 @@
           "max_rank": 1,
           "unlock_level": 25,
           "spell_ids": [360194],
-          "plain_desc": "刺殺最強爆發大招！直接複製你目標身上現有的流血並讓毒藥傷害翻倍（開招前務必先上好雙流血）。",
-          "hotkey_impact": "固定放【鍵 5】，確認目標身上已有割裂與鎖喉後再按爆發。"
+          "plain_desc": "在敵人體內刻下死印：持續流血並回能量，期間你的絞喉、割裂與猛烈毒藥對它造成的傷害提高。對齊王禍一起開爆發最高。",
+          "hotkey_impact": "固定放【鍵 5】，確認目標身上已有割裂與絞喉後再按爆發。"
         },
         {
           "id": "ass_tempest",
-          "name": "猩紅風暴",
+          "name": "赤紅風暴",
           "en_name": "Crimson Tempest",
           "row": 2,
           "col": 1,
           "type": "active",
           "max_rank": 1,
           "unlock_level": 30,
-          "spell_ids": [121411],
-          "plain_desc": "範圍流血終結技！讓周圍一整群小怪全部同時流血，搭配劇毒創傷瞬間能量無限！",
-          "hotkey_impact": "副本群怪流派極強，可與刀扇搭配形成無限回能群傷。"
+          "spell_ids": [1247227],
+          "plain_desc": "斬切周圍所有敵人造成傷害；目標太多時單隻傷害會降低。刺殺群怪的範圍輸出技。",
+          "hotkey_impact": "副本群怪流派極強，可與飛舞刀刃搭配形成無限回能群傷。"
         },
         {
           "id": "ass_bomb",
-          "name": "毒液炸彈",
+          "name": "劇毒炸彈",
           "en_name": "Poison Bomb",
           "row": 2,
           "col": 2,
@@ -1054,12 +1367,12 @@
           "max_rank": 1,
           "unlock_level": 35,
           "spell_ids": [255544],
-          "plain_desc": "施放毒傷或割裂時有機率在目標腳下砸出超痛綠色毒液池，群怪傷害暴漲！",
+          "plain_desc": "毒化每消耗 1 點連擊點數就有機率在目標腳下砸出一灘毒酸，持續對範圍內敵人造成自然傷害。",
           "hotkey_impact": "純被動觸發，不佔快捷鍵。"
         },
         {
           "id": "ass_kingsbane",
-          "name": "君王之禍",
+          "name": "王禍",
           "en_name": "Kingsbane",
           "row": 3,
           "col": 0,
@@ -1067,55 +1380,85 @@
           "max_rank": 1,
           "unlock_level": 45,
           "spell_ids": [385627],
-          "plain_desc": "注入致命君王毒素，持續期間你每觸發一次毒藥就讓它的傷害越疊越痛，單體王戰必殺技！",
-          "hotkey_impact": "團本單體流派必點，對齊【鍵 5 死亡印記】一起施放。"
+          "plain_desc": "從武器釋出強力毒素，立即造成自然傷害並持續加傷。",
+          "hotkey_impact": "團本單體流派必點，對齊【鍵 5 死印】一起施放。"
         },
         {
-          "id": "ass_rapid_inj",
-          "name": "急速注射（頂點強化）",
-          "en_name": "Rapid Injection",
+          "id": "ass_implacable",
+          "name": "毫不留情（頂點天賦）",
+          "en_name": "Implacable (Apex)",
           "row": 4,
           "col": 1,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 81,
-          "spell_ids": [470002],
-          "plain_desc": "Midnight 高階強化！大幅拉高毒傷連鎖倍率與能量節奏，讓終結技毒爆傷害更平順猛烈。",
-          "hotkey_impact": "純被動增傷，照原本 1~0 循環狂砸【鍵 2 毒傷】即可。"
+          "spell_ids": [1265385, 1265386, 1265387],
+          "plain_desc": "刺殺頂點天賦（4 點）：毒化增傷並回能量；自然與流血傷害提高；王禍之後會快速連擊目標並一路補滿連擊點數。",
+          "hotkey_impact": "純被動增傷，照原本 1~0 循環狂砸【鍵 2 毒化】即可。"
         }
       ],
       "edges": [
-        ["ass_mutilate", "ass_garrote"],
-        ["ass_envenom", "ass_fok"],
-        ["ass_rupture", "ass_wounds"],
-        ["ass_garrote", "ass_deathmark"],
-        ["ass_fok", "ass_tempest"],
-        ["ass_wounds", "ass_bomb"],
-        ["ass_deathmark", "ass_kingsbane"],
-        ["ass_kingsbane", "ass_rapid_inj"],
-        ["ass_tempest", "ass_rapid_inj"],
-        ["ass_bomb", "ass_rapid_inj"]
+        [
+          "ass_mutilate",
+          "ass_garrote"
+        ],
+        [
+          "ass_envenom",
+          "ass_fok"
+        ],
+        [
+          "ass_rupture",
+          "ass_wounds"
+        ],
+        [
+          "ass_garrote",
+          "ass_deathmark"
+        ],
+        [
+          "ass_fok",
+          "ass_tempest"
+        ],
+        [
+          "ass_wounds",
+          "ass_bomb"
+        ],
+        [
+          "ass_deathmark",
+          "ass_kingsbane"
+        ],
+        [
+          "ass_kingsbane",
+          "ass_implacable"
+        ],
+        [
+          "ass_tempest",
+          "ass_implacable"
+        ],
+        [
+          "ass_bomb",
+          "ass_implacable"
+        ]
       ],
       "hotkeys": [
         {"key": "1", "skill": "割裂", "category": "必掛流血終結", "unlock_level": 10, "resource_hint": "滿星維持｜/eab 防連發 16~20秒", "dot_lock_sec": 16, "required_talent": "ass_rupture"},
-        {"key": "2", "skill": "毒傷", "category": "核心毒爆終結", "unlock_level": 10, "resource_hint": "連擊點數≥4｜能量 35~100", "required_talent": "ass_envenom"},
-        {"key": "3", "skill": "鎖喉", "category": "雙流血集星", "unlock_level": 15, "resource_hint": "維持流血｜/eab 防連發 12~15秒", "dot_lock_sec": 12, "required_talent": "ass_garrote"},
-        {"key": "4", "skill": "刀扇", "category": "群怪AoE集星", "unlock_level": 15, "resource_hint": "3隻怪以上開啟｜單體停用", "required_talent": "ass_fok"},
-        {"key": "5", "skill": "死亡印記", "category": "複製流血大招", "unlock_level": 25, "resource_hint": "雙流血掛好後開啟爆發", "required_talent": "ass_deathmark"},
-        {"key": "6", "skill": "毀傷", "category": "基礎集星技", "unlock_level": 10, "resource_hint": "豆子未滿且能量≥50", "required_talent": "ass_mutilate"},
+        {"key": "2", "skill": "毒化", "category": "核心毒爆終結", "unlock_level": 10, "resource_hint": "連擊點數≥4｜能量 35~100", "required_talent": "ass_envenom"},
+        {"key": "3", "skill": "絞喉", "category": "雙流血集星", "unlock_level": 15, "resource_hint": "維持流血｜/eab 防連發 12~15秒", "dot_lock_sec": 12, "required_talent": "ass_garrote"},
+        {"key": "4", "skill": "飛舞刀刃", "category": "群怪AoE集星", "unlock_level": 15, "resource_hint": "3隻怪以上開啟｜單體停用", "required_talent": "ass_fok"},
+        {"key": "5", "skill": "死印", "category": "複製流血大招", "unlock_level": 25, "resource_hint": "雙流血掛好後開啟爆發", "required_talent": "ass_deathmark"},
+        {"key": "6", "skill": "截肢", "category": "基礎集星技", "unlock_level": 10, "resource_hint": "豆子未滿且能量≥50", "required_talent": "ass_mutilate"},
         {"key": "7", "skill": "腳踢", "category": "近戰斷法", "unlock_level": 10, "resource_hint": "連動 /eab 目標可打斷施法燈", "required_block": "interrupt", "required_talent": "cls_kick"},
         {"key": "8", "skill": "毒襲", "category": "增傷＆驅散激怒", "unlock_level": 22, "resource_hint": "連動 /eab 激怒燈或爆發增傷", "required_block": "target_enrage", "required_talent": "cls_shiv"},
-        {"key": "9", "skill": "猩紅之瓶", "category": "自身回血", "unlock_level": 10, "resource_hint": "連動 /eab 自身低血量 <60%", "required_block": "lowhp", "required_talent": "cls_vial"},
+        {"key": "9", "skill": "赤紅藥瓶", "category": "自身回血", "unlock_level": 10, "resource_hint": "連動 /eab 自身低血量 <60%", "required_block": "lowhp", "required_talent": "cls_vial"},
         {"key": "0", "skill": "佯攻 / 閃避", "category": "緊急保命減傷", "unlock_level": 10, "resource_hint": "連動 /eab 自身危急血量 <35%", "required_block": "lowhp", "required_talent": "cls_evasion"}
       ],
       "builds": {
         "leveling_safe": {
-          "name": "練等／單刷穩健流（新手推薦｜死亡獵手）",
+          "name": "練等／單刷穩健流（新手推薦｜亡靈哨兵）",
           "hero_tree": "deathstalker",
-          "summary": "潛行鎖喉起手掛滿流血＋死亡獵手印記，毀傷集豆砸毒傷，吸血毒藥＋裝死讓單刷超安逸。",
-          "one_liner": "潛行起手鎖喉＋割裂掛上雙流血，接著毀傷集豆、滿星狂砸毒傷，讓怪邊流血邊中毒秒倒！",
-          "beginner_principle": "【刺殺的運作原理】刺殺就像幫怪物『貼毒藥與流血計時器』：身上只要同時掛著【鍵 1 割裂】和【鍵 3 鎖喉】，被動『劇毒創傷』就會源源不絕幫你回能量！接著只要用【鍵 6 毀傷】集滿 4～5 豆子砸【鍵 2 毒傷】，71 級後還會自動引爆『死亡獵手印記』造成巨額斬殺傷害。",
-          "opener_burst": "【單刷起手順序】① 潛行按【鍵 3 鎖喉】沉默兼貼印記 → ② 按【鍵 6 毀傷】集滿豆砸【鍵 1 割裂】 → ③ 菁英怪開【鍵 5 死亡印記】 → ④ 之後維持流血、滿豆狂砸【鍵 2 毒傷】收頭！",
+          "summary": "潛行絞喉起手掛滿流血＋亡靈哨兵印記，截肢集豆砸毒化，吸血毒藥＋死亡謊言讓單刷超安逸。",
+          "one_liner": "潛行起手絞喉＋割裂掛上雙流血，接著截肢集豆、滿星狂砸毒化，讓怪邊流血邊中毒秒倒！",
+          "beginner_principle": "【刺殺的運作原理】刺殺就像幫怪物『貼毒藥與流血計時器』：身上只要同時掛著【鍵 1 割裂】和【鍵 3 絞喉】，被動『劇毒創傷』就會源源不絕幫你回能量！接著只要用【鍵 6 截肢】集滿 4～5 豆子砸【鍵 2 毒化】，71 級後還會自動引爆『亡靈哨兵印記』造成巨額斬殺傷害。",
+          "opener_burst": "【單刷起手順序】① 潛行按【鍵 3 絞喉】沉默兼貼印記 → ② 按【鍵 6 截肢】集滿豆砸【鍵 1 割裂】 → ③ 菁英怪開【鍵 5 死印】 → ④ 之後維持流血、滿豆狂砸【鍵 2 毒化】收頭！",
           "class_points": [
             {"id": "cls_kick", "rank": 1, "at_level": 10},
             {"id": "cls_vial", "rank": 1, "at_level": 10},
@@ -1132,7 +1475,7 @@
           ],
           "hero_points": [
             {"id": "hd_mark", "rank": 1, "at_level": 71},
-            {"id": "hd_hunt_them_down", "rank": 1, "at_level": 73},
+            {"id": "hd_singular_focus", "rank": 1, "at_level": 73},
             {"id": "hd_symbolic_victory", "rank": 1, "at_level": 74},
             {"id": "hd_clear_witnesses", "rank": 1, "at_level": 75},
             {"id": "hd_corrupt_blood", "rank": 1, "at_level": 77},
@@ -1149,24 +1492,24 @@
             {"id": "ass_deathmark", "rank": 1, "at_level": 25},
             {"id": "ass_bomb", "rank": 1, "at_level": 35},
             {"id": "ass_kingsbane", "rank": 1, "at_level": 45},
-            {"id": "ass_rapid_inj", "rank": 1, "at_level": 90}
+            {"id": "ass_implacable", "rank": 1, "at_level": 90}
           ],
           "stage_guides": [
-            {"min_level": 10, "title": "Lv.10 刺殺入門：先掛割裂再砸毒傷", "text": "【鍵 6 毀傷】一次給 2 顆豆子！先上【鍵 1 割裂】（/eab 設防連發 16 秒），之後滿豆就砸【鍵 2 毒傷】。"},
-            {"min_level": 15, "title": "Lv.15 雙流血解鎖：鎖喉＋刀扇", "text": "起手先用【鍵 3 鎖喉】（設防連發 12 秒）再接割裂，並記得點出吸血毒藥與精力。"},
+            {"min_level": 10, "title": "Lv.10 刺殺入門：先掛割裂再砸毒化", "text": "【鍵 6 截肢】一次給 2 顆豆子！先上【鍵 1 割裂】（/eab 設防連發 16 秒），之後滿豆就砸【鍵 2 毒化】。"},
+            {"min_level": 15, "title": "Lv.15 雙流血解鎖：絞喉＋飛舞刀刃", "text": "起手先用【鍵 3 絞喉】（設防連發 12 秒）再接割裂，並記得點出吸血毒藥與精力旺盛。"},
             {"min_level": 20, "title": "Lv.20 回能引擎啟動：劇毒創傷", "text": "雙流血掛上後能量回復大幅加速，打怪節奏變得超級順暢。"},
-            {"min_level": 30, "title": "Lv.30 爆發與保命齊全", "text": "解鎖【鍵 5 死亡印記】與裝死免死金牌，記得雙流血都在目標身上時才開死亡印記！"},
-            {"min_level": 45, "title": "Lv.45 毒傷再進化：君王之禍＋毒液炸彈", "text": "打菁英怪開完死亡印記接君王之禍，毒傷連砸還會隨機丟出毒液炸彈。"},
-            {"min_level": 71, "title": "Lv.71~90 死亡獵手完全體：至暗之夜", "text": "潛行起手自動貼 3 層死亡獵手印記，毒傷引爆完自動觸發必爆『至暗之夜』並重貼印記，單刷割草超快！"}
+            {"min_level": 30, "title": "Lv.30 爆發與保命齊全", "text": "解鎖【鍵 5 死印】與死亡謊言免死金牌，記得雙流血都在目標身上時才開死印！"},
+            {"min_level": 45, "title": "Lv.45 毒化再進化：王禍＋劇毒炸彈", "text": "打菁英怪開完死印接王禍，毒化連砸還會隨機丟出劇毒炸彈。"},
+            {"min_level": 71, "title": "Lv.71~90 亡靈哨兵完全體：深沉暗夜", "text": "潛行起手自動貼 3 層亡靈哨兵印記，毒化引爆完自動觸發必爆『深沉暗夜』並重貼印記，單刷割草超快！"}
           ]
         },
         "dungeon_aoe": {
-          "name": "副本／群怪 AoE 刷圖流（死亡獵手毒爆）",
+          "name": "副本／群怪 AoE 刷圖流（亡靈哨兵毒爆）",
           "hero_tree": "deathstalker",
-          "summary": "專攻 M+ 與多目標清怪！刀扇＋猩紅風暴＋毒液炸彈＋死亡獵手『清除目擊者』連鎖毒爆整波怪。",
-          "one_liner": "3 隻怪以上改用刀扇秒滿豆，掛上猩紅風暴群體流血回能，靠毒傷＋毒液炸彈＋死亡獵手印記炸翻全場！",
-          "beginner_principle": "【刺殺群怪怎麼回能又高傷？】每隻流血的怪都在透過『劇毒創傷』幫你回能量！所以副本打多怪時，用【鍵 4 刀扇】瞬間上毒集滿豆子，再用『猩紅風暴』讓全場小怪一起流血，你的能量條幾乎永遠滿格，可以瘋狂砸【鍵 2 毒傷】觸發毒液炸彈！",
-          "opener_burst": "【副本群怪起手】① 潛行鎖喉大怪貼上死亡獵手印記 → ② 切開【鍵 4 刀扇】瞬間滿星 → ③ 施放猩紅風暴讓整群怪集體流血 → ④ 狂按【鍵 4 刀扇】集豆＋【鍵 2 毒傷】引爆印記與毒液炸彈！",
+          "summary": "專攻 M+ 與多目標清怪！飛舞刀刃＋赤紅風暴＋劇毒炸彈＋亡靈哨兵『不留活口』連鎖毒爆整波怪。",
+          "one_liner": "3 隻怪以上改用飛舞刀刃秒滿豆，掛上赤紅風暴群體流血回能，靠毒化＋劇毒炸彈＋亡靈哨兵印記炸翻全場！",
+          "beginner_principle": "【刺殺群怪怎麼回能又高傷？】每隻流血的怪都在透過『劇毒創傷』幫你回能量！所以副本打多怪時，用【鍵 4 飛舞刀刃】瞬間上毒集滿豆子，再用『赤紅風暴』讓全場小怪一起流血，你的能量條幾乎永遠滿格，可以瘋狂砸【鍵 2 毒化】觸發劇毒炸彈！",
+          "opener_burst": "【副本群怪起手】① 潛行絞喉大怪貼上亡靈哨兵印記 → ② 切開【鍵 4 飛舞刀刃】瞬間滿星 → ③ 施放赤紅風暴讓整群怪集體流血 → ④ 狂按【鍵 4 飛舞刀刃】集豆＋【鍵 2 毒化】引爆印記與劇毒炸彈！",
           "class_points": [
             {"id": "cls_kick", "rank": 1, "at_level": 10},
             {"id": "cls_vial", "rank": 1, "at_level": 10},
@@ -1183,7 +1526,7 @@
           ],
           "hero_points": [
             {"id": "hd_mark", "rank": 1, "at_level": 71},
-            {"id": "hd_hunt_them_down", "rank": 1, "at_level": 73},
+            {"id": "hd_singular_focus", "rank": 1, "at_level": 73},
             {"id": "hd_symbolic_victory", "rank": 1, "at_level": 74},
             {"id": "hd_clear_witnesses", "rank": 1, "at_level": 75},
             {"id": "hd_corrupt_blood", "rank": 1, "at_level": 77},
@@ -1200,23 +1543,23 @@
             {"id": "ass_deathmark", "rank": 1, "at_level": 25},
             {"id": "ass_tempest", "rank": 1, "at_level": 30},
             {"id": "ass_bomb", "rank": 1, "at_level": 35},
-            {"id": "ass_rapid_inj", "rank": 1, "at_level": 90}
+            {"id": "ass_implacable", "rank": 1, "at_level": 90}
           ],
           "stage_guides": [
-            {"min_level": 15, "title": "Lv.15 群怪起步：啟用鍵 4 刀扇", "text": "拉到 3 隻以上怪就啟用【鍵 4 刀扇】快速集星，對血最多的怪砸【鍵 2 毒傷】。"},
-            {"min_level": 30, "title": "Lv.30 無限能量引擎：猩紅風暴＋毒液炸彈", "text": "猩紅風暴讓全場小怪流血、毒液炸彈讓地面一片毒池，副本小怪輸出開始起飛！"},
-            {"min_level": 71, "title": "Lv.71~90 死亡獵手群怪極致：清除目擊者", "text": "點出『清除目擊者＋絕望勢頭』，每次收掉小怪自動回能加爆傷，毒傷連環引爆整波怪！"}
+            {"min_level": 15, "title": "Lv.15 群怪起步：啟用鍵 4 飛舞刀刃", "text": "拉到 3 隻以上怪就啟用【鍵 4 飛舞刀刃】快速集星，對血最多的怪砸【鍵 2 毒化】。"},
+            {"min_level": 30, "title": "Lv.30 無限能量引擎：赤紅風暴＋劇毒炸彈", "text": "赤紅風暴讓全場小怪流血、劇毒炸彈讓地面一片毒池，副本小怪輸出開始起飛！"},
+            {"min_level": 71, "title": "Lv.71~90 亡靈哨兵群怪極致：不留活口", "text": "點出『不留活口＋絕望勢頭』，每次收掉小怪自動回能加爆傷，毒化連環引爆整波怪！"}
           ]
         },
         "raid_single": {
-          "name": "團本／高壓單體王戰流（命運縛靈）",
+          "name": "團本／高壓單體王戰流（命縛）",
           "hero_tree": "fatebound",
-          "summary": "團本純單體王戰霸主！完美對齊『死亡印記＋君王之禍＋毒襲』爆發窗，搭配命運縛靈硬幣被動乘區，單體毒傷極限最大化。",
-          "one_liner": "永遠先上好割裂＋鎖喉再按死亡印記，接君王之禍連砸滿星毒傷，靠命運硬幣把王毒到融化！",
-          "beginner_principle": "【團本刺殺三大鐵則】① 絕對不要對沒流血的王空按【鍵 5 死亡印記】！一定要先掛上【鍵 1 割裂】與【鍵 3 鎖喉】；② 開死亡印記後立刻接『君王之禍』，並趁毒藥增傷期間狂砸【鍵 2 毒傷】；③ 搭配中間『命運縛靈』英雄樹，每次滿星毒傷自動擲硬幣疊加純單體增傷！",
-          "opener_burst": "【團本王戰起手】① 潛行【鍵 3 鎖喉】 → ② 【鍵 6 毀傷】集滿豆砸【鍵 1 割裂】 → ③ 開【鍵 5 死亡印記】複製雙流血 → ④ 施放君王之禍＋【鍵 8 毒襲】增傷 → ⑤ 爆發期瘋狂連砸【鍵 2 毒傷】！",
+          "summary": "團本純單體王戰霸主！完美對齊『死印＋王禍＋毒襲』爆發窗，搭配命縛硬幣被動乘區，單體毒化極限最大化。",
+          "one_liner": "永遠先上好割裂＋絞喉再按死印，接王禍連砸滿星毒化，靠命縛硬幣把王毒到融化！",
+          "beginner_principle": "【團本刺殺三大鐵則】① 絕對不要對沒流血的王空按【鍵 5 死印】！一定要先掛上【鍵 1 割裂】與【鍵 3 絞喉】；② 開死印後立刻接『王禍』，並趁毒藥增傷期間狂砸【鍵 2 毒化】；③ 搭配中間『命縛』英雄樹，每次滿星毒化自動擲硬幣疊加純單體增傷！",
+          "opener_burst": "【團本王戰起手】① 潛行【鍵 3 絞喉】 → ② 【鍵 6 截肢】集滿豆砸【鍵 1 割裂】 → ③ 開【鍵 5 死印】複製雙流血 → ④ 施放王禍＋【鍵 8 毒襲】增傷 → ⑤ 爆發期瘋狂連砸【鍵 2 毒化】！",
           "hotkey_overrides": {
-            "4": {"skill": "君王之禍（單體替換）", "category": "單體毒爆大招", "resource_hint": "單體王戰將刀扇換放君王之禍，對齊死亡印記施放"}
+            "4": {"skill": "王禍（單體替換）", "category": "單體毒爆大招", "resource_hint": "單體王戰將飛舞刀刃換放王禍，對齊死印施放"}
           },
           "class_points": [
             {"id": "cls_kick", "rank": 1, "at_level": 10},
@@ -1235,10 +1578,10 @@
             {"id": "hf_hand_of_fate", "rank": 1, "at_level": 71},
             {"id": "hf_edge_case", "rank": 1, "at_level": 73},
             {"id": "hf_deal_fate", "rank": 1, "at_level": 74},
-            {"id": "hf_double_jeopardy", "rank": 1, "at_level": 75},
+            {"id": "hf_lucky_coin", "rank": 1, "at_level": 75},
             {"id": "hf_mean_streak", "rank": 1, "at_level": 77},
-            {"id": "hf_inevitability", "rank": 1, "at_level": 79},
-            {"id": "hf_fateful_ending", "rank": 1, "at_level": 80}
+            {"id": "hf_overflowing_purse", "rank": 1, "at_level": 79},
+            {"id": "hf_delivered_doom", "rank": 1, "at_level": 80}
           ],
           "spec_points": [
             {"id": "ass_mutilate", "rank": 1, "at_level": 10},
@@ -1249,13 +1592,160 @@
             {"id": "ass_deathmark", "rank": 1, "at_level": 25},
             {"id": "ass_bomb", "rank": 1, "at_level": 35},
             {"id": "ass_kingsbane", "rank": 1, "at_level": 45},
-            {"id": "ass_rapid_inj", "rank": 1, "at_level": 90}
+            {"id": "ass_implacable", "rank": 1, "at_level": 90}
           ],
           "stage_guides": [
-            {"min_level": 10, "title": "Lv.10~20 單體基本功：雙流血覆蓋率", "text": "練習讓【鍵 1 割裂】與【鍵 3 鎖喉】幾乎不斷檔，滿豆狂砸【鍵 2 毒傷】。"},
-            {"min_level": 45, "title": "Lv.45 雙大招對齊：死亡印記＋君王之禍", "text": "單體王戰把【鍵 4】從刀扇換成『君王之禍』，每次死亡印記冷卻好就一起打一套超長毒爆！"},
-            {"min_level": 71, "title": "Lv.71~90 團本命運縛靈：穩定硬幣爆發", "text": "開啟中間『命運縛靈』，靠『極端情況』在開死亡印記時強制硬幣連勝，單體王傷天花板拉滿！"}
+            {"min_level": 10, "title": "Lv.10~20 單體基本功：雙流血覆蓋率", "text": "練習讓【鍵 1 割裂】與【鍵 3 絞喉】幾乎不斷檔，滿豆狂砸【鍵 2 毒化】。"},
+            {"min_level": 45, "title": "Lv.45 雙大招對齊：死印＋王禍", "text": "單體王戰把【鍵 4】從飛舞刀刃換成『王禍』，每次死印冷卻好就一起打一套超長毒爆！"},
+            {"min_level": 71, "title": "Lv.71~90 團本命縛：穩定硬幣爆發", "text": "開啟中間『命縛』，靠『邊緣情況』在開死印時強制硬幣連勝，單體王傷天花板拉滿！"}
           ]
+        },
+        "raid_cleave_fatebound": {
+          "name": "團本順劈流（命縛｜目前版本首選）",
+          "hero_tree": "fatebound",
+          "summary": "Icy Veins 對多數團本首領的推薦：以單體天賦為主，再補上苛蝕濺射（Caustic Spatter）與赤紅風暴，偶爾出小怪時也能分擔傷害。",
+          "one_liner": "割裂、絞喉常駐，死印對齊王禍爆發，有第二隻目標時順手掛流血、飛舞刀刃補群傷。",
+          "beginner_principle": "【為什麼團本選命縛？】Icy Veins 指出亡靈哨兵紙面上最多只多 1~2%，但要管理印記、容易失誤；命縛傷害幾乎一樣，更好上手，也能更自由地使用佯攻。順劈版只比純單體版多兩個群傷天賦，多數首領都划算。",
+          "opener_burst": "【團本起手】① 潛行【鍵 3 絞喉】 → ② 集星後【鍵 1 割裂】 → ③ 開【鍵 5 死印】並接王禍 → ④ 用【鍵 6 截肢】集星、滿星【鍵 2 毒化】；有小怪時補【鍵 4 飛舞刀刃】。",
+          "class_points": [
+            {"id": "cls_kick", "rank": 1, "at_level": 10},
+            {"id": "cls_vial", "rank": 1, "at_level": 10},
+            {"id": "cls_evasion", "rank": 1, "at_level": 10},
+            {"id": "cls_feint", "rank": 1, "at_level": 12},
+            {"id": "cls_vigor", "rank": 1, "at_level": 15},
+            {"id": "cls_cloak", "rank": 1, "at_level": 20},
+            {"id": "cls_shiv", "rank": 1, "at_level": 22},
+            {"id": "cls_tricks", "rank": 1, "at_level": 25},
+            {"id": "cls_cheat_death", "rank": 1, "at_level": 28},
+            {"id": "cls_deeper", "rank": 1, "at_level": 35},
+            {"id": "cls_thistle_tea", "rank": 1, "at_level": 40}
+          ],
+          "spec_points": [
+            {"id": "ass_mutilate", "rank": 1, "at_level": 10},
+            {"id": "ass_envenom", "rank": 1, "at_level": 10},
+            {"id": "ass_rupture", "rank": 1, "at_level": 10},
+            {"id": "ass_garrote", "rank": 1, "at_level": 15},
+            {"id": "ass_fok", "rank": 1, "at_level": 15},
+            {"id": "ass_wounds", "rank": 1, "at_level": 20},
+            {"id": "ass_deathmark", "rank": 1, "at_level": 25},
+            {"id": "ass_tempest", "rank": 1, "at_level": 30},
+            {"id": "ass_bomb", "rank": 1, "at_level": 35},
+            {"id": "ass_kingsbane", "rank": 1, "at_level": 45},
+            {"id": "ass_implacable", "rank": 1, "at_level": 90}
+          ],
+          "hero_points": [
+            {"id": "hf_hand_of_fate", "rank": 1, "at_level": 71},
+            {"id": "hf_edge_case", "rank": 1, "at_level": 73},
+            {"id": "hf_deal_fate", "rank": 1, "at_level": 74},
+            {"id": "hf_lucky_coin", "rank": 1, "at_level": 75},
+            {"id": "hf_mean_streak", "rank": 1, "at_level": 77},
+            {"id": "hf_overflowing_purse", "rank": 1, "at_level": 79},
+            {"id": "hf_delivered_doom", "rank": 1, "at_level": 80}
+          ],
+          "stage_guides": [
+            {"min_level": 10, "title": "Lv.10~20 雙流血覆蓋率", "text": "割裂與絞喉要一直掛著，剩約 30% 時間再補；其餘能量拿去截肢集星、毒化終結。"},
+            {"min_level": 30, "title": "Lv.30 赤紅風暴：多目標補流血", "text": "首領身邊有小怪時用赤紅風暴替多個目標掛流血，單體時不需要按。"},
+            {"min_level": 45, "title": "Lv.45 雙大招對齊", "text": "死印與王禍盡量一起開，爆發期間把能量花在毒化上。"},
+            {"min_level": 71, "title": "Lv.71~90 命縛：穩定輸出", "text": "命縛硬幣隨終結技自動擲出，不需額外操作；90 級點滿頂點天賦，毒化會回能量、王禍後自動補滿星。"}
+          ],
+          "source": {"site": "Icy Veins 12.1.7（2026-11-30 更新）", "url": "https://www.icy-veins.com/wow/assassination-rogue-pve-dps-spec-builds-talents", "build": "Fatebound Raid Cleave Build"}
+        },
+        "mplus_fatebound": {
+          "name": "M+／探究輕鬆流（命縛）",
+          "hero_tree": "fatebound",
+          "summary": "Icy Veins 對大多數 M+ 層數的推薦：不必管亡靈哨兵印記，傷害相近、操作更輕鬆；只有衝最高層時才考慮換亡靈哨兵。",
+          "one_liner": "飛舞刀刃集星、赤紅風暴替整波怪上流血，劇毒炸彈與苛蝕濺射自動擴散傷害。",
+          "beginner_principle": "【刺殺怎麼打群怪？】刺殺的群傷來自『讓每隻怪都在流血』：用飛舞刀刃集星，再用赤紅風暴一次替多隻怪掛流血；毒化終結時劇毒炸彈和苛蝕濺射會把傷害擴散出去。命縛不需要額外管理，適合專心處理走位、斷法。",
+          "opener_burst": "【M+ 群怪起手】① 對坦克開偷天換日 → ② 【鍵 4 飛舞刀刃】集星 → ③ 用赤紅風暴替整波怪上流血 → ④ 精英怪補【鍵 1 割裂】 → ⑤ 滿星【鍵 2 毒化】；大波怪再開【鍵 5 死印】。",
+          "class_points": [
+            {"id": "cls_kick", "rank": 1, "at_level": 10},
+            {"id": "cls_vial", "rank": 1, "at_level": 10},
+            {"id": "cls_evasion", "rank": 1, "at_level": 10},
+            {"id": "cls_feint", "rank": 1, "at_level": 12},
+            {"id": "cls_vigor", "rank": 1, "at_level": 15},
+            {"id": "cls_cloak", "rank": 1, "at_level": 20},
+            {"id": "cls_shiv", "rank": 1, "at_level": 22},
+            {"id": "cls_tricks", "rank": 1, "at_level": 25},
+            {"id": "cls_cheat_death", "rank": 1, "at_level": 28},
+            {"id": "cls_deeper", "rank": 1, "at_level": 35},
+            {"id": "cls_thistle_tea", "rank": 1, "at_level": 40}
+          ],
+          "spec_points": [
+            {"id": "ass_mutilate", "rank": 1, "at_level": 10},
+            {"id": "ass_envenom", "rank": 1, "at_level": 10},
+            {"id": "ass_rupture", "rank": 1, "at_level": 10},
+            {"id": "ass_garrote", "rank": 1, "at_level": 15},
+            {"id": "ass_fok", "rank": 1, "at_level": 15},
+            {"id": "ass_wounds", "rank": 1, "at_level": 20},
+            {"id": "ass_deathmark", "rank": 1, "at_level": 25},
+            {"id": "ass_tempest", "rank": 1, "at_level": 30},
+            {"id": "ass_bomb", "rank": 1, "at_level": 35},
+            {"id": "ass_kingsbane", "rank": 1, "at_level": 45},
+            {"id": "ass_implacable", "rank": 1, "at_level": 90}
+          ],
+          "hero_points": [
+            {"id": "hf_hand_of_fate", "rank": 1, "at_level": 71},
+            {"id": "hf_edge_case", "rank": 1, "at_level": 73},
+            {"id": "hf_deal_fate", "rank": 1, "at_level": 74},
+            {"id": "hf_lucky_coin", "rank": 1, "at_level": 75},
+            {"id": "hf_mean_streak", "rank": 1, "at_level": 77},
+            {"id": "hf_overflowing_purse", "rank": 1, "at_level": 79},
+            {"id": "hf_delivered_doom", "rank": 1, "at_level": 80}
+          ],
+          "stage_guides": [
+            {"min_level": 15, "title": "Lv.15 群怪起步：飛舞刀刃集星", "text": "三隻以上的怪改用【鍵 4 飛舞刀刃】集星，比截肢有效率。"},
+            {"min_level": 35, "title": "Lv.35 劇毒炸彈：毒化變範圍", "text": "點出劇毒炸彈後毒化會在地上炸出範圍傷害，打群怪時盡量站在怪堆旁。"},
+            {"min_level": 71, "title": "Lv.71~90 命縛：專心處理機制", "text": "英雄天賦不需要額外操作，把注意力放在斷法、躲技能與跟緊坦克上。"}
+          ],
+          "source": {"site": "Icy Veins 12.1.7（2026-11-30 更新）", "url": "https://www.icy-veins.com/wow/assassination-rogue-pve-dps-spec-builds-talents", "build": "Fatebound Delve and Mythic+ Build"}
+        },
+        "raid_cleave_deathstalker": {
+          "name": "團本順劈流（亡靈哨兵｜優先目標）",
+          "hero_tree": "deathstalker",
+          "summary": "和命縛順劈流相同的群傷天賦，但能靠『一心一意』把副目標的傷害轉移給主目標，適合有大量小怪、需要專打首領的戰鬥。",
+          "one_liner": "主目標貼亡靈哨兵印記，多目標流血與飛舞刀刃的傷害會額外灌進主目標。",
+          "beginner_principle": "【亡靈哨兵的強項】它的一心一意天賦會把你打在其他目標上的部分傷害，轉成主目標的傷害；因此首領身邊越多小怪，越能把傷害集中在首領身上。缺點是印記要管理，換目標或首領消失時處理不好，傷害會掉很多。",
+          "opener_burst": "【團本起手】① 潛行對首領貼上亡靈哨兵印記 → ② 【鍵 3 絞喉】、【鍵 1 割裂】 → ③ 開【鍵 5 死印】 → ④ 有小怪時用赤紅風暴與【鍵 4 飛舞刀刃】打群傷，傷害會灌回首領。",
+          "class_points": [
+            {"id": "cls_kick", "rank": 1, "at_level": 10},
+            {"id": "cls_vial", "rank": 1, "at_level": 10},
+            {"id": "cls_evasion", "rank": 1, "at_level": 10},
+            {"id": "cls_feint", "rank": 1, "at_level": 12},
+            {"id": "cls_vigor", "rank": 1, "at_level": 15},
+            {"id": "cls_cloak", "rank": 1, "at_level": 20},
+            {"id": "cls_shiv", "rank": 1, "at_level": 22},
+            {"id": "cls_cheat_death", "rank": 1, "at_level": 28},
+            {"id": "cls_deeper", "rank": 1, "at_level": 35},
+            {"id": "cls_thistle_tea", "rank": 1, "at_level": 40}
+          ],
+          "spec_points": [
+            {"id": "ass_mutilate", "rank": 1, "at_level": 10},
+            {"id": "ass_envenom", "rank": 1, "at_level": 10},
+            {"id": "ass_rupture", "rank": 1, "at_level": 10},
+            {"id": "ass_garrote", "rank": 1, "at_level": 15},
+            {"id": "ass_fok", "rank": 1, "at_level": 15},
+            {"id": "ass_wounds", "rank": 1, "at_level": 20},
+            {"id": "ass_deathmark", "rank": 1, "at_level": 25},
+            {"id": "ass_tempest", "rank": 1, "at_level": 30},
+            {"id": "ass_bomb", "rank": 1, "at_level": 35},
+            {"id": "ass_kingsbane", "rank": 1, "at_level": 45},
+            {"id": "ass_implacable", "rank": 1, "at_level": 90}
+          ],
+          "hero_points": [
+            {"id": "hd_mark", "rank": 1, "at_level": 71},
+            {"id": "hd_singular_focus", "rank": 1, "at_level": 73},
+            {"id": "hd_symbolic_victory", "rank": 1, "at_level": 74},
+            {"id": "hd_clear_witnesses", "rank": 1, "at_level": 75},
+            {"id": "hd_corrupt_blood", "rank": 1, "at_level": 77},
+            {"id": "hd_momentum", "rank": 1, "at_level": 79},
+            {"id": "hd_darkest_night", "rank": 1, "at_level": 80}
+          ],
+          "stage_guides": [
+            {"min_level": 10, "title": "Lv.10~30 先練穩雙流血", "text": "71 級前跟命縛版打法一樣：割裂、絞喉常駐，毒化終結。"},
+            {"min_level": 71, "title": "Lv.71 亡靈哨兵印記", "text": "印記只能掛一個目標；換目標時用專用技能轉移印記（有冷卻），不要讓它掛在快死的小怪上。"},
+            {"min_level": 80, "title": "Lv.80~90 深沉暗夜＋一心一意", "text": "引爆最後一層印記會觸發深沉暗夜重擊；搭配一心一意，在多目標戰鬥把傷害集中到首領。"}
+          ],
+          "source": {"site": "Icy Veins 12.1.7（2026-11-30 更新）", "url": "https://www.icy-veins.com/wow/assassination-rogue-pve-dps-spec-builds-talents", "build": "Deathstalker Raid Cleave Build"}
         }
       }
     },
@@ -1263,7 +1753,10 @@
       "name": "敏銳（Subtlety）",
       "short_name": "敏銳",
       "recommended": false,
-      "hero_tree_options": ["trickster", "deathstalker"],
+      "hero_tree_options": [
+        "trickster",
+        "deathstalker"
+      ],
       "tree_title": "敏銳專精樹（Subtlety Spec Tree）",
       "cols": 4,
       "rows": 5,
@@ -1296,7 +1789,7 @@
         },
         {
           "id": "sub_eviscerate",
-          "name": "刺骨",
+          "name": "剔骨",
           "en_name": "Eviscerate",
           "row": 0,
           "col": 2,
@@ -1318,7 +1811,7 @@
           "unlock_level": 15,
           "spell_ids": [185313],
           "plain_desc": "敏銳靈魂技能！戰鬥中強制開啟 6 秒『偽潛行』狀態，讓你瘋狂連打暗影打擊集豆！",
-          "hotkey_impact": "固定放【鍵 5】，搭配死亡印記符文一起開，進入爆發狂打模式。"
+          "hotkey_impact": "固定放【鍵 5】，搭配暗影之刃一起開，進入爆發狂打模式。"
         },
         {
           "id": "sub_storm",
@@ -1344,24 +1837,24 @@
           "unlock_level": 20,
           "spell_ids": [319175],
           "plain_desc": "敏銳專屬群怪終結技！消耗滿星引爆周圍所有敵人，搭配手裏劍風暴『一集一炸』爽感爆棚！",
-          "hotkey_impact": "固定放【鍵 3】，3 隻怪以上時取代刺骨狂炸全場。"
+          "hotkey_impact": "固定放【鍵 3】，3 隻怪以上時取代剔骨狂炸全場。"
         },
         {
-          "id": "sub_symbols",
-          "name": "死亡印記符文",
-          "en_name": "Symbols of Death",
+          "id": "sub_gloomblade",
+          "name": "幽暗刃",
+          "en_name": "Gloomblade",
           "row": 2,
           "col": 0,
           "type": "active",
           "max_rank": 1,
           "unlock_level": 25,
-          "spell_ids": [212283],
-          "plain_desc": "立即回復 40 能量並提高接下來 10 秒 15% 全傷害，建議跟暗影之舞綁定同步開啟。",
+          "spell_ids": [200758],
+          "plain_desc": "取代背刺的集星技：用注入暗影的刀刃突刺，造成無視護甲的暗影傷害（12.1 已移除死亡印記符文，這格改為幽暗刃）。",
           "hotkey_impact": "可寫巨集跟【鍵 5 暗影之舞】綁在一起按，操作直接省一鍵！"
         },
         {
           "id": "sub_tech",
-          "name": "暗影技巧",
+          "name": "暗影技法",
           "en_name": "Shadow Techniques",
           "row": 2,
           "col": 1,
@@ -1387,7 +1880,7 @@
         },
         {
           "id": "sub_secret",
-          "name": "秘技",
+          "name": "幻影秘技",
           "en_name": "Secret Technique",
           "row": 3,
           "col": 1,
@@ -1395,12 +1888,12 @@
           "max_rank": 1,
           "unlock_level": 45,
           "spell_ids": [280719],
-          "plain_desc": "召喚暗影分身同時朝目標與周遭敵人斬擊，單體跟群怪都超痛的頂級終結技！",
+          "plain_desc": "召喚暗影分身同時朝目標與周遭敵人抹殺，單體跟群怪都超痛的頂級終結技！",
           "hotkey_impact": "配合欺詐者『無瑕態勢』在爆發窗口砸出，傷害極為誇張。"
         },
         {
           "id": "sub_cold_blood",
-          "name": "冷血",
+          "name": "冷血殺手",
           "en_name": "Cold Blood",
           "row": 3,
           "col": 0,
@@ -1408,56 +1901,89 @@
           "max_rank": 1,
           "unlock_level": 50,
           "spell_ids": [382245],
-          "plain_desc": "讓你的下一次終結技（秘技／刺骨）必定爆擊並附帶額外暗影傷害，可綁巨集自動觸發。",
-          "hotkey_impact": "建議與【鍵 2 刺骨】或秘技綁定巨集，不佔額外快捷鍵。"
+          "plain_desc": "集星技打出致命一擊時，下一個終結技的致命一擊機率提高。",
+          "hotkey_impact": "建議與【鍵 2 剔骨】或幻影秘技綁定巨集，不佔額外快捷鍵。"
         },
         {
-          "id": "sub_apex_shadow",
-          "name": "永夜影襲（頂點強化）",
-          "en_name": "Eternal Shadow (Apex)",
+          "id": "sub_ancient_arts",
+          "name": "古武術（頂點天賦）",
+          "en_name": "Ancient Arts (Apex)",
           "row": 4,
           "col": 1,
           "type": "passive",
           "max_rank": 1,
           "unlock_level": 81,
-          "spell_ids": [470003],
-          "plain_desc": "Midnight Lv.81+ 頂點強化！放大暗影之舞與暗影之刃期間的終結技連動，爆發傷害再上層樓。",
+          "spell_ids": [1268932, 1268936, 1268939],
+          "plain_desc": "敏銳頂點天賦（4 點）：消耗暗影技法有機率產生暗影複製體重複攻擊；暗影傷害提高；暗影技法層數夠時，下一個終結技會直接補滿連擊點數。",
           "hotkey_impact": "純被動強化，不佔快捷鍵。"
         }
       ],
       "edges": [
-        ["sub_backstab", "sub_dance"],
-        ["sub_shadowstrike", "sub_storm"],
-        ["sub_eviscerate", "sub_powder"],
-        ["sub_dance", "sub_symbols"],
-        ["sub_storm", "sub_tech"],
-        ["sub_powder", "sub_blades"],
-        ["sub_symbols", "sub_cold_blood"],
-        ["sub_tech", "sub_secret"],
-        ["sub_blades", "sub_secret"],
-        ["sub_cold_blood", "sub_apex_shadow"],
-        ["sub_secret", "sub_apex_shadow"]
+        [
+          "sub_backstab",
+          "sub_dance"
+        ],
+        [
+          "sub_shadowstrike",
+          "sub_storm"
+        ],
+        [
+          "sub_eviscerate",
+          "sub_powder"
+        ],
+        [
+          "sub_dance",
+          "sub_gloomblade"
+        ],
+        [
+          "sub_storm",
+          "sub_tech"
+        ],
+        [
+          "sub_powder",
+          "sub_blades"
+        ],
+        [
+          "sub_gloomblade",
+          "sub_cold_blood"
+        ],
+        [
+          "sub_tech",
+          "sub_secret"
+        ],
+        [
+          "sub_blades",
+          "sub_secret"
+        ],
+        [
+          "sub_cold_blood",
+          "sub_ancient_arts"
+        ],
+        [
+          "sub_secret",
+          "sub_ancient_arts"
+        ]
       ],
       "hotkeys": [
         {"key": "1", "skill": "暗影打擊", "category": "暗舞搶按集星", "unlock_level": 10, "resource_hint": "潛行/暗影之舞期間優先搶按｜+2星", "proc_highlight": true, "required_talent": "sub_shadowstrike"},
-        {"key": "2", "skill": "刺骨", "category": "單體核心終結", "unlock_level": 10, "resource_hint": "連擊點數≥4｜能量 35~100", "required_talent": "sub_eviscerate"},
+        {"key": "2", "skill": "剔骨", "category": "單體核心終結", "unlock_level": 10, "resource_hint": "連擊點數≥4｜能量 35~100", "required_talent": "sub_eviscerate"},
         {"key": "3", "skill": "黑火藥", "category": "群怪AoE終結", "unlock_level": 20, "resource_hint": "3隻怪以上開啟｜單體停用", "required_talent": "sub_powder"},
         {"key": "4", "skill": "手裏劍風暴", "category": "群怪AoE集星", "unlock_level": 15, "resource_hint": "3隻怪以上一按滿星｜單體停用", "required_talent": "sub_storm"},
-        {"key": "5", "skill": "暗影之舞", "category": "核心爆發開關", "unlock_level": 15, "resource_hint": "建議巨集綁死亡印記符文同步開", "required_talent": "sub_dance"},
+        {"key": "5", "skill": "暗影之舞", "category": "核心爆發開關", "unlock_level": 15, "resource_hint": "建議巨集綁暗影之刃同步開", "required_talent": "sub_dance"},
         {"key": "6", "skill": "背刺", "category": "平砍期集星技", "unlock_level": 10, "resource_hint": "非暗舞且豆子未滿、能量≥40", "required_talent": "sub_backstab"},
         {"key": "7", "skill": "腳踢", "category": "近戰斷法", "unlock_level": 10, "resource_hint": "連動 /eab 目標可打斷施法燈", "required_block": "interrupt", "required_talent": "cls_kick"},
         {"key": "8", "skill": "毒襲", "category": "驅散激怒", "unlock_level": 22, "resource_hint": "連動 /eab 目標激怒狀態燈", "required_block": "target_enrage", "required_talent": "cls_shiv"},
-        {"key": "9", "skill": "猩紅之瓶", "category": "自身回血", "unlock_level": 10, "resource_hint": "連動 /eab 自身低血量 <60%", "required_block": "lowhp", "required_talent": "cls_vial"},
+        {"key": "9", "skill": "赤紅藥瓶", "category": "自身回血", "unlock_level": 10, "resource_hint": "連動 /eab 自身低血量 <60%", "required_block": "lowhp", "required_talent": "cls_vial"},
         {"key": "0", "skill": "佯攻 / 閃避", "category": "緊急保命減傷", "unlock_level": 10, "resource_hint": "連動 /eab 自身危急血量 <35%", "required_block": "lowhp", "required_talent": "cls_evasion"}
       ],
       "builds": {
         "leveling_safe": {
           "name": "練等／單刷穩健流（新手推薦｜欺詐者）",
           "hero_tree": "trickster",
-          "summary": "潛行暗影打擊飛身秒怪，開暗影之舞快速集滿豆砸刺骨；搭配欺詐者隱刃＋吸血毒藥＋裝死，任務清怪節奏極快！",
-          "one_liner": "潛行直接按暗影打擊飛到怪背後，開暗影之舞狂按暗影打擊集豆、滿星砸刺骨秒殺！",
-          "beginner_principle": "【敏銳的運作原理】敏銳就像忍者刺客：平常靠【鍵 6 背刺】集豆子，但只要按下【鍵 5 暗影之舞】，就能在戰鬥中假裝潛行 6 秒，瘋狂按【鍵 1 暗影打擊】快速滿星砸【鍵 2 刺骨】！71 級選『欺詐者』後，刺骨還會自動升級成超痛『憐憫之擊』，野外任務常常兩三下就秒一隻怪。",
-          "opener_burst": "【單刷起手順序】① 潛行按【鍵 1 暗影打擊】瞬間貼身 → ② 開【鍵 5 暗影之舞（可綁死亡印記符文）】 → ③ 【鍵 1 暗影打擊】集滿豆就砸【鍵 2 刺骨】 → ④ 暗舞結束用【鍵 6 背刺】補刀收怪！",
+          "summary": "潛行暗影打擊飛身秒怪，開暗影之舞快速集滿豆砸剔骨；搭配欺詐者隱刃＋吸血毒藥＋死亡謊言，任務清怪節奏極快！",
+          "one_liner": "潛行直接按暗影打擊飛到怪背後，開暗影之舞狂按暗影打擊集豆、滿星砸剔骨秒殺！",
+          "beginner_principle": "【敏銳的運作原理】敏銳就像忍者刺客：平常靠【鍵 6 背刺】集豆子，但只要按下【鍵 5 暗影之舞】，就能在戰鬥中假裝潛行 6 秒，瘋狂按【鍵 1 暗影打擊】快速滿星砸【鍵 2 剔骨】！71 級選『欺詐者』後，剔骨還會自動升級成超痛『憐憫之擊』，野外任務常常兩三下就秒一隻怪。",
+          "opener_burst": "【單刷起手順序】① 潛行按【鍵 1 暗影打擊】瞬間貼身 → ② 開【鍵 5 暗影之舞（可綁暗影之刃）】 → ③ 【鍵 1 暗影打擊】集滿豆就砸【鍵 2 剔骨】 → ④ 暗舞結束用【鍵 6 背刺】補刀收怪！",
           "class_points": [
             {"id": "cls_kick", "rank": 1, "at_level": 10},
             {"id": "cls_vial", "rank": 1, "at_level": 10},
@@ -1474,11 +2000,11 @@
           ],
           "hero_points": [
             {"id": "ht_unseen_blade", "rank": 1, "at_level": 71},
-            {"id": "ht_fazed", "rank": 1, "at_level": 73},
+            {"id": "ht_disorienting", "rank": 1, "at_level": 73},
             {"id": "ht_flawless_form", "rank": 1, "at_level": 74},
             {"id": "ht_nimble_flurry", "rank": 1, "at_level": 75},
             {"id": "ht_thousand_cuts", "rank": 1, "at_level": 77},
-            {"id": "ht_no_surprises", "rank": 1, "at_level": 79},
+            {"id": "ht_surprising", "rank": 1, "at_level": 79},
             {"id": "ht_coup_de_grace", "rank": 1, "at_level": 80}
           ],
           "spec_points": [
@@ -1488,27 +2014,27 @@
             {"id": "sub_dance", "rank": 1, "at_level": 15},
             {"id": "sub_storm", "rank": 1, "at_level": 15},
             {"id": "sub_powder", "rank": 1, "at_level": 20},
-            {"id": "sub_symbols", "rank": 1, "at_level": 25},
+            {"id": "sub_gloomblade", "rank": 1, "at_level": 25},
             {"id": "sub_tech", "rank": 1, "at_level": 30},
             {"id": "sub_blades", "rank": 1, "at_level": 35},
             {"id": "sub_secret", "rank": 1, "at_level": 45},
-            {"id": "sub_apex_shadow", "rank": 1, "at_level": 90}
+            {"id": "sub_ancient_arts", "rank": 1, "at_level": 90}
           ],
           "stage_guides": [
-            {"min_level": 10, "title": "Lv.10 忍者起步：潛行飛身起手", "text": "潛行狀態按【鍵 1 暗影打擊】直接瞬移到怪背後，滿豆砸【鍵 2 刺骨】，沒潛行就按【鍵 6 背刺】。"},
+            {"min_level": 10, "title": "Lv.10 忍者起步：潛行飛身起手", "text": "潛行狀態按【鍵 1 暗影打擊】直接瞬移到怪背後，滿豆砸【鍵 2 剔骨】，沒潛行就按【鍵 6 背刺】。"},
             {"min_level": 15, "title": "Lv.15 核心解鎖：暗影之舞", "text": "戰鬥中按【鍵 5 暗影之舞】立刻又能狂按【鍵 1 暗影打擊】集星，體會敏銳真正的爆發手感！"},
-            {"min_level": 25, "title": "Lv.25 傷害翻倍：死亡印記符文＋黑火藥", "text": "建議把死亡印記符文用巨集綁到【鍵 5 暗影之舞】上，一鍵同時回能＋增傷＋進暗舞！"},
-            {"min_level": 45, "title": "Lv.45 分身斬殺：秘技＋暗影之刃", "text": "大怪開暗影之刃＋暗影之舞，滿豆砸出『秘技』瞬間清場。"},
-            {"min_level": 71, "title": "Lv.71~90 滿級欺詐者：隱刃＋憐憫之擊", "text": "Midnight 版本敏銳最熱門的英雄天賦！平時打怪自動觸發隱刃，集滿 4 層把【鍵 2 刺骨】變成超痛憐憫之擊！"}
+            {"min_level": 25, "title": "Lv.25 群怪終結：黑火藥", "text": "三隻以上的怪改用【鍵 3 黑火藥】終結，暗影之舞期間一樣可以搶按；等 Lv.35 學會暗影之刃後，再用巨集把它綁到【鍵 5 暗影之舞】上一起開。"},
+            {"min_level": 45, "title": "Lv.45 分身斬殺：幻影秘技＋暗影之刃", "text": "大怪開暗影之刃＋暗影之舞，滿豆砸出『幻影秘技』瞬間清場。"},
+            {"min_level": 71, "title": "Lv.71~90 滿級欺詐者：隱刃＋憐憫之擊", "text": "Midnight 版本敏銳最熱門的英雄天賦！平時打怪自動觸發隱刃，集滿 4 層把【鍵 2 剔骨】變成超痛憐憫之擊！"}
           ]
         },
         "dungeon_aoe": {
           "name": "副本／群怪 AoE 刷圖流（欺詐者爆裂 AoE）",
           "hero_tree": "trickster",
-          "summary": "Midnight M+ 敏銳絕對主流！靠『手裏劍風暴→黑火藥→秘技』高速連環引爆，搭配欺詐者隱刃與憐憫之擊橫掃副本！",
-          "one_liner": "3 隻怪以上【鍵 4 手裏劍風暴】一按直接滿星，立刻砸【鍵 3 黑火藥】與秘技，無限循環一集一炸！",
+          "summary": "Midnight M+ 敏銳絕對主流！靠『手裏劍風暴→黑火藥→幻影秘技』高速連環引爆，搭配欺詐者隱刃與憐憫之擊橫掃副本！",
+          "one_liner": "3 隻怪以上【鍵 4 手裏劍風暴】一按直接滿星，立刻砸【鍵 3 黑火藥】與幻影秘技，無限循環一集一炸！",
           "beginner_principle": "【為什麼敏銳副本刷圖超爽？】因為【鍵 4 手裏劍風暴】命中幾隻怪就給幾顆豆子！只要面前有 4～5 隻小怪，按一下【鍵 4】直接滿星 → 馬上按一下【鍵 3 黑火藥】全場爆炸 → 再按【鍵 4】又滿星！完全不需要慢慢存豆子，搭配『欺詐者』隱刃順劈，爆發數字超華麗。",
-          "opener_burst": "【副本群怪循環】① 對坦克偷天換日 → ② 開【鍵 5 暗影之舞（綁死亡印記符文）】 → ③ 按【鍵 4 手裏劍風暴】瞬間滿豆 → ④ 優先砸『秘技』，冷卻中狂砸【鍵 3 黑火藥】 → ⑤ 重複 4→3→4→3 直到怪倒光！",
+          "opener_burst": "【副本群怪循環】① 對坦克偷天換日 → ② 開【鍵 5 暗影之舞（綁暗影之刃）】 → ③ 按【鍵 4 手裏劍風暴】瞬間滿豆 → ④ 優先砸『幻影秘技』，冷卻中狂砸【鍵 3 黑火藥】 → ⑤ 重複 4→3→4→3 直到怪倒光！",
           "class_points": [
             {"id": "cls_kick", "rank": 1, "at_level": 10},
             {"id": "cls_vial", "rank": 1, "at_level": 10},
@@ -1525,11 +2051,11 @@
           ],
           "hero_points": [
             {"id": "ht_unseen_blade", "rank": 1, "at_level": 71},
-            {"id": "ht_fazed", "rank": 1, "at_level": 73},
+            {"id": "ht_disorienting", "rank": 1, "at_level": 73},
             {"id": "ht_flawless_form", "rank": 1, "at_level": 74},
             {"id": "ht_nimble_flurry", "rank": 1, "at_level": 75},
             {"id": "ht_thousand_cuts", "rank": 1, "at_level": 77},
-            {"id": "ht_no_surprises", "rank": 1, "at_level": 79},
+            {"id": "ht_surprising", "rank": 1, "at_level": 79},
             {"id": "ht_coup_de_grace", "rank": 1, "at_level": 80}
           ],
           "spec_points": [
@@ -1539,28 +2065,28 @@
             {"id": "sub_dance", "rank": 1, "at_level": 15},
             {"id": "sub_storm", "rank": 1, "at_level": 15},
             {"id": "sub_powder", "rank": 1, "at_level": 20},
-            {"id": "sub_symbols", "rank": 1, "at_level": 25},
+            {"id": "sub_gloomblade", "rank": 1, "at_level": 25},
             {"id": "sub_tech", "rank": 1, "at_level": 30},
             {"id": "sub_blades", "rank": 1, "at_level": 35},
             {"id": "sub_secret", "rank": 1, "at_level": 45},
             {"id": "sub_cold_blood", "rank": 1, "at_level": 50},
-            {"id": "sub_apex_shadow", "rank": 1, "at_level": 90}
+            {"id": "sub_ancient_arts", "rank": 1, "at_level": 90}
           ],
           "stage_guides": [
             {"min_level": 15, "title": "Lv.15~20 群怪連招解鎖：手裏劍＋黑火藥", "text": "同時開啟【鍵 4 手裏劍風暴】與【鍵 3 黑火藥】，3 隻怪以上立刻進入『一集一炸』高速循環！"},
-            {"min_level": 45, "title": "Lv.45 群怪核彈：秘技＋冷血必爆", "text": "爆發期開暗影之舞＋冷血＋秘技，全場小怪瞬間蒸發半管血。"},
-            {"min_level": 71, "title": "Lv.71~90 欺詐者 M+ 天花板：靈巧亂舞＋憐憫之擊", "text": "隱刃與無瑕態勢完美契合秘技與黑火藥，不論大波怪或主目標壓血都極具統治力！"}
+            {"min_level": 45, "title": "Lv.45 群怪核彈：幻影秘技＋冷血殺手", "text": "爆發期開暗影之舞＋冷血殺手＋幻影秘技，全場小怪瞬間蒸發半管血。"},
+            {"min_level": 71, "title": "Lv.71~90 欺詐者 M+ 天花板：靈巧亂舞＋憐憫之擊", "text": "隱刃與無瑕態勢完美契合幻影秘技與黑火藥，不論大波怪或主目標壓血都極具統治力！"}
           ]
         },
         "raid_single": {
-          "name": "團本／高壓單體王戰流（死亡獵手斬殺）",
+          "name": "團本／高壓單體王戰流（亡靈哨兵斬殺）",
           "hero_tree": "deathstalker",
-          "summary": "專攻團本純單體王戰！關閉群怪鍵，全力對齊『暗影之刃＋暗影之舞＋死亡印記符文＋冷血』，靠死亡獵手印記打出恐怖單體斬殺。",
-          "one_liner": "關閉手裏劍與黑火藥，爆發期對齊三重大招狂打暗影打擊＋刺骨，靠死亡獵手至暗之夜一刀刀斬王！",
-          "beginner_principle": "【團本敏銳單體核心】單體打王時把【鍵 3 黑火藥】與【鍵 4 手裏劍風暴】停用（或換成秘技／暗影之刃），把所有資源集中在『暗影之舞』的 6 秒爆發視窗內：靠中間『死亡獵手』在潛行暗影打擊貼上 3 層印記，滿星刺骨層層引爆並觸發必爆『至暗之夜』！",
-          "opener_burst": "【團本單體爆發軸】① 潛行【鍵 1 暗影打擊】貼上 3 層死亡獵手印記 → ② 同步開啟暗影之刃＋【鍵 5 暗影之舞（綁死亡印記符文）】 → ③ 狂打【鍵 1 暗影打擊】集星＋【鍵 2 刺骨】／秘技引爆印記 → ④ 觸發至暗之夜必爆重擊後循環！",
+          "summary": "專攻團本純單體王戰！關閉群怪鍵，全力對齊『暗影之刃＋暗影之舞＋冷血殺手』，靠亡靈哨兵印記打出恐怖單體斬殺。",
+          "one_liner": "關閉手裏劍與黑火藥，爆發期對齊三重大招狂打暗影打擊＋剔骨，靠亡靈哨兵深沉暗夜一刀刀斬王！",
+          "beginner_principle": "【團本敏銳單體核心】單體打王時把【鍵 3 黑火藥】與【鍵 4 手裏劍風暴】停用（或換成幻影秘技／暗影之刃），把所有資源集中在『暗影之舞』的 6 秒爆發視窗內：靠中間『亡靈哨兵』在潛行暗影打擊貼上 3 層印記，滿星剔骨層層引爆並觸發必爆『深沉暗夜』！",
+          "opener_burst": "【團本單體爆發軸】① 潛行【鍵 1 暗影打擊】貼上 3 層亡靈哨兵印記 → ② 開【鍵 5 暗影之舞（綁暗影之刃）】 → ③ 狂打【鍵 1 暗影打擊】集星＋【鍵 2 剔骨】／幻影秘技引爆印記 → ④ 觸發深沉暗夜必爆重擊後循環！",
           "hotkey_overrides": {
-            "3": {"skill": "秘技（單體替換）", "category": "高傷分身終結", "resource_hint": "單體王戰將黑火藥換放秘技｜冷卻好就砸"},
+            "3": {"skill": "幻影秘技（單體替換）", "category": "高傷分身終結", "resource_hint": "單體王戰將黑火藥換放幻影秘技｜冷卻好就砸"},
             "4": {"skill": "暗影之刃（單體替換）", "category": "終極爆發大招", "resource_hint": "單體王戰將手裏劍換放暗影之刃｜對齊暗舞開"}
           },
           "class_points": [
@@ -1578,7 +2104,7 @@
           ],
           "hero_points": [
             {"id": "hd_mark", "rank": 1, "at_level": 71},
-            {"id": "hd_hunt_them_down", "rank": 1, "at_level": 73},
+            {"id": "hd_singular_focus", "rank": 1, "at_level": 73},
             {"id": "hd_symbolic_victory", "rank": 1, "at_level": 74},
             {"id": "hd_clear_witnesses", "rank": 1, "at_level": 75},
             {"id": "hd_corrupt_blood", "rank": 1, "at_level": 77},
@@ -1590,18 +2116,166 @@
             {"id": "sub_shadowstrike", "rank": 1, "at_level": 10},
             {"id": "sub_eviscerate", "rank": 1, "at_level": 10},
             {"id": "sub_dance", "rank": 1, "at_level": 15},
-            {"id": "sub_symbols", "rank": 1, "at_level": 25},
+            {"id": "sub_gloomblade", "rank": 1, "at_level": 25},
             {"id": "sub_tech", "rank": 1, "at_level": 30},
             {"id": "sub_blades", "rank": 1, "at_level": 35},
             {"id": "sub_secret", "rank": 1, "at_level": 45},
             {"id": "sub_cold_blood", "rank": 1, "at_level": 50},
-            {"id": "sub_apex_shadow", "rank": 1, "at_level": 90}
+            {"id": "sub_ancient_arts", "rank": 1, "at_level": 90}
           ],
           "stage_guides": [
-            {"min_level": 10, "title": "Lv.10~25 單體基本功：暗影之舞爆發窗", "text": "練習只在暗影之舞＋死亡印記符文開啟時全力傾瀉【鍵 1 暗影打擊】與【鍵 2 刺骨】。"},
-            {"min_level": 45, "title": "Lv.45 三重大招對齊：暗影之刃＋冷血＋秘技", "text": "單體王戰將【鍵 3】換放秘技、【鍵 4】換放暗影之刃，爆發期傷害瞬間拉到最高。"},
-            {"min_level": 71, "title": "Lv.71~90 死亡獵手單體斬殺：至暗之夜", "text": "潛行暗影打擊掛上死亡獵手印記，配合冷血必爆與至暗之夜打造最純粹的單體斬殺機器！"}
+            {"min_level": 10, "title": "Lv.10~25 單體基本功：暗影之舞爆發窗", "text": "練習只在暗影之舞＋暗影之刃開啟時全力傾瀉【鍵 1 暗影打擊】與【鍵 2 剔骨】。"},
+            {"min_level": 45, "title": "Lv.45 三重大招對齊：暗影之刃＋冷血殺手＋幻影秘技", "text": "單體王戰將【鍵 3】換放幻影秘技、【鍵 4】換放暗影之刃，爆發期傷害瞬間拉到最高。"},
+            {"min_level": 71, "title": "Lv.71~90 亡靈哨兵單體斬殺：深沉暗夜", "text": "潛行暗影打擊掛上亡靈哨兵印記，配合冷血殺手提高爆擊與深沉暗夜打造最純粹的單體斬殺機器！"}
           ]
+        },
+        "mplus_deathstalker": {
+          "name": "高層 M+ 流（亡靈哨兵｜優先目標）",
+          "hero_tree": "deathstalker",
+          "summary": "Icy Veins 指出許多高層 M+ 改用亡靈哨兵：一心一意＋深沉暗夜能把大量傷害灌進優先目標，同時保有不錯的群傷。",
+          "one_liner": "對危險精英貼印記，暗影之舞期間用手裏劍風暴與黑火藥打群傷，傷害會集中到印記目標。",
+          "beginner_principle": "【什麼時候選亡靈哨兵？】欺詐者的群怪爆發很快，但單體與優先目標傷害較弱。高層 M+ 常常需要先打掉某隻危險的怪，亡靈哨兵的一心一意能把群傷轉成那隻怪的傷害，所以頂尖玩家多改用它。它比欺詐者難上手，建議先熟悉欺詐者再換。",
+          "opener_burst": "【高層 M+ 起手】① 潛行對優先目標貼印記 → ② 開【鍵 5 暗影之舞】 → ③ 【鍵 4 手裏劍風暴】集星 → ④ 群怪用【鍵 3 黑火藥】、優先目標用【鍵 2 剔骨】終結。",
+          "class_points": [
+            {"id": "cls_kick", "rank": 1, "at_level": 10},
+            {"id": "cls_vial", "rank": 1, "at_level": 10},
+            {"id": "cls_evasion", "rank": 1, "at_level": 10},
+            {"id": "cls_feint", "rank": 1, "at_level": 12},
+            {"id": "cls_cloak", "rank": 1, "at_level": 20},
+            {"id": "cls_tricks", "rank": 1, "at_level": 25},
+            {"id": "cls_cheat_death", "rank": 1, "at_level": 28},
+            {"id": "cls_deeper", "rank": 1, "at_level": 35},
+            {"id": "cls_supercharger", "rank": 1, "at_level": 50}
+          ],
+          "spec_points": [
+            {"id": "sub_backstab", "rank": 1, "at_level": 10},
+            {"id": "sub_shadowstrike", "rank": 1, "at_level": 10},
+            {"id": "sub_eviscerate", "rank": 1, "at_level": 10},
+            {"id": "sub_dance", "rank": 1, "at_level": 15},
+            {"id": "sub_storm", "rank": 1, "at_level": 15},
+            {"id": "sub_powder", "rank": 1, "at_level": 20},
+            {"id": "sub_gloomblade", "rank": 1, "at_level": 25},
+            {"id": "sub_tech", "rank": 1, "at_level": 30},
+            {"id": "sub_blades", "rank": 1, "at_level": 35},
+            {"id": "sub_secret", "rank": 1, "at_level": 45},
+            {"id": "sub_cold_blood", "rank": 1, "at_level": 50},
+            {"id": "sub_ancient_arts", "rank": 1, "at_level": 90}
+          ],
+          "hero_points": [
+            {"id": "hd_mark", "rank": 1, "at_level": 71},
+            {"id": "hd_singular_focus", "rank": 1, "at_level": 73},
+            {"id": "hd_symbolic_victory", "rank": 1, "at_level": 74},
+            {"id": "hd_clear_witnesses", "rank": 1, "at_level": 75},
+            {"id": "hd_corrupt_blood", "rank": 1, "at_level": 77},
+            {"id": "hd_momentum", "rank": 1, "at_level": 79},
+            {"id": "hd_darkest_night", "rank": 1, "at_level": 80}
+          ],
+          "stage_guides": [
+            {"min_level": 15, "title": "Lv.15~20 群怪連招：手裏劍＋黑火藥", "text": "三隻以上用【鍵 4 手裏劍風暴】集星、【鍵 3 黑火藥】終結；暗影之舞期間傷害最高。"},
+            {"min_level": 71, "title": "Lv.71 印記貼在優先目標", "text": "每波先決定要專打哪隻（施法者或危險精英），把亡靈哨兵印記貼在它身上。"},
+            {"min_level": 80, "title": "Lv.80~90 深沉暗夜＋一心一意", "text": "群傷會額外灌進印記目標，引爆最後一層觸發深沉暗夜；優先目標倒下後立刻轉移印記。"}
+          ],
+          "source": {"site": "Icy Veins 12.1.7（2026-11-30 更新）", "url": "https://www.icy-veins.com/wow/subtlety-rogue-pve-dps-spec-builds-talents", "build": "Deathstalker Mythic+ Build"}
+        },
+        "raid_trickster": {
+          "name": "團本爆發流（欺詐者）",
+          "hero_tree": "trickster",
+          "summary": "Icy Veins 的欺詐者團本配點：爆發很強，適合需要短時間打出高傷害的首領；長時間單體則不如亡靈哨兵團本流。",
+          "one_liner": "暗影之舞、暗影之刃、幻影秘技三個大招對齊，憐憫之擊亮起時優先用掉。",
+          "beginner_principle": "【敏銳的爆發窗】敏銳的傷害集中在暗影之舞期間：這時可以用暗影打擊集星，終結技也更痛。欺詐者的隱刃會在這段時間快速疊層，觸發憐憫之擊，所以把大招疊在同一個窗口就能打出最高爆發。",
+          "opener_burst": "【團本起手】① 潛行 → ② 開暗影之刃 → ③ 【鍵 5 暗影之舞】 → ④ 【鍵 1 暗影打擊】集星 → ⑤ 滿星【鍵 2 剔骨】或幻影秘技；冷血殺手留給最痛的終結技。",
+          "class_points": [
+            {"id": "cls_kick", "rank": 1, "at_level": 10},
+            {"id": "cls_vial", "rank": 1, "at_level": 10},
+            {"id": "cls_evasion", "rank": 1, "at_level": 10},
+            {"id": "cls_feint", "rank": 1, "at_level": 12},
+            {"id": "cls_cloak", "rank": 1, "at_level": 20},
+            {"id": "cls_tricks", "rank": 1, "at_level": 25},
+            {"id": "cls_cheat_death", "rank": 1, "at_level": 28},
+            {"id": "cls_deeper", "rank": 1, "at_level": 35},
+            {"id": "cls_supercharger", "rank": 1, "at_level": 50}
+          ],
+          "spec_points": [
+            {"id": "sub_backstab", "rank": 1, "at_level": 10},
+            {"id": "sub_shadowstrike", "rank": 1, "at_level": 10},
+            {"id": "sub_eviscerate", "rank": 1, "at_level": 10},
+            {"id": "sub_dance", "rank": 1, "at_level": 15},
+            {"id": "sub_storm", "rank": 1, "at_level": 15},
+            {"id": "sub_powder", "rank": 1, "at_level": 20},
+            {"id": "sub_gloomblade", "rank": 1, "at_level": 25},
+            {"id": "sub_tech", "rank": 1, "at_level": 30},
+            {"id": "sub_blades", "rank": 1, "at_level": 35},
+            {"id": "sub_secret", "rank": 1, "at_level": 45},
+            {"id": "sub_cold_blood", "rank": 1, "at_level": 50},
+            {"id": "sub_ancient_arts", "rank": 1, "at_level": 90}
+          ],
+          "hero_points": [
+            {"id": "ht_unseen_blade", "rank": 1, "at_level": 71},
+            {"id": "ht_disorienting", "rank": 1, "at_level": 73},
+            {"id": "ht_flawless_form", "rank": 1, "at_level": 74},
+            {"id": "ht_nimble_flurry", "rank": 1, "at_level": 75},
+            {"id": "ht_thousand_cuts", "rank": 1, "at_level": 77},
+            {"id": "ht_surprising", "rank": 1, "at_level": 79},
+            {"id": "ht_coup_de_grace", "rank": 1, "at_level": 80}
+          ],
+          "stage_guides": [
+            {"min_level": 15, "title": "Lv.15 暗影之舞爆發窗", "text": "暗影之舞期間只用【鍵 1 暗影打擊】集星，平常用【鍵 6 背刺】。"},
+            {"min_level": 45, "title": "Lv.45 三大招對齊", "text": "暗影之刃、幻影秘技與冷血殺手盡量在同一個暗舞窗口內施放。"},
+            {"min_level": 71, "title": "Lv.71~90 欺詐者：憐憫之擊", "text": "隱刃疊滿後下一次終結會變成憐憫之擊，爆發期間優先用掉。"}
+          ],
+          "source": {"site": "Icy Veins 12.1.7（2026-11-30 更新）", "url": "https://www.icy-veins.com/wow/subtlety-rogue-pve-dps-spec-builds-talents", "build": "Trickster Raid Build"},
+          "hotkey_overrides": {
+            "3": {"skill": "幻影秘技（單體替換）", "category": "高傷分身終結", "resource_hint": "單體王戰將黑火藥換放幻影秘技｜冷卻好就砸"},
+            "4": {"skill": "暗影之刃（單體替換）", "category": "終極爆發大招", "resource_hint": "單體王戰將手裏劍換放暗影之刃｜對齊暗舞開"}
+          }
+        },
+        "delves_trickster": {
+          "name": "探究單刷流（欺詐者）",
+          "hero_tree": "trickster",
+          "summary": "Icy Veins 的探究首選，配點與欺詐者 M+ 流相同，兼顧爆發清怪與生存。",
+          "one_liner": "用暗影之舞快速清掉一波怪，閃避、赤紅藥瓶、死亡謊言依序當保命。",
+          "beginner_principle": "【單刷的節奏】探究多半沒有補師，敏銳靠高爆發在怪物打死你前先打死它們。每波怪都用暗影之舞開打，冷卻中就先拉開距離或用保命技能撐過去。",
+          "opener_burst": "【探究清怪】① 潛行接近 → ② 【鍵 5 暗影之舞】 → ③ 【鍵 4 手裏劍風暴】集星 → ④ 【鍵 3 黑火藥】終結；血量 <60%【鍵 9 赤紅藥瓶】、<35%【鍵 0 閃避】。",
+          "class_points": [
+            {"id": "cls_kick", "rank": 1, "at_level": 10},
+            {"id": "cls_vial", "rank": 1, "at_level": 10},
+            {"id": "cls_evasion", "rank": 1, "at_level": 10},
+            {"id": "cls_feint", "rank": 1, "at_level": 12},
+            {"id": "cls_cloak", "rank": 1, "at_level": 20},
+            {"id": "cls_tricks", "rank": 1, "at_level": 25},
+            {"id": "cls_cheat_death", "rank": 1, "at_level": 28},
+            {"id": "cls_deeper", "rank": 1, "at_level": 35},
+            {"id": "cls_supercharger", "rank": 1, "at_level": 50}
+          ],
+          "spec_points": [
+            {"id": "sub_backstab", "rank": 1, "at_level": 10},
+            {"id": "sub_shadowstrike", "rank": 1, "at_level": 10},
+            {"id": "sub_eviscerate", "rank": 1, "at_level": 10},
+            {"id": "sub_dance", "rank": 1, "at_level": 15},
+            {"id": "sub_storm", "rank": 1, "at_level": 15},
+            {"id": "sub_powder", "rank": 1, "at_level": 20},
+            {"id": "sub_gloomblade", "rank": 1, "at_level": 25},
+            {"id": "sub_tech", "rank": 1, "at_level": 30},
+            {"id": "sub_blades", "rank": 1, "at_level": 35},
+            {"id": "sub_secret", "rank": 1, "at_level": 45},
+            {"id": "sub_cold_blood", "rank": 1, "at_level": 50},
+            {"id": "sub_ancient_arts", "rank": 1, "at_level": 90}
+          ],
+          "hero_points": [
+            {"id": "ht_unseen_blade", "rank": 1, "at_level": 71},
+            {"id": "ht_disorienting", "rank": 1, "at_level": 73},
+            {"id": "ht_flawless_form", "rank": 1, "at_level": 74},
+            {"id": "ht_nimble_flurry", "rank": 1, "at_level": 75},
+            {"id": "ht_thousand_cuts", "rank": 1, "at_level": 77},
+            {"id": "ht_surprising", "rank": 1, "at_level": 79},
+            {"id": "ht_coup_de_grace", "rank": 1, "at_level": 80}
+          ],
+          "stage_guides": [
+            {"min_level": 10, "title": "Lv.10 先學會保命鍵", "text": "單刷先熟悉【鍵 9 赤紅藥瓶】與【鍵 0 閃避】，並在 /eab 第一頁設好自身低血量色塊。"},
+            {"min_level": 28, "title": "Lv.28 死亡謊言：最後保險", "text": "致命一擊會先保住你，脫戰後再補滿血。"},
+            {"min_level": 71, "title": "Lv.71~90 欺詐者探究：爆發清怪", "text": "每波怪用暗影之舞開打；憐憫之擊亮起時優先用掉。"}
+          ],
+          "source": {"site": "Icy Veins 12.1.7（2026-11-30 更新）", "url": "https://www.icy-veins.com/wow/subtlety-rogue-pve-dps-spec-builds-talents", "build": "Trickster Delve Build"}
         }
       }
     }
