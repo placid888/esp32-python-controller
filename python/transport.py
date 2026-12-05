@@ -195,6 +195,21 @@ class ESP32Controller:
             self._emit("error", message=self.last_error)
             return 0
 
+    def send_combat_status(self, spec: str = "", mode: str = "ST", state: str = "PAUSED"):
+        """單向推送輕量戰鬥狀態摘要至 ESP32-S3 ST7789 LCD（僅於狀態變更時呼叫，不進高頻熱路徑）。"""
+        if self.output_mode != 'normal' or not self.is_open:
+            return 0
+        def _clean(val: str, max_len: int, default: str) -> str:
+            txt = "".join(ch for ch in str(val or "").upper() if 32 <= ord(ch) < 127).strip()
+            return (txt[:max_len] if txt else default)
+        cmd = {
+            "action": "combat_status",
+            "spec": _clean(spec, 12, "COMBAT"),
+            "mode": "AOE" if str(mode or "").upper() == "AOE" else "ST",
+            "state": _clean(state, 10, "PAUSED"),
+        }
+        return self.send_command(cmd, source_node="LCD_CombatStatus")
+
     def poll_events(self, limit=32):
         events = []
         for _ in range(limit):

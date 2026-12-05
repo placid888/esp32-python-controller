@@ -1,8 +1,27 @@
 """Deadline worker. No Tk, file writes, ACK waits, or GUI callbacks in hot path."""
 import copy, queue, threading, time
+from aoe_mode import AoeTargetController, validate as validate_aoe_mode
+from cast_guard import allow_key_set, sample_cast_guard, validate as validate_cast_guard
+from boss_priority import sample_boss_node, validate as validate_boss_priority
+from party_healer import PartyBarScanner, PartyHealerEngine, validate as validate_party_healer
+from dispel_guard import DispelGuardEngine, sample_dispel_guard, validate as validate_dispel_guard
+from reflex_guard import (
+    ReflexGuardEngine,
+    sample_reflex_lowhp,
+    sample_reflex_interrupt,
+    validate as validate_reflex_guard,
+)
 from decision import DecisionEngine, node_matches
+from heartbeat_guard import HeartbeatMonitor
+import priority_boost
+from mark_icon import (
+    DEFAULT_ICON_ROI,
+    DEFAULT_ICON_SIZE,
+    DEFAULT_ICON_THRESHOLD,
+    MarkIconDetector,
+)
 from mark_opener import OpenerMark, mark_settings, MARK_SPELL_ID
-from skill_model import SKILL_PRIORITY, skill_command
+from skill_model import SKILL_PRIORITY, skill_command, normalize_skill_priority
 
 def sample_node(vision, node, pixels=None):
     size={'single_pixel':1,'3x3':3,'5x5':5}[node.get('sample_mode','single_pixel')]
@@ -22,13 +41,62 @@ def sample_node(vision, node, pixels=None):
         'total_pixels':len(pixels),'ratio':ratio,'mode':node['mode'],**metadata}
 
 class DetectorWorker:
-    def __init__(self,nodes,sender,vision_factory,interval=.01,clock=time.monotonic,combat_mode='auto',hunter_mark_mode='off',hunter_mark_key='3',hunter_mark_retry_ms=500,mark_trace=None,output_observer=None):
+    def __init__(self,nodes,sender,vision_factory,interval=.01,clock=time.monotonic,combat_mode='auto',hunter_mark_mode='off',hunter_mark_key='3',hunter_mark_retry_ms=500,hunter_mark_max_attempts=2,hunter_mark_detect_mode='both',hunter_mark_icon_roi=DEFAULT_ICON_ROI,hunter_mark_icon_size=DEFAULT_ICON_SIZE,hunter_mark_icon_threshold=DEFAULT_ICON_THRESHOLD,mark_icon_detector=None,cast_guard=None,mark_trace=None,output_observer=None,skill_priority=None,boss_priority=None,aoe_mode=None,aoe_controller=None,party_healer=None,dispel_guard=None,reflex_guard=None,heartbeat_guard=None,priority_boosts=None):
         if combat_mode not in ('auto','manual_first_hit'):raise ValueError('Unknown combat_mode')
-        self.mark_config=mark_settings(dict(hunter_mark_mode=hunter_mark_mode,hunter_mark_key=hunter_mark_key,hunter_mark_retry_ms=hunter_mark_retry_ms))
+        self.cast_guard=validate_cast_guard(cast_guard)
+        self.cast_allow_keys=allow_key_set(self.cast_guard)
+        self.boss_priority=validate_boss_priority(boss_priority)
+        self.boss_skill_priority=tuple(self.boss_priority['skill_priority'])
+        self.dispel_guard=validate_dispel_guard(dispel_guard)
+        self.dispel_engine=DispelGuardEngine(self.dispel_guard,clock=clock)
+        # 緊急反射層（自身低血量保命 > 自動斷法），高於驅散與一般輸出優先插隊
+        self.reflex_guard=validate_reflex_guard(reflex_guard)
+        self.reflex_engine=ReflexGuardEngine(self.reflex_guard,clock=clock)
+        # 插件心跳：心跳停止閃爍時，所有送鍵路徑（補血、反射、驅散、印記、換目標、輸出）一律暫停
+        self.heartbeat=HeartbeatMonitor(heartbeat_guard,clock=clock)
+        self.heartbeat_hold_count=0
+        # 條件式插隊（例如鋒銳射擊滿 2 層時排到最前面），只改排序不改送鍵規則
+        self.priority_boosts=priority_boost.validate(priority_boosts)
+        self.boost_applied=[]
+        # 5 人本自動補血（共用小隊掃描器 ＋ 神聖／戒律策略仲裁）
+        self.party_healer=validate_party_healer(party_healer)
+        self.party_scanner=PartyBarScanner()
+        self.party_healer_engine=PartyHealerEngine(self.party_healer,clock=clock)
+        # 驗證 AoE 模式設定並建立狀態機（供熱鍵切換群怪順位與戰鬥中自動換目標）
+        self.aoe_mode=validate_aoe_mode(aoe_mode)
+        self.aoe_controller=(
+            aoe_controller
+            if aoe_controller is not None
+            else AoeTargetController(self.aoe_mode,clock=clock)
+        )
+        self.mark_config=mark_settings(dict(
+            hunter_mark_mode=hunter_mark_mode,
+            hunter_mark_key=hunter_mark_key,
+            hunter_mark_retry_ms=hunter_mark_retry_ms,
+            hunter_mark_max_attempts=hunter_mark_max_attempts,
+            hunter_mark_detect_mode=hunter_mark_detect_mode,
+            hunter_mark_icon_roi=hunter_mark_icon_roi,
+            hunter_mark_icon_size=hunter_mark_icon_size,
+            hunter_mark_icon_threshold=hunter_mark_icon_threshold,
+        ))
         self.mark_trace=mark_trace
         self.mark_mode=hunter_mark_mode
-        self.opener=OpenerMark(hunter_mark_key,hunter_mark_retry_ms)
+        self.mark_detect_mode=self.mark_config['hunter_mark_detect_mode']
+        if self.mark_detect_mode in ('debuff_icon','both'):
+            self.mark_icon_detector=(
+                mark_icon_detector
+                if mark_icon_detector is not None
+                else MarkIconDetector(
+                    roi=self.mark_config['hunter_mark_icon_roi'],
+                    icon_size=self.mark_config['hunter_mark_icon_size'],
+                    threshold=self.mark_config['hunter_mark_icon_threshold'],
+                )
+            )
+        else:
+            self.mark_icon_detector=None
+        self.opener=OpenerMark(hunter_mark_key,hunter_mark_retry_ms,hunter_mark_max_attempts)
         self.combat_mode=combat_mode
+        self.skill_priority=tuple(normalize_skill_priority(skill_priority))
         self.nodes=copy.deepcopy(nodes)  # Immutable session snapshot; updates stop/restart worker.
         self.sender=sender;self.vision_factory=vision_factory;self.interval=interval;self.clock=clock
         self.brain=DecisionEngine(clock=clock);self.stop_event=threading.Event()
@@ -46,56 +114,194 @@ class DetectorWorker:
         try:self.events.put_nowait({'event':event,**data})
         except queue.Full:pass  # Telemetry loss must never stall sampling.
     def start(self):
-        self.thread=threading.Thread(target=self.run,name='visual-detector',daemon=False);self.thread.start()
-    def stop(self):
-        # Synchronizes with final queue submission. Already queued UDP cannot be recalled.
+        # 設為 daemon 避免極端情況下背景執行緒卡住時拖住整個程式無法結束
+        self.thread=threading.Thread(target=self.run,name='visual-detector',daemon=True);self.thread.start()
+    def stop(self,wait_timeout:float=2.0):
+        # 先通知停止並與最後一次送鍵同步，join 加上超時避免拖死 Tk 主執行緒
+        self.stop_event.set()
         with self.lock:self.stop_event.set()
-        if self.thread and self.thread is not threading.current_thread():self.thread.join()
-        self.opener.cancel()
+        if self.thread and self.thread is not threading.current_thread():self.thread.join(timeout=wait_timeout)
+        self.opener.reset_target()
+        self.aoe_controller.reset()
+        self.party_healer_engine.reset()
+        self.reflex_engine.reset()
+        self.heartbeat.reset()
+    def toggle_aoe_mode(self,reason='hotkey'):
+        """執行緒安全切換單目標與 AoE 模式，並回傳切換後狀態。"""
+        return self.aoe_controller.toggle(reason=reason)
+    def set_aoe_mode(self,active,reason='manual'):
+        """執行緒安全設定 AoE 開關狀態，並回傳實際狀態。"""
+        return self.aoe_controller.set_active(active,reason=reason)
+    def aoe_status(self):
+        """取得目前 AoE 狀態快照，供 GUI 與螢幕字標同步顯示。"""
+        return self.aoe_controller.status_snapshot()
+    def aoe_tab_allowed(self,conditions):
+        """僅在 AoE 啟用、允許自動換目標、Node_Combat 啟用且仍在戰鬥中缺目標時放行換目標鍵。"""
+        combat_enabled=bool(self.nodes.get('Node_Combat',{}).get('enabled',False))
+        return bool(
+            self.aoe_controller.is_active()
+            and self.aoe_mode.get('auto_tab',True)
+            and combat_enabled
+            and not conditions.get('Node_Target')
+            and conditions.get('Node_Combat')
+        )
+    def mark_detector_ready(self):
+        wa_enabled=bool(self.nodes.get('Node_Mark',{}).get('enabled',False))
+        if self.mark_detect_mode=='wa_node':return wa_enabled
+        if self.mark_detect_mode=='debuff_icon':return self.mark_icon_detector is not None
+        return wa_enabled or self.mark_icon_detector is not None
+    def sample_mark(self,vision):
+        node=self.nodes.get('Node_Mark',{})
+        if self.mark_detect_mode=='wa_node':
+            if not node.get('enabled',False):
+                return False,{'mode':node.get('mode','color'),'detect_mode':'wa_node','matched_by':'none'}
+            ok,detail=sample_node(vision,node)
+            return ok,{**detail,'detect_mode':'wa_node','matched_by':'wa_node' if ok else 'none'}
+        if self.mark_detect_mode=='debuff_icon':
+            if self.mark_icon_detector is not None and hasattr(vision,'grab_roi_rgb'):
+                ok,detail=self.mark_icon_detector.detect(vision)
+                return ok,{**detail,'detect_mode':'debuff_icon'}
+            return False,{'mode':'debuff_icon','detect_mode':'debuff_icon','matched_by':'none','icon_skipped':'no_roi_capture'}
+        wa_ok=False;wa_detail={}
+        if node.get('enabled',False):
+            wa_ok,wa_detail=sample_node(vision,node)
+            if wa_ok:
+                return True,{**wa_detail,'detect_mode':'both','matched_by':'wa_node'}
+        if self.mark_icon_detector is not None and hasattr(vision,'grab_roi_rgb'):
+            icon_ok,icon_detail=self.mark_icon_detector.detect(vision)
+            merged={**wa_detail,**icon_detail,'detect_mode':'both','matched_by':'debuff_icon' if icon_ok else 'none'}
+            return icon_ok,merged
+        return wa_ok,{**wa_detail,'detect_mode':'both','matched_by':'wa_node' if wa_ok else 'none','icon_skipped':'no_roi_capture'}
+    def mark_satisfied(self, conditions):
+        if self.mark_mode=='off':return True
+        if not self.mark_detector_ready():return False
+        if conditions.get('Node_Mark') or self.opener.exhausted:return True
+        if self.mark_mode=='pre_combat' and conditions.get('Node_Combat'):return True
+        return False
     def normal_allowed(self, conditions):
+        if conditions.get('Node_Casting') and not self.cast_allow_keys:return False
         return bool(conditions.get('Node_Target') and
             (self.combat_mode=='auto' or conditions.get('Node_Combat')) and
-            (self.mark_mode=='off' or conditions.get('Node_Mark')) and
+            self.mark_satisfied(conditions) and
             (self.mark_mode!='post_combat' or conditions.get('Node_Combat')))
     def opener_allowed(self, conditions):
-        return bool(self.mark_mode!='off' and conditions.get('Node_Target') and
-            self.nodes.get('Node_Mark',{}).get('enabled',False) and
-            not conditions.get('Node_Mark') and
-            (self.mark_mode!='post_combat' or conditions.get('Node_Combat')))
+        if conditions.get('Node_Casting'):return False
+        if self.mark_mode=='off' or self.opener.exhausted:return False
+        if not conditions.get('Node_Target') or not self.mark_detector_ready():return False
+        if conditions.get('Node_Mark'):return False
+        if self.mark_mode=='pre_combat' and conditions.get('Node_Combat'):return False
+        if self.mark_mode=='post_combat' and not conditions.get('Node_Combat'):return False
+        return True
     def scan(self,vision):
         conditions={};details={}
         def read(name):
+            if name=='Node_Mark':
+                if self.mark_detector_ready():conditions[name],details[name]=self.sample_mark(vision)
+                else:conditions[name]=False
+                return
             node=self.nodes.get(name,{})
             if node.get('enabled',False):conditions[name],details[name]=sample_node(vision,node)
             else:conditions[name]=False
         read('Node_Target')
-        if not conditions['Node_Target']:return conditions,details
-        if self.mark_mode=='pre_combat':
-            read('Node_Mark')
-            if not conditions['Node_Mark']:return conditions,details
-        # B always needs Combat, even when the normal combat mode is Auto.
-        if self.combat_mode=='manual_first_hit' or self.mark_mode=='post_combat':
+        # 緊急保命 (LowHP) 即使暫無敵對目標也要即時掃描，確保危急時第一時間喝瓶／開減傷
+        if self.reflex_guard['lowhp_enabled']:
+            conditions['Node_Reflex_LowHP'],details['Node_Reflex_LowHP']=sample_reflex_lowhp(vision,self.reflex_guard)
+        # 啟用 5 人本自動補血時，即使未選敵對目標也要即時掃描小隊血條與自身施法狀態
+        if self.party_healer['enabled']:
+            if self.cast_guard['enabled'] and 'Node_Casting' not in conditions:
+                conditions['Node_Casting'],details['Node_Casting']=sample_cast_guard(vision,self.cast_guard)
+            try:
+                party_slots=self.party_scanner.scan_vision(vision,self.party_healer)
+                details['Party_Healer']={'slots':party_slots,'summary':self.party_healer_engine.format_status(party_slots)}
+            except Exception as exc:
+                details['Party_Healer']={'slots':[],'error':str(exc),'summary':'掃描失敗'}
+        # AoE 模式或 5 人本補血協助目標運作中（無論有無目標）都必須即時掌握進戰狀態，供換目標／切回主坦判斷
+        if self.aoe_controller.needs_combat_scan() or (self.party_healer['enabled'] and self.party_healer.get('assist_key')):
             read('Node_Combat')
-            if not conditions['Node_Combat']:return conditions,details
-        if self.mark_mode=='post_combat':
+        if not conditions['Node_Target']:return conditions,details
+        if self.cast_guard['enabled'] and 'Node_Casting' not in conditions:
+            conditions['Node_Casting'],details['Node_Casting']=sample_cast_guard(vision,self.cast_guard)
+        if self.boss_priority['enabled']:
+            conditions['Node_Boss'],details['Node_Boss']=sample_boss_node(vision,self.boss_priority)
+        if self.dispel_guard['enabled']:
+            conditions['Node_Dispel'],details['Node_Dispel']=sample_dispel_guard(vision,self.dispel_guard)
+        if self.reflex_guard['interrupt_enabled']:
+            conditions['Node_Reflex_Interrupt'],details['Node_Reflex_Interrupt']=sample_reflex_interrupt(vision,self.reflex_guard)
+        if self.mark_mode=='pre_combat':
+            if 'Node_Combat' not in conditions:read('Node_Combat')
             read('Node_Mark')
-            if not conditions['Node_Mark']:return conditions,details
-        enabled={name:self.nodes[name] for name in SKILL_PRIORITY if self.nodes[name]['enabled']}
+            if not self.mark_satisfied(conditions):return conditions,details
+            if self.combat_mode=='manual_first_hit' and not conditions['Node_Combat']:return conditions,details
+        else:
+            # B always needs Combat, even when the normal combat mode is Auto.
+            if self.combat_mode=='manual_first_hit' or self.mark_mode=='post_combat':
+                if 'Node_Combat' not in conditions:read('Node_Combat')
+                if not conditions['Node_Combat']:return conditions,details
+            if self.mark_mode=='post_combat':
+                read('Node_Mark')
+                if not self.mark_satisfied(conditions):return conditions,details
+        casting=bool(conditions.get('Node_Casting'))
+        if casting and not self.cast_allow_keys:
+            return conditions,details
+        enabled={
+            name:self.nodes[name]
+            for name in SKILL_PRIORITY
+            if self.nodes[name]['enabled'] and (not casting or skill_command(name)['key'] in self.cast_allow_keys)
+        }
         batch=vision.capture_nodes(enabled) if hasattr(vision,'capture_nodes') else {}
         for name in SKILL_PRIORITY:
-            node=self.nodes[name]
-            if node['enabled']:conditions[name],details[name]=sample_node(vision,node,batch.get(name))
+            if name in enabled:conditions[name],details[name]=sample_node(vision,enabled[name],batch.get(name))
+        for index,rule in enumerate(self.priority_boosts):
+            # 技能本身沒啟用（或施法中不允許）時不取樣，也不會插隊
+            if rule['enabled'] and rule['skill'] in enabled:
+                key=priority_boost.condition_key(index)
+                conditions[key],details[key]=sample_node(vision,priority_boost.rule_node(rule))
         return conditions,details
     def gate_reason(self, conditions):
         if not conditions.get('Node_Target'):return 'target_false'
+        if conditions.get('Node_Casting') and not self.cast_allow_keys:return 'casting_pause'
         if self.mark_mode=='post_combat' and not conditions.get('Node_Combat'):return 'waiting_for_combat'
-        if self.mark_mode!='off' and not self.nodes.get('Node_Mark',{}).get('enabled',False):return 'mark_node_disabled'
+        if self.mark_mode!='off' and not self.mark_detector_ready():return 'mark_node_disabled'
         if self.mark_mode!='off' and not conditions.get('Node_Mark'):
+            if self.opener.exhausted:
+                if self.combat_mode=='manual_first_hit' and not conditions.get('Node_Combat'):return 'waiting_for_combat'
+                return 'gate_open_mark_retries_exhausted'
+            if self.mark_mode=='pre_combat' and conditions.get('Node_Combat'):return 'gate_open_in_combat_skip_pre_mark'
             return 'waiting_for_post_combat_mark' if self.mark_mode=='post_combat' else 'waiting_for_hunters_mark'
         if self.combat_mode=='manual_first_hit' and not conditions.get('Node_Combat'):return 'waiting_for_combat'
         return 'gate_open'
+    def _hold_for_heartbeat(self,t,hb_detail,lost_now):
+        """插件心跳不正常：取消所有排隊中的動作，這一輪不送任何鍵。"""
+        had_pending=bool(self.brain.pending) or self.opener.pending is not None
+        self.brain.reset()
+        if self.opener.reset_target():self.cancel_count+=1
+        elif had_pending:self.cancel_count+=1
+        if lost_now:
+            # 從正常變成停止的那一刻，保險起見送一次全部放開（之後不重複送）
+            with self.lock:
+                if not self.stop_event.is_set():
+                    actual=self.clock()
+                    self.sender({'action':'release_all'},source_node='Heartbeat_Guard',
+                        schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual})
+        self.heartbeat_hold_count+=1
+        self.scan_count+=1;self.samples.append((self.clock()-t)*1000)
+        self.last_snapshot={'combat_mode':self.combat_mode,'hunter_mark_mode':self.mark_mode,
+            'hunter_mark_detect_mode':self.mark_detect_mode,'opener_key':self.opener.key,'spell_id':MARK_SPELL_ID,
+            'Gate':False,'reason':'heartbeat_lost','heartbeat':hb_detail,
+            'aoe':self.aoe_controller.status_snapshot(),'conditions':{},'details':{'Heartbeat':hb_detail},
+            'priority_selected':None,'arbitration':{}}
     def step(self,vision):
         t=self.clock();before=dict(self.brain.pending)
+        if self.heartbeat.enabled:
+            alive,hb_detail,hb_events=self.heartbeat.observe(vision)
+            lost_now=False
+            for ev in hb_events:
+                ev=dict(ev);name=ev.pop('event')
+                if name=='HEARTBEAT_LOST' and ev.get('was_alive'):lost_now=True
+                self.emit(name,**ev)
+            if not alive:
+                self._hold_for_heartbeat(t,hb_detail,lost_now)
+                return
         try:
             if self.output_observer:self.output_observer.verify_sampling_surface(self,vision)
             conditions,details=self.scan(vision)
@@ -104,21 +310,123 @@ class DetectorWorker:
             if self.output_observer:self.output_observer.unknown(self,exc)
             raise  # Unknown never reaches observe(False), poll, or sender.
         self.trace_call("scan",self,conditions,details)
-        self.brain.observe(conditions,self.nodes,self.combat_mode)
+        # 先推進 AoE 狀態機並發出切換／警告事件，確保後續技能順位立即反映最新模式
+        for aoe_ev in self.aoe_controller.observe(
+            node_target=bool(conditions.get('Node_Target')),
+            node_combat=bool(conditions.get('Node_Combat')),
+            combat_node_enabled=bool(self.nodes.get('Node_Combat',{}).get('enabled',False)),
+            now=self.clock(),
+        ):
+            ev_copy=dict(aoe_ev)
+            ev_name=ev_copy.pop('event')
+            self.emit(ev_name,**ev_copy)
+        active_priority=self.aoe_controller.active_skill_priority(
+            self.skill_priority,
+            boss_active=bool(conditions.get('Node_Boss')),
+            boss_priority=self.boss_skill_priority,
+        )
+        self.boost_applied=[]
+        if self.priority_boosts:
+            active_priority,conditions,self.boost_applied=priority_boost.apply(active_priority,conditions,self.priority_boosts)
+        self.brain.observe(conditions,self.nodes,self.combat_mode,skill_priority=active_priority)
         if self.output_observer:self.output_observer.observe(self,conditions,details)
         if before and next(iter(before))!=self.brain.chosen_skill:
-            self.trace_call('cancel',self,conditions,details,'NORMAL_PENDING_CANCEL',reason='Target/Combat/skill/priority_changed',cancelled_skill=next(iter(before)))
-            self.cancel_count+=1;self.emit('PENDING_CANCEL',skill=next(iter(before)),reason='Target/Combat/skill/priority_changed')
+            cancel_reason=('preempted_by='+str(self.brain.chosen_skill)) if self.brain.chosen_skill else 'gate_or_condition_lost'
+            self.trace_call('cancel',self,conditions,details,'NORMAL_PENDING_CANCEL',reason=cancel_reason,cancelled_skill=next(iter(before)))
+            self.cancel_count+=1;self.emit('PENDING_CANCEL',skill=next(iter(before)),reason=cancel_reason)
         # Opener is outside Skill priority. A missing Mark scan supplies no Skill
         # matches, so observe above cancels every normal pending event first.
-        if self.opener.observe(self.opener_allowed(conditions),self.clock()):
+        if not conditions.get('Node_Target') or conditions.get('Node_Mark'):
+            cancelled_opener=self.opener.reset_target()
+        else:
+            cancelled_opener=self.opener.observe(self.opener_allowed(conditions),self.clock())
+        if cancelled_opener:
             self.trace_call('cancel',self,conditions,details,'MARK_PENDING_CANCEL',reason=self.gate_reason(conditions))
             self.cancel_count+=1;self.emit('OPENER_CANCEL',node='Opener_Mark',reason=self.gate_reason(conditions))
+        # 5 人本自動補血優先仲裁：隊友需補血／套盾時立即清空待送輸出並優先送鍵；健康且無目標時自動協助主坦
+        heal_sent=False
+        if self.party_healer['enabled']:
+            party_slots=details.get('Party_Healer',{}).get('slots',[])
+            heal_action=self.party_healer_engine.decide(party_slots,now=self.clock(),is_casting=bool(conditions.get('Node_Casting')))
+            if heal_action is not None:
+                # 隊友需要補血時立刻清除排隊中的輸出技能，確保第一時間轉去治療
+                self.brain.reset()
+                with self.lock:
+                    if self.stop_event.is_set():
+                        self.party_healer_engine.reset();self.aoe_controller.reset();self.opener.reset_target();self.brain.reset();return
+                    actual=self.clock()
+                    schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual}
+                    queued=bool(self.sender(heal_action['command'],source_node=heal_action['source_node'],schedule=schedule))
+                heal_sent=True;self.dispatch_count+=int(queued)
+                self.emit('PARTY_HEAL_DISPATCH',node=heal_action['source_node'],slot=heal_action['slot'],
+                    key=heal_action['command']['key'],reason=heal_action['reason'],phase=heal_action['phase'],
+                    actual_dispatch_time=actual,outcome='queued' if queued else 'queue_rejected')
+            else:
+                assist_action=self.party_healer_engine.decide_assist(
+                    has_target=bool(conditions.get('Node_Target')),
+                    in_combat=bool(conditions.get('Node_Combat')),
+                    now=self.clock(),
+                    is_casting=bool(conditions.get('Node_Casting')),
+                )
+                if assist_action is not None:
+                    with self.lock:
+                        if self.stop_event.is_set():
+                            self.party_healer_engine.reset();self.aoe_controller.reset();self.opener.reset_target();self.brain.reset();return
+                        actual=self.clock()
+                        schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual}
+                        queued=bool(self.sender(assist_action['command'],source_node=assist_action['source_node'],schedule=schedule))
+                    heal_sent=True;self.dispatch_count+=int(queued)
+                    self.emit('PARTY_ASSIST_DISPATCH',node=assist_action['source_node'],
+                        key=assist_action['command']['key'],reason=assist_action['reason'],phase=assist_action['phase'],
+                        actual_dispatch_time=actual,outcome='queued' if queued else 'queue_rejected')
+        # 🛡️ 緊急反射層（自身低血量保命 > 自動斷法），高於驅散激怒與一般輸出，觸發時立即清空排隊插隊送出
+        reflex_sent=False
+        if not heal_sent and (self.reflex_guard['lowhp_enabled'] or self.reflex_guard['interrupt_enabled']):
+            reflex_action=self.reflex_engine.decide(
+                lowhp_matched=bool(conditions.get('Node_Reflex_LowHP')),
+                interrupt_matched=bool(conditions.get('Node_Reflex_Interrupt')),
+                has_target=bool(conditions.get('Node_Target')),
+                is_casting=bool(conditions.get('Node_Casting')),
+                now=self.clock(),
+            )
+            if reflex_action is not None:
+                self.brain.reset()
+                with self.lock:
+                    if self.stop_event.is_set():
+                        self.reflex_engine.reset();self.dispel_engine.reset();self.party_healer_engine.reset();self.aoe_controller.reset();self.opener.reset_target();self.brain.reset();return
+                    actual=self.clock()
+                    schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual}
+                    queued=bool(self.sender(reflex_action['command'],source_node=reflex_action['source_node'],schedule=schedule))
+                reflex_sent=True;self.dispatch_count+=int(queued)
+                self.emit('REFLEX_DISPATCH',node=reflex_action['source_node'],kind=reflex_action['kind'],key=reflex_action['key'],
+                    reason=reflex_action['reason'],actual_dispatch_time=actual,
+                    outcome='queued' if queued else 'queue_rejected')
+        # ✨ 敵對目標增益優先驅散（高於一般輸出與開怪印記，僅次於危急補血與緊急反射層）
+        dispel_sent=False
+        if not heal_sent and not reflex_sent and self.dispel_guard['enabled']:
+            dispel_action=self.dispel_engine.decide(
+                matched=bool(conditions.get('Node_Dispel')),
+                has_target=bool(conditions.get('Node_Target')),
+                is_casting=bool(conditions.get('Node_Casting')),
+                now=self.clock(),
+            )
+            if dispel_action is not None:
+                self.brain.reset()
+                with self.lock:
+                    if self.stop_event.is_set():
+                        self.dispel_engine.reset();self.party_healer_engine.reset();self.aoe_controller.reset();self.opener.reset_target();self.brain.reset();return
+                    actual=self.clock()
+                    schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual}
+                    queued=bool(self.sender(dispel_action['command'],source_node=dispel_action['source_node'],schedule=schedule))
+                dispel_sent=True;self.dispatch_count+=int(queued)
+                self.emit('DISPEL_DISPATCH',node=dispel_action['source_node'],key=dispel_action['key'],
+                    reason=dispel_action['reason'],actual_dispatch_time=actual,
+                    outcome='queued' if queued else 'queue_rejected')
         opener_sent=False
-        if self.opener.is_due(self.clock()):
+        if not heal_sent and not reflex_sent and not dispel_sent and self.opener.is_due(self.clock()):
             deadline=self.opener.pending
             with self.lock:
-                if self.stop_event.is_set():self.opener.cancel();self.brain.reset();return
+                if self.stop_event.is_set():self.party_healer_engine.reset();self.aoe_controller.reset();self.opener.reset_target();self.brain.reset();return
                 actual=self.clock()
                 trace_context=self.trace_call('attempt',self,conditions,details,actual,deadline)
                 schedule={'deadline':deadline,'chosen_delay_ms':0,'first_detected_time':deadline}
@@ -131,13 +439,31 @@ class DetectorWorker:
             self.emit('OPENER_DISPATCH',node='Opener_Mark',key=self.opener.key,
                 hunter_mark_mode=self.mark_mode,spell_id=MARK_SPELL_ID,
                 reason='hunters_mark_missing',retry_delay_ms=self.opener.retry_ms,
+                attempt=self.opener.attempts,max_attempts=self.opener.max_attempts,exhausted=self.opener.exhausted,
                 deadline=deadline,actual_dispatch_time=actual,outcome='queued' if queued else 'queue_rejected')
+        # AoE 戰鬥中目標消失時自動送出換目標鍵，且與 Opener／一般技能錯開同一輪送鍵
+        aoe_tab_sent=False
+        if not heal_sent and not reflex_sent and not dispel_sent and not opener_sent and self.aoe_tab_allowed(conditions) and self.aoe_controller.is_tab_due(self.clock()):
+            deadline=self.aoe_controller.next_deadline()
+            with self.lock:
+                if self.stop_event.is_set():self.party_healer_engine.reset();self.aoe_controller.reset();self.opener.reset_target();self.brain.reset();return
+                actual=self.clock()
+                tab_cmd=self.aoe_controller.command()
+                schedule={'deadline':deadline,'chosen_delay_ms':0,'first_detected_time':deadline}
+                queued=bool(self.sender(tab_cmd,source_node='Aoe_AutoTab',schedule=schedule))
+                # 不論排入成功或遭拒皆推進嘗試次數，達上限即停送避免無限狂按
+                tab_result=self.aoe_controller.mark_tab_dispatched(actual)
+            aoe_tab_sent=True;self.dispatch_count+=int(queued)
+            self.emit('AOE_TAB_DISPATCH',node='Aoe_AutoTab',key=tab_result['key'],
+                attempt=tab_result['attempt'],max_attempts=tab_result['max_attempts'],
+                exhausted=tab_result['exhausted'],deadline=deadline,actual_dispatch_time=actual,
+                outcome='queued' if queued else 'queue_rejected')
         # This scan is the expiry re-check, not a cached GUI observation.
         pending=dict(self.brain.pending)
-        for event in ([] if opener_sent or not self.normal_allowed(conditions) else self.brain.poll()):
+        for event in ([] if heal_sent or reflex_sent or dispel_sent or opener_sent or aoe_tab_sent or not self.normal_allowed(conditions) else self.brain.poll()):
             name=event['node'];deadline=pending[name][0]
             with self.lock:
-                if self.stop_event.is_set():self.brain.reset();return
+                if self.stop_event.is_set():self.aoe_controller.reset();self.brain.reset();return
                 actual=self.clock()
                 queued=bool(self.sender(skill_command(name),source_node=name, schedule={'deadline':deadline,'chosen_delay_ms':event['delay_ms'],'first_detected_time':deadline-event['delay_ms']/1000}))
             self.dispatch_count+=int(queued)
@@ -149,10 +475,17 @@ class DetectorWorker:
             self.brain.complete_dispatch(name)
         self.scan_count+=1;self.samples.append((self.clock()-t)*1000)
         self.last_snapshot={'combat_mode':self.combat_mode,'hunter_mark_mode':self.mark_mode,
+            'hunter_mark_detect_mode':self.mark_detect_mode,
             'opener_key':self.opener.key,'spell_id':MARK_SPELL_ID,'Node_Target':bool(conditions.get('Node_Target')),
             'Node_Combat':conditions.get('Node_Combat'),'Node_Mark':conditions.get('Node_Mark'),
+            'Node_Casting':conditions.get('Node_Casting'),
             'opener_complete':self.mark_mode!='off' and bool(conditions.get('Node_Mark')),
             'Gate':self.normal_allowed(conditions),'reason':self.gate_reason(conditions),
+            'aoe':self.aoe_controller.status_snapshot(),'active_priority':list(active_priority),
+            'party_healer':{'enabled':self.party_healer['enabled'],'strategy':self.party_healer['strategy'],'reason':self.party_healer_engine.last_reason,'summary':details.get('Party_Healer',{}).get('summary','')},
+            'reflex_guard':{'lowhp_enabled':self.reflex_guard['lowhp_enabled'],'interrupt_enabled':self.reflex_guard['interrupt_enabled'],'reason':self.reflex_engine.last_reason},
+            'heartbeat':None if not self.heartbeat.enabled else {'state':self.heartbeat.state},
+            'priority_boosts':[{'rule':i,'skill':sk} for i,sk in self.boost_applied],
             'conditions':conditions,'details':details,'priority_selected':self.brain.chosen_skill,
             'arbitration':dict(self.brain.arbitration)}
     def performance(self):
@@ -162,7 +495,10 @@ class DetectorWorker:
             enabled_skill_count=sum(self.nodes[n]['enabled'] for n in SKILL_PRIORITY),
             pending_skill=next(iter(pending),None),
             pending_remaining_ms=max(0,(next(iter(pending.values()))[0]-now)*1000) if pending else 0,
-            dispatch_count=self.dispatch_count,cancel_count=self.cancel_count)
+            aoe_active=self.aoe_controller.is_active(),
+            dispatch_count=self.dispatch_count,cancel_count=self.cancel_count,
+            heartbeat_state=self.heartbeat.state if self.heartbeat.enabled else 'disabled',
+            heartbeat_hold_count=self.heartbeat_hold_count)
     def run(self):
         vision=None;self.started=self.clock();next_diag=self.started+.5;next_perf=self.started+1
         self.trace_call("begin",self)
@@ -176,13 +512,17 @@ class DetectorWorker:
                     self.emit('PERFORMANCE',**self.performance());self.samples.clear();next_perf=now+1
                 deadline=next(iter(self.brain.pending.values()))[0] if self.brain.pending else now+self.interval
                 if self.opener.pending is not None:deadline=min(deadline,self.opener.pending)
+                aoe_deadline=self.aoe_controller.next_deadline()
+                if aoe_deadline is not None:deadline=min(deadline,aoe_deadline)
                 self.stop_event.wait(max(0,min(begin+self.interval,deadline)-self.clock()))
         except Exception as exc:self.emit('DETECTOR_ERROR',message=str(exc));self.stop_event.set()
         finally:
             if self.opener.pending is not None or self.brain.pending:
                 self.trace_call('cancel',self,(self.last_snapshot or {}).get('conditions',{}),(self.last_snapshot or {}).get('details',{}),'MARK_CANCEL_ON_STOP',reason='monitor_stopped_or_error')
             if self.brain.pending:self.cancel_count+=1
-            if self.opener.cancel():self.cancel_count+=1
+            if self.opener.reset_target():self.cancel_count+=1
+            self.aoe_controller.reset()
+            self.party_healer_engine.reset()
             self.brain.reset()
             if vision and hasattr(vision,'close'):vision.close()
             self.trace_call('end',reason='monitor_stopped_or_error',scan_count=self.scan_count,dispatch_count=self.dispatch_count)

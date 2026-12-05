@@ -33,7 +33,8 @@ class DryDiagnostics:
     def observe(self,w,c,d):
         if self.guard:self.guard.check()
         def state(n):
-            if not w.nodes.get(n,{}).get('enabled',False):return False
+            enabled=w.mark_detector_ready() if (n=='Node_Mark' and hasattr(w,'mark_detector_ready')) else w.nodes.get(n,{}).get('enabled',False)
+            if not enabled:return False
             return c[n] if n in d else 'unknown'
         fields={'session':getattr(w.mark_trace,'session',None),
                 'target_state':state('Node_Target'),'combat_state':state('Node_Combat'),
@@ -72,6 +73,12 @@ class DryDiagnostics:
                     gate=w.opener_allowed(c);skill_match=c.get('Node_Mark','unknown')
                     valid=bool(gate and command==w.opener.command())
                     reason='mark_opener_due' if valid else 'opener_gate_not_valid'
+                elif name=='Aoe_AutoTab':
+                    # 驗證 AoE 自動換目標條件，讓 Dry Run 能正確記錄 WOULD_SEND 而非誤判為拒絕
+                    gate=bool(hasattr(w,'aoe_tab_allowed') and w.aoe_tab_allowed(c))
+                    skill_match=bool(c.get('Node_Combat') and not c.get('Node_Target'))
+                    valid=bool(gate and hasattr(w,'aoe_controller') and command==w.aoe_controller.command())
+                    reason='aoe_auto_tab_due' if valid else 'aoe_tab_gate_not_valid'
         fields={k:v for k,v in fields.items() if k not in ('reason','gate_state')}
         self.record('WOULD_SEND' if valid else 'OUTPUT_REJECTED',**fields,
                     tx_id=getattr(payload,'tx_id',None),node=name,skill=name,command=command,

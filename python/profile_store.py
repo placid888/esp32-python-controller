@@ -3,20 +3,29 @@ import copy
 import json
 import os
 import tempfile
+import aoe_mode
+import heartbeat_guard
+import priority_boost
+import party_healer
 import spec_data
 from class_registry import CLASSES
 from pathlib import Path
 
 from mark_opener import MARK_DEFAULTS, mark_settings
-from skill_model import NODE_NAMES, SKILL_PRIORITY, skill_command, GATE_NAMES
+from skill_model import NODE_NAMES, SKILL_PRIORITY, skill_command, GATE_NAMES, normalize_skill_priority, validate_barbed_shot_settings, SKILL_REACTION_DELAY_MS
 
 def default_nodes():
-    nodes={name:{'enabled':name in GATE_NAMES,'x':0,'y':0,'threshold':200,
-          'min_delay':25,'max_delay':60,'mode':'brightness',
-          'r':255,'g':255,'b':255,'tolerance':20,'sample_mode':'single_pixel','match_ratio':0.30,
+    nodes={name:{'enabled':name in GATE_NAMES,'x':0,'y':0,'threshold':175,
+          'min_delay':SKILL_REACTION_DELAY_MS[0],'max_delay':SKILL_REACTION_DELAY_MS[1],'mode':'color',
+          'r':0,'g':255,'b':0,'tolerance':25,'sample_mode':'3x3','match_ratio':0.30,
           'command':None if name in GATE_NAMES else skill_command(name)} for name in NODE_NAMES}
-    nodes['Node_Combat'].update(mode='color',r=255,g=0,b=0)
-    nodes['Node_Mark'].update(mode='color',r=0,g=255,b=0)
+    # 新人物與全職業預設使用 ESP32AssistBlocks v4.0 第二排快捷欄綠燈座標 (Y=194)
+    for idx,name in enumerate(SKILL_PRIORITY):
+        nodes[name].update(x=24+idx*28,y=194,mode='color',r=0,g=255,b=0,tolerance=25,threshold=175,min_delay=SKILL_REACTION_DELAY_MS[0],max_delay=SKILL_REACTION_DELAY_MS[1],sample_mode='3x3',match_ratio=0.30)
+    # 第一排狀態閘門座標 (Y=166)：進戰紅、印記綠、目標白
+    nodes['Node_Combat'].update(x=24,y=166,mode='color',r=255,g=0,b=0,tolerance=25,threshold=200,min_delay=25,max_delay=60,sample_mode='3x3')
+    nodes['Node_Mark'].update(x=52,y=166,mode='color',r=0,g=255,b=0,tolerance=25,threshold=200,min_delay=25,max_delay=60,sample_mode='3x3')
+    nodes['Node_Target'].update(x=80,y=166,mode='color',r=255,g=255,b=255,tolerance=25,threshold=200,min_delay=25,max_delay=60,sample_mode='3x3')
     return nodes
 
 def validate_node(n):
@@ -44,6 +53,17 @@ def validate_profile(p):
     if not isinstance(p,dict) or set(p.get('nodes',{}))!=set(NODE_NAMES):raise ValueError('需有完整十三個節點')
     mark_settings(p)
     if p.get('combat_mode','auto') not in ('auto','manual_first_hit'):raise ValueError('Unknown combat_mode')
+    if 'skill_priority' in p:normalize_skill_priority(p['skill_priority'])
+    if 'barbed_shot_mode' in p or 'barbed_shot_skill' in p:
+        validate_barbed_shot_settings(p.get('barbed_shot_mode','custom'),p.get('barbed_shot_skill','Skill_3'))
+    if 'aoe_mode' in p:aoe_mode.validate(p['aoe_mode'])
+    if 'party_scanner' in p:party_healer.validate_scanner(p['party_scanner'])
+    if 'party_support' in p:
+        scanner_keys = p.get('party_scanner', {}).get('target_keys') if isinstance(p.get('party_scanner'), dict) else None
+        party_healer.validate_support(p['party_support'], target_keys=scanner_keys)
+    if 'party_healer' in p:party_healer.validate(p['party_healer'])
+    if 'heartbeat_guard' in p:heartbeat_guard.validate(p['heartbeat_guard'])
+    if 'priority_boosts' in p:priority_boost.validate(p['priority_boosts'])
     for name,n in p['nodes'].items():
         expected=None if name in GATE_NAMES else skill_command(name)
         if n.get('command')!=expected:raise ValueError(name+' command 與固定映射不符')
@@ -83,6 +103,12 @@ def migrate(data):
             cls=p['classes'][reg.id];mark_settings(cls['shared'])
             if cls['shared']['combat_mode'] not in ('auto','manual_first_hit'):raise ValueError('Unknown combat_mode')
             for spec in cls['specs'].values():
+                spec['skill_priority']=normalize_skill_priority(spec.get('skill_priority'))
+                spec.update(validate_barbed_shot_settings(spec.get('barbed_shot_mode','custom'),spec.get('barbed_shot_skill','Skill_3')))
+                # 舊設定檔升級時自動補齊與驗證各專精的 AoE 與小隊支援設定
+                spec['aoe_mode']=aoe_mode.validate(spec.get('aoe_mode'))
+                scanner_keys=p.get('global',{}).get('party_scanner',{}).get('target_keys')
+                spec['party_support']=party_healer.validate_support(spec.get('party_support'),target_keys=scanner_keys)
                 for node in spec['nodes'].values():validate_node(node)
             for node in cls['shared']['nodes'].values():validate_node(node)
         spec_data.materialize(p)

@@ -50,12 +50,20 @@ class MarkTrace:
             normal_gate=w.normal_allowed(c),gate_reason=w.gate_reason(c),sampled_nodes=list(d),combat_observed='Node_Combat' in d,mark_observed='Node_Mark' in d,
             mark_mode=w.mark_mode,retry_ms=w.opener.retry_ms,pending_mark_deadline=w.opener.pending,
             selected_skill=w.brain.chosen_skill,normal_skill_pending=pending,
-            mark_detector={'x':n.get('x'),'y':n.get('y'),'enabled':n.get('enabled'),
+            mark_detector={'x':n.get('x'),'y':n.get('y'),
+                'enabled':w.mark_detector_ready() if hasattr(w,'mark_detector_ready') else n.get('enabled'),
+                'wa_enabled':n.get('enabled'),
+                'detect_mode':getattr(w,'mark_detect_mode',detail.get('detect_mode','wa_node')),
+                'matched_by':detail.get('matched_by'),
                 'comparison_mode':n.get('mode'),'expected_rgb':[n.get(k) for k in ('r','g','b')],
                 'tolerance':n.get('tolerance'),'threshold':n.get('threshold'),
                 'sample_mode':n.get('sample_mode','single_pixel'),'match_ratio':n.get('match_ratio',.30),
                 'actual_rgb':detail.get('actual_rgb'),'matching_pixels':detail.get('matching_pixels'),
-                'total_pixels':detail.get('total_pixels'),'observed_ratio':detail.get('ratio'),'final_match':c.get('Node_Mark')})
+                'total_pixels':detail.get('total_pixels'),'observed_ratio':detail.get('ratio'),
+                'icon_score':detail.get('icon_score'),'icon_r_ncc':detail.get('icon_r_ncc'),
+                'icon_color_sim':detail.get('icon_color_sim'),'icon_pos':detail.get('icon_pos'),
+                'icon_screen_pos':detail.get('icon_screen_pos'),'icon_roi':detail.get('icon_roi'),
+                'icon_elapsed_ms':detail.get('icon_elapsed_ms'),'final_match':c.get('Node_Mark')})
     def scan(self,w,c,d):
         snap=self.snapshot(w,c,d);self.before_scan=snap
         for name in ('Node_Target','Node_Combat','Node_Mark'):
@@ -83,16 +91,20 @@ class MarkTrace:
         return {'session':self.session,**snap}
     def cancel(self,w,c,d,event,**extra):
         if event=='MARK_PENDING_CANCEL':
+            mark_ready=w.mark_detector_ready() if hasattr(w,'mark_detector_ready') else w.nodes.get('Node_Mark',{}).get('enabled',False)
             extra['original_gate_reason']=extra.get('reason')
             extra['reason']=('target_false' if not c.get('Node_Target') else
                 'mark_mode_off' if w.mark_mode=='off' else
-                'mark_node_disabled' if not w.nodes.get('Node_Mark',{}).get('enabled',False) else
+                'mark_node_disabled' if not mark_ready else
                 'mark_detected_success' if c.get('Node_Mark') else
+                'mark_retries_exhausted' if getattr(w.opener,'exhausted',False) else
+                'in_combat_skip_pre_mark' if w.mark_mode=='pre_combat' and c.get('Node_Combat') else
                 'combat_false' if w.mark_mode=='post_combat' and not c.get('Node_Combat') else 'opener_not_allowed')
         if event=='NORMAL_PENDING_CANCEL':
             extra['original_cancel_reason']=extra.get('reason')
+            mark_ok=w.mark_satisfied(c) if hasattr(w,'mark_satisfied') else bool(c.get('Node_Mark'))
             extra['reason']=('target_false' if not c.get('Node_Target') else
-                'mark_missing_normal_gate_closed' if w.mark_mode!='off' and not c.get('Node_Mark') else
+                'mark_missing_normal_gate_closed' if w.mark_mode!='off' and not mark_ok else
                 'combat_gate_closed' if (w.combat_mode=='manual_first_hit' or w.mark_mode=='post_combat') and not c.get('Node_Combat') else
                 'skill_condition_or_priority_changed')
             extra['pending_before_scan']=(self.before_scan or {}).get('normal_skill_pending')
@@ -106,14 +118,17 @@ class TracedESP32Controller(ESP32Controller):
         tx_id=super()._record_tx(payload,destination,source_node)
         try:
             command=json.loads(bytes(payload).decode('utf-8'))
-            if command.get('action') in ('tap','press') and command.get('key')=='3':
-                context=getattr(payload,'context',{});meta=dict(context.get('schedule',{}).get('mark_trace',{}))
+            context=getattr(payload,'context',{})
+            schedule=context.get('schedule',{}) if isinstance(context,dict) else {}
+            src=source_node or getattr(payload,'source_node','UNSPECIFIED')
+            if command.get('action') in ('tap','press') and (src=='Opener_Mark' or 'mark_trace' in schedule):
+                meta=dict(schedule.get('mark_trace',{})) if isinstance(schedule,dict) else {}
                 meta.setdefault('session',self.mark_trace.session);meta.setdefault('reason','non_opener_or_missing_trace_context')
                 if 'mark_attempt_seq' not in meta:
                     meta.update({k:v for k,v in (self.mark_trace.before_scan or {}).items() if k not in meta})
                     meta['context_freshness']='latest_scan_only_not_revalidated_for_manual_send'
                 for k in ('target','combat','mark'):meta.setdefault(k,None)
-                meta.update(key='3',tx_id=tx_id,source_node=source_node or getattr(payload,'source_node','UNSPECIFIED'),
+                meta.update(key=command.get('key'),tx_id=tx_id,source_node=src,
                     payload_raw=repr(bytes(payload)),destination=list(destination))
                 self._mark_tx[tx_id]=meta;self.mark_trace.emit('MARK_UDP_BEFORE_SENDTO',**meta)
         except Exception:pass

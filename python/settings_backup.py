@@ -12,14 +12,14 @@ def validate(raw):
     data=json.loads(raw.decode('utf-8-sig'))
     if not isinstance(data,dict) or data.get('schema_version')!=4 or not data.get('profiles'):raise ValueError('不是目前版本的控制台設定檔')
     parsed=store.migrate(data)
-    from rage_rules import validate as rage_validate
-    from focus_rules import validate as focus_validate
     for profile in parsed['profiles'].values():
         for character,cls in profile['classes'].items():
             for spec in cls['specs'].values():
                 metadata=spec['metadata']
-                if 'rage_advisory_v1' in metadata:rage_validate(metadata['rage_advisory_v1'])
-                if 'focus_advisory_v1' in metadata:focus_validate(metadata['focus_advisory_v1'])
+                if 'rage_advisory_v1' in metadata and not isinstance(metadata['rage_advisory_v1'],dict):
+                    raise ValueError('無效的 rage_advisory_v1 格式')
+                if 'focus_advisory_v1' in metadata and not isinstance(metadata['focus_advisory_v1'],dict):
+                    raise ValueError('無效的 focus_advisory_v1 格式')
     return parsed
 
 def create_backup(config,directory):

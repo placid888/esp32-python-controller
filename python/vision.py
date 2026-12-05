@@ -61,6 +61,24 @@ class GameVision:
         frame=np.asarray(self.sct.grab({'left':left,'top':top,'width':right-left,'height':bottom-top}))
         return {name:[(int(r),int(g),int(b)) for b,g,r,a in frame[y-top:y-top+z,x-left:x-left+z].reshape(-1,4)] for name,(x,y,z) in rois.items()}
 
+    def grab_roi_rgb(self, left, top, width, height):
+        """擷取指定桌面區域並直接轉為連續 (H, W, 3) uint8 RGB 陣列。"""
+        desktop = self.sct.monitors[0]
+        dl = int(desktop['left'])
+        dt = int(desktop['top'])
+        dr = dl + int(desktop['width'])
+        db = dt + int(desktop['height'])
+        x0 = max(dl, int(left))
+        y0 = max(dt, int(top))
+        x1 = min(dr, int(left) + int(width))
+        y1 = min(db, int(top) + int(height))
+        w = x1 - x0
+        h = y1 - y0
+        if w <= 0 or h <= 0:
+            return np.zeros((0, 0, 3), dtype=np.uint8)
+        shot = self.sct.grab({'left': x0, 'top': y0, 'width': w, 'height': h})
+        return np.ascontiguousarray(np.asarray(shot)[:, :, 2::-1], dtype=np.uint8)
+
     def get_node_pixels(self, node, size=1):
         mode=node.get('coordinate_mode','desktop_absolute')
         if mode=='desktop_absolute':

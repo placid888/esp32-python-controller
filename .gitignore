@@ -1,6 +1,14 @@
 # Private settings
 esp32/src/wifi_secrets.h
+esp32-uac-fishing/main/wifi_secrets.h
+esp32-uac-fishing/build/
+esp32-uac-fishing/managed_components/
+wow-addon/backups/
 python/config.json
+python/custom_spellbook.json
+python/uac_fishing_ui_config.json
+# Per-user UI state (spec_ui 不存在時自動用預設 retail / 等級 20)
+python/guide_state.json
 .env
 .env.*
 !.env.example
@@ -24,6 +32,7 @@ Thumbs.db
 
 # Runtime calibration, trials and local user backups
 trial-*/
+fishing_debug/
 settings-backups/
 manual_test_checklist.json
 *.original
