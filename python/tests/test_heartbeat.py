@@ -118,8 +118,9 @@ class HeartbeatGateTest(unittest.TestCase):
         screen.heartbeat_mode = 'white'  # 插件卡住：心跳停在最後的顏色
         stop_at = screen.clock.t
         run(2.0)
-        late = [s for s in taps(sent) if s[0] > stop_at + 0.3 + 0.02]
-        self.assertEqual(late, [], '心跳停止 300ms 後仍有送鍵')
+        timeout_s = heartbeat_guard.DEFAULT_HEARTBEAT_GUARD['timeout_ms'] / 1000.0
+        late = [s for s in taps(sent) if s[0] > stop_at + timeout_s + 0.02]
+        self.assertEqual(late, [], f'心跳停止 {int(timeout_s * 1000)}ms 後仍有送鍵')
         releases = [s for s in sent if s[1] == 'release_all']
         self.assertEqual(len(releases), 1)
         self.assertEqual(releases[0][3], 'Heartbeat_Guard')

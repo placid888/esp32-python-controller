@@ -15,6 +15,8 @@ import priority_boost
 import heartbeat_guard
 import reflex_guard
 import safety_ui
+import class_logic_ui
+import profession_ui
 import endpoint_settings
 import lcd_settings
 import spec_ui
@@ -25,8 +27,10 @@ from mark_opener import mark_settings
 from skill_model import (
     BARBED_SHOT_PRESETS,
     SKILL_PRIORITY,
+    TACTICAL_SKILL_SLOTS,
     format_skill_priority,
     normalize_skill_priority,
+    skill_command,
     validate_barbed_shot_settings,
 )
 MARK_LABELS={'off':'關閉','pre_combat':'A－開戰前印記','post_combat':'B－開戰後印記'}
@@ -52,7 +56,7 @@ class ProfileMixin:
         self.profile_combo=ttk.Combobox(prof_row,textvariable=self.profile_var,state='readonly',values=list(self.profile_data['profiles']),width=18)
         self.profile_combo.pack(side='left',padx=(4,8))
         self.profile_combo.bind('<<ComboboxSelected>>',self.switch_profile)
-        for text,cmd in [('新增',self.new_profile),('改名',self.rename_profile),('刪除',self.delete_profile)]:
+        for text,cmd in [('新增',self.new_profile),('改名',self.rename_profile),('刪除',self.delete_profile),('🪪 抓取遊戲人物',self.sync_profile_from_game)]:
             ttk.Button(prof_row,text=text,command=cmd).pack(side='left',padx=(0,4))
         ttk.Separator(left_card,orient='horizontal').pack(fill='x',pady=6)
         spec_ui.create_bar(self,parent=left_card)
@@ -60,17 +64,32 @@ class ProfileMixin:
         # Card 2 (full-width): 模組化 4 子分頁戰鬥設定（告別超長捲動牆）
         combat_box=ttk.LabelFrame(self.profile_parent,text='戰鬥與技能邏輯設定（依功能分頁整理）',padding=8)
         combat_box.pack(fill='x',padx=10,pady=(0,6))
+        # 自動存檔狀態：改完任何設定約 0.7 秒自動存進目前 Profile（監控中會自動用新設定重新啟動）
+        save_row=ttk.Frame(combat_box);save_row.pack(fill='x',pady=(0,4))
+        self.autosave_status_var=tk.StringVar(value='💾 設定改完會自動存檔（約 0.7 秒），不用再按「立即儲存」')
+        ttk.Label(save_row,textvariable=self.autosave_status_var,foreground='#34d399').pack(side='left')
+        self.game_sync_status_var=tk.StringVar(value='')
+        ttk.Label(save_row,textvariable=self.game_sync_status_var,foreground='#38bdf8').pack(side='left',padx=(16,0))
+        self._autosave_after_id=None
+        for seq in ('<KeyRelease>','<ButtonRelease-1>','<<ComboboxSelected>>','<FocusOut>'):
+            self.root.bind_all(seq,self.schedule_autosave,add='+')
 
         self.combat_subtabs=ttk.Notebook(combat_box)
         self.combat_subtabs.pack(fill='x',expand=True)
         tab_basic=ttk.Frame(self.combat_subtabs,padding=8)
         tab_guard=ttk.Frame(self.combat_subtabs,padding=8)
         tab_aoe_heal=ttk.Frame(self.combat_subtabs,padding=8)
-        tab_hunter=ttk.Frame(self.combat_subtabs,padding=8)
         self.combat_subtabs.add(tab_basic,text='⚔️ 基礎輸出與 /eab 同步')
         self.combat_subtabs.add(tab_guard,text='🛡️ 防打斷與王戰')
         self.combat_subtabs.add(tab_aoe_heal,text='🔥 AoE 與小隊補血')
-        self.combat_subtabs.add(tab_hunter,text='🏹 獵人／特殊專精')
+        class_logic_ui.build(
+            self,
+            self.combat_subtabs,
+            barbed_labels=BARBED_LABELS,
+            mark_labels=MARK_LABELS,
+            mark_detect_labels=MARK_DETECT_LABELS,
+            skill_priority=SKILL_PRIORITY,
+        )
         safety_ui.build(self,self.combat_subtabs)
 
         # --- 子分頁 1：基礎輸出、10 格免逗號順序與魔獸 /eab 同步 ---
@@ -100,54 +119,7 @@ class ProfileMixin:
         self.eab_sync_status_var=tk.StringVar(value='在遊戲 /eab 改完並 /reload 後，點左側按鈕即可自動讀取座標與啟用狀態。')
         ttk.Label(eab_row,textvariable=self.eab_sync_status_var,foreground='#38bdf8',wraplength=650,justify='left').pack(side='left',fill='x',expand=True)
 
-        # --- 子分頁 4：獵人／特殊專精 ---
-        barbed_row=ttk.Frame(tab_hunter);barbed_row.pack(fill='x',pady=(0,6))
-        ttk.Label(barbed_row,text='鋒銳射擊').pack(side='left',padx=(0,6))
-        self.barbed_mode_var=tk.StringVar(value=BARBED_LABELS['custom'])
-        self.barbed_mode_combo=ttk.Combobox(barbed_row,textvariable=self.barbed_mode_var,values=tuple(BARBED_LABELS.values()),state='readonly',width=24)
-        self.barbed_mode_combo.pack(side='left',fill='x',expand=True,padx=(0,6))
-        self.barbed_mode_combo.bind('<<ComboboxSelected>>',lambda _e:self.apply_barbed_preset(auto=True))
-        self.barbed_skill_var=tk.StringVar(value='Skill_3')
-        self.barbed_skill_combo=ttk.Combobox(barbed_row,textvariable=self.barbed_skill_var,values=SKILL_PRIORITY,state='readonly',width=7)
-        self.barbed_skill_combo.pack(side='left',padx=(0,6))
-        ttk.Button(barbed_row,text='套用',command=self.apply_barbed_preset).pack(side='left')
-        self.boost_status_var=tk.StringVar(value='')
-        ttk.Label(tab_hunter,textvariable=self.boost_status_var,foreground='#38bdf8').pack(anchor='w',pady=(0,6))
-
-        mark_row=ttk.Frame(tab_hunter);mark_row.pack(fill='x')
-        ttk.Label(mark_row,text='獵人印記').pack(side='left',padx=(0,6))
-        self.hunter_mark_mode_var=tk.StringVar(value=MARK_LABELS['off'])
-        self.hunter_mark_combo=ttk.Combobox(mark_row,textvariable=self.hunter_mark_mode_var,values=tuple(MARK_LABELS.values()),state='readonly',width=14)
-        self.hunter_mark_combo.pack(side='left',padx=(0,8))
-        ttk.Label(mark_row,text='鍵').pack(side='left',padx=(0,4))
-        self.hunter_mark_key_var=tk.StringVar(value='3')
-        ttk.Entry(mark_row,textvariable=self.hunter_mark_key_var,width=4).pack(side='left',padx=(0,8))
-        ttk.Label(mark_row,text='重試ms').pack(side='left',padx=(0,4))
-        self.hunter_mark_retry_var=tk.StringVar(value='500')
-        ttk.Entry(mark_row,textvariable=self.hunter_mark_retry_var,width=6).pack(side='left',padx=(0,8))
-        ttk.Label(mark_row,text='上限(次)').pack(side='left',padx=(0,4))
-        self.hunter_mark_max_attempts_var=tk.StringVar(value='2')
-        ttk.Entry(mark_row,textvariable=self.hunter_mark_max_attempts_var,width=3).pack(side='left')
-
-        mark_detect_row=ttk.Frame(tab_hunter);mark_detect_row.pack(fill='x',pady=(6,0))
-        ttk.Label(mark_detect_row,text='印記偵測').pack(side='left',padx=(0,6))
-        self.hunter_mark_detect_var=tk.StringVar(value=MARK_DETECT_LABELS['both'])
-        self.hunter_mark_detect_combo=ttk.Combobox(mark_detect_row,textvariable=self.hunter_mark_detect_var,values=tuple(MARK_DETECT_LABELS.values()),state='readonly',width=21)
-        self.hunter_mark_detect_combo.pack(side='left',padx=(0,10))
-        ttk.Label(mark_detect_row,text='門檻').pack(side='left',padx=(0,4))
-        self.hunter_mark_icon_threshold_var=tk.StringVar(value=str(DEFAULT_ICON_THRESHOLD))
-        ttk.Entry(mark_detect_row,textvariable=self.hunter_mark_icon_threshold_var,width=5).pack(side='left',padx=(0,10))
-        ttk.Label(mark_detect_row,text='圖示px').pack(side='left',padx=(0,4))
-        self.hunter_mark_icon_size_var=tk.StringVar(value=str(DEFAULT_ICON_SIZE))
-        ttk.Entry(mark_detect_row,textvariable=self.hunter_mark_icon_size_var,width=4).pack(side='left')
-
-        mark_roi_row=ttk.Frame(tab_hunter);mark_roi_row.pack(fill='x',pady=(4,0))
-        ttk.Label(mark_roi_row,text='目標減益區 L,T,W,H').pack(side='left',padx=(0,6))
-        self.hunter_mark_icon_roi_var=tk.StringVar(value=DEFAULT_ICON_ROI)
-        ttk.Entry(mark_roi_row,textvariable=self.hunter_mark_icon_roi_var,width=18).pack(side='left',padx=(0,8))
-        ttk.Button(mark_roi_row,text='測試圖示偵測',width=12,command=lambda:self.test_hunter_mark_icon(hide_window=True)).pack(side='left',padx=(0,8))
-        self.mark_icon_test_var=tk.StringVar(value='尚未測試')
-        ttk.Label(mark_roi_row,textvariable=self.mark_icon_test_var,foreground='#94a3b8').pack(side='left')
+        # --- 子分頁 4（動態職業與專精邏輯）已由 class_logic_ui.build() 建立 ---
 
         # --- 子分頁 2：施法條防打斷與王戰切順位 ---
         cast_row1=ttk.Frame(tab_guard);cast_row1.pack(fill='x')
@@ -266,6 +238,17 @@ class ProfileMixin:
         self.btn_aoe_overlay_pos=ttk.Button(aoe_row3,text='調整浮層位置',command=self.toggle_aoe_overlay_move)
         self.btn_aoe_overlay_pos.pack(side='left',padx=(0,6))
         ttk.Button(aoe_row3,text='安全換目標巨集',command=self.show_aoe_macro_guide).pack(side='left')
+
+        aoe_row4=ttk.Frame(tab_aoe_heal);aoe_row4.pack(fill='x',pady=(4,0))
+        self.aoe_auto_detect_var=tk.BooleanVar(value=aoe_mode.DEFAULT_AOE_MODE['auto_detect'])
+        ttk.Checkbutton(aoe_row4,text='自動判別群怪（/eab 色塊「附近敵人數」）',variable=self.aoe_auto_detect_var).pack(side='left',padx=(0,8))
+        ttk.Label(aoe_row4,text='亮多久切群怪ms').pack(side='left',padx=(0,3))
+        self.aoe_auto_enter_var=tk.StringVar(value=str(aoe_mode.DEFAULT_AOE_MODE['auto_enter_ms']))
+        ttk.Entry(aoe_row4,textvariable=self.aoe_auto_enter_var,width=5).pack(side='left',padx=(0,8))
+        ttk.Label(aoe_row4,text='熄多久切回單體ms').pack(side='left',padx=(0,3))
+        self.aoe_auto_exit_var=tk.StringVar(value=str(aoe_mode.DEFAULT_AOE_MODE['auto_exit_ms']))
+        ttk.Entry(aoe_row4,textvariable=self.aoe_auto_exit_var,width=5).pack(side='left',padx=(0,8))
+        ttk.Label(aoe_row4,text='(需先勾「啟用 AoE 熱鍵切換」；熱鍵仍可手動覆蓋)',foreground='#94a3b8').pack(side='left')
 
         ttk.Separator(tab_aoe_heal,orient='horizontal').pack(fill='x',pady=8)
         heal_row1=ttk.Frame(tab_aoe_heal);heal_row1.pack(fill='x')
@@ -543,8 +526,10 @@ class ProfileMixin:
             tab_retry=int(self.aoe_tab_retry_var.get().strip())
             tab_max=int(self.aoe_tab_max_var.get().strip())
             ooc_delay=int(self.aoe_ooc_delay_var.get().strip())
+            auto_enter=int(self.aoe_auto_enter_var.get().strip())
+            auto_exit=int(self.aoe_auto_exit_var.get().strip())
         except ValueError as exc:
-            raise ValueError('AoE 緩衝、重試、上限與防抖延遲必須填入整數') from exc
+            raise ValueError('AoE 緩衝、重試、上限、防抖與自動群怪延遲必須填入整數') from exc
         base.update({
             'enabled':bool(self.aoe_enabled_var.get()),
             'hotkey':self.aoe_hotkey_var.get(),
@@ -558,6 +543,9 @@ class ProfileMixin:
             'ooc_exit_delay_ms':ooc_delay,
             'overlay_enabled':bool(self.aoe_overlay_enabled_var.get()),
             'sound_enabled':bool(self.aoe_sound_enabled_var.get()),
+            'auto_detect':bool(self.aoe_auto_detect_var.get()),
+            'auto_enter_ms':auto_enter,
+            'auto_exit_ms':auto_exit,
         })
         return aoe_mode.validate(base)
     def show_aoe_macro_guide(self):
@@ -854,11 +842,22 @@ class ProfileMixin:
             self.log_msg(f'❌ 從魔獸 /eab 同步失敗：{exc}')
             return
 
+        from skill_model import TACTICAL_SKILL_SLOTS, skill_command
         applied=0
         for name,patch in data['node_patches'].items():
-            if hasattr(self,'editing_nodes') and name in self.editing_nodes:
-                self.editing_nodes[name].update(patch)
-                applied+=1
+            if hasattr(self,'editing_nodes'):
+                if name in self.editing_nodes:
+                    self.editing_nodes[name].update(patch)
+                    applied+=1
+                elif name in TACTICAL_SKILL_SLOTS:
+                    node_obj=dict(patch)
+                    node_obj.setdefault('threshold',175)
+                    node_obj.setdefault('min_delay',25)
+                    node_obj.setdefault('max_delay',60)
+                    node_obj.setdefault('post_dispatch_cooldown_ms',400)
+                    node_obj['command']=skill_command(name)
+                    self.editing_nodes[name]=node_obj
+                    applied+=1
             if hasattr(self,'config_entries') and name in self.config_entries:
                 for field in ('x','y'):
                     ent=self.config_entries[name].get(field)
@@ -895,15 +894,16 @@ class ProfileMixin:
         toolbar=ttk.Frame(frame);toolbar.grid(row=0,column=0,columnspan=11,sticky='ew',pady=(0,6))
         self.show_enabled_only_var=tk.BooleanVar(value=False)
         ttk.Checkbutton(toolbar,text='只顯示已啟用節點（隱藏未使用的技能列）',variable=self.show_enabled_only_var,command=self.refresh_node_visibility).pack(side='left')
-        self.btn_save_profile=ttk.Button(toolbar,text='儲存設定（目前 Profile）',command=self.save_config_from_entries)
+        self.btn_save_profile=ttk.Button(toolbar,text='立即儲存（平常會自動存）',command=self.save_config_from_entries)
         self.btn_save_profile.pack(side='right',padx=(4,0))
         ttk.Button(toolbar,text='重新載入',command=self.load_config_into_entries).pack(side='right',padx=4)
         ttk.Button(toolbar,text='🔄 同步 /eab',command=self.sync_from_wow_eab).pack(side='right',padx=4)
 
         headers=['節點（對應 /eab）','啟用','X','Y','門檻','Min','Max','模式','F8','進階','座標系']
         for col,text in enumerate(headers):ttk.Label(frame,text=text,font=('Microsoft JhengHei UI',9,'bold')).grid(row=1,column=col,sticky='w',padx=2,pady=4)
+        all_table_nodes = ('Node_Target',) + SKILL_PRIORITY + TACTICAL_SKILL_SLOTS + ('Node_Combat', 'Node_Mark')
         self.config_entries={};self.node_vars={};self.capture_radios={};self.coordinate_labels={};self.node_row_widgets={}
-        for row,name in enumerate(store.NODE_NAMES,2):
+        for row,name in enumerate(all_table_nodes,2):
             row_widgets=[]
             friendly=eab_sync.NODE_FRIENDLY_LABELS.get(name,name)
             lbl=ttk.Label(frame,text=friendly);lbl.grid(row=row,column=0,sticky='w',padx=2,pady=4);row_widgets.append(lbl)
@@ -922,7 +922,7 @@ class ProfileMixin:
             clbl=ttk.Label(frame,textvariable=label);clbl.grid(row=row,column=10,sticky='w',padx=2);row_widgets.append(clbl)
             self.node_row_widgets[name]=row_widgets
         for col in range(2,7):frame.columnconfigure(col,weight=1)
-        ttk.Label(frame,text='brightness：RGB 平均 > 門檻；red：R > 門檻；color：依進階 RGB／Tolerance；Min/Max 單位 ms。技能順位依上方「技能順序」執行。',foreground='#94a3b8',wraplength=840,justify='left').grid(row=len(store.NODE_NAMES)+2,column=0,columnspan=11,sticky='w',padx=2,pady=(6,2))
+        ttk.Label(frame,text='brightness：RGB 平均 > 門檻；red：R > 門檻；color：依進階 RGB／Tolerance；Min/Max 單位 ms。第一排 1~0 依「技能順序」執行，第二排 S1~S0 啟用時自動優先插隊。',foreground='#94a3b8',wraplength=840,justify='left').grid(row=len(all_table_nodes)+2,column=0,columnspan=11,sticky='w',padx=2,pady=(6,2))
     def refresh_node_visibility(self):
         only_enabled=getattr(self,'show_enabled_only_var',None)
         filter_on=bool(only_enabled and only_enabled.get())
@@ -941,7 +941,26 @@ class ProfileMixin:
     def load_config_into_entries(self,show_log=True):
         if self.is_running:self.stop_loop()
         try:
-            profile=store.active(self.app_config_path);spec_ui.refresh(self,profile);nodes=profile['nodes'];self.editing_nodes=copy.deepcopy(nodes)
+            profile=store.active(self.app_config_path);spec_ui.refresh(self,profile);nodes=copy.deepcopy(profile['nodes'])
+            base_s1=nodes.get('Skill_1') or {}
+            base_x=int(base_s1.get('x',24));base_y=int(base_s1.get('y',194))
+            for idx,tname in enumerate(TACTICAL_SKILL_SLOTS):
+                if not isinstance(nodes.get(tname),dict):
+                    nodes[tname]={
+                        'x':base_x+idx*28,'y':base_y+26,'enabled':False,'mode':'color',
+                        'r':0,'g':255,'b':0,'tolerance':25,'threshold':175,
+                        'sample_mode':'3x3','min_delay':25,'max_delay':60,
+                        'post_dispatch_cooldown_ms':400,'coordinate_mode':'desktop_absolute',
+                        'command':skill_command(tname),
+                    }
+                else:
+                    nodes[tname].setdefault('threshold',175)
+                    nodes[tname].setdefault('min_delay',25)
+                    nodes[tname].setdefault('max_delay',60)
+                    nodes[tname].setdefault('mode','color')
+                    nodes[tname].setdefault('enabled',False)
+                    nodes[tname]['command']=skill_command(tname)
+            self.editing_nodes=copy.deepcopy(nodes)
             self.runtime_combat_mode=profile.get('combat_mode','auto')
             self.runtime_mark_settings=mark_settings(profile)
             self.runtime_cast_guard=cast_guard.validate(profile.get('cast_guard'))
@@ -1013,6 +1032,9 @@ class ProfileMixin:
             self.aoe_auto_ooc_var.set(self.runtime_aoe_mode['auto_exit_on_ooc'])
             self.aoe_ooc_delay_var.set(str(self.runtime_aoe_mode['ooc_exit_delay_ms']))
             self.aoe_overlay_enabled_var.set(self.runtime_aoe_mode['overlay_enabled'])
+            self.aoe_auto_detect_var.set(self.runtime_aoe_mode['auto_detect'])
+            self.aoe_auto_enter_var.set(str(self.runtime_aoe_mode['auto_enter_ms']))
+            self.aoe_auto_exit_var.set(str(self.runtime_aoe_mode['auto_exit_ms']))
             self.aoe_sound_enabled_var.set(self.runtime_aoe_mode['sound_enabled'])
             if getattr(self,'aoe_overlay',None) and self.aoe_overlay.window.winfo_exists():
                 self.aoe_overlay.set_position(self.runtime_aoe_mode['overlay_x'],self.runtime_aoe_mode['overlay_y'])
@@ -1027,15 +1049,16 @@ class ProfileMixin:
                 for key,var in self.node_vars[name].items():var.set(nodes[name][key])
             self.runtime_nodes=copy.deepcopy(nodes);self.brain.reset()
             self.refresh_node_visibility()
+            profession_ui.load(self)
             if hasattr(self,'refresh_dashboard_summary'):self.refresh_dashboard_summary()
-            if show_log:self.log_msg('已載入目前 Profile 的狀態節點與十個技能。')
+            if show_log:self.log_msg('已載入目前 Profile 的狀態節點與二十個技能（1~0＋S1~S0）。')
             return True
         except (OSError,ValueError,KeyError,TypeError) as exc:
             self.log_msg('載入失敗：'+str(exc));return False
-    def save_config_from_entries(self):
+    def save_config_from_entries(self,auto=False):
         try:
             nodes=self.edited_nodes()
-            if self.is_running:self.stop_loop()
+            was_running=self.is_running
             mode=self.edited_combat_mode()
             settings=self.edited_mark_settings()
             cg=self.edited_cast_guard()
@@ -1048,7 +1071,11 @@ class ProfileMixin:
             boosts=self.edited_priority_boosts()
             hb=safety_ui.edited_heartbeat(self)
             rg=safety_ui.edited_reflex(self)
-            store.update_active(self.app_config_path,{'nodes':nodes,'combat_mode':mode,'skill_priority':priority,'cast_guard':cg,'party_healer':ph_cfg,'boss_priority':bp,'dispel_guard':dg,'aoe_mode':aoe_cfg,'priority_boosts':boosts,'heartbeat_guard':hb,'reflex_guard':rg,**barbed,**settings})
+            prof_cfg=profession_ui.collect(self)
+            # 全部欄位都驗證通過才停監控、寫檔；監控中存檔後自動用新設定重新啟動（原本會停在那邊要手動再開）
+            if was_running:self.stop_loop('settings_changed')
+            store.update_active(self.app_config_path,{'nodes':nodes,'combat_mode':mode,'skill_priority':priority,'cast_guard':cg,'party_healer':ph_cfg,'boss_priority':bp,'dispel_guard':dg,'aoe_mode':aoe_cfg,'priority_boosts':boosts,'heartbeat_guard':hb,'reflex_guard':rg,'profession_assist':prof_cfg,**barbed,**settings})
+            self.runtime_profession_assist=prof_cfg
             self.runtime_priority_boosts=boosts
             self.runtime_heartbeat_guard=hb
             self.runtime_reflex_guard=rg
@@ -1071,27 +1098,65 @@ class ProfileMixin:
             self.refresh_node_visibility()
             if hasattr(self,'_refresh_aoe_ui'):self._refresh_aoe_ui()
             if hasattr(self,'refresh_dashboard_summary'):self.refresh_dashboard_summary()
-            self.log_msg('已儲存目前 Profile；技能順序：'+format_skill_priority(priority))
+            if auto:
+                self.log_msg('💾 已自動存檔；技能順序：'+format_skill_priority(priority))
+            else:
+                self.log_msg('已儲存目前 Profile；技能順序：'+format_skill_priority(priority))
+            if hasattr(self,'autosave_status_var'):
+                self.autosave_status_var.set(f"💾 已存檔 {time.strftime('%H:%M:%S')}"+('（監控已用新設定重新啟動）' if was_running else '（Python 設定，存檔即生效）'))
+            if was_running:
+                self.root.after(80,self.start_loop)
             if aoe_mode.is_firmware_tab_key(aoe_cfg['tab_key']):
                 self.log_msg('ℹ️ 注意：若使用原生 "tab" 換目標，請確認 ESP32 已燒錄含 HID_KEY_TAB 支援的新版雙模韌體；若尚未重燒可先改用 f11 搭配安全換目標巨集。')
             return True
         except (OSError,ValueError,KeyError,TypeError) as exc:
+            if auto:
+                if hasattr(self,'autosave_status_var'):self.autosave_status_var.set('⚠️ 尚未存檔：'+str(exc))
+                return False
             self.log_msg('儲存失敗：'+str(exc));return False
+
+    def schedule_autosave(self,event=None):
+        """任何按鍵／點擊／下拉選單變更後 0.7 秒檢查一次：設定有變而且格式正確就自動存檔。"""
+        if getattr(self,'_autosave_after_id',None) is not None:
+            try:self.root.after_cancel(self._autosave_after_id)
+            except Exception:pass
+        self._autosave_after_id=self.root.after(700,self._autosave_tick)
+
+    def _autosave_tick(self):
+        self._autosave_after_id=None
+        if getattr(self,'_autosave_busy',False):return
+        try:
+            dirty=self._profile_dirty()
+        except (ValueError,KeyError,TypeError) as exc:
+            # 例如數字欄位打到一半：先不存，提示原因，打完再存
+            if hasattr(self,'autosave_status_var'):self.autosave_status_var.set('✏️ 輸入中，尚未存檔：'+str(exc))
+            return
+        except OSError:
+            return
+        if not dirty:return
+        self._autosave_busy=True
+        try:self.save_config_from_entries(auto=True)
+        finally:self._autosave_busy=False
+
+    def _profile_dirty(self):
+        """畫面上的設定和存檔不同時回傳 True；欄位格式錯誤時丟 ValueError。"""
+        saved=store.active(self.app_config_path)
+        saved_barbed=validate_barbed_shot_settings(saved.get('barbed_shot_mode','custom'),saved.get('barbed_shot_skill','Skill_3'))
+        return (self.edited_nodes()!=saved['nodes'] or self.edited_combat_mode()!=saved.get('combat_mode','auto')
+                or self.edited_mark_settings()!=mark_settings(saved)
+                or self.edited_cast_guard()!=cast_guard.validate(saved.get('cast_guard'))
+                or self.edited_party_healer()!=party_healer.validate(saved.get('party_healer'))
+                or self.edited_boss_priority()!=boss_priority.validate(saved.get('boss_priority'))
+                or self.edited_aoe_mode()!=aoe_mode.validate(saved.get('aoe_mode'))
+                or self.edited_skill_priority()!=normalize_skill_priority(saved.get('skill_priority'))
+                or self.edited_barbed_settings()!=saved_barbed
+                or self.edited_priority_boosts()!=priority_boost.validate(saved.get('priority_boosts'))
+                or safety_ui.edited_heartbeat(self)!=heartbeat_guard.validate(saved.get('heartbeat_guard'))
+                or safety_ui.edited_reflex(self)!=reflex_guard.validate(saved.get('reflex_guard')))
+
     def profile_guard(self):
         try:
-            saved=store.active(self.app_config_path)
-            saved_barbed=validate_barbed_shot_settings(saved.get('barbed_shot_mode','custom'),saved.get('barbed_shot_skill','Skill_3'))
-            dirty=(self.edited_nodes()!=saved['nodes'] or self.edited_combat_mode()!=saved.get('combat_mode','auto')
-                   or self.edited_mark_settings()!=mark_settings(saved)
-                   or self.edited_cast_guard()!=cast_guard.validate(saved.get('cast_guard'))
-                   or self.edited_party_healer()!=party_healer.validate(saved.get('party_healer'))
-                   or self.edited_boss_priority()!=boss_priority.validate(saved.get('boss_priority'))
-                   or self.edited_aoe_mode()!=aoe_mode.validate(saved.get('aoe_mode'))
-                   or self.edited_skill_priority()!=normalize_skill_priority(saved.get('skill_priority'))
-                   or self.edited_barbed_settings()!=saved_barbed
-                   or self.edited_priority_boosts()!=priority_boost.validate(saved.get('priority_boosts'))
-                   or safety_ui.edited_heartbeat(self)!=heartbeat_guard.validate(saved.get('heartbeat_guard'))
-                   or safety_ui.edited_reflex(self)!=reflex_guard.validate(saved.get('reflex_guard')))
+            dirty=self._profile_dirty()
         except (OSError,ValueError,KeyError,TypeError):dirty=True
         if dirty:
             answer=messagebox.askyesnocancel('未儲存參數','是否先儲存目前 Profile 的節點修改？',parent=self.root)
@@ -1136,6 +1201,40 @@ class ProfileMixin:
         if len(store.read(self.app_config_path)['profiles'])<=1:
             messagebox.showinfo('無法刪除','至少需保留一個 Profile。',parent=self.root);return
         if messagebox.askyesno('刪除設定檔','確定刪除 '+self.active_profile_name+'？',parent=self.root):self.profile_operation(lambda:store.delete(self.app_config_path))
+    def sync_profile_from_game(self):
+        """優先從即時螢幕身分色塊（免 /reload）抓取人物，讀不到時退回 SavedVariables 存檔。"""
+        snap=eab_sync.resolve_best_character_snapshot()
+        if not snap:
+            messagebox.showwarning('尚未讀取到遊戲人物','螢幕身分色塊與 /eab 存檔目前都讀不到人物。\n請確認遊戲已開啟且色塊未被遮擋，或先在遊戲內輸入 /reload 後再按一次。',parent=self.root)
+            return
+        pname=snap.get('player_name') or ''
+        if not pname:
+            messagebox.showwarning('尚未寫入人物名字','目前的存檔是舊版插件寫入的（沒有人物名字）。\n請先在魔獸內輸入一次 /reload 讓新版插件寫入名字後再試。',parent=self.root)
+            return
+        cid=snap['class_id']
+        sid=snap.get('spec_id')
+        lv=int(snap.get('level') or 1)
+        src_lbl='即時螢幕色塊(免/reload)' if snap.get('source')=='live_strip' else '遊戲存檔(SavedVariables)'
+        def _apply():
+            all_profs=store.read(self.app_config_path).get('profiles',{})
+            if pname in all_profs:
+                store.select(self.app_config_path,pname)
+            else:
+                store.create(self.app_config_path,pname)
+            import class_registry
+            cdef=class_registry.definition(cid)
+            target_spec=sid if sid else cdef.default_spec
+            store.select_character(self.app_config_path,cid,target_spec)
+        if not self.profile_operation(_apply):
+            return
+        self.character_level=lv
+        if hasattr(self,'level_var'):
+            self.level_var.set(str(lv))
+        spec_ui.on_level_change(self)
+        import class_registry
+        cname=class_registry.definition(cid).name
+        sname=snap.get('spec_name') or ('未選專精' if lv<10 else class_registry.spec_definition(cid,sid or class_registry.definition(cid).default_spec).name)
+        self.log_msg(f'🪪 已透過【{src_lbl}】連動遊戲人物【{pname}】：{cname}・{sname}・Lv.{lv}')
     def capture_node(self,name):
         self.capture_target_var.set(name)
         if not self.is_tracking:self.toggle_tracking()

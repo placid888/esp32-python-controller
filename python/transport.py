@@ -8,6 +8,7 @@ import time
 from types import SimpleNamespace
 from pathlib import Path
 from datetime import datetime
+from log_rotate import rotate_log_if_needed
 import os
 import uuid
 import sys
@@ -83,9 +84,11 @@ class ESP32Controller:
     def _write_evidence(self, record):
         try:
             self.evidence_path.parent.mkdir(parents=True, exist_ok=True)
+            rotate_log_if_needed(self.evidence_path)
             with self.evidence_path.open("a", encoding="utf-8") as out:
                 out.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
-            self._emit("tx_evidence", record=record)
+            if record.get("event") != "UDP_RX":   # 收到回覆只寫檔備查，介面已經有 ack 事件
+                self._emit("tx_evidence", record=record)
         except Exception as exc:
             self.evidence_error = str(exc)
             self._emit("error", message="UDP 證據寫入失敗：" + str(exc))
@@ -266,6 +269,10 @@ class ESP32Controller:
                         if not isinstance(reply, dict) or reply.get("status") not in ("ok", "error"):
                             raise ValueError("unexpected ACK shape")
                         self._emit("ack", reply=reply, received_at=time.monotonic())
+                        # 留下收到回覆的紀錄：之後才分得出是 ESP32 沒回，還是主控台漏收
+                        self._append_evidence({"event": "UDP_RX",
+                                               "timestamp": datetime.now().astimezone().isoformat(timespec="milliseconds"),
+                                               "pid": os.getpid(), "reply": reply})
                     except (UnicodeError, ValueError) as exc:
                         self._emit("error", message="無效 UDP 回覆: " + str(exc))
                 session.stop.wait(0.005)

@@ -16,6 +16,11 @@ SLOT_LIMITS = {          # 韌體每個欄位的最大尺寸；name 高度限制
     'info': (240, 16),
     'loot': (224, 16),
     'loot_big': (116, 32),   # 兩行 16px，韌體放大 2 倍 → 畫面上 232x64
+    'sum_hdr': (160, 16),
+    'sum_0': (220, 24),
+    'sum_1': (220, 24),
+    'sum_2': (220, 24),
+    'sum_3': (220, 24),
 }
 COLORS = {
     'title': '#FFFFFF',
@@ -24,6 +29,11 @@ COLORS = {
     'loot': '#FFFFFF',
     'loot_big': '#FFFFFF',
     'warn': '#F87171',
+    'sum_hdr': '#FFFFFF',
+    'sum_0': '#22C55E',
+    'sum_1': '#38BDF8',
+    'sum_2': '#FACC15',
+    'sum_3': '#F472B6',
 }
 QUALITY_COLORS = {0: '#9D9D9D', 1: '#FFFFFF', 2: '#1EFF00', 3: '#0070DD', 4: '#A335EE', 5: '#FF8000'}
 
@@ -175,3 +185,27 @@ def loot_big_command(item: str, qty: int = 1, quality: int | None = None) -> dic
     color = QUALITY_COLORS.get(quality, COLORS['loot']) if quality is not None else COLORS['loot']
     return {'action': 'lcd_bitmap', 'slot': 'loot_big', 'w': w, 'h': h,
             'data': base64.b64encode(data).decode('ascii'), 'color': color}
+
+
+def combat_summary_bitmap_commands(
+    zh_items: list[tuple[str, str]],
+    title_zh: str = '戰鬥結算',
+) -> list[dict]:
+    """將戰鬥結算標題與最多 4 格中文項目轉為 lcd_bitmap UDP 指令清單。"""
+    cmds: list[dict] = [bitmap_command('sum_hdr', title_zh, color='#FFFFFF')]
+    cnt = min(4, len(zh_items))
+    max_w = 210 if cnt <= 2 else 104
+    height = 24 if cnt <= 2 else 22
+    for idx in range(4):
+        slot = f'sum_{idx}'
+        if idx < cnt:
+            txt, col = zh_items[idx]
+            w, h2, data = render_bitmap(txt, height, max_w)
+            if w > 0:
+                cmds.append({
+                    'action': 'lcd_bitmap', 'slot': slot, 'w': w, 'h': h2,
+                    'data': base64.b64encode(data).decode('ascii'), 'color': col,
+                })
+                continue
+        cmds.append({'action': 'lcd_bitmap', 'slot': slot, 'w': 0, 'h': 0})
+    return cmds

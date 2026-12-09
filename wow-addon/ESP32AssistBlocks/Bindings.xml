@@ -1,0 +1,17 @@
+<Bindings>
+    <Binding name="EAB_TOGGLE_FISHSOUND" header="ESP32ASSISTBLOCKS" category="ADDONS">
+        if ESP32AssistBlocks_ToggleFishSound then
+            ESP32AssistBlocks_ToggleFishSound()
+        end
+    </Binding>
+    <Binding name="EAB_FISHSOUND_ON" header="ESP32ASSISTBLOCKS" category="ADDONS">
+        if ESP32AssistBlocks_SetFishSound then
+            ESP32AssistBlocks_SetFishSound(true)
+        end
+    </Binding>
+    <Binding name="EAB_FISHSOUND_OFF" header="ESP32ASSISTBLOCKS" category="ADDONS">
+        if ESP32AssistBlocks_SetFishSound then
+            ESP32AssistBlocks_SetFishSound(false)
+        end
+    </Binding>
+</Bindings>

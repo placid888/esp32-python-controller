@@ -5,6 +5,8 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import combat_efficiency
+
 KEYS = tuple('1234567890')
 SKILL_SOURCE_PREFIX = 'Skill_'
 
@@ -32,7 +34,7 @@ DEFAULT_IDLE_S = 1.8  # 超過這麼久沒有送出任何輸出技能，算一�
 def load(path):
     """讀一個戰鬥檔，回傳 dict(meta, frames, dispatches, acks, end, path)。壞掉的行直接略過。"""
     path = Path(path)
-    out = {'path': path, 'meta': {}, 'frames': [], 'dispatches': [], 'acks': [], 'end': None}
+    out = {'path': path, 'meta': {}, 'frames': [], 'dispatches': [], 'acks': [], 'end': None, 'damage': None, 'combatlog': None}
     with path.open(encoding='utf-8') as f:
         for line in f:
             line = line.strip()
@@ -53,6 +55,10 @@ def load(path):
                 out['acks'].append(rec)
             elif kind == 'end':
                 out['end'] = rec
+            elif kind == 'damage':
+                out['damage'] = rec
+            elif kind == 'combatlog':
+                out['combatlog'] = rec
     for k in ('frames', 'dispatches', 'acks'):
         out[k].sort(key=lambda r: r.get('t', 0.0))
     return out
@@ -147,11 +153,22 @@ def analyze(fight, idle_s=DEFAULT_IDLE_S):
         lit_iv = tl['lit'][k]
         lit_s = sum(t1 - t0 for t0, t1, _ in lit_iv)
         sends = [d for d in skill_sends if d.get('key') == k]
+        # 反應：從「輪到這個鍵」（亮燈且沒被更高順位擋、也沒在防連發鎖）到送出。
+        # 被更高順位擋住的時間是順位設計，不算反應慢。
         reactions = []
         for t0, t1, _ in lit_iv:
             first = next((float(d['t']) for d in sends if t0 <= float(d['t']) <= t1 + 0.05), None)
-            if first is not None:
-                reactions.append((first - t0) * 1000)
+            if first is None:
+                continue
+            free_at = None
+            for s0, s1, fr in segs:
+                if s1 <= t0 or s0 >= first:
+                    continue
+                if k in (fr.get('lit') or ()) and k not in (fr.get('blocked') or {}):
+                    free_at = max(s0, t0)
+                    break
+            if free_at is not None:
+                reactions.append(max(0.0, first - free_at) * 1000)
         blocked_s = Counter()
         for t0, t1, why in tl['blocked'][k]:
             blocked_s[why] += t1 - t0
@@ -212,7 +229,14 @@ def analyze(fight, idle_s=DEFAULT_IDLE_S):
             err_msgs[str(a.get('msg') or 'unknown')] += 1
         if queue_ts and queue_ts[0] <= float(a['t']):
             latencies.append((float(a['t']) - queue_ts.pop(0)) * 1000)
+    # 回覆中斷：最後一次回覆之後還送了很多鍵 → ESP32 從某個時間點起沒再回覆
+    last_ack_t = max((float(a['t']) for a in tap_acks), default=None)
+    after = [t for t in taps if last_ack_t is None or t > last_ack_t + 1.0]
+    silence = None
+    if len(after) >= 5:
+        silence = {'from_s': round(last_ack_t if last_ack_t is not None else 0.0, 1), 'sends_after': len(after)}
     ack = {
+        'silence': silence,
         'sent': len(taps), 'ok': ok, 'error': err, 'no_reply': max(0, len(taps) - ok - err),
         'errors': dict(err_msgs),
         'latency_avg_ms': round(sum(latencies) / len(latencies), 1) if latencies else None,
@@ -235,7 +259,11 @@ def analyze(fight, idle_s=DEFAULT_IDLE_S):
             inversions.append({'t': d['t'], 'sent': k, 'higher_lit': higher})
 
     sequence = [d.get('key') for d in skill_sends if d.get('queued')]
+    eff = combat_efficiency.efficiency(fight, segs, gate_iv)
     return {
+        'efficiency': eff,
+        'damage': combat_efficiency.damage_breakdown(fight.get('damage'), fight['meta'], eff),
+        'combatlog': fight.get('combatlog'),
         'path': str(fight['path']), 'meta': fight['meta'], 'duration_s': round(dur, 2),
         'active_s': round(active_s, 2), 'gate_s': round(gate_s, 2),
         'per_key': per_key, 'sources': dict(sources),
@@ -246,6 +274,31 @@ def analyze(fight, idle_s=DEFAULT_IDLE_S):
         'dropped': (fight['end'] or {}).get('dropped', 0),
         'end_reason': (fight['end'] or {}).get('reason', 'unfinished'),
     }
+
+
+def previous_comparable(paths, current_path, result, min_gate_s=5.0, limit=15):
+    """在 current_path 之前（較舊）的紀錄裡，找第一場同職業專精、有可輸出時間的戰鬥，回傳其 analyze 結果。
+
+    paths 依新到舊排列（list_fights 的順序）。最多往回看 limit 場。
+    """
+    meta = result.get('meta') or {}
+    try:
+        idx = [str(p) for p in paths].index(str(current_path))
+    except ValueError:
+        return None
+    for p in paths[idx + 1: idx + 1 + limit]:
+        try:
+            other = analyze(load(p))
+        except (OSError, ValueError):
+            continue
+        om = other.get('meta') or {}
+        if (om.get('class_id'), om.get('spec_id')) != (meta.get('class_id'), meta.get('spec_id')):
+            continue
+        if om.get('dry_run') != meta.get('dry_run'):
+            continue
+        if other['efficiency']['gate_s'] >= min_gate_s:
+            return other
+    return None
 
 
 def _fmt_ms(v):
@@ -263,6 +316,14 @@ def format_text(r):
     if r['dropped']:
         lines.append(f"  ⚠ 紀錄佇列滿，遺失 {r['dropped']} 筆（數字可能偏低）")
     lines.append('')
+    if r.get('efficiency'):
+        lines.extend(combat_efficiency.format_section(r['efficiency'], m))
+        lines.extend(combat_efficiency.format_damage(r.get('damage')))
+        if r.get('comparison'):
+            prev = r['comparison']
+            lines.append(f"【和上一場比較】（{prev['meta'].get('started_at', '')}，同職業專精）")
+            lines.extend(combat_efficiency.compare(r, prev))
+        lines.append('')
     lines.append('【空轉】')
     if r['gate_s']:
         lines.append(f"  共 {r['idle_total_s']:.1f} 秒（佔可輸出時間 {r['idle_ratio'] * 100:.0f}%），"
@@ -282,7 +343,7 @@ def format_text(r):
     else:
         lines.append('  這場閘門沒有開過（沒有目標或未進戰），沒有輸出紀錄')
     lines.append('')
-    lines.append('【各鍵】亮燈秒數／送出次數／反應（燈亮到送出）／被擋原因')
+    lines.append('【各鍵】亮燈秒數／送出次數／反應（輪到它到送出，不含被高順位擋住的時間）／被擋原因')
     prio = (r['meta'].get('priority') or list(KEYS))
     order = [k for k in prio if k in r['per_key']] + [k for k in KEYS if k in r['per_key'] and k not in prio]
     for k in order:
@@ -305,6 +366,10 @@ def format_text(r):
                  f"回覆延遲 平均 {_fmt_ms(a['latency_avg_ms'])}、慢的 10% 約 {_fmt_ms(a['latency_p90_ms'])}")
     if a['errors']:
         lines.append('  錯誤原因：' + '、'.join(f'{k} ×{v}' for k, v in a['errors'].items()))
+    if a.get('silence'):
+        sl = a['silence']
+        lines.append(f"  ⚠ 第 {sl['from_s']} 秒之後 ESP32 沒有再回覆（之後又送了 {sl['sends_after']} 次）："
+                     '可能 Wi-Fi 斷線、ESP32 重開機，或主控台處理不過來；這段時間的按鍵不一定有按到遊戲裡。')
     lines.append('')
     lines.append('【順位檢查】')
     if r['inversions']:
@@ -321,4 +386,44 @@ def format_text(r):
         lines.append('')
         lines.append('【攻略對照】（口訣含條件，紀錄只有燈號，請對照上面送鍵順序人工判斷）')
         lines.append('  ' + guide)
+    cl = r.get('combatlog')
+    if isinstance(cl, dict):
+        cat_labels = {'world': '野外打怪', 'dungeon': '副本／首領', 'pvp': '玩家對戰 (PK)'}
+        z = cl.get('zone') or {}
+        z_name = z.get('zone_name') or '未知區域'
+        enc = '／'.join(cl.get('encounters') or [])
+        lines.append('')
+        lines.append(f"【完整戰鬥紀錄（{cat_labels.get(cl.get('category'), '一般')}｜{z_name}" + (f"・{enc}" if enc else "") + "）】")
+        dur_s = max(1.0, float(r.get('duration_s') or 1.0))
+        done = int(cl.get('total_done') or 0)
+        taken = int(cl.get('total_taken') or 0)
+        crit_pct = float(cl.get('crit_pct') or 0.0)
+        ints = int(cl.get('interrupts_done') or 0)
+        disps = int(cl.get('dispels_done') or 0)
+        lines.append(
+            f"  造成總傷害：{done:,}（DPS {done / dur_s:,.0f}｜暴擊 {crit_pct:.1f}%）"
+            f"｜承受總傷害：{taken:,}｜斷法 {ints}｜驅散 {disps}"
+        )
+        in_av = cl.get('in_avoid') or {}
+        out_av = cl.get('out_avoid') or {}
+        in_parts = [f"{lbl} {in_av.get(k, 0)}" for k, lbl in (('dodge', '閃躲'), ('parry', '招架'), ('block', '格檔'), ('miss', '閃過'), ('absorb', '吸收')) if in_av.get(k, 0)]
+        out_parts = [f"被{lbl} {out_av.get(k, 0)}" for k, lbl in (('dodge', '閃躲'), ('parry', '招架'), ('block', '格檔'), ('miss', '未命中')) if out_av.get(k, 0)]
+        if in_parts or out_parts:
+            lines.append('  閃躲／格檔統計：' + '｜'.join(in_parts + out_parts))
+        tgts = cl.get('targets') or []
+        if tgts:
+            t_str = '、'.join(f"{t['name']}({'玩家' if t.get('kind') == 'player' else '怪'} {t['damage']:,})" for t in tgts[:5])
+            lines.append(f"  交戰目標：{t_str}")
+        sps = cl.get('spells_done') or []
+        if sps:
+            s_str = '、'.join(f"{s['name']}({s['damage']:,}/{s['hits']}下)" for s in sps[:5])
+            lines.append(f"  輸出技能：{s_str}")
+        tk = cl.get('damage_taken') or []
+        if tk:
+            tk_str = '、'.join(f"{t['source']}的{t['spell']}({t['damage']:,})" for t in tk[:4])
+            lines.append(f"  承受傷害來源：{tk_str}")
+        cf = cl.get('cast_fails') or []
+        if cf:
+            cf_str = '、'.join(f"{c['spell']}×{c['count']}" for c in cf[:4])
+            lines.append(f"  施法中斷／失敗：{cf_str}")
     return '\n'.join(lines)

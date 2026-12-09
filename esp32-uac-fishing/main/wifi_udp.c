@@ -287,6 +287,11 @@ static int parse_bmp_slot(const char *s)
     if (strcmp(s, "info") == 0) return LCD_BMP_INFO;
     if (strcmp(s, "loot") == 0) return LCD_BMP_LOOT;
     if (strcmp(s, "loot_big") == 0) return LCD_BMP_LOOT_BIG;
+    if (strcmp(s, "sum_hdr") == 0) return LCD_BMP_SUM_HDR;
+    if (strcmp(s, "sum_0") == 0) return LCD_BMP_SUM_0;
+    if (strcmp(s, "sum_1") == 0) return LCD_BMP_SUM_1;
+    if (strcmp(s, "sum_2") == 0) return LCD_BMP_SUM_2;
+    if (strcmp(s, "sum_3") == 0) return LCD_BMP_SUM_3;
     return -1;
 }
 
@@ -519,12 +524,50 @@ static char *handle_udp_json(const char *payload, const struct sockaddr_in *send
         if ((v = cJSON_GetObjectItem(doc, "show_footer")) && cJSON_IsBool(v)) {
             scfg.show_footer = cJSON_IsTrue(v);
         }
+        if ((v = cJSON_GetObjectItem(doc, "key_history")) && cJSON_IsBool(v)) {
+            scfg.key_history = cJSON_IsTrue(v);
+        }
+        if ((v = cJSON_GetObjectItem(doc, "keep_combat")) && cJSON_IsBool(v)) {
+            scfg.keep_combat = cJSON_IsTrue(v);
+        }
+        if ((v = cJSON_GetObjectItem(doc, "key_blink")) && cJSON_IsBool(v)) {
+            scfg.key_blink = cJSON_IsTrue(v);
+        }
+        if ((v = cJSON_GetObjectItem(doc, "show_dps")) && cJSON_IsBool(v)) {
+            scfg.show_dps = cJSON_IsTrue(v);
+        }
         lcd_ctrl_set_style(&scfg);
         cJSON *resp = cJSON_CreateObject();
         cJSON_AddStringToObject(resp, "status", "ok");
         cJSON_AddStringToObject(resp, "action", "lcd_style");
         cJSON_AddNumberToObject(resp, "lcd_version", 3);
         cJSON_AddBoolToObject(resp, "persisted", true);
+        reply = cJSON_PrintUnformatted(resp);
+        cJSON_Delete(resp);
+    } else if (strcmp(action, "combat_summary") == 0) {
+        cJSON *jt = cJSON_GetObjectItem(doc, "text");
+        const char *txt = (cJSON_IsString(jt) && jt->valuestring) ? jt->valuestring : "";
+        char lines[4][16] = {{0}};
+        uint8_t line_cnt = 0;
+        cJSON *jl = cJSON_GetObjectItem(doc, "lines");
+        if (cJSON_IsArray(jl)) {
+            int n = cJSON_GetArraySize(jl);
+            for (int i = 0; i < n && line_cnt < 4; i++) {
+                cJSON *item = cJSON_GetArrayItem(jl, i);
+                if (cJSON_IsString(item) && item->valuestring && item->valuestring[0]) {
+                    snprintf(lines[line_cnt], sizeof(lines[line_cnt]), "%.15s", item->valuestring);
+                    line_cnt++;
+                }
+            }
+        }
+        cJSON *jf = cJSON_GetObjectItem(doc, "fullscreen");
+        bool fs = cJSON_IsBool(jf) ? cJSON_IsTrue(jf) : (line_cnt > 0);
+        cJSON *jd = cJSON_GetObjectItem(doc, "duration_ms");
+        uint32_t dur_ms = (cJSON_IsNumber(jd) && jd->valuedouble > 0) ? (uint32_t)jd->valuedouble : 6000U;
+        lcd_ctrl_set_combat_summary_ex(txt, lines, line_cnt, fs, dur_ms);
+        cJSON *resp = cJSON_CreateObject();
+        cJSON_AddStringToObject(resp, "status", "ok");
+        cJSON_AddStringToObject(resp, "action", "combat_summary");
         reply = cJSON_PrintUnformatted(resp);
         cJSON_Delete(resp);
     } else if (strcmp(action, "lcd_labels") == 0) {

@@ -45,6 +45,10 @@ typedef struct {
     bool     show_rate;
     bool     show_counts;
     bool     show_footer;
+    bool     key_history;     // true: 顯示最近 5 鍵歷程 (如 6>6>6>3)
+    bool     keep_combat;     // true: 持續顯示戰鬥/結算畫面，不因 3 秒無操作跳回待機
+    bool     key_blink;       // true: 每次新按鍵閃爍亮顯最新一顆按鍵
+    bool     show_dps;        // true: 戰鬥結束顯示單場 DPS 與總傷害
 } lcd_style_cfg_t;
 
 typedef struct {
@@ -60,6 +64,13 @@ typedef struct {
     uint32_t udp_count;   // total UDP control packets received
     uint32_t rate_per_sec;// HID actions in the last 1000 ms
     bool idle_identity;   // 超過 3 秒沒有新指令 → 顯示角色身分畫面（有中文點陣圖時）
+    char key_history[28]; // 最近 5 鍵歷程字串，如 "6>6>6>3"
+    uint16_t key_age_ms;  // 距離上次送鍵的毫秒數（供最新按鍵閃爍效果判斷）
+    char dps_summary[28]; // 戰鬥結束單場結算，如 "DPS:1.2K TOT:18.4K"
+    bool summary_fullscreen;       // true: 戰鬥結束全螢幕 4 格結算中
+    char summary_lines[4][16];     // 最多 4 格結算文字
+    uint8_t summary_line_count;    // 有效格數 0..4
+    uint8_t summary_rem_sec;       // 剩餘全螢幕停留秒數
     lcd_style_cfg_t style;
 } lcd_combat_state_t;
 
@@ -70,6 +81,11 @@ typedef enum {
     LCD_BMP_INFO  = 2,   // 身分畫面職業／專精／英雄天賦（最大 240x16）
     LCD_BMP_LOOT  = 3,   // 釣魚畫面最新拾取（最大 240x16）
     LCD_BMP_LOOT_BIG = 4,// 拾取瞬間大字（最大 116x32，畫面上放大 2 倍顯示 4 秒）
+    LCD_BMP_SUM_HDR = 5, // 全螢幕結算標題（最大 160x16）
+    LCD_BMP_SUM_0   = 6, // 全螢幕結算第 1 格（最大 220x24）
+    LCD_BMP_SUM_1   = 7, // 全螢幕結算第 2 格（最大 220x24）
+    LCD_BMP_SUM_2   = 8, // 全螢幕結算第 3 格（最大 220x24）
+    LCD_BMP_SUM_3   = 9, // 全螢幕結算第 4 格（最大 220x24）
     LCD_BMP_COUNT
 } lcd_bmp_slot_t;
 // w 或 h 為 0 表示清除。成功回傳 true。

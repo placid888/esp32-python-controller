@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+import pickle
 import tempfile
 import aoe_mode
 import heartbeat_guard
@@ -12,7 +13,9 @@ from class_registry import CLASSES
 from pathlib import Path
 
 from mark_opener import MARK_DEFAULTS, mark_settings
-from skill_model import NODE_NAMES, SKILL_PRIORITY, skill_command, GATE_NAMES, normalize_skill_priority, validate_barbed_shot_settings, SKILL_REACTION_DELAY_MS
+from skill_model import NODE_NAMES, SKILL_PRIORITY, TACTICAL_SKILL_SLOTS, ALL_SKILL_KEYS, skill_command, GATE_NAMES, normalize_skill_priority, validate_barbed_shot_settings, SKILL_REACTION_DELAY_MS
+
+VALID_SKILL_CMD_KEYS = frozenset(ALL_SKILL_KEYS.values())
 
 def default_nodes():
     nodes={name:{'enabled':name in GATE_NAMES,'x':0,'y':0,'threshold':175,
@@ -45,12 +48,15 @@ def validate_node(n):
     ratio=n.get('match_ratio',.30)
     if type(ratio) not in (int,float) or not 0<ratio<=1:raise ValueError('match_ratio must be > 0 and <= 1')
     c=n['command']
-    if c is not None and (not isinstance(c,dict) or c.get('action')!='tap' or not isinstance(c.get('key'),str) or c.get('key') not in '1234567890' or len(c.get('key',''))!=1):
-        raise ValueError('技能 command 僅允許固定數字 tap')
+    if c is not None and (not isinstance(c,dict) or c.get('action')!='tap' or not isinstance(c.get('key'),str) or c.get('key') not in VALID_SKILL_CMD_KEYS):
+        raise ValueError('技能 command 僅允許固定數字或第二排戰術鍵 tap')
     return n
 
 def validate_profile(p):
-    if not isinstance(p,dict) or set(p.get('nodes',{}))!=set(NODE_NAMES):raise ValueError('需有完整十三個節點')
+    node_keys = set(p.get('nodes',{})) if isinstance(p,dict) else set()
+    allowed_keys = set(NODE_NAMES) | set(TACTICAL_SKILL_SLOTS)
+    if not isinstance(p,dict) or not set(NODE_NAMES).issubset(node_keys) or not node_keys.issubset(allowed_keys):
+        raise ValueError('需有完整十三個節點')
     mark_settings(p)
     if p.get('combat_mode','auto') not in ('auto','manual_first_hit'):raise ValueError('Unknown combat_mode')
     if 'skill_priority' in p:normalize_skill_priority(p['skill_priority'])
@@ -95,6 +101,11 @@ def migrate(data):
         for skill in SKILL_PRIORITY:
             if skill in old_nodes:nodes[skill].update(copy.deepcopy(old_nodes[skill]))
             nodes[skill]['command']=skill_command(skill)  # Never trust an old/edited letter command.
+        for tskill in TACTICAL_SKILL_SLOTS:
+            if isinstance(old_nodes.get(tskill), dict):
+                tnode = copy.deepcopy(old_nodes[tskill])
+                tnode['command'] = skill_command(tskill)
+                nodes[tskill] = tnode
         for legacy in ('hp_bar','target','skill_q','skill_e'):p.pop(legacy,None)
         p['nodes']=nodes;validate_profile(p)
         if 'classes' not in p:spec_data.upgrade_flat(p,default_nodes())
@@ -120,7 +131,21 @@ def validate_name(name):
     if not isinstance(name,str) or not name.strip() or name!=name.strip() or len(name)>64 or any(ord(c)<32 for c in name):raise ValueError('名稱需為 1–64 字且不能包含控制字元或前後空白')
     return name
 
-def read(path):return migrate(json.loads(Path(path).read_text(encoding='utf-8')))
+# 讀檔快取：config.json 很大（多個設定檔×全部職業專精），每次 migrate 要好幾百 ms～數秒。
+# 檔案大小與修改時間都沒變就直接還原上次 migrate 的結果（pickle 複本，呼叫端可自由修改）。
+_read_cache={}
+
+def _cache_key(path):
+    return os.path.normcase(os.path.abspath(str(path)))
+
+def read(path):
+    path=Path(path);key=_cache_key(path)
+    st=path.stat();stamp=(st.st_mtime_ns,st.st_size)
+    hit=_read_cache.get(key)
+    if hit is not None and hit[0]==stamp:return pickle.loads(hit[1])
+    data=migrate(json.loads(path.read_text(encoding='utf-8')))
+    _read_cache[key]=(stamp,pickle.dumps(data,protocol=pickle.HIGHEST_PROTOCOL))
+    return data
 
 def write(path,data):
     path=Path(path);data=migrate(data)
@@ -129,6 +154,7 @@ def write(path,data):
         with os.fdopen(fd,'w',encoding='utf-8') as f:
             json.dump(disk_document(data),f,ensure_ascii=False,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
         os.replace(tmp,path)
+        _read_cache.pop(_cache_key(path),None)
     finally:
         if os.path.exists(tmp):os.unlink(tmp)
 

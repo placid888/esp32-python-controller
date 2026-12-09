@@ -23,8 +23,8 @@ DEFAULT_HEARTBEAT_GUARD = {
     'y': 166,
     'sample_mode': '3x3',
     'tolerance': 40,
-    # 超過這個時間沒看到白／橘交替，就判定插件停止更新
-    'timeout_ms': 300,
+    # 超過這個時間沒看到白／橘交替，就判定插件停止更新（預設 1000ms，兼顧安全與掉幀容錯）
+    'timeout_ms': 1000,
 }
 
 _SAMPLE_SIZES = {'single_pixel': 1, '3x3': 3, '5x5': 5}

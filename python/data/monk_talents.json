@@ -1,0 +1,7722 @@
+{
+ "schema_version": 2,
+ "game_version": "12.1 (Midnight)",
+ "class_id": "monk",
+ "class_name": "武僧",
+ "class_en_name": "Monk",
+ "default_spec": "windwalker",
+ "max_level": 90,
+ "hero_unlock_level": 71,
+ "level_milestones": [
+  10,
+  15,
+  20,
+  30,
+  45,
+  60,
+  70,
+  90
+ ],
+ "spec_ids": {
+  "brewmaster": 268,
+  "mistweaver": 270,
+  "windwalker": 269
+ },
+ "starter_spec_ids": [
+  1450
+ ],
+ "class_tree": {
+  "title": "武僧通用職業樹（Class Tree）",
+  "cols": 4,
+  "rows": 5,
+  "nodes": [
+   {
+    "id": "mk_cls_115078",
+    "name": "點穴",
+    "en_name": "Paralysis",
+    "row": 0,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     115078
+    ],
+    "plain_desc": "使目標陷入癱瘓，持續一段時間。同一時間只能影響1個目標。傷害可能會移除此效果。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "mk_cls_107428",
+    "name": "翔陽腳",
+    "en_name": "Rising Sun Kick",
+    "row": 0,
+    "col": 1,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     107428
+    ],
+    "plain_desc": "向上踢擊，造成。",
+    "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "mk_cls_116841",
+    "name": "猛虎出閘",
+    "en_name": "Tiger's Lust",
+    "row": 0,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     116841
+    ],
+    "plain_desc": "使友方目標的移動速度提高一定比例，持續一段時間，並移除所有定身和緩速效果。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "mk_cls_388811",
+    "name": "鶴之恩典",
+    "en_name": "Grace of the Crane",
+    "row": 0,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 14,
+    "spell_ids": [
+     388811
+    ],
+    "plain_desc": "使受到的所有治療提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_388664",
+    "name": "鎮靜風采",
+    "en_name": "Calming Presence",
+    "row": 1,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 14,
+    "spell_ids": [
+     388664
+    ],
+    "plain_desc": "受到的所有傷害降低一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_388812",
+    "name": "生生不息",
+    "en_name": "Vivacious Vivification",
+    "row": 1,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 18,
+    "spell_ids": [
+     388812
+    ],
+    "plain_desc": "施放翔陽腳後，你的下一個生氣勃勃成為瞬發法術。?c3",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_450553",
+    "name": "玉步",
+    "en_name": "Jade Walk",
+    "row": 1,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 16,
+    "spell_ids": [
+     450553
+    ],
+    "plain_desc": "脫離戰鬥時，你的移動速度提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_116705",
+    "name": "天矛鎖喉手",
+    "en_name": "Spear Hand Strike",
+    "row": 1,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 20,
+    "spell_ids": [
+     116705
+    ],
+    "plain_desc": "戳刺目標的喉嚨，中斷敵人施法並防止對方在。",
+    "hotkey_impact": "放在【鍵 7】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "mk_cls_344359",
+    "name": "古武術",
+    "en_name": "Ancient Arts",
+    "row": 2,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 24,
+    "spell_ids": [
+     344359
+    ],
+    "plain_desc": "點穴的冷卻時間縮短數秒，掃葉腿的冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_101643",
+    "name": "超凡入聖",
+    "en_name": "Transcendence",
+    "row": 2,
+    "col": 1,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 28,
+    "spell_ids": [
+     101643
+    ],
+    "plain_desc": "身心分離，將你的靈魂留下，持續一段時間。使用超凡入聖：轉以後，使身體和靈魂交換位置。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "mk_cls_115173",
+    "name": "迅靈身法",
+    "en_name": "Celerity",
+    "row": 2,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 26,
+    "spell_ids": [
+     115173
+    ],
+    "plain_desc": "使迅空翻的冷卻時間縮短數秒，使用次數上限提高。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_388674",
+    "name": "雪怒之猛",
+    "en_name": "Ferocity of Xuen",
+    "row": 2,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 30,
+    "spell_ids": [
+     388674
+    ],
+    "plain_desc": "造成的所有傷害提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_116844",
+    "name": "和平之環",
+    "en_name": "Ring of Peace",
+    "row": 3,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 34,
+    "spell_ids": [
+     116844
+    ],
+    "plain_desc": "在目標位置形成和平之環，持續一段時間。敵人只要進入就會被彈出環外。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "mk_cls_414131",
+    "name": "玉龍恩典",
+    "en_name": "Yu'lon's Grace",
+    "row": 3,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 36,
+    "spell_ids": [
+     414131
+    ],
+    "plain_desc": "在戰鬥中利用真氣的流動提高耐打能力，每一定比例的魔法吸收護盾，最高可達一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_388813",
+    "name": "迅速防禦",
+    "en_name": "Expeditious Fortification",
+    "row": 3,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 58,
+    "spell_ids": [
+     388813
+    ],
+    "plain_desc": "石形絕釀的冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_450426",
+    "name": "真氣精通",
+    "en_name": "Chi Proficiency",
+    "row": 3,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 58,
+    "spell_ids": [
+     450426
+    ],
+    "plain_desc": "造成的魔法傷害提高一定比例。造成的治療效果提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_450427",
+    "name": "武術本能",
+    "en_name": "Martial Instincts",
+    "row": 4,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 60,
+    "spell_ids": [
+     450427
+    ],
+    "plain_desc": "你造成的物理傷害提高一定比例，迴避提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_449582",
+    "name": "身輕如燕",
+    "en_name": "Lighter Than Air",
+    "row": 4,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 62,
+    "spell_ids": [
+     449582
+    ],
+    "plain_desc": "迅空翻使你變得身輕如燕，讓你可以在，向前短距離衝刺一次，不過迅空翻的冷卻時間延長數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_450569",
+    "name": "真氣流轉",
+    "en_name": "Flow of Chi",
+    "row": 4,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 82,
+    "spell_ids": [
+     450569
+    ],
+    "plain_desc": "根據當前的生命力獲得加成效果。生命力高於一定比例：移動速度提高一定比例。此加成會與其他相似效果疊加。生命力介於一定比例和一定比例：受到的傷害降低一定比例…",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mk_cls_394123",
+    "name": "致命之觸",
+    "en_name": "Fatal Touch",
+    "row": 4,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 64,
+    "spell_ids": [
+     394123
+    ],
+    "plain_desc": "幽冥掌的冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   }
+  ],
+  "edges": []
+ },
+ "hero_trees": {
+  "master_of_harmony": {
+   "id": "master_of_harmony",
+   "name": "和諧大師",
+   "en_name": "Master of Harmony",
+   "specs": [
+    "brewmaster",
+    "mistweaver"
+   ],
+   "summary": "和諧大師追求的是生理與體格的完美狀態，藉此引導出最純真的力量，並使他們能夠融入真氣的流動與自然循環的力量。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "mk_mast_450508",
+     "name": "和諧守護",
+     "en_name": "Aspect of Harmony",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      450508
+     ],
+     "plain_desc": "將一定比例所造成的傷害和一定比例治療效果儲存成精力。在施放聚雷茶後的，你的法術和技能會吸取儲存的精力，造成的治療效果在一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_1270958",
+     "name": "和諧湧動",
+     "en_name": "Harmonic Surge",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      1270958
+     ],
+     "plain_desc": "施放?s1241059會賦予。你下一次施放的虎掌或生氣勃勃會消耗所有潛在能量層數，觸發和諧湧動。:",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_450529",
+     "name": "聚合",
+     "en_name": "Coalescence",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      450529
+     ],
+     "plain_desc": "當和諧守護?a137023時，有一定機率擴散到附近一個?a137023。當你直接?a137023受影響目標時，有一定機率強化效果，額外抽取精力，使其效果最多提高一定比例…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_450875",
+     "name": "化身",
+     "en_name": "Manifestation",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      450875
+     ],
+     "plain_desc": "真氣波造成的傷害和治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_451041",
+     "name": "虎之活力",
+     "en_name": "Tiger's Vigor",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      451041
+     ],
+     "plain_desc": "施放猛虎出閘會使迅空翻的剩餘冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_451024",
+     "name": "壓倒性力量",
+     "en_name": "Overwhelming Force",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      451024
+     ],
+     "plain_desc": "翔陽腳、滅寂腿和虎掌對你面前直線範圍內的敵人造成的傷害額外提高一定比例。超過，傷害降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_450867",
+     "name": "純淨精神",
+     "en_name": "Purified Spirit",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      450867
+     ],
+     "plain_desc": "和諧守護效果結束後，會釋放剩餘的精力，在，由附近的目標平均分攤。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_450892",
+     "name": "無盡湯藥",
+     "en_name": "Endless Draught",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      450892
+     ],
+     "plain_desc": "聚雷茶可額外使用。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_450965",
+     "name": "千錘百鍊",
+     "en_name": "Way of a Thousand Strikes",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      450965
+     ],
+     "plain_desc": "翔陽腳、滅寂腿和虎掌貢獻的精力額外提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_450889",
+     "name": "運籌帷幄",
+     "en_name": "Balanced Stratagem",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      450889
+     ],
+     "plain_desc": "施放物理法術或技能會使你下一個火焰或自然法術或技能的傷害和治療效果提高一定比例，反之亦然。最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_451036",
+     "name": "純潔禱文",
+     "en_name": "Mantra of Purity",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      451036
+     ],
+     "plain_desc": "對自己施放時，你的單一目標治療法術的治療效果提高一定比例，並在。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mast_451017",
+     "name": "使命清晰",
+     "en_name": "Clarity of Purpose",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      451017
+     ],
+     "plain_desc": "施放迷霧繚繞會額外儲存。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "shado_pan": {
+   "id": "shado_pan",
+   "name": "影潘",
+   "en_name": "Shado-Pan",
+   "specs": [
+    "brewmaster",
+    "windwalker"
+   ],
+   "summary": "影潘會向先祖學習戰鬥技巧，並能屹立不搖地與敵人正面對決，來保護朋友與家人。他們會等待時機、累積能量，接著再釋放一連串攻擊來壓制對手吧。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "mk_shad_450615",
+     "name": "連拳打擊",
+     "en_name": "Flurry Strikes",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      450615
+     ],
+     "plain_desc": "你的自動攻擊有一定機率產生-。當你施放酒罈破時，就會釋放所有連拳充能，每個充能造成。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_450979",
+     "name": "潘達利亞之傲",
+     "en_name": "Pride of Pandaria",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      450979
+     ],
+     "plain_desc": "連拳打擊造成致命一擊的機率額外提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_450986",
+     "name": "力挽狂瀾",
+     "en_name": "Against All Odds",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      450986
+     ],
+     "plain_desc": "你的敏捷提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_1272821",
+     "name": "長城智慧",
+     "en_name": "Wisdom of the Wall",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      1272821
+     ],
+     "plain_desc": "登峰造極會使翔陽腳和鶴旋踢發動。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_450990",
+     "name": "招招致命",
+     "en_name": "Martial Precision",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      450990
+     ],
+     "plain_desc": "你的攻擊無視一定比例護甲值。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_450987",
+     "name": "精兵之眼",
+     "en_name": "Veteran's Eye",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      450987
+     ],
+     "plain_desc": "加速提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_450988",
+     "name": "以一擋百",
+     "en_name": "One Versus Many",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      450988
+     ],
+     "plain_desc": "自動攻擊造成致命一擊時，產生的連拳充能數量加倍。酒罈破的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_450989",
+     "name": "強效訓練",
+     "en_name": "Efficient Training",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      450989
+     ],
+     "plain_desc": "消耗能量的技能額外造成一定比例傷害。登峰造極的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_1262612",
+     "name": "戰場上的影潘",
+     "en_name": "Shado Over the Battlefield",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      1262612
+     ],
+     "plain_desc": "連拳打擊對，超過，傷害降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_1262603",
+     "name": "準備就緒",
+     "en_name": "Stand Ready",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      1262603
+     ],
+     "plain_desc": "啟動登峰造極會立刻賦予，在你下次攻擊時觸發，效果強度變為一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_1262610",
+     "name": "長城武裝",
+     "en_name": "Weapons of the Wall",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      1262610
+     ],
+     "plain_desc": "蒼穹踐踏的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_shad_450993",
+     "name": "機警守衛",
+     "en_name": "Vigilant Watch",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      450993
+     ],
+     "plain_desc": "滅寂腿會額外造成一定比例致命一擊傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "conduit_of_the_celestials": {
+   "id": "conduit_of_the_celestials",
+   "name": "天尊引導者",
+   "en_name": "Conduit of the Celestials",
+   "specs": [
+    "mistweaver",
+    "windwalker"
+   ],
+   "summary": "天尊引導者全心全意奉獻自己的一生來體現聖獸天尊的智慧，並駕馭他們的力量。引導者大師們能在頃刻之間引導出所有天尊的力量。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "mk_cond_443087",
+     "name": "白虎之勇",
+     "en_name": "Courage of the White Tiger",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      443087
+     ],
+     "plain_desc": "?c3?c3會使你的下一次施放必定啟動此效果。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_443110",
+     "name": "玄牛之力",
+     "en_name": "Strength of the Black Ox",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      443110
+     ],
+     "plain_desc": "?c3",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_443589",
+     "name": "內在統一",
+     "en_name": "Unity Within",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      443589
+     ],
+     "plain_desc": "天尊導體可在其效果持續期間再次施放一次，同時召喚出所有聖獸天尊來協助你戰鬥，效果變為一定比例。若天尊導體沒有在失效前使用，內在統一便會自動施放。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_443294",
+     "name": "玉蛟之心",
+     "en_name": "Heart of the Jade Serpent",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      443294
+     ],
+     "plain_desc": "?c3玉龍，使?c3的冷卻恢復速度提高一定比例，持續?c3。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_1262667",
+     "name": "玉龍化身",
+     "en_name": "Yu'lon's Avatar",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      1262667
+     ],
+     "plain_desc": "生氣勃勃和雪崙的贈禮有機率觸發玉蛟之心，持續數秒，效果強度變為一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_1262672",
+     "name": "流動智慧",
+     "en_name": "Flowing Wisdom",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      1262672
+     ],
+     "plain_desc": "玉蛟之心作用期間，使你的加速提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_442743",
+     "name": "寺院訓練",
+     "en_name": "Temple Training",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      442743
+     ],
+     "plain_desc": "?c3",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_443566",
+     "name": "赤吉迅捷",
+     "en_name": "Chi-Ji's Swiftness",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      443566
+     ],
+     "plain_desc": "你在天尊導體期間的移動速度提高一定比例，並在受任一天尊助戰後提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_442747",
+     "name": "怒兆之護",
+     "en_name": "Niuzao's Protection",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      442747
+     ],
+     "plain_desc": "石形絕釀會賦予你一個等同於你生命力上限一定比例的吸收護盾。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_442719",
+     "name": "恢復平衡",
+     "en_name": "Restore Balance",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      442719
+     ],
+     "plain_desc": "?c3",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_1273154",
+     "name": "殞星之路",
+     "en_name": "Path of the Falling Star",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      1273154
+     ],
+     "plain_desc": "天尊導體擊中單一目標時，其治療效果與傷害提高一定比例。每額外擊中一個目標，都會使此加成降低一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_cond_443571",
+     "name": "內在導引",
+     "en_name": "Inner Compass",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      443571
+     ],
+     "plain_desc": "你每，使相對應的次要屬性提高一定比例。祥鶴式：加速猛虎式：致命一擊玄牛式：臨機應變靈蛟式：精通",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  }
+ },
+ "specs": {
+  "windwalker": {
+   "name": "御風（Windwalker）",
+   "short_name": "御風",
+   "recommended": true,
+   "hero_tree_options": [
+    "shado_pan",
+    "conduit_of_the_celestials"
+   ],
+   "tree_title": "御風專精樹（Windwalker Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "mk_win_113656",
+     "name": "狂拳連打",
+     "en_name": "Fists of Fury",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      113656
+     ],
+     "plain_desc": "對面前的所有目標施展拳擊，在，並且對所有其他敵人造成大量傷害。超過，造成的傷害降低。可在移動中引導。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mk_win_451294",
+     "name": "動能加速",
+     "en_name": "Momentum Boost",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      451294
+     ],
+     "plain_desc": "提高狂拳連打的傷害，數值相當於你加速的一定比例，且狂拳連打每次造成傷害時，造成的傷害提高一定比例，狂拳連打結束時，效果重置。狂拳連打結束後，你的自動攻擊速度提高一定比例…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_121817",
+     "name": "戰鬥智慧",
+     "en_name": "Combat Wisdom",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      121817
+     ],
+     "plain_desc": "脫離戰鬥後，你的真氣會重置，而不會耗盡。你的耐力提高一定比例，且每，你的下一個虎掌也會施放斗轉星移。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_261917",
+     "name": "反應靈敏",
+     "en_name": "Sharp Reflexes",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      261917
+     ],
+     "plain_desc": "滅寂腿會使翔陽腳和狂拳連打的冷卻時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_458623",
+     "name": "兇猛",
+     "en_name": "Ferociousness",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 19,
+     "spell_ids": [
+      458623
+     ],
+     "plain_desc": "致命一擊機率提高一定比例。白虎雪怒在場時，此效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_115396",
+     "name": "昇華",
+     "en_name": "Ascension",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      115396
+     ],
+     "plain_desc": "使你的真氣上限提高，能量上限提高，能量恢復速度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_451823",
+     "name": "雙重威脅",
+     "en_name": "Dual Threat",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      451823
+     ],
+     "plain_desc": "你的自動攻擊有一定比例的機率變成踢擊你的目標，造成。使用雙手武器時，傷害提高。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_116645",
+     "name": "僧院教義",
+     "en_name": "Teachings of the Monastery",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      116645
+     ],
+     "plain_desc": "虎掌使你下一次施展滅寂腿時，可以多攻擊一次，造成，可堆疊。滅寂腿有一定比例的機率重置翔陽腳剩餘的冷卻時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_392958",
+     "name": "黎明榮耀",
+     "en_name": "Glory of the Dawn",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      392958
+     ],
+     "plain_desc": "翔陽腳有相當於你加速一定比例的機率觸發第二次，造成，並恢復。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_388849",
+     "name": "星昇術",
+     "en_name": "Rising Star",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 37,
+     "spell_ids": [
+      388849
+     ],
+     "plain_desc": "翔陽腳的傷害提高一定比例，致命一擊傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_1249625",
+     "name": "登峰造極",
+     "en_name": "Zenith",
+     "row": 2,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      1249625
+     ],
+     "plain_desc": "消耗的真氣降低，且滅寂腿會使受影響技能的冷卻時間額外縮短數秒，持續一段時間。啟動登峰造極會重置翔陽腳的剩餘冷卻時間。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "mk_win_1248747",
+     "name": "轟擊之拳",
+     "en_name": "Crashing Fists",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      1248747
+     ],
+     "plain_desc": "狂拳連打的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_137384",
+     "name": "連段破",
+     "en_name": "Combo Breaker",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      137384
+     ],
+     "plain_desc": "當你使用虎掌時，有一定比例機率使你在。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_325201",
+     "name": "赤吉之舞",
+     "en_name": "Dance of Chi-Ji",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      325201
+     ],
+     "plain_desc": "消耗真氣有機率使你下一個鶴旋踢不消耗真氣。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_152175",
+     "name": "迴龍升天破",
+     "en_name": "Whirling Dragon Punch",
+     "row": 3,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      152175
+     ],
+     "plain_desc": "施展毀滅性的上旋打擊，對身邊所有敵人造成大量傷害，同時對第一個擊中的目標額外造成。超過，傷害降低。只有狂拳連打和翔陽腳都處於冷卻狀態時才能使用。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "mk_win_451515",
+     "name": "循序打擊",
+     "en_name": "Sequenced Strikes",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 53,
+     "spell_ids": [
+      451515
+     ],
+     "plain_desc": "在消耗赤吉之舞後，你有一定比例的機率獲得「滅寂腿！」。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_1272415",
+     "name": "日炎迴繞",
+     "en_name": "Sunfire Spiral",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 69,
+     "spell_ids": [
+      1272415
+     ],
+     "plain_desc": "翔陽腳從精通：連環打獲得的額外效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_392993",
+     "name": "雪怒戰裝",
+     "en_name": "Xuen's Battlegear",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 61,
+     "spell_ids": [
+      392993
+     ],
+     "plain_desc": "翔陽腳的致命一擊可使狂拳連打的冷卻時間縮短數秒。鶴旋踢每擊中一個目標，都會使狂拳連打的冷卻時間縮短.1秒，最多可縮短.1秒。翔陽腳的致命一擊機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_1272678",
+     "name": "風之武裝",
+     "en_name": "Weapon of Wind",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      1272678
+     ],
+     "plain_desc": "在登峰造極期間，你造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_win_1272685",
+     "name": "武藝敏銳",
+     "en_name": "Martial Agility",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 57,
+     "spell_ids": [
+      1272685
+     ],
+     "plain_desc": "你的近戰攻擊速度提高一定比例。在登峰造極期間，此加成提高至一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "幽冥掌",
+     "spell_id": 325215,
+     "category": "低血量瞬間秒殺",
+     "unlock_level": 22,
+     "resource_hint": "低血量瞬間秒殺"
+    },
+    {
+     "key": "2",
+     "skill": "翔陽腳",
+     "spell_id": 107428,
+     "category": "高傷主攻",
+     "unlock_level": 10,
+     "resource_hint": "高傷主攻（CD到就按）",
+     "required_talent": "mk_cls_107428"
+    },
+    {
+     "key": "3",
+     "skill": "狂拳連打",
+     "spell_id": 113656,
+     "category": "核心引導爆發",
+     "unlock_level": 12,
+     "resource_hint": "核心引導爆發",
+     "required_talent": "mk_win_113656"
+    },
+    {
+     "key": "4",
+     "skill": "滅寂腿",
+     "spell_id": 261916,
+     "category": "消耗 1 真氣核心技",
+     "unlock_level": 3,
+     "resource_hint": "消耗 1 真氣核心技"
+    },
+    {
+     "key": "5",
+     "skill": "虎掌",
+     "spell_id": 100780,
+     "category": "產真氣主攻",
+     "unlock_level": 1,
+     "resource_hint": "產真氣主攻（勿連按同招）"
+    },
+    {
+     "key": "6",
+     "skill": "鶴旋踢",
+     "spell_id": 343730,
+     "category": "群怪範圍技",
+     "unlock_level": 16,
+     "resource_hint": "群怪範圍技"
+    },
+    {
+     "key": "7",
+     "skill": "天矛鎖喉手",
+     "spell_id": 116705,
+     "category": "近戰斷法",
+     "unlock_level": 20,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt",
+     "required_talent": "mk_cls_116705"
+    },
+    {
+     "key": "8",
+     "skill": "召喚白虎雪怒",
+     "spell_id": 123904,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 42,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）"
+    },
+    {
+     "key": "9",
+     "skill": "生氣勃勃",
+     "spell_id": 116670,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "石形絕釀",
+     "spell_id": 388917,
+     "category": "緊急保命減傷",
+     "unlock_level": 46,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・影潘）",
+     "hero_tree": "shado_pan",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "不要連續按同一招，大招對齊召喚白虎雪怒。",
+     "beginner_principle": "單體：迴龍升天破可用時放 → 真氣不足或登峰造極快結束時蒼穹踐踏 → 天尊導體 → 召喚白虎雪怒 → 狂拳連打 → 迴龍升天破 → 馭風打擊 → 翔陽腳 → 滅寂腿 → 真氣 <4 且能量快滿時虎掌（登峰造極期間不按）。",
+     "opener_burst": "群怪：順序與單體相同，滅寂腿的位置改打鶴旋踢。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 68
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 85
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_shad_450979",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450615",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450986",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mk_shad_1272821",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_shad_450990",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_shad_450987",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_shad_450988",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_shad_450989",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_shad_1262612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_shad_1262603",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_shad_1262610",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_shad_450993",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_win_113656",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_win_451294",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_win_121817",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_win_116645",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_win_458623",
+       "rank": 2,
+       "at_level": 19
+      },
+      {
+       "id": "mk_win_451823",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_win_261917",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_win_115396",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_win_392958",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_win_1249625",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_win_152175",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mk_win_388849",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_win_1248747",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_win_137384",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_win_325201",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_win_451515",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mk_win_1272678",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_win_1272685",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_win_392993",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_win_1272415",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：產真氣主攻。"
+      },
+      {
+       "min_level": 3,
+       "title": "Lv.3 解鎖 滅寂腿",
+       "text": "【鍵 4 滅寂腿】可以開始用。滅寂腿：消耗 1 真氣核心技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、生氣勃勃／狂拳連打",
+       "text": "【鍵 2 翔陽腳】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：高傷主攻；生氣勃勃：自身回血。【鍵 3 狂拳連打】可以開始用。狂拳連打：核心引導爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16～20 解鎖 鶴旋踢／天矛鎖喉手／幽冥掌",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪範圍技。【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。【鍵 1 幽冥掌】可以開始用。幽冥掌：低血量瞬間秒殺。"
+      },
+      {
+       "min_level": 42,
+       "title": "Lv.42 解鎖 召喚白虎雪怒",
+       "text": "【鍵 8 召喚白虎雪怒】可以開始用。召喚白虎雪怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 46,
+       "title": "Lv.46 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【影潘】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/windwalker-monk-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_shado_pan": {
+     "name": "團本流（影潘）",
+     "hero_tree": "shado_pan",
+     "summary": "Icy Veins 12.1.7 滿級配點（Shado-Pan Raid Talents），英雄天賦【影潘】：影潘會向先祖學習戰鬥技巧，並能屹立不搖地與敵人正面對決，來保護朋友與家人。他們會等待時機、累積能量，接著再釋放一連串攻擊來壓制對手吧。",
+     "one_liner": "不要連續按同一招，大招對齊召喚白虎雪怒。",
+     "beginner_principle": "單體：迴龍升天破可用時放 → 真氣不足或登峰造極快結束時蒼穹踐踏 → 天尊導體 → 召喚白虎雪怒 → 狂拳連打 → 迴龍升天破 → 馭風打擊 → 翔陽腳 → 滅寂腿 → 真氣 <4 且能量快滿時虎掌（登峰造極期間不按）。",
+     "opener_burst": "群怪：順序與單體相同，滅寂腿的位置改打鶴旋踢。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_shad_450979",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450615",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450986",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mk_shad_1272821",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_shad_450990",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_shad_450987",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_shad_450988",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_shad_450989",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_shad_1262612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_shad_1262603",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_shad_1262610",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_shad_450993",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_win_113656",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_win_451294",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_win_121817",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_win_116645",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_win_458623",
+       "rank": 2,
+       "at_level": 19
+      },
+      {
+       "id": "mk_win_451823",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_win_261917",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_win_115396",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_win_392958",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_win_1249625",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_win_152175",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mk_win_388849",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_win_1248747",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_win_137384",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_win_325201",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_win_451515",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mk_win_1272678",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_win_1272685",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_win_392993",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_win_1272415",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：產真氣主攻。"
+      },
+      {
+       "min_level": 3,
+       "title": "Lv.3 解鎖 滅寂腿",
+       "text": "【鍵 4 滅寂腿】可以開始用。滅寂腿：消耗 1 真氣核心技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、生氣勃勃／狂拳連打",
+       "text": "【鍵 2 翔陽腳】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：高傷主攻；生氣勃勃：自身回血。【鍵 3 狂拳連打】可以開始用。狂拳連打：核心引導爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16～20 解鎖 鶴旋踢／天矛鎖喉手／幽冥掌",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪範圍技。【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。【鍵 1 幽冥掌】可以開始用。幽冥掌：低血量瞬間秒殺。"
+      },
+      {
+       "min_level": 42,
+       "title": "Lv.42 解鎖 召喚白虎雪怒",
+       "text": "【鍵 8 召喚白虎雪怒】可以開始用。召喚白虎雪怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 46,
+       "title": "Lv.46 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【影潘】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/windwalker-monk-pve-dps-spec-builds-talents",
+      "build": "Shado-Pan Raid Talents"
+     }
+    },
+    "mplus_shado_pan": {
+     "name": "傳奇鑰石流（影潘）",
+     "hero_tree": "shado_pan",
+     "summary": "Icy Veins 12.1.7 滿級配點（Shado-Pan Mythic+ Talents），英雄天賦【影潘】：影潘會向先祖學習戰鬥技巧，並能屹立不搖地與敵人正面對決，來保護朋友與家人。他們會等待時機、累積能量，接著再釋放一連串攻擊來壓制對手吧。",
+     "one_liner": "不要連續按同一招，大招對齊召喚白虎雪怒。",
+     "beginner_principle": "單體：迴龍升天破可用時放 → 真氣不足或登峰造極快結束時蒼穹踐踏 → 天尊導體 → 召喚白虎雪怒 → 狂拳連打 → 迴龍升天破 → 馭風打擊 → 翔陽腳 → 滅寂腿 → 真氣 <4 且能量快滿時虎掌（登峰造極期間不按）。",
+     "opener_burst": "群怪：順序與單體相同，滅寂腿的位置改打鶴旋踢。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_shad_450979",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450615",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450986",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mk_shad_1272821",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_shad_450990",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_shad_450987",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_shad_450988",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_shad_450989",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_shad_1262612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_shad_1262603",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_shad_1262610",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_shad_450993",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_win_113656",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_win_451294",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_win_121817",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_win_116645",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_win_458623",
+       "rank": 2,
+       "at_level": 19
+      },
+      {
+       "id": "mk_win_451823",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_win_261917",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_win_115396",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_win_392958",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_win_1249625",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_win_152175",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mk_win_388849",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_win_1248747",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_win_137384",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_win_325201",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_win_451515",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mk_win_1272678",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_win_1272685",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_win_392993",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_win_1272415",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：產真氣主攻。"
+      },
+      {
+       "min_level": 3,
+       "title": "Lv.3 解鎖 滅寂腿",
+       "text": "【鍵 4 滅寂腿】可以開始用。滅寂腿：消耗 1 真氣核心技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、生氣勃勃／狂拳連打",
+       "text": "【鍵 2 翔陽腳】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：高傷主攻；生氣勃勃：自身回血。【鍵 3 狂拳連打】可以開始用。狂拳連打：核心引導爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16～20 解鎖 鶴旋踢／天矛鎖喉手／幽冥掌",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪範圍技。【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。【鍵 1 幽冥掌】可以開始用。幽冥掌：低血量瞬間秒殺。"
+      },
+      {
+       "min_level": 42,
+       "title": "Lv.42 解鎖 召喚白虎雪怒",
+       "text": "【鍵 8 召喚白虎雪怒】可以開始用。召喚白虎雪怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 46,
+       "title": "Lv.46 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【影潘】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/windwalker-monk-pve-dps-spec-builds-talents",
+      "build": "Shado-Pan Mythic+ Talents"
+     }
+    },
+    "raid_conduit_of_the_celestials": {
+     "name": "團本流（天尊引導者）",
+     "hero_tree": "conduit_of_the_celestials",
+     "summary": "Icy Veins 12.1.7 滿級配點（Conduit of the Celestials Raid Talents），英雄天賦【天尊引導者】：天尊引導者全心全意奉獻自己的一生來體現聖獸天尊的智慧，並駕馭他們的力量。引導者大師們能在頃刻之間引導出所有天尊的力量。",
+     "one_liner": "不要連續按同一招，大招對齊召喚白虎雪怒。",
+     "beginner_principle": "單體：迴龍升天破可用時放 → 真氣不足或登峰造極快結束時蒼穹踐踏 → 天尊導體 → 召喚白虎雪怒 → 狂拳連打 → 迴龍升天破 → 馭風打擊 → 翔陽腳 → 滅寂腿 → 真氣 <4 且能量快滿時虎掌（登峰造極期間不按）。",
+     "opener_burst": "群怪：順序與單體相同，滅寂腿的位置改打鶴旋踢。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_cond_443087",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_cond_443110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mk_cond_443589",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_cond_443294",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_cond_1262667",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_cond_1262672",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_cond_442743",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_cond_443566",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_cond_442747",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_cond_442719",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_cond_1273154",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_cond_443571",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_win_113656",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_win_451294",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_win_121817",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_win_116645",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_win_458623",
+       "rank": 2,
+       "at_level": 19
+      },
+      {
+       "id": "mk_win_451823",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_win_261917",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_win_115396",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_win_392958",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_win_1249625",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_win_152175",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mk_win_388849",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_win_1248747",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_win_137384",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_win_325201",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_win_451515",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mk_win_1272678",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_win_1272685",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_win_392993",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_win_1272415",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：產真氣主攻。"
+      },
+      {
+       "min_level": 3,
+       "title": "Lv.3 解鎖 滅寂腿",
+       "text": "【鍵 4 滅寂腿】可以開始用。滅寂腿：消耗 1 真氣核心技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、生氣勃勃／狂拳連打",
+       "text": "【鍵 2 翔陽腳】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：高傷主攻；生氣勃勃：自身回血。【鍵 3 狂拳連打】可以開始用。狂拳連打：核心引導爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16～20 解鎖 鶴旋踢／天矛鎖喉手／幽冥掌",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪範圍技。【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。【鍵 1 幽冥掌】可以開始用。幽冥掌：低血量瞬間秒殺。"
+      },
+      {
+       "min_level": 42,
+       "title": "Lv.42 解鎖 召喚白虎雪怒",
+       "text": "【鍵 8 召喚白虎雪怒】可以開始用。召喚白虎雪怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 46,
+       "title": "Lv.46 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天尊引導者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/windwalker-monk-pve-dps-spec-builds-talents",
+      "build": "Conduit of the Celestials Raid Talents"
+     }
+    },
+    "mplus_conduit_of_the_celestials": {
+     "name": "傳奇鑰石流（天尊引導者）",
+     "hero_tree": "conduit_of_the_celestials",
+     "summary": "Icy Veins 12.1.7 滿級配點（Conduit of the Celestials Mythic+ Talents），英雄天賦【天尊引導者】：天尊引導者全心全意奉獻自己的一生來體現聖獸天尊的智慧，並駕馭他們的力量。引導者大師們能在頃刻之間引導出所有天尊的力量。",
+     "one_liner": "不要連續按同一招，大招對齊召喚白虎雪怒。",
+     "beginner_principle": "單體：迴龍升天破可用時放 → 真氣不足或登峰造極快結束時蒼穹踐踏 → 天尊導體 → 召喚白虎雪怒 → 狂拳連打 → 迴龍升天破 → 馭風打擊 → 翔陽腳 → 滅寂腿 → 真氣 <4 且能量快滿時虎掌（登峰造極期間不按）。",
+     "opener_burst": "群怪：順序與單體相同，滅寂腿的位置改打鶴旋踢。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_cond_443087",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_cond_443110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mk_cond_443589",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_cond_443294",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_cond_1262667",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_cond_1262672",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_cond_442743",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_cond_443566",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_cond_442747",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_cond_1273154",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_cond_443571",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_win_113656",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_win_451294",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_win_121817",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_win_116645",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_win_458623",
+       "rank": 2,
+       "at_level": 19
+      },
+      {
+       "id": "mk_win_451823",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_win_261917",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_win_115396",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_win_392958",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_win_1249625",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_win_152175",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mk_win_1248747",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_win_137384",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_win_325201",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_win_451515",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mk_win_1272678",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_win_392993",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_win_1272415",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：產真氣主攻。"
+      },
+      {
+       "min_level": 3,
+       "title": "Lv.3 解鎖 滅寂腿",
+       "text": "【鍵 4 滅寂腿】可以開始用。滅寂腿：消耗 1 真氣核心技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、生氣勃勃／狂拳連打",
+       "text": "【鍵 2 翔陽腳】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：高傷主攻；生氣勃勃：自身回血。【鍵 3 狂拳連打】可以開始用。狂拳連打：核心引導爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16～20 解鎖 鶴旋踢／天矛鎖喉手／幽冥掌",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪範圍技。【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。【鍵 1 幽冥掌】可以開始用。幽冥掌：低血量瞬間秒殺。"
+      },
+      {
+       "min_level": 42,
+       "title": "Lv.42 解鎖 召喚白虎雪怒",
+       "text": "【鍵 8 召喚白虎雪怒】可以開始用。召喚白虎雪怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 46,
+       "title": "Lv.46 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天尊引導者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/windwalker-monk-pve-dps-spec-builds-talents",
+      "build": "Conduit of the Celestials Mythic+ Talents"
+     }
+    }
+   }
+  },
+  "brewmaster": {
+   "name": "釀酒（Brewmaster）",
+   "short_name": "釀酒",
+   "recommended": false,
+   "hero_tree_options": [
+    "master_of_harmony",
+    "shado_pan"
+   ],
+   "tree_title": "釀酒專精樹（Brewmaster Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "mk_bre_121253",
+     "name": "酒罈破",
+     "en_name": "Keg Smash",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      121253
+     ],
+     "plain_desc": "砸出酒罈，對主要目標造成大量物理傷害，對，並使其移動速度降低一定比例，持續一段時間。超過，造成的傷害降低。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mk_bre_119582",
+     "name": "清心絕釀",
+     "en_name": "Purifying Brew",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      119582
+     ],
+     "plain_desc": "清除你|CFFffffff醉仙緩勁|R傷害的一定比例，或最低為你生命力上限的一定比例。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mk_bre_322120",
+     "name": "醉仙步",
+     "en_name": "Shuffle",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      322120
+     ],
+     "plain_desc": "怒兆的教導使你能夠在戰鬥中使出醉仙步，使你|CFFffffff醉仙緩勁|R的效果提高一定比例。以酒罈破、滅寂腿或鶴旋踢攻擊敵人可獲得醉仙步效果。：",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_124502",
+     "name": "玄牛之賜",
+     "en_name": "Gift of the Ox",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      124502
+     ],
+     "plain_desc": "當你承受傷害時，有機率召喚一個治療玉。：。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_400629",
+     "name": "玄牛之靈",
+     "en_name": "Spirit of the Ox",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      400629
+     ],
+     "plain_desc": "滅寂腿有一定機率召喚一個治療玉。：",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_1241059",
+     "name": "星界灌注",
+     "en_name": "Celestial Infusion",
+     "row": 1,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      1241059
+     ],
+     "plain_desc": "烈性藥酒讓溢出身體的純淨真氣凝結成一面天尊防衛，吸收受到的一定比例傷害，最多吸收。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "mk_bre_387638",
+     "name": "影擊足靴",
+     "en_name": "Shadowboxing Treads",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      387638
+     ],
+     "plain_desc": "滅寂腿造成的傷害提高一定比例，並可額外擊中。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_387046",
+     "name": "飄渺微步",
+     "en_name": "Elusive Footwork",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      387046
+     ],
+     "plain_desc": "滅寂腿額外造成一定比例傷害。滅寂腿造成致命一擊時會額外賦予你。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_115181",
+     "name": "火焰吐息",
+     "en_name": "Breath of Fire",
+     "row": 2,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      115181
+     ],
+     "plain_desc": "對你面前的目標吐出火焰，造成。對次要目標造成的傷害降低。受到酒罈破影響的目標會著火，受到，並且對你造成的傷害降低一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mk_bre_383700",
+     "name": "老普林尼的帝國佳釀",
+     "en_name": "Gai Plin's Imperial Brew",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      383700
+     ],
+     "plain_desc": "清心絕釀為你治療相當於一定比例|CFFffffff醉仙緩勁|R清除傷害量的生命力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_383714",
+     "name": "怒兆的試煉",
+     "en_name": "Training of Niuzao",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 37,
+     "spell_ids": [
+      383714
+     ],
+     "plain_desc": "根據你目前的醉仙緩勁程度，最多可獲得一定比例精通。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_393516",
+     "name": "易變之偽",
+     "en_name": "Pretense of Instability",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      393516
+     ],
+     "plain_desc": "飲用一種絕釀會使你的閃躲提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_383697",
+     "name": "沙薩拉畢恩之力",
+     "en_name": "Sal'salabim's Strength",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      383697
+     ],
+     "plain_desc": "使用酒罈破可重置火焰吐息剩餘的冷卻時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_389942",
+     "name": "虎威掌",
+     "en_name": "Face Palm",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 49,
+     "spell_ids": [
+      389942
+     ],
+     "plain_desc": "虎掌的傷害提高一定比例，並使你絕釀技能的剩餘冷卻時間額外縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_383994",
+     "name": "龍火絕釀",
+     "en_name": "Dragonfire Brew",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 59,
+     "spell_ids": [
+      383994
+     ],
+     "plain_desc": "火焰吐息造成的傷害提高一定比例，並且在使用火焰吐息後，可額外吐火，每次造成。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_196736",
+     "name": "滅寂連打",
+     "en_name": "Blackout Combo",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      196736
+     ],
+     "plain_desc": "滅寂腿也會強化你的下一個技能：：傷害提高一定比例。：使絕釀技能的剩餘冷卻時間額外縮短。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_325153",
+     "name": "爆炸酒桶",
+     "en_name": "Exploding Keg",
+     "row": 4,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 57,
+     "spell_ids": [
+      325153
+     ],
+     "plain_desc": "對目標位置投擲一個燃燒的酒桶，對附近敵人造成，攻擊那些敵人可額外造成，並使其在接下來的一定比例。重置酒罈破的冷卻時間。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "mk_bre_132578",
+     "name": "召喚玄牛怒兆",
+     "en_name": "Invoke Niuzao, the Black Ox",
+     "row": 4,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 63,
+     "spell_ids": [
+      132578
+     ],
+     "plain_desc": "召喚玄牛怒兆雕像，持續一段時間，當你施放滅寂腿時，雕像會攻擊你的主要目標並踐踏，對附近所有敵人造成傷害。啟動時，醉仙緩勁所延緩的一定比例傷害會由怒兆承受…",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mk_bre_383707",
+     "name": "風暴烈酒的最後一罈酒",
+     "en_name": "Stormstout's Last Keg",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      383707
+     ],
+     "plain_desc": "酒罈破會對主要目標額外造成一定比例傷害，並且有額外，且其距離提高。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_bre_1263245",
+     "name": "玄牛之心",
+     "en_name": "Heart of the Ox",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      1263245
+     ],
+     "plain_desc": "精通提高一定比例。在召喚玄牛怒兆作用期間，此效果變為雙倍。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "清心絕釀",
+     "spell_id": 119582,
+     "category": "消除醉拳延遲傷害",
+     "unlock_level": 14,
+     "resource_hint": "消除醉拳延遲傷害",
+     "required_talent": "mk_bre_119582"
+    },
+    {
+     "key": "2",
+     "skill": "酒罈破",
+     "spell_id": 121253,
+     "category": "群拉核心高傷",
+     "unlock_level": 1,
+     "resource_hint": "群拉核心高傷"
+    },
+    {
+     "key": "3",
+     "skill": "火焰吐息",
+     "spell_id": 115181,
+     "category": "前方噴火減傷",
+     "unlock_level": 10,
+     "resource_hint": "前方噴火減傷",
+     "required_talent": "mk_bre_115181"
+    },
+    {
+     "key": "4",
+     "skill": "滅寂腿",
+     "spell_id": 100784,
+     "category": "低冷卻主力",
+     "unlock_level": 10,
+     "resource_hint": "低冷卻主力"
+    },
+    {
+     "key": "5",
+     "skill": "虎掌",
+     "spell_id": 100780,
+     "category": "消耗能量填充",
+     "unlock_level": 12,
+     "resource_hint": "消耗能量填充"
+    },
+    {
+     "key": "6",
+     "skill": "鶴旋踢",
+     "spell_id": 322729,
+     "category": "群怪填充",
+     "unlock_level": 18,
+     "resource_hint": "群怪填充"
+    },
+    {
+     "key": "7",
+     "skill": "天矛鎖喉手",
+     "spell_id": 116705,
+     "category": "近戰斷法",
+     "unlock_level": 24,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt",
+     "required_talent": "mk_cls_116705"
+    },
+    {
+     "key": "8",
+     "skill": "召喚玄牛怒兆",
+     "spell_id": 132578,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 63,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "mk_bre_132578"
+    },
+    {
+     "key": "9",
+     "skill": "天尊絕釀",
+     "spell_id": 322507,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "石形絕釀",
+     "spell_id": 388917,
+     "category": "緊急保命減傷",
+     "unlock_level": 38,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・和諧大師）",
+     "hero_tree": "master_of_harmony",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "滅寂腿觸發滅寂連打再接虎掌，酒罈破 CD 到就按。",
+     "beginner_principle": "坦怪：玄牛絕釀（不浪費資源時）→ 可用時幽冥掌 → 滅寂腿觸發滅寂連打 → 天尊絕釀（兩充能或需要時）→ 戰鬥 25 秒以上召喚玄牛怒兆 → 虎掌吃掉滅寂連打 → 酒罈破 → 火焰吐息 → 醉拳傷害高時清心絕釀。",
+     "opener_burst": "群怪：玄牛怒兆期間火焰吐息、酒罈破重置火焰吐息 → 其餘與單體相同。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 44
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 52
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 66
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 70
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_mast_450508",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_1270958",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_450529",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_mast_450875",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_mast_451041",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_mast_451024",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_mast_450867",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_mast_450892",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_mast_450965",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_mast_450889",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_mast_451036",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_mast_451017",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_bre_121253",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_bre_322120",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_bre_119582",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_bre_400629",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_bre_124502",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_bre_1241059",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_bre_115181",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_bre_383697",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_bre_387638",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mk_bre_383714",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_bre_383700",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mk_bre_387046",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_bre_393516",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_bre_389942",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_bre_196736",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_bre_383707",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_bre_325153",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_bre_383994",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mk_bre_132578",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "mk_bre_1263245",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 酒罈破",
+       "text": "【鍵 2 酒罈破】可以開始用。酒罈破：群拉核心高傷。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 火焰吐息、滅寂腿、天尊絕釀／虎掌／清心絕釀",
+       "text": "【鍵 3 火焰吐息】、【鍵 4 滅寂腿】、【鍵 9 天尊絕釀】可以開始用。火焰吐息：前方噴火減傷；滅寂腿：低冷卻主力；天尊絕釀：自身回血。【鍵 5 虎掌】可以開始用。虎掌：消耗能量填充。【鍵 1 清心絕釀】可以開始用。清心絕釀：消除醉拳延遲傷害。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 鶴旋踢",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪填充。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 天矛鎖喉手",
+       "text": "【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。"
+      },
+      {
+       "min_level": 38,
+       "title": "Lv.38 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 63,
+       "title": "Lv.63 解鎖 召喚玄牛怒兆",
+       "text": "【鍵 8 召喚玄牛怒兆】可以開始用。召喚玄牛怒兆：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【和諧大師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/brewmaster-monk-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_def_master_of_harmony": {
+     "name": "團本・偏防禦流（和諧大師）",
+     "hero_tree": "master_of_harmony",
+     "summary": "Icy Veins 12.1.7 滿級配點（Default/Defensive Raiding Talents），英雄天賦【和諧大師】：和諧大師追求的是生理與體格的完美狀態，藉此引導出最純真的力量，並使他們能夠融入真氣的流動與自然循環的力量。",
+     "one_liner": "滅寂腿觸發滅寂連打再接虎掌，酒罈破 CD 到就按。",
+     "beginner_principle": "坦怪：玄牛絕釀（不浪費資源時）→ 可用時幽冥掌 → 滅寂腿觸發滅寂連打 → 天尊絕釀（兩充能或需要時）→ 戰鬥 25 秒以上召喚玄牛怒兆 → 虎掌吃掉滅寂連打 → 酒罈破 → 火焰吐息 → 醉拳傷害高時清心絕釀。",
+     "opener_burst": "群怪：玄牛怒兆期間火焰吐息、酒罈破重置火焰吐息 → 其餘與單體相同。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_mast_450508",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_1270958",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_450529",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_mast_450875",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_mast_451041",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_mast_451024",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_mast_450867",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_mast_450892",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_mast_450965",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_mast_450889",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_mast_451036",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_mast_451017",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_bre_121253",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_bre_322120",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_bre_119582",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_bre_400629",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_bre_124502",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_bre_1241059",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_bre_115181",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_bre_383697",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_bre_387638",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mk_bre_383714",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_bre_383700",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mk_bre_387046",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_bre_393516",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_bre_389942",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_bre_196736",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_bre_383707",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_bre_325153",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_bre_383994",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mk_bre_132578",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "mk_bre_1263245",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 酒罈破",
+       "text": "【鍵 2 酒罈破】可以開始用。酒罈破：群拉核心高傷。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 火焰吐息、滅寂腿、天尊絕釀／虎掌／清心絕釀",
+       "text": "【鍵 3 火焰吐息】、【鍵 4 滅寂腿】、【鍵 9 天尊絕釀】可以開始用。火焰吐息：前方噴火減傷；滅寂腿：低冷卻主力；天尊絕釀：自身回血。【鍵 5 虎掌】可以開始用。虎掌：消耗能量填充。【鍵 1 清心絕釀】可以開始用。清心絕釀：消除醉拳延遲傷害。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 鶴旋踢",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪填充。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 天矛鎖喉手",
+       "text": "【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。"
+      },
+      {
+       "min_level": 38,
+       "title": "Lv.38 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 63,
+       "title": "Lv.63 解鎖 召喚玄牛怒兆",
+       "text": "【鍵 8 召喚玄牛怒兆】可以開始用。召喚玄牛怒兆：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【和諧大師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/brewmaster-monk-pve-tank-spec-builds-talents",
+      "build": "Default/Defensive Raiding Talents"
+     }
+    },
+    "mplus_high_master_of_harmony": {
+     "name": "傳奇鑰石・高層流（和諧大師）",
+     "hero_tree": "master_of_harmony",
+     "summary": "Icy Veins 12.1.7 滿級配點（High-Key Mythic+ Talents），英雄天賦【和諧大師】：和諧大師追求的是生理與體格的完美狀態，藉此引導出最純真的力量，並使他們能夠融入真氣的流動與自然循環的力量。",
+     "one_liner": "滅寂腿觸發滅寂連打再接虎掌，酒罈破 CD 到就按。",
+     "beginner_principle": "坦怪：玄牛絕釀（不浪費資源時）→ 可用時幽冥掌 → 滅寂腿觸發滅寂連打 → 天尊絕釀（兩充能或需要時）→ 戰鬥 25 秒以上召喚玄牛怒兆 → 虎掌吃掉滅寂連打 → 酒罈破 → 火焰吐息 → 醉拳傷害高時清心絕釀。",
+     "opener_burst": "群怪：玄牛怒兆期間火焰吐息、酒罈破重置火焰吐息 → 其餘與單體相同。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_mast_450508",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_1270958",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_450529",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_mast_450875",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_mast_451041",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_mast_451024",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_mast_450867",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_mast_450892",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_mast_450965",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_mast_450889",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_mast_451036",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_mast_451017",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_bre_121253",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_bre_322120",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_bre_119582",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_bre_400629",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_bre_124502",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_bre_1241059",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_bre_115181",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_bre_383697",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_bre_387638",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mk_bre_383714",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_bre_383700",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mk_bre_387046",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_bre_393516",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_bre_389942",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_bre_196736",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_bre_383707",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_bre_325153",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_bre_383994",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mk_bre_132578",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "mk_bre_1263245",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 酒罈破",
+       "text": "【鍵 2 酒罈破】可以開始用。酒罈破：群拉核心高傷。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 火焰吐息、滅寂腿、天尊絕釀／虎掌／清心絕釀",
+       "text": "【鍵 3 火焰吐息】、【鍵 4 滅寂腿】、【鍵 9 天尊絕釀】可以開始用。火焰吐息：前方噴火減傷；滅寂腿：低冷卻主力；天尊絕釀：自身回血。【鍵 5 虎掌】可以開始用。虎掌：消耗能量填充。【鍵 1 清心絕釀】可以開始用。清心絕釀：消除醉拳延遲傷害。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 鶴旋踢",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪填充。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 天矛鎖喉手",
+       "text": "【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。"
+      },
+      {
+       "min_level": 38,
+       "title": "Lv.38 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 63,
+       "title": "Lv.63 解鎖 召喚玄牛怒兆",
+       "text": "【鍵 8 召喚玄牛怒兆】可以開始用。召喚玄牛怒兆：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【和諧大師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/brewmaster-monk-pve-tank-spec-builds-talents",
+      "build": "High-Key Mythic+ Talents"
+     }
+    },
+    "delve_master_of_harmony": {
+     "name": "探究單刷流（和諧大師）",
+     "hero_tree": "master_of_harmony",
+     "summary": "Icy Veins 12.1.7 滿級配點（Delves/Open-World Talents），英雄天賦【和諧大師】：和諧大師追求的是生理與體格的完美狀態，藉此引導出最純真的力量，並使他們能夠融入真氣的流動與自然循環的力量。",
+     "one_liner": "滅寂腿觸發滅寂連打再接虎掌，酒罈破 CD 到就按。",
+     "beginner_principle": "坦怪：玄牛絕釀（不浪費資源時）→ 可用時幽冥掌 → 滅寂腿觸發滅寂連打 → 天尊絕釀（兩充能或需要時）→ 戰鬥 25 秒以上召喚玄牛怒兆 → 虎掌吃掉滅寂連打 → 酒罈破 → 火焰吐息 → 醉拳傷害高時清心絕釀。",
+     "opener_burst": "群怪：玄牛怒兆期間火焰吐息、酒罈破重置火焰吐息 → 其餘與單體相同。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_mast_450508",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_1270958",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_450529",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_mast_450875",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_mast_451041",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_mast_451024",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_mast_450867",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_mast_450892",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_mast_450965",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_mast_450889",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_mast_451036",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_mast_451017",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_bre_121253",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_bre_322120",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_bre_119582",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_bre_400629",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_bre_124502",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_bre_1241059",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_bre_115181",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_bre_383697",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_bre_387638",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mk_bre_383714",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_bre_383700",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mk_bre_387046",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_bre_393516",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_bre_389942",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_bre_196736",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_bre_383707",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_bre_325153",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_bre_383994",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mk_bre_132578",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "mk_bre_1263245",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 酒罈破",
+       "text": "【鍵 2 酒罈破】可以開始用。酒罈破：群拉核心高傷。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 火焰吐息、滅寂腿、天尊絕釀／虎掌／清心絕釀",
+       "text": "【鍵 3 火焰吐息】、【鍵 4 滅寂腿】、【鍵 9 天尊絕釀】可以開始用。火焰吐息：前方噴火減傷；滅寂腿：低冷卻主力；天尊絕釀：自身回血。【鍵 5 虎掌】可以開始用。虎掌：消耗能量填充。【鍵 1 清心絕釀】可以開始用。清心絕釀：消除醉拳延遲傷害。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 鶴旋踢",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪填充。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 天矛鎖喉手",
+       "text": "【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。"
+      },
+      {
+       "min_level": 38,
+       "title": "Lv.38 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 63,
+       "title": "Lv.63 解鎖 召喚玄牛怒兆",
+       "text": "【鍵 8 召喚玄牛怒兆】可以開始用。召喚玄牛怒兆：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【和諧大師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/brewmaster-monk-pve-tank-spec-builds-talents",
+      "build": "Delves/Open-World Talents"
+     }
+    },
+    "raid_off_shado_pan": {
+     "name": "團本・偏進攻流（影潘）",
+     "hero_tree": "shado_pan",
+     "summary": "Icy Veins 12.1.7 滿級配點（Advanced/Offensive Raiding Talents），英雄天賦【影潘】：影潘會向先祖學習戰鬥技巧，並能屹立不搖地與敵人正面對決，來保護朋友與家人。他們會等待時機、累積能量，接著再釋放一連串攻擊來壓制對手吧。",
+     "one_liner": "滅寂腿觸發滅寂連打再接虎掌，酒罈破 CD 到就按。",
+     "beginner_principle": "坦怪：玄牛絕釀（不浪費資源時）→ 可用時幽冥掌 → 滅寂腿觸發滅寂連打 → 天尊絕釀（兩充能或需要時）→ 戰鬥 25 秒以上召喚玄牛怒兆 → 虎掌吃掉滅寂連打 → 酒罈破 → 火焰吐息 → 醉拳傷害高時清心絕釀。",
+     "opener_burst": "群怪：玄牛怒兆期間火焰吐息、酒罈破重置火焰吐息 → 其餘與單體相同。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_shad_450979",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450615",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450986",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mk_shad_1272821",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_shad_450990",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_shad_450987",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_shad_450988",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_shad_450989",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_shad_1262612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_shad_1262603",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_shad_1262610",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_shad_450993",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_bre_121253",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_bre_322120",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_bre_119582",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_bre_400629",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_bre_124502",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_bre_1241059",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_bre_115181",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_bre_383697",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_bre_387638",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mk_bre_383714",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_bre_383700",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mk_bre_387046",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_bre_393516",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_bre_389942",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_bre_196736",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_bre_383707",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_bre_325153",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_bre_383994",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mk_bre_132578",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "mk_bre_1263245",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 酒罈破",
+       "text": "【鍵 2 酒罈破】可以開始用。酒罈破：群拉核心高傷。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 火焰吐息、滅寂腿、天尊絕釀／虎掌／清心絕釀",
+       "text": "【鍵 3 火焰吐息】、【鍵 4 滅寂腿】、【鍵 9 天尊絕釀】可以開始用。火焰吐息：前方噴火減傷；滅寂腿：低冷卻主力；天尊絕釀：自身回血。【鍵 5 虎掌】可以開始用。虎掌：消耗能量填充。【鍵 1 清心絕釀】可以開始用。清心絕釀：消除醉拳延遲傷害。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 鶴旋踢",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪填充。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 天矛鎖喉手",
+       "text": "【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。"
+      },
+      {
+       "min_level": 38,
+       "title": "Lv.38 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 63,
+       "title": "Lv.63 解鎖 召喚玄牛怒兆",
+       "text": "【鍵 8 召喚玄牛怒兆】可以開始用。召喚玄牛怒兆：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【影潘】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/brewmaster-monk-pve-tank-spec-builds-talents",
+      "build": "Advanced/Offensive Raiding Talents"
+     }
+    },
+    "mplus_shado_pan": {
+     "name": "傳奇鑰石流（影潘）",
+     "hero_tree": "shado_pan",
+     "summary": "Icy Veins 12.1.7 滿級配點（Standard Mythic+ Talents），英雄天賦【影潘】：影潘會向先祖學習戰鬥技巧，並能屹立不搖地與敵人正面對決，來保護朋友與家人。他們會等待時機、累積能量，接著再釋放一連串攻擊來壓制對手吧。",
+     "one_liner": "滅寂腿觸發滅寂連打再接虎掌，酒罈破 CD 到就按。",
+     "beginner_principle": "坦怪：玄牛絕釀（不浪費資源時）→ 可用時幽冥掌 → 滅寂腿觸發滅寂連打 → 天尊絕釀（兩充能或需要時）→ 戰鬥 25 秒以上召喚玄牛怒兆 → 虎掌吃掉滅寂連打 → 酒罈破 → 火焰吐息 → 醉拳傷害高時清心絕釀。",
+     "opener_burst": "群怪：玄牛怒兆期間火焰吐息、酒罈破重置火焰吐息 → 其餘與單體相同。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_shad_450979",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450615",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450986",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mk_shad_1272821",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_shad_450990",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_shad_450987",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_shad_450988",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_shad_450989",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_shad_1262612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_shad_1262603",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_shad_1262610",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_shad_450993",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_bre_121253",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_bre_322120",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_bre_119582",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_bre_400629",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_bre_124502",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_bre_1241059",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_bre_115181",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_bre_383697",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_bre_387638",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mk_bre_383714",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_bre_383700",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mk_bre_387046",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_bre_393516",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_bre_389942",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_bre_196736",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_bre_383707",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_bre_325153",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_bre_383994",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mk_bre_132578",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "mk_bre_1263245",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 酒罈破",
+       "text": "【鍵 2 酒罈破】可以開始用。酒罈破：群拉核心高傷。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 火焰吐息、滅寂腿、天尊絕釀／虎掌／清心絕釀",
+       "text": "【鍵 3 火焰吐息】、【鍵 4 滅寂腿】、【鍵 9 天尊絕釀】可以開始用。火焰吐息：前方噴火減傷；滅寂腿：低冷卻主力；天尊絕釀：自身回血。【鍵 5 虎掌】可以開始用。虎掌：消耗能量填充。【鍵 1 清心絕釀】可以開始用。清心絕釀：消除醉拳延遲傷害。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 鶴旋踢",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪填充。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 天矛鎖喉手",
+       "text": "【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。"
+      },
+      {
+       "min_level": 38,
+       "title": "Lv.38 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 63,
+       "title": "Lv.63 解鎖 召喚玄牛怒兆",
+       "text": "【鍵 8 召喚玄牛怒兆】可以開始用。召喚玄牛怒兆：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【影潘】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/brewmaster-monk-pve-tank-spec-builds-talents",
+      "build": "Standard Mythic+ Talents"
+     }
+    },
+    "world_shado_pan": {
+     "name": "野外／舊內容流（影潘）",
+     "hero_tree": "shado_pan",
+     "summary": "Icy Veins 12.1.7 滿級配點（Legacy Content/Movement Speed Talents），英雄天賦【影潘】：影潘會向先祖學習戰鬥技巧，並能屹立不搖地與敵人正面對決，來保護朋友與家人。他們會等待時機、累積能量，接著再釋放一連串攻擊來壓制對手吧。",
+     "one_liner": "滅寂腿觸發滅寂連打再接虎掌，酒罈破 CD 到就按。",
+     "beginner_principle": "坦怪：玄牛絕釀（不浪費資源時）→ 可用時幽冥掌 → 滅寂腿觸發滅寂連打 → 天尊絕釀（兩充能或需要時）→ 戰鬥 25 秒以上召喚玄牛怒兆 → 虎掌吃掉滅寂連打 → 酒罈破 → 火焰吐息 → 醉拳傷害高時清心絕釀。",
+     "opener_burst": "群怪：玄牛怒兆期間火焰吐息、酒罈破重置火焰吐息 → 其餘與單體相同。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_116705",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_shad_450979",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450615",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_shad_450986",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mk_shad_1272821",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_shad_450990",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_shad_450987",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_shad_450988",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_shad_450989",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_shad_1262612",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_shad_1262603",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_shad_1262610",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_shad_450993",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_bre_121253",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_bre_322120",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_bre_119582",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_bre_400629",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_bre_124502",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_bre_1241059",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mk_bre_115181",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mk_bre_383697",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_bre_387638",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mk_bre_383714",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "mk_bre_383700",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mk_bre_387046",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_bre_393516",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_bre_389942",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_bre_196736",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_bre_383707",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mk_bre_325153",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mk_bre_383994",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mk_bre_132578",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "mk_bre_1263245",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 酒罈破",
+       "text": "【鍵 2 酒罈破】可以開始用。酒罈破：群拉核心高傷。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 火焰吐息、滅寂腿、天尊絕釀／虎掌／清心絕釀",
+       "text": "【鍵 3 火焰吐息】、【鍵 4 滅寂腿】、【鍵 9 天尊絕釀】可以開始用。火焰吐息：前方噴火減傷；滅寂腿：低冷卻主力；天尊絕釀：自身回血。【鍵 5 虎掌】可以開始用。虎掌：消耗能量填充。【鍵 1 清心絕釀】可以開始用。清心絕釀：消除醉拳延遲傷害。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 鶴旋踢",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群怪填充。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 天矛鎖喉手",
+       "text": "【鍵 7 天矛鎖喉手】可以開始用。天矛鎖喉手：近戰斷法。"
+      },
+      {
+       "min_level": 38,
+       "title": "Lv.38 解鎖 石形絕釀",
+       "text": "【鍵 0 石形絕釀】可以開始用。石形絕釀：緊急保命減傷。"
+      },
+      {
+       "min_level": 63,
+       "title": "Lv.63 解鎖 召喚玄牛怒兆",
+       "text": "【鍵 8 召喚玄牛怒兆】可以開始用。召喚玄牛怒兆：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【影潘】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/brewmaster-monk-pve-tank-spec-builds-talents",
+      "build": "Legacy Content/Movement Speed Talents"
+     }
+    }
+   }
+  },
+  "mistweaver": {
+   "name": "織霧（Mistweaver）",
+   "short_name": "織霧",
+   "recommended": false,
+   "hero_tree_options": [
+    "conduit_of_the_celestials",
+    "master_of_harmony"
+   ],
+   "tree_title": "織霧專精樹（Mistweaver Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "mk_mis_124682",
+     "name": "迷霧繚繞",
+     "en_name": "Enveloping Mist",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      124682
+     ],
+     "plain_desc": "以治療迷霧籠罩目標，使其在，並使你其他法術對目標造成的治療效果提高一定比例。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "mk_mis_116680",
+     "name": "聚雷茶",
+     "en_name": "Thunder Focus Tea",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      116680
+     ],
+     "plain_desc": "接收一道能量，強化你接下來施放的法術：：變成瞬發法術，立刻治療。：持續時間延長數秒。：冷卻時間縮短數秒。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "mk_mis_1268817",
+     "name": "迷霧聚合",
+     "en_name": "Misty Coalescence",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      1268817
+     ],
+     "plain_desc": "回生迷霧的治療效果會根據對自身及盟友的覆蓋範圍提高，最多提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_116849",
+     "name": "氣繭護體",
+     "en_name": "Life Cocoon",
+     "row": 0,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      116849
+     ],
+     "plain_desc": "把目標包覆在用真氣能量形成的繭中，持續一段時間，吸收，並使受到的週期性治療效果提高一定比例。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mk_mis_115869",
+     "name": "法力茶",
+     "en_name": "Mana Tea",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      115869
+     ],
+     "plain_desc": "你每消耗大量法力，會獲得1層法力茶，並根據你的致命一擊機率額外產生1層法力茶。：",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_274586",
+     "name": "振奮之霧",
+     "en_name": "Invigorating Mists",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      274586
+     ],
+     "plain_desc": "生氣勃勃會為所有受到回生迷霧影響的盟友治療。雪崙的贈禮對其主要目標的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_446260",
+     "name": "鶴式",
+     "en_name": "Crane Style",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      446260
+     ],
+     "plain_desc": "翔陽腳現在會踢出洶湧迷霧，為。鶴旋踢和滅寂腿有一定機率踢出洶湧迷霧，為。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_115310",
+     "name": "五氣歸元",
+     "en_name": "Revival",
+     "row": 1,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      115310
+     ],
+     "plain_desc": "為，並為其移除身上、所有中毒效果和所有疾病效果。超過，治療效果降低。",
+     "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mk_mis_197915",
+     "name": "生生不息",
+     "en_name": "Lifecycles",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      197915
+     ],
+     "plain_desc": "生氣勃勃有一定比例機率使你的下一個翔陽腳或迷霧繚繞產生。迷霧繚繞和翔陽腳有一定比例機率使你的下一個生氣勃勃產生。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_388548",
+     "name": "生命迷霧",
+     "en_name": "Mists of Life",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      388548
+     ],
+     "plain_desc": "氣繭護體會對目標施加回生迷霧和迷霧繚繞。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_388847",
+     "name": "風行草偃",
+     "en_name": "Rapid Diffusion",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 35,
+     "spell_ids": [
+      388847
+     ],
+     "plain_desc": "翔陽腳和迷霧繚繞會對，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_202424",
+     "name": "羽化新生",
+     "en_name": "Chrysalis",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 49,
+     "spell_ids": [
+      202424
+     ],
+     "plain_desc": "氣繭護體的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_197900",
+     "name": "迷霧裹身",
+     "en_name": "Mist Wrap",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      197900
+     ],
+     "plain_desc": "迷霧繚繞的持續時間延長數秒，治療加成提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_343655",
+     "name": "天尊之諧",
+     "en_name": "Celestial Harmony",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      343655
+     ],
+     "plain_desc": "啟動時，玉龍和赤吉對，吸收，持續一段時間。被召喚時，赤吉賦予。玉龍使迷霧繚繞的施法速度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_458431",
+     "name": "蓮花注入",
+     "en_name": "Lotus Infusion",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      458431
+     ],
+     "plain_desc": "你對受回生迷霧影響的盟友造成的治療效果提高一定比例，且回生迷霧的持續時間延長數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_173841",
+     "name": "迷霧之池",
+     "en_name": "Pool of Mists",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      173841
+     ],
+     "plain_desc": "回生迷霧現在可使用數次，並使翔陽腳的剩餘冷卻時間縮短.1秒。翔陽腳現在會使回生迷霧的剩餘冷卻時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_197895",
+     "name": "天雷聚頂",
+     "en_name": "Focused Thunder",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 87,
+     "spell_ids": [
+      197895
+     ],
+     "plain_desc": "聚雷茶現在可以強化你接下來的個法術。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_388491",
+     "name": "奧秘灌頂",
+     "en_name": "Secret Infusion",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 57,
+     "spell_ids": [
+      388491
+     ],
+     "plain_desc": "在使用聚雷茶後，你的下一個法術會使一個屬性提高一定比例。同一時間只會提高一個屬性：：致命一擊：加速：臨機應變",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_1280297",
+     "name": "霧脈",
+     "en_name": "Mistline",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 61,
+     "spell_ids": [
+      1280297
+     ],
+     "plain_desc": "回生迷霧對受其影響且生命力最低的盟友的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mk_mis_274909",
+     "name": "翔升迷霧",
+     "en_name": "Rising Mist",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      274909
+     ],
+     "plain_desc": "翔陽腳會使你的回生迷霧和迷霧繚繞效果的持續時間延長，最多延長原本持續時間的一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "翔陽腳",
+     "spell_id": 107428,
+     "category": "近戰高傷＋延長 HoT",
+     "unlock_level": 10,
+     "resource_hint": "近戰高傷＋延長 HoT",
+     "required_talent": "mk_cls_107428"
+    },
+    {
+     "key": "2",
+     "skill": "回生迷霧",
+     "spell_id": 115151,
+     "category": "核心持續治療",
+     "unlock_level": 12,
+     "resource_hint": "核心持續治療"
+    },
+    {
+     "key": "3",
+     "skill": "滅寂腿",
+     "spell_id": 100784,
+     "category": "近戰觸發回血",
+     "unlock_level": 4,
+     "resource_hint": "近戰觸發回血"
+    },
+    {
+     "key": "4",
+     "skill": "生氣勃勃",
+     "spell_id": 116670,
+     "category": "快速單補",
+     "unlock_level": 14,
+     "resource_hint": "快速單補"
+    },
+    {
+     "key": "5",
+     "skill": "虎掌",
+     "spell_id": 100780,
+     "category": "近戰輸出疊層",
+     "unlock_level": 1,
+     "resource_hint": "近戰輸出疊層"
+    },
+    {
+     "key": "6",
+     "skill": "鶴旋踢",
+     "spell_id": 101546,
+     "category": "群傷兼輔助",
+     "unlock_level": 18,
+     "resource_hint": "群傷兼輔助"
+    },
+    {
+     "key": "7",
+     "skill": "回生迷霧",
+     "spell_id": 115151,
+     "category": "HoT 擴散",
+     "unlock_level": 10,
+     "resource_hint": "3 充能前用掉，聚雷茶強化"
+    },
+    {
+     "key": "8",
+     "skill": "氣繭護體 / 迷霧繚繞 / 生氣勃勃",
+     "spell_id": 116849,
+     "category": "危急大補 (<45%)",
+     "unlock_level": 19,
+     "resource_hint": "可改用 迷霧繚繞、生氣勃勃",
+     "required_talent": "mk_mis_116849"
+    },
+    {
+     "key": "9",
+     "skill": "生氣勃勃",
+     "spell_id": 116670,
+     "category": "常規單補 (<80%)",
+     "unlock_level": 10,
+     "resource_hint": "配疾風踢近戰織霧"
+    },
+    {
+     "key": "0",
+     "skill": "五氣歸元 / 三花聚頂",
+     "spell_id": 115310,
+     "category": "群體補血 (2人+)",
+     "unlock_level": 25,
+     "resource_hint": "可改用 三花聚頂",
+     "required_talent": "mk_mis_115310"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・天尊引導者）",
+     "hero_tree": "conduit_of_the_celestials",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "回生迷霧滿 3 充能前用掉，聚雷茶強化回生迷霧。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回生迷霧、氣繭護體、生氣勃勃、五氣歸元）；沒人掉血就用 1～6 打怪。補血：有人快死時生氣勃勃（更危急用氣繭護體）→ 回生迷霧 3 充能時用 → 法力茶 20 層時喝 → 疾風踢 → 有觸發層數時生氣勃勃 → 迷霧繚繞 → 聚雷茶（用在回生迷霧）→ 團隊大量掉血時生氣勃勃 → 沒人危險就輸出（虎掌接滅寂腿）。",
+     "opener_burst": "大型群傷：五氣歸元／三花聚頂 → 回生迷霧鋪開後連打生氣勃勃。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_450553",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 44
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 52
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 66
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 88
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_cond_443087",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_cond_443110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mk_cond_443589",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_cond_443294",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_cond_1262667",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_cond_1262672",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_cond_442743",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_cond_443566",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_cond_442747",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_cond_442719",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_cond_1273154",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_cond_443571",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_mis_124682",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_mis_1268817",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_mis_274586",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_mis_116680",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_mis_116849",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_mis_446260",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mk_mis_115869",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_mis_115310",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_mis_343655",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_mis_388847",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "mk_mis_458431",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_mis_197915",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_mis_388548",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_mis_197900",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_mis_202424",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_mis_173841",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_mis_388491",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "mk_mis_1280297",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_mis_274909",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "mk_mis_197895",
+       "rank": 1,
+       "at_level": 87
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：近戰輸出疊層。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 滅寂腿",
+       "text": "【鍵 3 滅寂腿】可以開始用。滅寂腿：近戰觸發回血。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、回生迷霧、生氣勃勃／回生迷霧",
+       "text": "【鍵 1 翔陽腳】、【鍵 7 回生迷霧】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：近戰高傷＋延長 HoT；回生迷霧：HoT 擴散；生氣勃勃：常規單補 (<80%)。【鍵 2 回生迷霧】可以開始用。回生迷霧：核心持續治療。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 生氣勃勃",
+       "text": "【鍵 4 生氣勃勃】可以開始用。生氣勃勃：快速單補。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～19 解鎖 鶴旋踢／氣繭護體",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群傷兼輔助。【鍵 8 氣繭護體】可以開始用。氣繭護體：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 25,
+       "title": "Lv.25 解鎖 五氣歸元",
+       "text": "【鍵 0 五氣歸元】可以開始用。五氣歸元：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天尊引導者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/mistweaver-monk-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "general_conduit_of_the_celestials": {
+     "name": "通用流（天尊引導者）",
+     "hero_tree": "conduit_of_the_celestials",
+     "summary": "Icy Veins 12.1.7 滿級配點（Rising Mist Build），英雄天賦【天尊引導者】：天尊引導者全心全意奉獻自己的一生來體現聖獸天尊的智慧，並駕馭他們的力量。引導者大師們能在頃刻之間引導出所有天尊的力量。",
+     "one_liner": "回生迷霧滿 3 充能前用掉，聚雷茶強化回生迷霧。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回生迷霧、氣繭護體、生氣勃勃、五氣歸元）；沒人掉血就用 1～6 打怪。補血：有人快死時生氣勃勃（更危急用氣繭護體）→ 回生迷霧 3 充能時用 → 法力茶 20 層時喝 → 疾風踢 → 有觸發層數時生氣勃勃 → 迷霧繚繞 → 聚雷茶（用在回生迷霧）→ 團隊大量掉血時生氣勃勃 → 沒人危險就輸出（虎掌接滅寂腿）。",
+     "opener_burst": "大型群傷：五氣歸元／三花聚頂 → 回生迷霧鋪開後連打生氣勃勃。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_cond_443087",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_cond_443110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mk_cond_443589",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_cond_443294",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_cond_1262667",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_cond_1262672",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_cond_442743",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_cond_443566",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_cond_442747",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_cond_442719",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_cond_1273154",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_cond_443571",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_mis_124682",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_mis_1268817",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_mis_274586",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_mis_116680",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_mis_116849",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_mis_115869",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_mis_343655",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_mis_388847",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "mk_mis_458431",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_mis_197915",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_mis_388548",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_mis_197900",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_mis_202424",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_mis_173841",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_mis_388491",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "mk_mis_1280297",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_mis_274909",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "mk_mis_197895",
+       "rank": 1,
+       "at_level": 87
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：近戰輸出疊層。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 滅寂腿",
+       "text": "【鍵 3 滅寂腿】可以開始用。滅寂腿：近戰觸發回血。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、回生迷霧、生氣勃勃／回生迷霧",
+       "text": "【鍵 1 翔陽腳】、【鍵 7 回生迷霧】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：近戰高傷＋延長 HoT；回生迷霧：HoT 擴散；生氣勃勃：常規單補 (<80%)。【鍵 2 回生迷霧】可以開始用。回生迷霧：核心持續治療。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 生氣勃勃",
+       "text": "【鍵 4 生氣勃勃】可以開始用。生氣勃勃：快速單補。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～19 解鎖 鶴旋踢／氣繭護體",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群傷兼輔助。【鍵 8 氣繭護體】可以開始用。氣繭護體：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 25,
+       "title": "Lv.25 解鎖 五氣歸元",
+       "text": "【鍵 0 五氣歸元】可以開始用。五氣歸元：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天尊引導者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/mistweaver-monk-pve-healing-spec-builds-talents",
+      "build": "Rising Mist Build"
+     }
+    },
+    "mplus_dps_conduit_of_the_celestials": {
+     "name": "傳奇鑰石・輸出流（天尊引導者）",
+     "hero_tree": "conduit_of_the_celestials",
+     "summary": "Icy Veins 12.1.7 滿級配點（DPS Mythic+ Build），英雄天賦【天尊引導者】：天尊引導者全心全意奉獻自己的一生來體現聖獸天尊的智慧，並駕馭他們的力量。引導者大師們能在頃刻之間引導出所有天尊的力量。",
+     "one_liner": "回生迷霧滿 3 充能前用掉，聚雷茶強化回生迷霧。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回生迷霧、氣繭護體、生氣勃勃、五氣歸元）；沒人掉血就用 1～6 打怪。補血：有人快死時生氣勃勃（更危急用氣繭護體）→ 回生迷霧 3 充能時用 → 法力茶 20 層時喝 → 疾風踢 → 有觸發層數時生氣勃勃 → 迷霧繚繞 → 聚雷茶（用在回生迷霧）→ 團隊大量掉血時生氣勃勃 → 沒人危險就輸出（虎掌接滅寂腿）。",
+     "opener_burst": "大型群傷：五氣歸元／三花聚頂 → 回生迷霧鋪開後連打生氣勃勃。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_394123",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_cond_443087",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_cond_443110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mk_cond_443589",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_cond_443294",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_cond_1262667",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_cond_1262672",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_cond_442743",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_cond_443566",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_cond_442747",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_cond_442719",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_cond_1273154",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_cond_443571",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_mis_124682",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_mis_1268817",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_mis_274586",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_mis_116680",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_mis_116849",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_mis_446260",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mk_mis_115869",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_mis_115310",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_mis_343655",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_mis_388847",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "mk_mis_458431",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_mis_197915",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_mis_388548",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_mis_197900",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_mis_202424",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_mis_173841",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_mis_388491",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "mk_mis_1280297",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_mis_274909",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "mk_mis_197895",
+       "rank": 1,
+       "at_level": 87
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：近戰輸出疊層。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 滅寂腿",
+       "text": "【鍵 3 滅寂腿】可以開始用。滅寂腿：近戰觸發回血。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、回生迷霧、生氣勃勃／回生迷霧",
+       "text": "【鍵 1 翔陽腳】、【鍵 7 回生迷霧】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：近戰高傷＋延長 HoT；回生迷霧：HoT 擴散；生氣勃勃：常規單補 (<80%)。【鍵 2 回生迷霧】可以開始用。回生迷霧：核心持續治療。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 生氣勃勃",
+       "text": "【鍵 4 生氣勃勃】可以開始用。生氣勃勃：快速單補。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～19 解鎖 鶴旋踢／氣繭護體",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群傷兼輔助。【鍵 8 氣繭護體】可以開始用。氣繭護體：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 25,
+       "title": "Lv.25 解鎖 五氣歸元",
+       "text": "【鍵 0 五氣歸元】可以開始用。五氣歸元：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天尊引導者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/mistweaver-monk-pve-healing-spec-builds-talents",
+      "build": "DPS Mythic+ Build"
+     }
+    },
+    "raid_master_of_harmony": {
+     "name": "團本流（和諧大師）",
+     "hero_tree": "master_of_harmony",
+     "summary": "Icy Veins 12.1.7 滿級配點（Master of Harmony Raid Build），英雄天賦【和諧大師】：和諧大師追求的是生理與體格的完美狀態，藉此引導出最純真的力量，並使他們能夠融入真氣的流動與自然循環的力量。（Icy Veins 此流派頁面的英雄天賦格與標題不一致，英雄點法改用同為【和諧大師】的「Master of Harmony Mythic+ Build」）",
+     "one_liner": "回生迷霧滿 3 充能前用掉，聚雷茶強化回生迷霧。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回生迷霧、氣繭護體、生氣勃勃、五氣歸元）；沒人掉血就用 1～6 打怪。補血：有人快死時生氣勃勃（更危急用氣繭護體）→ 回生迷霧 3 充能時用 → 法力茶 20 層時喝 → 疾風踢 → 有觸發層數時生氣勃勃 → 迷霧繚繞 → 聚雷茶（用在回生迷霧）→ 團隊大量掉血時生氣勃勃 → 沒人危險就輸出（虎掌接滅寂腿）。",
+     "opener_burst": "大型群傷：五氣歸元／三花聚頂 → 回生迷霧鋪開後連打生氣勃勃。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 2,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_mast_450508",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_1270958",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_450529",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_mast_450875",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_mast_451041",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_mast_451024",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_mast_450867",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_mast_450892",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_mast_450965",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_mast_450889",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_mast_451036",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_mast_451017",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_mis_124682",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_mis_1268817",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_mis_274586",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_mis_116680",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_mis_116849",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_mis_446260",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mk_mis_115869",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_mis_115310",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_mis_343655",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_mis_388847",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "mk_mis_458431",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_mis_197915",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_mis_388548",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_mis_197900",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_mis_202424",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_mis_173841",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_mis_388491",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "mk_mis_1280297",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_mis_274909",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：近戰輸出疊層。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 滅寂腿",
+       "text": "【鍵 3 滅寂腿】可以開始用。滅寂腿：近戰觸發回血。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、回生迷霧、生氣勃勃／回生迷霧",
+       "text": "【鍵 1 翔陽腳】、【鍵 7 回生迷霧】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：近戰高傷＋延長 HoT；回生迷霧：HoT 擴散；生氣勃勃：常規單補 (<80%)。【鍵 2 回生迷霧】可以開始用。回生迷霧：核心持續治療。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 生氣勃勃",
+       "text": "【鍵 4 生氣勃勃】可以開始用。生氣勃勃：快速單補。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～19 解鎖 鶴旋踢／氣繭護體",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群傷兼輔助。【鍵 8 氣繭護體】可以開始用。氣繭護體：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 25,
+       "title": "Lv.25 解鎖 五氣歸元",
+       "text": "【鍵 0 五氣歸元】可以開始用。五氣歸元：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【和諧大師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/mistweaver-monk-pve-healing-spec-builds-talents",
+      "build": "Master of Harmony Raid Build"
+     }
+    },
+    "mplus_master_of_harmony": {
+     "name": "傳奇鑰石流（和諧大師）",
+     "hero_tree": "master_of_harmony",
+     "summary": "Icy Veins 12.1.7 滿級配點（Master of Harmony Mythic+ Build），英雄天賦【和諧大師】：和諧大師追求的是生理與體格的完美狀態，藉此引導出最純真的力量，並使他們能夠融入真氣的流動與自然循環的力量。",
+     "one_liner": "回生迷霧滿 3 充能前用掉，聚雷茶強化回生迷霧。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回生迷霧、氣繭護體、生氣勃勃、五氣歸元）；沒人掉血就用 1～6 打怪。補血：有人快死時生氣勃勃（更危急用氣繭護體）→ 回生迷霧 3 充能時用 → 法力茶 20 層時喝 → 疾風踢 → 有觸發層數時生氣勃勃 → 迷霧繚繞 → 聚雷茶（用在回生迷霧）→ 團隊大量掉血時生氣勃勃 → 沒人危險就輸出（虎掌接滅寂腿）。",
+     "opener_burst": "大型群傷：五氣歸元／三花聚頂 → 回生迷霧鋪開後連打生氣勃勃。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_mast_450508",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_1270958",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_450529",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_mast_450875",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_mast_451041",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_mast_451024",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_mast_450867",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_mast_450892",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_mast_450965",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_mast_450889",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_mast_451036",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_mast_451017",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_mis_124682",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_mis_1268817",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_mis_274586",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_mis_116680",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_mis_116849",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_mis_446260",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mk_mis_115869",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_mis_343655",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_mis_388847",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "mk_mis_458431",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_mis_197915",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_mis_197900",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_mis_173841",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_mis_388491",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "mk_mis_1280297",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_mis_274909",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "mk_mis_197895",
+       "rank": 1,
+       "at_level": 87
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：近戰輸出疊層。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 滅寂腿",
+       "text": "【鍵 3 滅寂腿】可以開始用。滅寂腿：近戰觸發回血。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、回生迷霧、生氣勃勃／回生迷霧",
+       "text": "【鍵 1 翔陽腳】、【鍵 7 回生迷霧】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：近戰高傷＋延長 HoT；回生迷霧：HoT 擴散；生氣勃勃：常規單補 (<80%)。【鍵 2 回生迷霧】可以開始用。回生迷霧：核心持續治療。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 生氣勃勃",
+       "text": "【鍵 4 生氣勃勃】可以開始用。生氣勃勃：快速單補。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～19 解鎖 鶴旋踢／氣繭護體",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群傷兼輔助。【鍵 8 氣繭護體】可以開始用。氣繭護體：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 25,
+       "title": "Lv.25 解鎖 五氣歸元",
+       "text": "【鍵 0 五氣歸元】可以開始用。五氣歸元：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【和諧大師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/mistweaver-monk-pve-healing-spec-builds-talents",
+      "build": "Master of Harmony Mythic+ Build"
+     }
+    },
+    "general_master_of_harmony": {
+     "name": "通用流（和諧大師）",
+     "hero_tree": "master_of_harmony",
+     "summary": "Icy Veins 12.1.7 滿級配點（#5），英雄天賦【和諧大師】：和諧大師追求的是生理與體格的完美狀態，藉此引導出最純真的力量，並使他們能夠融入真氣的流動與自然循環的力量。",
+     "one_liner": "回生迷霧滿 3 充能前用掉，聚雷茶強化回生迷霧。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回生迷霧、氣繭護體、生氣勃勃、五氣歸元）；沒人掉血就用 1～6 打怪。補血：有人快死時生氣勃勃（更危急用氣繭護體）→ 回生迷霧 3 充能時用 → 法力茶 20 層時喝 → 疾風踢 → 有觸發層數時生氣勃勃 → 迷霧繚繞 → 聚雷茶（用在回生迷霧）→ 團隊大量掉血時生氣勃勃 → 沒人危險就輸出（虎掌接滅寂腿）。",
+     "opener_burst": "大型群傷：五氣歸元／三花聚頂 → 回生迷霧鋪開後連打生氣勃勃。",
+     "class_points": [
+      {
+       "id": "mk_cls_115078",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_107428",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mk_cls_116841",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mk_cls_388811",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388664",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mk_cls_388812",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mk_cls_344359",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "mk_cls_115173",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mk_cls_101643",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "mk_cls_388674",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "mk_cls_116844",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mk_cls_414131",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mk_cls_450426",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_388813",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mk_cls_450427",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "mk_cls_449582",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "mk_cls_450569",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mk_mast_450508",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_1270958",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mk_mast_450529",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mk_mast_450875",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mk_mast_451041",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mk_mast_451024",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mk_mast_450867",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mk_mast_450892",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mk_mast_450965",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mk_mast_450889",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mk_mast_451036",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mk_mast_451017",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mk_mis_124682",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mk_mis_1268817",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mk_mis_274586",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mk_mis_116680",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mk_mis_116849",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mk_mis_446260",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mk_mis_115869",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mk_mis_115310",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mk_mis_343655",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mk_mis_388847",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "mk_mis_458431",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mk_mis_197915",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mk_mis_388548",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mk_mis_197900",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "mk_mis_202424",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mk_mis_173841",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mk_mis_388491",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "mk_mis_1280297",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "mk_mis_274909",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "mk_mis_197895",
+       "rank": 1,
+       "at_level": 87
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 虎掌",
+       "text": "【鍵 5 虎掌】可以開始用。虎掌：近戰輸出疊層。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 滅寂腿",
+       "text": "【鍵 3 滅寂腿】可以開始用。滅寂腿：近戰觸發回血。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 翔陽腳、回生迷霧、生氣勃勃／回生迷霧",
+       "text": "【鍵 1 翔陽腳】、【鍵 7 回生迷霧】、【鍵 9 生氣勃勃】可以開始用。翔陽腳：近戰高傷＋延長 HoT；回生迷霧：HoT 擴散；生氣勃勃：常規單補 (<80%)。【鍵 2 回生迷霧】可以開始用。回生迷霧：核心持續治療。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 生氣勃勃",
+       "text": "【鍵 4 生氣勃勃】可以開始用。生氣勃勃：快速單補。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～19 解鎖 鶴旋踢／氣繭護體",
+       "text": "【鍵 6 鶴旋踢】可以開始用。鶴旋踢：群傷兼輔助。【鍵 8 氣繭護體】可以開始用。氣繭護體：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 25,
+       "title": "Lv.25 解鎖 五氣歸元",
+       "text": "【鍵 0 五氣歸元】可以開始用。五氣歸元：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【和諧大師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/mistweaver-monk-pve-healing-spec-builds-talents",
+      "build": "#5"
+     }
+    }
+   }
+  }
+ },
+ "aoe_priorities": {
+  "brewmaster": [
+   "Skill_1",
+   "Skill_2",
+   "Skill_3",
+   "Skill_6",
+   "Skill_4",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "mistweaver": [
+   "Skill_6",
+   "Skill_1",
+   "Skill_3",
+   "Skill_5",
+   "Skill_2",
+   "Skill_4",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "windwalker": [
+   "Skill_1",
+   "Skill_3",
+   "Skill_6",
+   "Skill_2",
+   "Skill_4",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ]
+ },
+ "draft": {
+  "brewmaster": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "mistweaver": {
+   "combat_mode": "auto",
+   "lowhp_key": null,
+   "interrupt_key": null
+  },
+  "windwalker": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  }
+ },
+ "sources": [
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/brewmaster-monk-pve-tank-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/brewmaster-monk-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/mistweaver-monk-pve-healing-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/mistweaver-monk-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/windwalker-monk-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/windwalker-monk-leveling-guide"
+  }
+ ]
+}

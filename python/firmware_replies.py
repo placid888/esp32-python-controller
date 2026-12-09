@@ -25,6 +25,9 @@ ERROR_TEXT = {
 # 會操作鍵盤滑鼠的指令；只有這些失敗才算進「自動停止」
 HID_ACTIONS = frozenset({'tap', 'press', 'release', 'click', 'move', 'scroll'})
 
+# 暫時性忙碌屬於高頻連招偶發碰撞，僅提示不觸發自動跳脫監控
+TRANSIENT_ERRORS = frozenset({'busy'})
+
 
 def describe(reply):
     """把一筆錯誤回覆轉成一句中文。"""
@@ -35,9 +38,9 @@ def describe(reply):
 
 
 class ReplyWatch:
-    """統計最近 window_s 秒內按鍵類指令的失敗次數，達到 max_errors 時要求停止（只通知一次）。"""
+    """統計最近 window_s 秒內「連續」致命按鍵失敗次數，達 max_errors 時要求停止（收到 ok 自動歸零）。"""
 
-    def __init__(self, window_s=10.0, max_errors=5, clock=time.monotonic):
+    def __init__(self, window_s=15.0, max_errors=8, clock=time.monotonic):
         self.window_s = float(window_s)
         self.max_errors = int(max_errors)
         self.clock = clock
@@ -51,11 +54,20 @@ class ReplyWatch:
     def observe(self, reply):
         """回傳 {'is_error', 'counts', 'text', 'stop'}。stop 只會在第一次達到門檻時為 True。"""
         result = {'is_error': False, 'counts': False, 'text': '', 'stop': False}
-        if not isinstance(reply, dict) or reply.get('status') != 'error':
+        if not isinstance(reply, dict):
+            return result
+        if reply.get('status') == 'ok':
+            # 只要成功送鍵回覆 ok，立即清零連續失敗計數，避免偶發抖動累積跳脫
+            self.errors.clear()
+            return result
+        if reply.get('status') != 'error':
             return result
         result['is_error'] = True
         result['text'] = describe(reply)
         action = reply.get('action')
+        code = str(reply.get('msg', '') or '')
+        if code in TRANSIENT_ERRORS:
+            return result
         # 沒有 action 的錯誤（例如 unknown_action）代表通訊協定不一致，也要算
         counts = action in HID_ACTIONS or not action
         result['counts'] = counts

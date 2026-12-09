@@ -5,6 +5,7 @@ Wire JSON and transport.py are unchanged. A send sequence means sent_to_os, not 
 import atexit,json,os,queue,threading,time,uuid,sys
 from pathlib import Path
 from datetime import datetime
+from log_rotate import rotate_log_if_needed
 from transport import ESP32Controller
 
 class MarkTrace:
@@ -27,6 +28,7 @@ class MarkTrace:
             except queue.Empty:continue
             try:
                 self.path.parent.mkdir(parents=True,exist_ok=True)
+                rotate_log_if_needed(self.path)
                 with self.path.open('a',encoding='utf-8') as f:f.write(json.dumps(record,ensure_ascii=False,separators=(',',':'))+'\n')
             except Exception as exc:self.error=str(exc)
     def begin(self,worker):

@@ -13,10 +13,24 @@ local DEFAULT_BAR_CFG = {
     y = 194,
     size = 20,
     ignoreGcd = true,
+    row2Enabled = false,
+    row2OffsetY = 26,
+    tacticalMode = "auto",
+    tacticalHpMult = 2.5,
 }
 
--- 對應鍵盤按鍵名稱（主快捷欄 Slot 1..10 -> 1..9, 0）
-local SLOT_KEY_LABELS = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
+-- 對應鍵盤按鍵名稱（第一排 1..10 -> 1..9, 0；第二排戰術格 11..20 -> S1..S9, S0）
+local ROW1_SLOTS = 10
+local TOTAL_SLOTS = 20
+local SLOT_KEY_LABELS = {
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "0",
+    "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S0",
+}
+
+-- 連暈起手技清單（施放後啟動 stunGapSec 防秒疊計時鎖，避免腎擊覆蓋偷襲剩餘昏迷）
+local STUN_OPENER_SPELLS = {
+    [1833] = true, -- 盜賊：偷襲（4 秒昏迷）
+}
 
 local slotFrames = {}
 local abMoveMode = false
@@ -44,6 +58,7 @@ local DOT_RECAST_LOCK_SEC = {
 }
 local dotLockUntil = {}
 local lastSpellCastAt = {}
+local lastStunCastAt = 0
 local slotGlowingSpells = {}
 local dotEventFrame = nil
 
@@ -71,6 +86,7 @@ local function ensureDotEventFrame()
         if event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_REGEN_ENABLED" then
             dotLockUntil = {}
             lastSpellCastAt = {}
+            lastStunCastAt = 0
             return
         end
         if event == "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW" then
@@ -89,6 +105,9 @@ local function ensureDotEventFrame()
             if unit ~= "player" or type(castSpellID) ~= "number" then return end
             local now = GetTime()
             lastSpellCastAt[castSpellID] = now
+            if STUN_OPENER_SPELLS[castSpellID] then
+                lastStunCastAt = now
+            end
             local lockSec = DOT_RECAST_LOCK_SEC[castSpellID]
             if lockSec and lockSec > 0 then
                 dotLockUntil[castSpellID] = now + lockSec
@@ -100,15 +119,62 @@ end
 -- 取得帳號共用快捷欄設定，若缺少則補齊預設值
 local getBarConfig
 
--- 快捷欄 1~0 燈號佔用範圍（實體像素）
+-- 將邏輯槽位（1..10 第一排、11..16 第二排 S1..S6）轉成 WoW 實際 Action Slot ID
+-- 第二排優先讀取 DominosActionButton13..18（與本機 Dominos 動作列對齊），無 Dominos 時回退暴雪左下動作列 61..66
+local function resolveActionSlot(slotIdx)
+    if slotIdx <= ROW1_SLOTS then
+        return slotIdx
+    end
+    local r2 = slotIdx - ROW1_SLOTS
+    local domBtn = _G["DominosActionButton" .. (12 + r2)]
+    if domBtn then
+        if domBtn.GetAttribute then
+            local okA, act = pcall(domBtn.GetAttribute, domBtn, "action")
+            if okA and type(act) == "number" and act > 0 then
+                return act
+            end
+        end
+        if type(domBtn.action) == "number" and domBtn.action > 0 then
+            return domBtn.action
+        end
+        return 12 + r2
+    end
+    local blizzBtn = _G["MultiBarBottomLeftButton" .. r2]
+    if blizzBtn then
+        if blizzBtn.GetAttribute then
+            local okA, act = pcall(blizzBtn.GetAttribute, blizzBtn, "action")
+            if okA and type(act) == "number" and act > 0 then
+                return act
+            end
+        end
+        if type(blizzBtn.action) == "number" and blizzBtn.action > 0 then
+            return blizzBtn.action
+        end
+    end
+    return 60 + r2
+end
+NS.ResolveActionSlot = resolveActionSlot
+
+-- 快捷欄 1~0（與啟用時的第二排 S1~S6）燈號佔用範圍（實體像素）
 function NS.ListActionBarRects()
     local out = {}
     local ab = getBarConfig and getBarConfig()
     if not ab or not ab.enabled then return out end
     local sz = math.max(10, math.min(64, tonumber(ab.size) or 20))
-    for i = 0, 9 do
-        local cx = (tonumber(ab.startX) or 24) + i * (tonumber(ab.stepX) or 28)
-        out[#out + 1] = { name = "快捷欄燈號 " .. ((i + 1) % 10), x = cx - sz / 2, y = (tonumber(ab.y) or 194) - sz / 2, w = sz, h = sz }
+    local startX = tonumber(ab.startX) or 24
+    local stepX = tonumber(ab.stepX) or 28
+    local barY = tonumber(ab.y) or 194
+    for i = 0, ROW1_SLOTS - 1 do
+        local cx = startX + i * stepX
+        out[#out + 1] = { name = "快捷欄燈號 " .. ((i + 1) % 10), x = cx - sz / 2, y = barY - sz / 2, w = sz, h = sz }
+    end
+    if ab.row2Enabled then
+        local row2Y = barY + (tonumber(ab.row2OffsetY) or 26)
+        for i = 1, TOTAL_SLOTS - ROW1_SLOTS do
+            local cx = startX + (i - 1) * stepX
+            local lbl = SLOT_KEY_LABELS[ROW1_SLOTS + i] or ("S" .. i)
+            out[#out + 1] = { name = "第二排戰術燈號 " .. lbl, x = cx - sz / 2, y = row2Y - sz / 2, w = sz, h = sz }
+        end
     end
     return out
 end
@@ -125,6 +191,12 @@ function getBarConfig()
     ab.y = tonumber(ab.y) or DEFAULT_BAR_CFG.y
     ab.size = tonumber(ab.size) or DEFAULT_BAR_CFG.size
     if ab.ignoreGcd == nil then ab.ignoreGcd = DEFAULT_BAR_CFG.ignoreGcd end
+    if ab.row2Enabled == nil then ab.row2Enabled = DEFAULT_BAR_CFG.row2Enabled end
+    ab.row2OffsetY = tonumber(ab.row2OffsetY) or DEFAULT_BAR_CFG.row2OffsetY
+    if ab.tacticalMode ~= "auto" and ab.tacticalMode ~= "dps" and ab.tacticalMode ~= "control" then
+        ab.tacticalMode = DEFAULT_BAR_CFG.tacticalMode
+    end
+    ab.tacticalHpMult = tonumber(ab.tacticalHpMult) or DEFAULT_BAR_CFG.tacticalHpMult
     return ab
 end
 
@@ -220,12 +292,32 @@ local function clampInt(v, lo, hi, def)
     return v
 end
 
+local VALID_TARGET_MODES = {
+    any = true,
+    control = true,
+    boss = true,
+    pvp = true,
+    group_ot = true,
+    self_lowhp = true,
+    self_cc = true,
+    self_dispel_magic = true,
+    self_dispel_poison = true,
+    self_dispel_disease = true,
+    self_dispel_curse = true,
+    self_dispel_pd = true,
+    self_dispel_pc = true,
+    self_dispel_pdc = true,
+    multi_cc_focus = true,
+    multi_cc_auto = true,
+}
+
 local DEFAULT_RULE = {
     enabled = true, checkUsable = true, checkRange = true, checkCooldown = true,
     gcdMode = "global", combatOnly = false, requireTarget = false, dotLockSec = -1,
     pwrMin = 0, pwrMax = 0, secMin = 0, secMax = 0, minCharges = 0,
-    tgtHpBelow = 0, tgtHpAbove = 0, buffId = 0, buffMode = "has", buffStacks = 0,
-    requireGlow = false, stealthOnly = false, unknownPolicy = "block",
+    tgtHpBelow = 0, tgtHpAbove = 0, selfHpBelow = 0, buffId = 0, buffMode = "has", buffStacks = 0,
+    requireGlow = false, stealthOnly = false, noMove = false, unknownPolicy = "block",
+    targetMode = "any", stunGapSec = 0,
     isCustom = false, source = "default",
 }
 
@@ -238,6 +330,10 @@ local function normalizeRule(saved, source)
     if secMin == nil then secMin = saved.minCombo end
     local pwrMin = saved.pwrMin
     if pwrMin == nil then pwrMin = saved.minEnergy end
+    local tm = (type(saved.targetMode) == "string" and VALID_TARGET_MODES[saved.targetMode]) and saved.targetMode or "any"
+    local stunGap = tonumber(saved.stunGapSec) or 0
+    if stunGap < 0 then stunGap = 0 end
+    if stunGap > 10 then stunGap = 10 end
     return {
         enabled = (saved.enabled ~= false),
         checkUsable = (saved.checkUsable ~= false),
@@ -254,12 +350,16 @@ local function normalizeRule(saved, source)
         minCharges = clampInt(saved.minCharges, 0, 10, 0),
         tgtHpBelow = clampInt(saved.tgtHpBelow, 0, 100, 0),
         tgtHpAbove = clampInt(saved.tgtHpAbove, 0, 100, 0),
+        selfHpBelow = clampInt(saved.selfHpBelow, 0, 95, 0),
         buffId = clampInt(saved.buffId, 0, 99999999, 0),
         buffMode = (saved.buffMode == "missing") and "missing" or "has",
         buffStacks = clampInt(saved.buffStacks, 0, 99, 0),
         requireGlow = (saved.requireGlow == true),
         stealthOnly = (saved.stealthOnly == true),
+        noMove = (saved.noMove == true),
         unknownPolicy = (saved.unknownPolicy == "ignore") and "ignore" or "block",
+        targetMode = tm,
+        stunGapSec = stunGap,
         isCustom = true,
         source = source or "spec",
     }
@@ -387,8 +487,324 @@ local function readBuffStacks(buffId)
     return (n < 1) and 1 or n
 end
 
+-- 移動中能不能放這格：沒在移動、或這個技能正在發光（觸發成瞬發）就可以；讀不到移動狀態時不擋
+local function readCanCastWhileMoving(spellID)
+    local isSecret = NS.IsSecret
+    local moving = false
+    if GetUnitSpeed then
+        local ok, speed = pcall(GetUnitSpeed, "player")
+        if ok and type(speed) == "number" and not (isSecret and isSecret(speed)) then
+            moving = speed > 0
+        else
+            return true
+        end
+    elseif IsPlayerMoving then
+        local ok, mv = pcall(IsPlayerMoving)
+        if ok and not (isSecret and isSecret(mv)) then moving = (mv == true) else return true end
+    end
+    if not moving then return true end
+    return readGlow(spellID) == true
+end
+
 local function inRange(v, lo, hi)
     return (lo <= 0 or v >= lo) and (hi <= 0 or v <= hi)
+end
+
+-- 安全檢查玩家自身是否帶有指定類型的可驅散負面效果（Magic / Poison / Disease / Curse）
+local DISPEL_MODE_TYPES = {
+    self_dispel_magic = { Magic = true },
+    self_dispel_poison = { Poison = true },
+    self_dispel_disease = { Disease = true },
+    self_dispel_curse = { Curse = true },
+    self_dispel_pd = { Poison = true, Disease = true },
+    self_dispel_pc = { Poison = true, Curse = true },
+    self_dispel_pdc = { Poison = true, Disease = true, Curse = true },
+}
+
+local function playerHasDispellableDebuff(mode)
+    local allow = DISPEL_MODE_TYPES[mode]
+    if not allow then return false end
+    if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return false end
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return false end
+    local isSecret = NS.IsSecret
+    for i = 1, 40 do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HARMFUL")
+        if not ok or not aura then break end
+        local dname = aura.dispelName
+        if dname ~= nil and not (isSecret and isSecret(dname)) and allow[dname] then
+            return true
+        end
+    end
+    return false
+end
+
+-- 安全檢查玩家是否處於失控／暈眩／恐懼／定身狀態
+local CC_LOC_TYPES = {
+    STUN = true,
+    STUN_MECHANIC = true,
+    FEAR = true,
+    FEAR_MECHANIC = true,
+    CHARM = true,
+    CONFUSE = true,
+    POSSESS = true,
+    ROOT = true,
+    DISORIENT = true,
+}
+
+local function playerIsLossOfControl()
+    if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return false end
+    local isSecret = NS.IsSecret
+    if HasFullControl then
+        local ok, ctrl = pcall(HasFullControl)
+        if ok and not (isSecret and isSecret(ctrl)) and ctrl == false then
+            return true
+        end
+    end
+    if C_LossOfControl and C_LossOfControl.GetActiveLossOfControlDataCount and C_LossOfControl.GetActiveLossOfControlData then
+        local okN, cnt = pcall(C_LossOfControl.GetActiveLossOfControlDataCount)
+        if okN and type(cnt) == "number" and cnt > 0 then
+            for i = 1, math.min(cnt, 10) do
+                local okD, data = pcall(C_LossOfControl.GetActiveLossOfControlData, i)
+                if okD and type(data) == "table" then
+                    local lt = data.locType
+                    if type(lt) == "string" and not (isSecret and isSecret(lt)) and CC_LOC_TYPES[lt] then
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- 安全檢查玩家血量是否低於門檻（預設 45%，戰鬥中觸發）
+local function playerIsLowHp(threshold)
+    if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return false end
+    if UnitAffectingCombat and UnitAffectingCombat("player") ~= true then return false end
+    local pctLimit = (type(threshold) == "number" and threshold > 0) and threshold or 45
+    local isSecret = NS.IsSecret
+    local ok, low = pcall(function()
+        local hp, mx = UnitHealth("player"), UnitHealthMax("player")
+        if isSecret and (isSecret(hp) or isSecret(mx)) then return false end
+        return type(hp) == "number" and type(mx) == "number" and mx > 0 and ((hp * 100 / mx) <= pctLimit)
+    end)
+    return ok and low == true
+end
+
+-- 計算目前交戰中的存活敵人數（供 multi_cc 判斷是否 >= 2 隻怪）
+local function countEngagedEnemiesSafe()
+    if NS.CountEngagedEnemies then
+        local ok, n = pcall(NS.CountEngagedEnemies)
+        if ok and type(n) == "number" then return n end
+    end
+    local count = 0
+    local isSecret = NS.IsSecret
+    if C_NamePlate and C_NamePlate.GetNamePlates then
+        local okP, plates = pcall(C_NamePlate.GetNamePlates)
+        if okP and type(plates) == "table" then
+            for _, plate in ipairs(plates) do
+                local unit = plate and plate.namePlateUnitToken
+                if unit and UnitExists and UnitExists(unit) and not (UnitIsDead and UnitIsDead(unit))
+                    and (not UnitCanAttack or UnitCanAttack("player", unit)) then
+                    local engaged = false
+                    if UnitThreatSituation then
+                        local okT, th = pcall(UnitThreatSituation, "player", unit)
+                        if okT and th ~= nil and not (isSecret and isSecret(th)) then
+                            engaged = true
+                        end
+                    end
+                    if not engaged and UnitAffectingCombat then
+                        local okC, c = pcall(UnitAffectingCombat, unit)
+                        if okC and not (isSecret and isSecret(c)) and c == true then
+                            engaged = true
+                        end
+                    end
+                    if engaged then count = count + 1 end
+                end
+            end
+        end
+    end
+    return count
+end
+
+-- 判斷指定單位是否為人型生物（魅惑僅對人型有效；若 12.x 讀不到則保守回傳 true）
+local function isHumanoidOrUnknown(unit)
+    if not UnitCreatureType then return true end
+    local ok, ctype = pcall(UnitCreatureType, unit)
+    if not ok or ctype == nil then return true end
+    if NS.IsSecret and NS.IsSecret(ctype) then return true end
+    if type(ctype) ~= "string" then return true end
+    return (ctype == "Humanoid" or ctype == "人型生物")
+end
+
+-- 多怪副目標控場判斷（如術士魅魔魅惑）：1 隻怪不觸發，2 隻以上依模式觸發
+local function readMultiCcMatch(mode)
+    if UnitAffectingCombat and UnitAffectingCombat("player") ~= true then return false end
+    if countEngagedEnemiesSafe() < 2 then return false end
+
+    local focusValid = false
+    if UnitExists and UnitExists("focus") and not (UnitIsDead and UnitIsDead("focus"))
+        and (not UnitCanAttack or UnitCanAttack("player", "focus")) then
+        local sameAsTarget = false
+        if UnitIsUnit and UnitExists("target") then
+            local okU, eq = pcall(UnitIsUnit, "focus", "target")
+            if okU and not (NS.IsSecret and NS.IsSecret(eq)) and eq == true then
+                sameAsTarget = true
+            end
+        end
+        if not sameAsTarget and isHumanoidOrUnknown("focus") then
+            focusValid = true
+        end
+    end
+
+    if mode == "multi_cc_focus" then
+        return focusValid
+    end
+
+    -- multi_cc_auto（做法 B / A+B 二合一）：有合法專注目標直接放行；否則檢查交戰中是否有其他非主目標人型敵人
+    if focusValid then return true end
+    if C_NamePlate and C_NamePlate.GetNamePlates then
+        local okP, plates = pcall(C_NamePlate.GetNamePlates)
+        if okP and type(plates) == "table" then
+            for _, plate in ipairs(plates) do
+                local unit = plate and plate.namePlateUnitToken
+                if unit and UnitExists and UnitExists(unit) and not (UnitIsDead and UnitIsDead(unit))
+                    and (not UnitCanAttack or UnitCanAttack("player", unit)) then
+                    local isMain = false
+                    if UnitIsUnit and UnitExists("target") then
+                        local okU, eq = pcall(UnitIsUnit, unit, "target")
+                        if okU and not (NS.IsSecret and NS.IsSecret(eq)) and eq == true then
+                            isMain = true
+                        end
+                    end
+                    if not isMain and isHumanoidOrUnknown(unit) then
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- 全職業通用目標／自身情境推斷（敵對玩家／野外精英高血量怪／副本王／組隊 OT／緊急自補／解暈／驅散／多怪控場）
+-- 全程以 pcall + NS.IsSecret 保護，完全相容魔獸 12.x 秘密值限制
+local function readTargetModeMatch(targetMode, rule)
+    if not targetMode or targetMode == "any" then
+        return true
+    end
+    -- 自身緊急生存／解控／驅散：不依賴敵對目標即可判斷
+    if targetMode == "self_lowhp" then
+        return playerIsLowHp(rule and rule.selfHpBelow or 45)
+    end
+    if targetMode == "self_cc" then
+        return playerIsLossOfControl()
+    end
+    if DISPEL_MODE_TYPES[targetMode] then
+        return playerHasDispellableDebuff(targetMode)
+    end
+    if targetMode == "multi_cc_focus" or targetMode == "multi_cc_auto" then
+        return readMultiCcMatch(targetMode)
+    end
+    if not UnitExists or not UnitExists("target") then
+        return false
+    end
+    if UnitIsDead and UnitIsDead("target") then
+        return false
+    end
+    if UnitCanAttack and not UnitCanAttack("player", "target") then
+        return false
+    end
+
+    local ab = getBarConfig()
+    local override = ab.tacticalMode or "auto"
+    local isSecret = NS.IsSecret
+
+    local inGroup = (IsInGroup and IsInGroup() == true) or (IsInRaid and IsInRaid() == true) or false
+    local inInstance = false
+    if IsInInstance then
+        local okI, inst = pcall(IsInInstance)
+        if okI and inst == true then inInstance = true end
+    end
+
+    if targetMode == "group_ot" then
+        -- 單人刷怪絕不觸發消仇恨（避免消失導致脫戰重置怪血）
+        if not inGroup then return false end
+        if not UnitThreatSituation then return false end
+        local okT, threat = pcall(UnitThreatSituation, "player", "target")
+        if not okT or threat == nil or (isSecret and isSecret(threat)) then
+            return false
+        end
+        return threat >= 2
+    end
+
+    local isPlayer = false
+    if UnitIsPlayer then
+        local okP, pl = pcall(UnitIsPlayer, "target")
+        if okP and pl == true then isPlayer = true end
+    end
+    if targetMode == "pvp" then
+        return isPlayer
+    end
+
+    local cls = nil
+    if UnitClassification then
+        local okC, c = pcall(UnitClassification, "target")
+        if okC and type(c) == "string" then cls = c end
+    end
+    local lvl = 0
+    if UnitLevel then
+        local okL, l = pcall(UnitLevel, "target")
+        if okL and type(l) == "number" then lvl = l end
+    end
+
+    local isBoss = (cls == "worldboss") or (lvl == -1)
+    if not isBoss and inInstance and cls == "elite" then
+        -- 副本內高血量王判定（若 12.x 加密血量則保守回退 false）
+        local okB, big = pcall(function()
+            local th, ph = UnitHealthMax("target"), UnitHealthMax("player")
+            if isSecret and (isSecret(th) or isSecret(ph)) then return false end
+            return type(th) == "number" and type(ph) == "number" and ph > 0 and th >= ph * 8
+        end)
+        if okB and big then isBoss = true end
+    end
+
+    if targetMode == "boss" then
+        return isBoss
+    end
+
+    if targetMode == "control" then
+        if override == "dps" then return false end
+        if override == "control" then return true end
+        -- 自動判斷：敵對玩家一律進控場；副本內預設不自動控場（避免無效浪費）；野外精英或高血量怪自動進控場
+        if isPlayer then return true end
+        if inInstance or isBoss then return false end
+        if cls == "elite" or cls == "rareelite" then return true end
+        local mult = tonumber(ab.tacticalHpMult) or 2.5
+        local okH, highHp = pcall(function()
+            local th, ph = UnitHealthMax("target"), UnitHealthMax("player")
+            if isSecret and (isSecret(th) or isSecret(ph)) then return false end
+            return type(th) == "number" and type(ph) == "number" and ph > 0 and th >= ph * mult
+        end)
+        return okH and highHp == true
+    end
+
+    return false
+end
+
+local function readStunGapReady(stunGapSec)
+    if not stunGapSec or stunGapSec <= 0 then return true end
+    if lastStunCastAt <= 0 then return true end
+    return (GetTime() - lastStunCastAt) >= stunGapSec
+end
+
+function NS.SetTacticalMode(mode)
+    local ab = getBarConfig()
+    if mode ~= "auto" and mode ~= "dps" and mode ~= "control" then
+        return false
+    end
+    ab.tacticalMode = mode
+    return true
 end
 
 -- 進階條件清單：active＝這格有沒有設定；read＝讀數值（nil＝讀不到）；test＝數值是否符合
@@ -438,27 +854,61 @@ local CONDITIONS = {
         test = function(_, v) return v == true end,
     },
     {
+        key = "move",
+        active = function(r) return r.noMove end,
+        read = function(_, spellID) return readCanCastWhileMoving(spellID) end,
+        test = function(_, v) return v == true end,
+    },
+    {
         key = "stealth",
         active = function(r) return r.stealthOnly end,
         read = function() return readStealth() end,
         test = function(_, v) return v == true end,
     },
+    {
+        key = "targetMode",
+        active = function(r) return r.targetMode ~= nil and r.targetMode ~= "any" end,
+        read = function(r) return readTargetModeMatch(r.targetMode, r) end,
+        test = function(_, v) return v == true end,
+    },
+    {
+        key = "stunGap",
+        active = function(r) return (r.stunGapSec or 0) > 0 end,
+        read = function(r) return readStunGapReady(r.stunGapSec) end,
+        test = function(_, v) return v == true end,
+    },
 }
 
--- 逐條檢查進階條件（每幀呼叫，不建立新表）
+-- 進階條件失敗時的白話中文提示
+local COND_FAIL_LABELS = {
+    power = "主資源不符",
+    secondary = "次資源/連擊點不符",
+    charges = "充能不足",
+    targetHp = "目標血量不符",
+    buff = "增益條件不符",
+    glow = "未觸發發光",
+    stealth = "非潛行/暗舞",
+    move = "移動中（讀條技）",
+    targetMode = "目標情境不符",
+    stunGap = "連暈防重疊等待中",
+}
+
+-- 逐條檢查進階條件（回傳 passed, reason；供除錯浮窗即時顯示阻擋原因）
 local function passesConditions(rule, spellID)
     for i = 1, #CONDITIONS do
         local c = CONDITIONS[i]
         if c.active(rule) then
             local ok, v = pcall(c.read, rule, spellID)
             if not ok or v == nil then
-                if rule.unknownPolicy ~= "ignore" then return false end
+                if rule.unknownPolicy ~= "ignore" then
+                    return false, (COND_FAIL_LABELS[c.key] or c.key) .. "(秘密值)"
+                end
             elseif not c.test(rule, v) then
-                return false
+                return false, COND_FAIL_LABELS[c.key] or c.key
             end
         end
     end
-    return true
+    return true, nil
 end
 
 local function formatSlotRuleTag(ab, slot)
@@ -483,6 +933,41 @@ local function formatSlotRuleTag(ab, slot)
     if r.buffId > 0 then table.insert(tags, (r.buffMode == "missing") and "缺增益" or "有增益") end
     if r.requireGlow then table.insert(tags, "高亮") end
     if r.stealthOnly then table.insert(tags, "潛行") end
+    if r.noMove then table.insert(tags, "移動不放") end
+    if r.targetMode == "control" then
+        table.insert(tags, "精英/PvP控場")
+    elseif r.targetMode == "boss" then
+        table.insert(tags, "限王")
+    elseif r.targetMode == "pvp" then
+        table.insert(tags, "PvP")
+    elseif r.targetMode == "group_ot" then
+        table.insert(tags, "組隊防OT")
+    elseif r.targetMode == "self_lowhp" then
+        table.insert(tags, "低血自補<=" .. tostring(r.selfHpBelow > 0 and r.selfHpBelow or 45) .. "%")
+    elseif r.targetMode == "self_cc" then
+        table.insert(tags, "被控解暈")
+    elseif r.targetMode == "self_dispel_magic" then
+        table.insert(tags, "驅自身魔法")
+    elseif r.targetMode == "self_dispel_poison" then
+        table.insert(tags, "解毒")
+    elseif r.targetMode == "self_dispel_disease" then
+        table.insert(tags, "解疾病")
+    elseif r.targetMode == "self_dispel_curse" then
+        table.insert(tags, "解詛咒")
+    elseif r.targetMode == "self_dispel_pd" then
+        table.insert(tags, "解毒/疾病")
+    elseif r.targetMode == "self_dispel_pc" then
+        table.insert(tags, "解毒/詛咒")
+    elseif r.targetMode == "self_dispel_pdc" then
+        table.insert(tags, "解毒/病/咒")
+    elseif r.targetMode == "multi_cc_focus" then
+        table.insert(tags, "多怪專注控")
+    elseif r.targetMode == "multi_cc_auto" then
+        table.insert(tags, "多怪自動控")
+    end
+    if (r.stunGapSec or 0) > 0 then
+        table.insert(tags, "暈隔" .. tostring(r.stunGapSec) .. "秒")
+    end
     if not r.checkUsable then table.insert(tags, "免資源") end
     if not r.checkRange then table.insert(tags, "免射程") end
     if not r.checkCooldown then table.insert(tags, "免CD") end
@@ -607,36 +1092,40 @@ local function checkSlotCooldown(slot, spellID, ignoreGcd)
     return false, nil
 end
 
--- 評估單一快捷欄格子是否應亮綠燈（基本檢查＋全職業進階條件）
+-- 評估單一快捷欄格子是否應亮綠燈（回傳 ready, durObj, reason）
 local function evaluateSlot(slot, ab)
     local rule = getSlotRule(ab, slot)
     if not rule.enabled then
-        return false, nil
+        return false, nil, "規則停用"
     end
 
     if rule.combatOnly and UnitAffectingCombat and not UnitAffectingCombat("player") then
-        return false, nil
+        return false, nil, "未進戰鬥"
     end
 
     if rule.requireTarget and UnitExists and not UnitExists("target") then
-        return false, nil
+        return false, nil, "無目標"
     end
 
-    if not HasAction or not HasAction(slot) then
-        return false, nil
+    local actionSlot = resolveActionSlot(slot)
+    if not HasAction or not HasAction(actionSlot) then
+        return false, nil, "空格"
     end
 
-    local ok, usable, spellID = pcall(checkSlotUsable, slot)
+    local ok, usable, spellID = pcall(checkSlotUsable, actionSlot)
     if not ok then
-        return false, nil
+        return false, nil, "可用性錯誤"
     end
     if rule.checkUsable and not usable then
-        return false, nil
+        return false, nil, "不可用/資源不足"
     end
 
-    -- 進階條件（資源上下限、充能、目標血量、自身增益、觸發高亮、潛行）
-    if rule.isCustom and not passesConditions(rule, spellID) then
-        return false, nil
+    -- 進階條件（資源上下限、充能、目標血量、自身增益、觸發高亮、潛行、目標情境、連暈防重疊）
+    if rule.isCustom then
+        local condOk, condReason = passesConditions(rule, spellID)
+        if not condOk then
+            return false, nil, condReason or "進階條件不符"
+        end
     end
 
     -- 無冷卻 DoT 或自訂鎖定秒數的防連發保護（-1=自動內建、0=關閉、>0=自訂秒數）
@@ -644,25 +1133,27 @@ local function evaluateSlot(slot, ab)
         if rule.dotLockSec > 0 then
             local castAt = lastSpellCastAt[spellID]
             if castAt and (GetTime() - castAt) < rule.dotLockSec then
-                return false, nil
+                local rem = math.ceil(rule.dotLockSec - (GetTime() - castAt))
+                return false, nil, "防連發(" .. rem .. "s)"
             end
         elseif rule.dotLockSec < 0 then
             local lockUntil = dotLockUntil[spellID]
             if lockUntil and GetTime() < lockUntil then
-                return false, nil
+                local rem = math.ceil(lockUntil - GetTime())
+                return false, nil, "內建防連發(" .. rem .. "s)"
             end
         end
     end
 
     if rule.checkRange then
-        local rangeOk, inRange = pcall(checkSlotInRange, slot)
+        local rangeOk, inRange = pcall(checkSlotInRange, actionSlot)
         if not rangeOk or not inRange then
-            return false, nil
+            return false, nil, "超出射程"
         end
     end
 
     if not rule.checkCooldown then
-        return true, nil
+        return true, nil, "就緒"
     end
 
     local effectiveIgnoreGcd = ab.ignoreGcd
@@ -672,11 +1163,14 @@ local function evaluateSlot(slot, ab)
         effectiveIgnoreGcd = false
     end
 
-    local cdOk, ready, durObj = pcall(checkSlotCooldown, slot, spellID, effectiveIgnoreGcd)
+    local cdOk, ready, durObj = pcall(checkSlotCooldown, actionSlot, spellID, effectiveIgnoreGcd)
     if not cdOk then
-        return false, nil
+        return false, nil, "冷卻讀取異常"
     end
-    return ready, durObj
+    if not ready then
+        return false, durObj, "冷卻中"
+    end
+    return true, durObj, "就緒"
 end
 
 -- 單鍵設定視窗用：即時讀出這格所有條件的目前數值（讀不到的顯示紅字）
@@ -729,24 +1223,27 @@ function NS.ApplyActionBarGeometry()
     local startX = tonumber(ab.startX) or 24
     local stepX = tonumber(ab.stepX) or 28
     local barY = tonumber(ab.y) or 194
+    local row2Y = barY + (tonumber(ab.row2OffsetY) or 26)
 
-    for slot = 1, 10 do
+    for slot = 1, TOTAL_SLOTS do
         local f = slotFrames[slot]
-        local sx = startX + (slot - 1) * stepX
+        local col = (slot <= ROW1_SLOTS) and (slot - 1) or (slot - ROW1_SLOTS - 1)
+        local sx = startX + col * stepX
+        local sy = (slot <= ROW1_SLOTS) and barY or row2Y
         if f then
-            local ux, uy = physToUi(sx, barY)
+            local ux, uy = physToUi(sx, sy)
             f:SetSize(bw, bh)
             f:ClearAllPoints()
             f:SetPoint("CENTER", UIParent, "TOPLEFT", ux, -uy)
         end
         if abPanelRefs.slotCoords and abPanelRefs.slotCoords[slot] then
             local tag = formatSlotRuleTag(ab, slot)
-            abPanelRefs.slotCoords[slot]:SetText(string.format("鍵 %s (%d,%d) %s", SLOT_KEY_LABELS[slot], sx, barY, tag))
+            abPanelRefs.slotCoords[slot]:SetText(string.format("鍵 %s (%d,%d) %s", SLOT_KEY_LABELS[slot], sx, sy, tag))
         end
     end
 end
 
--- 建立 10 顆獨立快捷欄狀態色塊（純黑底 + 純綠燈 + 秘密值保護冷卻遮罩）
+-- 建立 20 顆獨立快捷欄狀態色塊（1..10 第一排 + 11..20 第二排戰術格 S1..S0）
 function NS.InitActionBar()
     ensureDotEventFrame()
     if #slotFrames > 0 then
@@ -754,7 +1251,7 @@ function NS.InitActionBar()
         return
     end
 
-    for slot = 1, 10 do
+    for slot = 1, TOTAL_SLOTS do
         local f = CreateFrame("Frame", "EAB_ActionSlot_" .. slot, UIParent)
         f:SetFrameStrata("TOOLTIP")
         f:SetClampedToScreen(true)
@@ -811,9 +1308,9 @@ end
 
 local slotLastErrPrintAt = {}
 
--- 隱藏 1~0 全部快捷欄綠燈並清除冷卻遮罩（UpdateActionBar 發生例外時呼叫）
+-- 隱藏全部快捷欄綠燈並清除冷卻遮罩（UpdateActionBar 發生例外時呼叫）
 function NS.HideAllActionBarSlots()
-    for slot = 1, 10 do
+    for slot = 1, TOTAL_SLOTS do
         local f = slotFrames[slot]
         if f then
             if f.greenTex then f.greenTex:Hide() end
@@ -822,11 +1319,11 @@ function NS.HideAllActionBarSlots()
     end
 end
 
--- 每幀輪詢更新 10 顆快捷欄紅綠燈狀態（每一格各自 pcall 保護，出錯只熄滅該格）
+-- 每幀輪詢更新快捷欄紅綠燈狀態（第一排 1~0，啟用時含第二排 S1~S6；每格各自 pcall 保護）
 function NS.UpdateActionBar(forceGreen)
     local ab = getBarConfig()
     if not ab.enabled then
-        for slot = 1, 10 do
+        for slot = 1, TOTAL_SLOTS do
             local f = slotFrames[slot]
             if f then
                 if f.greenTex then f.greenTex:Hide() end
@@ -837,7 +1334,19 @@ function NS.UpdateActionBar(forceGreen)
         return
     end
 
-    for slot = 1, 10 do
+    local maxSlot = ab.row2Enabled and TOTAL_SLOTS or ROW1_SLOTS
+    if not ab.row2Enabled then
+        for slot = ROW1_SLOTS + 1, TOTAL_SLOTS do
+            local f = slotFrames[slot]
+            if f then
+                if f.greenTex then f.greenTex:Hide() end
+                if f.cd and f.cd.Clear then pcall(f.cd.Clear, f.cd) end
+                f:Hide()
+            end
+        end
+    end
+
+    for slot = 1, maxSlot do
         local f = slotFrames[slot]
         if f then
             local ok, err = pcall(function()
@@ -873,7 +1382,317 @@ function NS.UpdateActionBar(forceGreen)
             end
         end
     end
+    if debugHudFrame and debugHudFrame:IsShown() then
+        pcall(updateDebugHud, ab)
+    end
 end
+
+-- ===== 遊戲內即時除錯浮窗（/eab debug）：顯示 1~0 格亮滅與阻擋原因 =====
+local debugHudFrame = nil
+local debugHudLastRefresh = 0
+
+local function getSlotSpellName(slot)
+    if not GetActionInfo then return nil end
+    local okInfo, actionType, id = pcall(GetActionInfo, slot)
+    if not okInfo or not actionType then return nil end
+    if actionType == "spell" and id then
+        if C_Spell and C_Spell.GetSpellInfo then
+            local okS, info = pcall(C_Spell.GetSpellInfo, id)
+            if okS and type(info) == "table" and type(info.name) == "string" then
+                return info.name
+            end
+        end
+    elseif actionType == "macro" and id and GetMacroInfo then
+        local okM, mname = pcall(GetMacroInfo, id)
+        if okM and type(mname) == "string" and mname ~= "" then
+            return mname
+        end
+    end
+    return nil
+end
+
+local function ensureDebugHud()
+    if debugHudFrame then return debugHudFrame end
+    local f = CreateFrame("Frame", "ESP32AssistBlocksDebugHUD", UIParent, "BackdropTemplate")
+    f:SetSize(270, 225)
+    f:SetFrameStrata("HIGH")
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local db = NS.GetAccountConfig and NS.GetAccountConfig() or ESP32AssistBlocksDB
+        if type(db) == "table" then
+            local point, _, relPoint, x, y = self:GetPoint()
+            db.debugHud = { shown = self:IsShown(), point = point, relPoint = relPoint, x = x, y = y }
+        end
+    end)
+    if f.SetBackdrop then
+        f:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Buttons\\WHITE8X8",
+            edgeSize = 1,
+        })
+        f:SetBackdropColor(0.05, 0.07, 0.11, 0.84)
+        f:SetBackdropBorderColor(0.22, 0.74, 0.97, 0.85)
+    end
+
+    local db = NS.GetAccountConfig and NS.GetAccountConfig() or ESP32AssistBlocksDB
+    local pos = (type(db) == "table" and type(db.debugHud) == "table") and db.debugHud or nil
+    if pos and pos.point and pos.x and pos.y then
+        f:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x, pos.y)
+    else
+        f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -24, -180)
+    end
+
+    local header = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    header:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -7)
+    header:SetText("|cff38bdf8/eab 即時除錯浮窗|r（可拖曳）")
+
+    local closeBtn = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    closeBtn:SetSize(20, 20)
+    closeBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -2, -2)
+    closeBtn:SetScript("OnClick", function()
+        f:Hide()
+        local cfg = NS.GetAccountConfig and NS.GetAccountConfig() or ESP32AssistBlocksDB
+        if type(cfg) == "table" then
+            cfg.debugHud = cfg.debugHud or {}
+            cfg.debugHud.shown = false
+        end
+    end)
+
+    local body = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    body:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -24)
+    body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 6)
+    body:SetJustifyH("LEFT")
+    body:SetJustifyV("TOP")
+    body:SetSpacing(2)
+    f.body = body
+
+    f:Hide()
+    debugHudFrame = f
+    return f
+end
+
+local function updateDebugHud(ab)
+    if not debugHudFrame or not debugHudFrame:IsShown() then return end
+    local now = GetTime()
+    if (now - debugHudLastRefresh) < 0.15 then return end
+    debugHudLastRefresh = now
+
+    local lines = {}
+    local sid = currentSpecID()
+    local inCombat = (UnitAffectingCombat and UnitAffectingCombat("player")) and "|cfff97316戰鬥中|r" or "|cff94a3b8脫戰|r"
+    local st = readStealth()
+    local stTxt = (st == true) and "|cffc084fc潛行|r" or ((st == nil) and "|cfff87171秘密值|r" or "顯形")
+    local pt, token = primaryPower()
+    local pVal = readPower(pt)
+    local sec = secondaryPower()
+    local sVal = sec and readPower(sec) or nil
+    local resTxt = powerName(pt, token) .. ":" .. (pVal ~= nil and tostring(pVal) or "?")
+    if sec then
+        resTxt = resTxt .. "  " .. powerName(sec) .. ":" .. (sVal ~= nil and tostring(sVal) or "?")
+    end
+    lines[#lines + 1] = string.format("專精:%d  %s  %s", sid, inCombat, stTxt)
+    lines[#lines + 1] = "|cff93c5fd" .. resTxt .. "|r"
+
+    local shownSlots = 0
+    for slot = 1, 10 do
+        local okEval, ready, _, reason = pcall(evaluateSlot, slot, ab)
+        local key = SLOT_KEY_LABELS[slot]
+        if okEval then
+            if reason ~= "空格" then
+                shownSlots = shownSlots + 1
+                local sname = getSlotSpellName(slot) or ("格" .. key)
+                if ready then
+                    lines[#lines + 1] = string.format("|cff22c55e[%s] %s：亮綠燈|r", key, sname)
+                else
+                    lines[#lines + 1] = string.format("|cff94a3b8[%s] %s：|r|cfffbbf24%s|r", key, sname, tostring(reason or "熄滅"))
+                end
+            end
+        end
+    end
+    if shownSlots == 0 then
+        lines[#lines + 1] = "|cff94a3b8（主快捷列 1~0 目前沒有技能）|r"
+    end
+    debugHudFrame.body:SetText(table.concat(lines, "\n"))
+    debugHudFrame:SetHeight(math.max(100, 34 + #lines * 15))
+end
+
+function NS.ToggleDebugHud(forceState)
+    local f = ensureDebugHud()
+    local show = (forceState ~= nil) and (forceState == true) or (not f:IsShown())
+    if show then
+        f:Show()
+        debugHudLastRefresh = 0
+        pcall(updateDebugHud, getBarConfig())
+        print("|cff38bdf8ESP32AssistBlocks:|r 已開啟即時除錯浮窗（再打 /eab debug 可關閉）。")
+    else
+        f:Hide()
+        print("|cff38bdf8ESP32AssistBlocks:|r 已關閉即時除錯浮窗。")
+    end
+    local db = NS.GetAccountConfig and NS.GetAccountConfig() or ESP32AssistBlocksDB
+    if type(db) == "table" then
+        db.debugHud = db.debugHud or {}
+        db.debugHud.shown = show
+    end
+end
+
+-- ===== 一鍵釣魚純淨音效（/eab fishsound 與熱鍵綁定）：備份並暫停音樂/環境音/對話＋重抓音效裝置 =====
+BINDING_HEADER_ESP32ASSISTBLOCKS = "ESP32AssistBlocks"
+BINDING_NAME_EAB_TOGGLE_FISHSOUND = "切換釣魚純淨音效 (/eab fishsound)"
+BINDING_NAME_EAB_FISHSOUND_ON = "開啟釣魚純淨音效 (ESP32)"
+BINDING_NAME_EAB_FISHSOUND_OFF = "恢復原本遊戲音效 (PC)"
+
+local FISH_SOUND_CVARS = {
+    "Sound_EnableMusic",
+    "Sound_EnableAmbience",
+    "Sound_EnableDialog",
+    "Sound_EnableErrorSpeech",
+    "Sound_EnableSFX",
+    "Sound_EnableAllSound",
+    "Sound_OutputDriverIndex",
+}
+
+local function safeGetCVar(name)
+    if C_CVar and C_CVar.GetCVar then
+        local ok, v = pcall(C_CVar.GetCVar, name)
+        if ok then return v end
+    elseif GetCVar then
+        local ok, v = pcall(GetCVar, name)
+        if ok then return v end
+    end
+    return nil
+end
+
+local function safeSetCVar(name, val)
+    if C_CVar and C_CVar.SetCVar then
+        pcall(C_CVar.SetCVar, name, tostring(val))
+    elseif SetCVar then
+        pcall(SetCVar, name, tostring(val))
+    end
+end
+
+-- 在魔獸音效裝置清單中尋找 ESP32 Fishing Speaker 的索引（若熱插拔尚未更新清單，先重啟一次再找）
+local function findEsp32DriverIndex()
+    if not Sound_GameSystem_GetNumOutputDrivers or not Sound_GameSystem_GetOutputDriverNameByIndex then
+        return nil, nil
+    end
+    local function scan()
+        local okN, n = pcall(Sound_GameSystem_GetNumOutputDrivers)
+        if not okN or type(n) ~= "number" then return nil, nil end
+        for i = 0, n - 1 do
+            local okName, dname = pcall(Sound_GameSystem_GetOutputDriverNameByIndex, i)
+            if okName and type(dname) == "string" then
+                local low = string.lower(dname)
+                if string.find(low, "esp32", 1, true) or string.find(low, "fishing speaker", 1, true) then
+                    return i, dname
+                end
+            end
+        end
+        return nil, nil
+    end
+    local idx, dname = scan()
+    if idx ~= nil then return idx, dname end
+    if Sound_GameSystem_RestartSoundSystem then
+        pcall(Sound_GameSystem_RestartSoundSystem)
+        return scan()
+    end
+    return nil, nil
+end
+
+function NS.ToggleFishSound(forceState)
+    local db = NS.GetAccountConfig and NS.GetAccountConfig() or ESP32AssistBlocksDB
+    if type(db) ~= "table" then return end
+    local curActive = type(db.fishSoundBackup) == "table" and db.fishSoundBackup.active == true
+    local target = (forceState ~= nil) and (forceState == true) or (not curActive)
+
+    if target and not curActive then
+        local prev = {}
+        for _, cv in ipairs(FISH_SOUND_CVARS) do
+            prev[cv] = safeGetCVar(cv)
+        end
+        db.fishSoundBackup = { active = true, prev = prev }
+        safeSetCVar("Sound_EnableAllSound", 1)
+        safeSetCVar("Sound_EnableSFX", 1)
+        safeSetCVar("Sound_EnableMusic", 0)
+        safeSetCVar("Sound_EnableAmbience", 0)
+        safeSetCVar("Sound_EnableDialog", 0)
+        safeSetCVar("Sound_EnableErrorSpeech", 0)
+        local espIdx, espName = findEsp32DriverIndex()
+        if espIdx ~= nil then
+            safeSetCVar("Sound_OutputDriverIndex", espIdx)
+        end
+        if Sound_GameSystem_RestartSoundSystem then
+            pcall(Sound_GameSystem_RestartSoundSystem)
+        end
+        if espName then
+            print("|cff38bdf8ESP32AssistBlocks:|r 已開啟【釣魚純淨音效】並將魔獸輸出切至：" .. tostring(espName))
+        else
+            print("|cffffaa00ESP32AssistBlocks:|r 已暫停音樂／環境音／對話，但在魔獸裝置清單找不到 ESP32 喇叭（請確認原生 USB 已插）。")
+        end
+    elseif (not target) and curActive then
+        local prev = db.fishSoundBackup.prev or {}
+        for _, cv in ipairs(FISH_SOUND_CVARS) do
+            if prev[cv] ~= nil then
+                safeSetCVar(cv, prev[cv])
+            end
+        end
+        db.fishSoundBackup = nil
+        if Sound_GameSystem_RestartSoundSystem then
+            pcall(Sound_GameSystem_RestartSoundSystem)
+        end
+        print("|cff38bdf8ESP32AssistBlocks:|r 已恢復【原本遊戲音效】（音樂、環境音、對話與輸出裝置已還原）。")
+    end
+end
+
+function ESP32AssistBlocks_ToggleFishSound()
+    if NS.ToggleFishSound then NS.ToggleFishSound() end
+end
+
+function ESP32AssistBlocks_SetFishSound(enable)
+    if NS.ToggleFishSound then NS.ToggleFishSound(enable == true) end
+end
+
+-- 在按鈕「釣魚純淨音效」右鍵或 /eab 綁定預設 CTRL-SHIFT-F10(開) / CTRL-SHIFT-F12(還原) 熱鍵（避開 F11 重載熱鍵）
+function NS.BindDefaultFishSoundKey(silent)
+    if InCombatLockdown and InCombatLockdown() then
+        if not silent then
+            print("|cffffaa00ESP32AssistBlocks:|r 戰鬥中無法修改按鍵綁定，請脫戰後再按。")
+        end
+        return
+    end
+    if SetBinding and SaveBindings and GetCurrentBindingSet then
+        pcall(SetBinding, "CTRL-SHIFT-F10", "EAB_FISHSOUND_ON")
+        pcall(SetBinding, "CTRL-SHIFT-F12", "EAB_FISHSOUND_OFF")
+        pcall(SaveBindings, GetCurrentBindingSet())
+        print("|cff38bdf8ESP32AssistBlocks:|r 已將【Ctrl+Shift+F10 / F12】綁定為釣魚音效開關，壓 ESP32 BOOT 即可自動切換與恢復。")
+    end
+end
+
+-- 進遊戲後若 CTRL-SHIFT-F10 / F12 尚未被佔用，自動幫忙綁好（免手動右鍵）
+local fishBindFrame = CreateFrame("Frame")
+fishBindFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+fishBindFrame:SetScript("OnEvent", function(self)
+    self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+    if not GetBindingKey or not GetBindingAction then return end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(2, function()
+            if InCombatLockdown and InCombatLockdown() then return end
+            local okK1, kOn = pcall(GetBindingKey, "EAB_FISHSOUND_ON")
+            local okK2, kOff = pcall(GetBindingKey, "EAB_FISHSOUND_OFF")
+            local okA1, a1 = pcall(GetBindingAction, "CTRL-SHIFT-F10")
+            local okA2, a2 = pcall(GetBindingAction, "CTRL-SHIFT-F12")
+            local needOn = okK1 and (not kOn or kOn == "") and okA1 and (not a1 or a1 == "" or a1 == "EAB_TOGGLE_FISHSOUND")
+            local needOff = okK2 and (not kOff or kOff == "" or kOff == "CTRL-SHIFT-F11") and okA2 and (not a2 or a2 == "")
+            if needOn or needOff then
+                NS.BindDefaultFishSoundKey(true)
+            end
+        end)
+    end
+end)
 
 -- 切換移動解鎖狀態
 function NS.SetActionBarMoveMode(on)
@@ -915,7 +1734,13 @@ function NS.BuildActionBarPanel(parent)
     chatLogCb:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -104)
     local chatLogLbl = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     chatLogLbl:SetPoint("LEFT", chatLogCb, "RIGHT", 4, 0)
-    chatLogLbl:SetText("登入自動開啟 /chatlog（已整合原 AutoChatLog 釣魚拾取統計）")
+    chatLogLbl:SetText("自動 /chatlog（釣魚拾取）")
+
+    local combatLogCb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    combatLogCb:SetPoint("TOPLEFT", panel, "TOPLEFT", 250, -104)
+    local combatLogLbl = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    combatLogLbl:SetPoint("LEFT", combatLogCb, "RIGHT", 4, 0)
+    combatLogLbl:SetText("自動 /combatlog（完整傷害／怪／PK 紀錄）")
 
     local function makeNumBox(labelText, x, y, boxX)
         local lbl = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -1288,6 +2113,7 @@ function NS.BuildActionBarPanel(parent)
         enableCb:SetChecked(ab.enabled and true or false)
         gcdCb:SetChecked(ab.ignoreGcd and true or false)
         chatLogCb:SetChecked(db.autoChatLog ~= false)
+        combatLogCb:SetChecked(db.autoCombatLog ~= false)
         startXBox:SetText(tostring(ab.startX))
         stepXBox:SetText(tostring(ab.stepX))
         yBox:SetText(tostring(ab.y))
@@ -1312,6 +2138,19 @@ function NS.BuildActionBarPanel(parent)
         db.autoChatLog = self:GetChecked() and true or false
         if db.autoChatLog and LoggingChat and not LoggingChat() then
             LoggingChat(true)
+        end
+    end)
+
+    combatLogCb:SetScript("OnClick", function(self)
+        local db = NS.GetAccountConfig and NS.GetAccountConfig() or ESP32AssistBlocksDB
+        db.autoCombatLog = self:GetChecked() and true or false
+        if LoggingCombat then
+            if db.autoCombatLog and not LoggingCombat() then
+                if C_CVar and C_CVar.SetCVar then pcall(C_CVar.SetCVar, "advancedCombatLogging", "1") end
+                pcall(LoggingCombat, true)
+            elseif (not db.autoCombatLog) and LoggingCombat() then
+                pcall(LoggingCombat, false)
+            end
         end
     end)
 
@@ -1348,6 +2187,52 @@ function NS.BuildActionBarPanel(parent)
         print("|cff38bdf8ESP32AssistBlocks:|r 已還原快捷欄 1~0 通用預設座標 (24..276, 194)！")
     end)
 
+    -- 快捷套用 Python 送來的 1~0 快捷列與 /eab 色塊規則（等同 /eab barapply）
+    local barApplyBtn = CreateFrame("Button", nil, panel, "GameMenuButtonTemplate")
+    barApplyBtn:SetSize(168, 26)
+    barApplyBtn:SetPoint("LEFT", resetBtn, "RIGHT", 8, 0)
+    barApplyBtn:SetText("套用 Python 配置")
+    barApplyBtn:SetScript("OnClick", function()
+        if NS.ShowPendingBarLayout then
+            NS.ShowPendingBarLayout(true)
+        else
+            print("|cffffaa00ESP32AssistBlocks:|r 尚未載入快捷列套用模組（BarApply）。")
+        end
+    end)
+
+    -- 切換遊戲內即時除錯浮窗（等同 /eab debug）
+    local debugHudBtn = CreateFrame("Button", nil, panel, "GameMenuButtonTemplate")
+    debugHudBtn:SetSize(130, 26)
+    debugHudBtn:SetPoint("LEFT", barApplyBtn, "RIGHT", 8, 0)
+    debugHudBtn:SetText("即時除錯浮窗")
+    debugHudBtn:SetScript("OnClick", function()
+        if NS.ToggleDebugHud then NS.ToggleDebugHud() end
+    end)
+
+    -- 切換釣魚純淨音效＋重抓音效裝置（左鍵切換；右鍵綁定 F10 供 BOOT 鍵連動）
+    local fishSoundBtn = CreateFrame("Button", nil, panel, "GameMenuButtonTemplate")
+    fishSoundBtn:SetSize(135, 26)
+    fishSoundBtn:SetPoint("LEFT", debugHudBtn, "RIGHT", 8, 0)
+    fishSoundBtn:SetText("釣魚純淨音效")
+    fishSoundBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    fishSoundBtn:SetScript("OnClick", function(_, btn)
+        if btn == "RightButton" then
+            if NS.BindDefaultFishSoundKey then NS.BindDefaultFishSoundKey() end
+        else
+            if NS.ToggleFishSound then NS.ToggleFishSound() end
+        end
+    end)
+    fishSoundBtn:SetScript("OnEnter", function(self)
+        if GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine("釣魚純淨音效 (/eab fishsound)", 0.22, 0.74, 0.97)
+            GameTooltip:AddLine("左鍵：開啟/還原（暫停音樂、環境音、對話並重抓音效裝置）", 1, 1, 1, true)
+            GameTooltip:AddLine("右鍵：一鍵綁定 F10 熱鍵（供 ESP32 BOOT 鍵自動連動）", 0.98, 0.75, 0.14, true)
+            GameTooltip:Show()
+        end
+    end)
+    fishSoundBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
     panel:SetScript("OnShow", refreshPanel)
     refreshPanel()
     return panel
@@ -1368,6 +2253,11 @@ local PROBE_CATS = {
     { key = "auraList",    label = "自身增益清單" },
     { key = "auraById",    label = "依 ID 查自身增益" },
     { key = "stealth",     label = "潛行狀態" },
+    { key = "plateThreat", label = "敵方名條仇恨（自動群怪）" },
+    { key = "plateCombat", label = "敵方名條戰鬥中（自動群怪）" },
+    { key = "dmgCurrent",  label = "傷害統計：本場總傷害（自動調校）" },
+    { key = "dmgOverall",  label = "傷害統計：累計總傷害（自動調校）" },
+    { key = "dmgDuration", label = "傷害統計：本場戰鬥秒數（自動調校）" },
 }
 local probe = nil
 
@@ -1477,6 +2367,48 @@ local function probeSample()
         local ok, st = pcall(IsStealthed)
         probeMark("stealth", ok and probeClassify(st) or "error")
     end
+
+    -- 自動群怪靠敵方名條：分別檢查仇恨與戰鬥狀態在戰鬥中讀不讀得到（需開啟敵方名條）
+    if C_NamePlate and C_NamePlate.GetNamePlates then
+        local okP, plates = pcall(C_NamePlate.GetNamePlates, false)
+        if okP and type(plates) == "table" then
+            for _, plate in ipairs(plates) do
+                local unit = plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
+                if unit then
+                    local okA, att = pcall(UnitCanAttack, "player", unit)
+                    if okA and not isSecret(att) and att then
+                        local okT, th = pcall(UnitThreatSituation, "player", unit)
+                        probeMark("plateThreat", okT and (isSecret(th) and "secret" or "ok") or "error")
+                        local okC, ic = pcall(UnitAffectingCombat, unit)
+                        probeMark("plateCombat", okC and probeClassify(ic) or "error")
+                    end
+                end
+            end
+        end
+    end
+
+    -- 自動調校靠遊戲內建傷害統計（C_DamageMeter）：官方標註「戰鬥中是秘密值」，這裡確認脫戰後讀不讀得到
+    if C_DamageMeter and Enum and Enum.DamageMeterSessionType and Enum.DamageMeterType then
+        local guid = UnitGUID and UnitGUID("player")
+        local function total(sessionType)
+            if not C_DamageMeter.GetCombatSessionSourceFromType then return false, nil end
+            local ok, src = pcall(C_DamageMeter.GetCombatSessionSourceFromType, sessionType, Enum.DamageMeterType.DamageDone, guid)
+            if not ok then return false, nil end
+            if src == nil or isSecret(src) then return true, src end
+            return true, src.totalAmount
+        end
+        local okC, cur = total(Enum.DamageMeterSessionType.Current)
+        probeMark("dmgCurrent", okC and probeClassify(cur) or "error")
+        local okO, ovr = total(Enum.DamageMeterSessionType.Overall)
+        probeMark("dmgOverall", okO and probeClassify(ovr) or "error")
+        if C_DamageMeter.GetSessionDurationSeconds then
+            local okD, dur = pcall(C_DamageMeter.GetSessionDurationSeconds, Enum.DamageMeterSessionType.Current)
+            probeMark("dmgDuration", okD and probeClassify(dur) or "error")
+        end
+        if not probe.inCombatNow and okC and type(cur) == "number" and not isSecret(cur) then
+            probe.lastDamage = cur   -- 脫戰後讀到的數字留著，結果裡一併顯示
+        end
+    end
 end
 
 local function probeVerdict(t)
@@ -1515,7 +2447,11 @@ function NS.StopSecretProbe(silent)
         samples = probe.samples,
         combatSamples = probe.combatSamples,
         results = summary,
+        lastDamage = probe.lastDamage,
     }
+    if not silent and probe.lastDamage then
+        print(string.format("  脫戰後讀到的本場總傷害：%d（可對照遊戲內建傷害統計確認是否正確）", probe.lastDamage))
+    end
     if not silent then
         print("|cff38bdf8ESP32AssistBlocks:|r 結果已記錄，輸入 /reload 後會寫進設定檔（Python 端可讀取）。")
     end

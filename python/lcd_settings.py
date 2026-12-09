@@ -231,7 +231,46 @@ def defaults() -> dict:
         "show_rate": True,
         "show_counts": True,
         "show_footer": True,
+        "key_history": True,
+        "keep_combat": True,
+        "key_blink": True,
+        "show_dps": True,
+        "dps_slot_1": "dps",
+        "dps_slot_2": "total",
+        "dps_slot_3": "crit_pct",
+        "dps_slot_4": "in_dodge",
+        "summary_duration_s": 6,
+        "summary_delay_s": 1,
+        "show_skill_summary": True,
+        "skill_summary_mode": "count_dmg",
     }
+
+
+LCD_SKILL_SUMMARY_MODES: tuple[tuple[str, str], ...] = (
+    ("off", "不顯示第 2 頁"),
+    ("count_dmg", "技能＋次數＋傷害"),
+    ("count", "技能＋次數"),
+    ("dmg", "技能＋傷害"),
+)
+_SKILL_MODE_KEYS = {k for k, _ in LCD_SKILL_SUMMARY_MODES}
+_SKILL_MODE_LABEL_TO_KEY = {lbl: k for k, lbl in LCD_SKILL_SUMMARY_MODES}
+_SKILL_MODE_KEY_TO_LABEL = {k: lbl for k, lbl in LCD_SKILL_SUMMARY_MODES}
+
+
+LCD_SUMMARY_ITEMS: tuple[tuple[str, str], ...] = (
+    ("none", "不顯示"),
+    ("dps", "每秒傷害 (DPS)"),
+    ("total", "總傷害 (TOT)"),
+    ("crit_pct", "爆擊率 (CRT%)"),
+    ("in_dodge", "被閃躲 (DOD)"),
+    ("in_parry", "被招架 (PAR)"),
+    ("in_block", "被格檔 (BLK)"),
+    ("interrupts", "斷法數 (INT)"),
+    ("out_miss", "未命中 (MIS)"),
+)
+_SUMMARY_KEYS = {k for k, _ in LCD_SUMMARY_ITEMS}
+_SUMMARY_LABEL_TO_KEY = {label: k for k, label in LCD_SUMMARY_ITEMS}
+_SUMMARY_KEY_TO_LABEL = {k: label for k, label in LCD_SUMMARY_ITEMS}
 
 
 def sanitize_ascii(text, max_len: int = 15, fallback: str = DEFAULT_TEST_MESSAGE) -> str:
@@ -285,9 +324,48 @@ def validate(raw=None) -> dict:
     except (TypeError, ValueError):
         pass
 
-    for bk in ("show_rate", "show_counts", "show_footer"):
+    for bk in ("show_rate", "show_counts", "show_footer", "key_history", "keep_combat", "key_blink", "show_dps", "show_skill_summary"):
         if bk in raw:
             d[bk] = bool(raw.get(bk))
+
+    for sk in ("dps_slot_1", "dps_slot_2", "dps_slot_3", "dps_slot_4"):
+        val = str(raw.get(sk, d[sk]) or "").strip()
+        if val in _SUMMARY_LABEL_TO_KEY:
+            val = _SUMMARY_LABEL_TO_KEY[val]
+        if val in _SUMMARY_KEYS:
+            d[sk] = val
+
+    try:
+        dur = int(raw.get("summary_duration_s", d["summary_duration_s"]))
+        d["summary_duration_s"] = max(2, min(30, dur))
+    except (TypeError, ValueError):
+        pass
+
+    try:
+        dly = int(raw.get("summary_delay_s", d["summary_delay_s"]))
+        d["summary_delay_s"] = max(1, min(10, dly))
+    except (TypeError, ValueError):
+        pass
+
+    sm = str(raw.get("skill_summary_mode", d["skill_summary_mode"]) or "").strip()
+    if sm in _SKILL_MODE_LABEL_TO_KEY:
+        sm = _SKILL_MODE_LABEL_TO_KEY[sm]
+    if sm in _SKILL_MODE_KEYS:
+        d["skill_summary_mode"] = sm
+    if "show_skill_summary" in raw and not bool(raw.get("show_skill_summary")) and "skill_summary_mode" not in raw:
+        d["skill_summary_mode"] = "off"
+    d["show_skill_summary"] = d["skill_summary_mode"] != "off"
+
+    # 相容舊版單一開關：若使用者明確關閉 show_dps 且未指定 slot，則四格皆為 none
+    if (
+        "show_dps" in raw
+        and not bool(raw.get("show_dps"))
+        and not any(f"dps_slot_{i}" in raw for i in range(1, 5))
+    ):
+        for i in range(1, 5):
+            d[f"dps_slot_{i}"] = "none"
+
+    d["show_dps"] = any(d[f"dps_slot_{i}"] != "none" for i in range(1, 5))
 
     return d
 
@@ -321,6 +399,248 @@ def to_udp_command(settings: dict) -> dict:
         "show_rate": cfg["show_rate"],
         "show_counts": cfg["show_counts"],
         "show_footer": cfg["show_footer"],
+        "key_history": cfg["key_history"],
+        "keep_combat": cfg["keep_combat"],
+        "key_blink": cfg["key_blink"],
+        "show_dps": cfg["show_dps"],
+        "dps_slot_1": cfg["dps_slot_1"],
+        "dps_slot_2": cfg["dps_slot_2"],
+        "dps_slot_3": cfg["dps_slot_3"],
+        "dps_slot_4": cfg["dps_slot_4"],
+        "summary_duration_s": cfg["summary_duration_s"],
+    }
+
+
+def _short_num(v: float) -> str:
+    if v >= 1_000_000:
+        return f"{v / 1_000_000:.1f}M"
+    if v >= 1_000:
+        return f"{v / 1_000:.1f}K"
+    return f"{int(round(v))}"
+
+
+def _format_summary_metric(key: str, summary: dict, combatlog: dict | None = None) -> str:
+    """將單一結算指標格式化為精簡 ASCII 字串。"""
+    cl = combatlog or {}
+    in_avoid = cl.get("in_avoid") or {}
+    out_avoid = cl.get("out_avoid") or {}
+    if key == "dps":
+        dps = float(summary.get("dps") or cl.get("dps") or 0)
+        return f"DPS:{_short_num(dps)}" if dps > 0 else ""
+    if key == "total":
+        total = float(summary.get("total") or cl.get("total_done") or cl.get("total_dmg") or 0)
+        return f"TOT:{_short_num(total)}"
+    if key == "crit_pct":
+        crit = float(cl.get("crit_pct") or summary.get("crit_pct") or 0)
+        return f"CRT:{crit:.0f}%"
+    if key == "in_dodge":
+        return f"DOD:{int(in_avoid.get('dodge', 0))}"
+    if key == "in_parry":
+        return f"PAR:{int(in_avoid.get('parry', 0))}"
+    if key == "in_block":
+        return f"BLK:{int(in_avoid.get('block', 0))}"
+    if key == "interrupts":
+        return f"INT:{int(cl.get('interrupts_done', 0))}"
+    if key == "out_miss":
+        return f"MIS:{int(out_avoid.get('miss', 0))}"
+    return ""
+
+
+def format_combat_summary_lines(
+    summary: dict,
+    lcd_cfg: dict | None = None,
+    combatlog: dict | None = None,
+) -> list[str]:
+    """依選擇的第 1~4 項產生最多 4 格短字串（每格 <=15 字元 ASCII）。"""
+    cfg = validate(lcd_cfg) if lcd_cfg is not None else defaults()
+    parts: list[str] = []
+    for i in range(1, 5):
+        slot_key = cfg.get(f"dps_slot_{i}", "none")
+        if slot_key == "none":
+            continue
+        txt = _format_summary_metric(slot_key, summary, combatlog=combatlog)
+        if txt and txt not in parts:
+            parts.append(txt[:15])
+    return parts[:4]
+
+
+_ZH_SUMMARY_SPEC: dict[str, tuple[str, str]] = {
+    "dps": ("秒傷", "#22C55E"),
+    "total": ("總傷", "#38BDF8"),
+    "crit_pct": ("爆擊", "#FACC15"),
+    "in_dodge": ("閃躲", "#F472B6"),
+    "in_parry": ("招架", "#FB923C"),
+    "in_block": ("格檔", "#A78BFA"),
+    "interrupts": ("斷法", "#2DD4BF"),
+    "out_miss": ("未中", "#94A3B8"),
+}
+
+
+def format_combat_summary_zh_lines(
+    summary: dict,
+    lcd_cfg: dict | None = None,
+    combatlog: dict | None = None,
+) -> list[tuple[str, str]]:
+    """依選擇的第 1~4 項產生中文結算項目與顏色 (文字, #RRGGBB)。"""
+    cfg = validate(lcd_cfg) if lcd_cfg is not None else defaults()
+    cl = combatlog or {}
+    in_avoid = cl.get("in_avoid") or {}
+    out_avoid = cl.get("out_avoid") or {}
+    items: list[tuple[str, str]] = []
+    seen_keys: set[str] = set()
+    for i in range(1, 5):
+        slot_key = cfg.get(f"dps_slot_{i}", "none")
+        if slot_key == "none" or slot_key in seen_keys or slot_key not in _ZH_SUMMARY_SPEC:
+            continue
+        label, color = _ZH_SUMMARY_SPEC[slot_key]
+        val_str = ""
+        if slot_key == "dps":
+            dps = float(summary.get("dps") or cl.get("dps") or 0)
+            if dps > 0:
+                val_str = _short_num(dps)
+        elif slot_key == "total":
+            total = float(summary.get("total") or cl.get("total_done") or cl.get("total_dmg") or 0)
+            val_str = _short_num(total)
+        elif slot_key == "crit_pct":
+            crit = float(cl.get("crit_pct") or summary.get("crit_pct") or 0)
+            val_str = f"{crit:.0f}%"
+        elif slot_key == "in_dodge":
+            val_str = str(int(in_avoid.get("dodge", 0)))
+        elif slot_key == "in_parry":
+            val_str = str(int(in_avoid.get("parry", 0)))
+        elif slot_key == "in_block":
+            val_str = str(int(in_avoid.get("block", 0)))
+        elif slot_key == "interrupts":
+            val_str = str(int(cl.get("interrupts_done", 0)))
+        elif slot_key == "out_miss":
+            val_str = str(int(out_avoid.get("miss", 0)))
+        if val_str:
+            seen_keys.add(slot_key)
+            items.append((f"{label} {val_str}", color))
+    return items[:4]
+
+
+_SKILL_CARD_COLORS = ("#22C55E", "#38BDF8", "#FACC15", "#F472B6")
+
+
+def _fallback_spells_from_damage_strip(summary: dict | None, class_id: str = "") -> list[dict]:
+    """當 WoWCombatLog 尚未寫入磁碟時，改用 damage_strip 的 spells 陣列補齊前 4 招技能。"""
+    if not isinstance(summary, dict):
+        return []
+    raw_sp = summary.get("spells") or []
+    if not raw_sp:
+        return []
+    names: dict[int, str] = {6603: "普通攻擊"}
+    try:
+        import combat_efficiency
+        names.update(combat_efficiency._spell_names(class_id or ""))
+    except Exception:
+        pass
+    out: list[dict] = []
+    for sp in raw_sp:
+        if not isinstance(sp, dict) or sp.get("id") is None:
+            continue
+        sid = int(sp["id"])
+        nm = names.get(sid) or f"技能{sid}"
+        out.append({"name": nm, "damage": float(sp.get("amount") or 0), "hits": int(sp.get("hits") or 0)})
+    return out
+
+
+def format_skill_summary_zh_lines(
+    combatlog: dict | None,
+    lcd_cfg: dict | None = None,
+    summary: dict | None = None,
+    class_id: str = "",
+) -> list[tuple[str, str]]:
+    """從 WoWCombatLog（或 damage_strip 備援）取出前 4 招技能（依設定顯示次數／次數＋傷害／傷害）。"""
+    cfg = validate(lcd_cfg) if lcd_cfg is not None else defaults()
+    mode = cfg.get("skill_summary_mode", "count_dmg")
+    if mode == "off":
+        return []
+    cl = combatlog or {}
+    spells = [s for s in (cl.get("spells_done") or []) if isinstance(s, dict) and s.get("name")]
+    if not spells:
+        spells = _fallback_spells_from_damage_strip(summary, class_id=class_id)
+    if not spells:
+        return []
+    non_swing = [s for s in spells if s.get("name") != "普通攻擊"]
+    picked = (non_swing or spells)[:4]
+    out: list[tuple[str, str]] = []
+    for idx, sp in enumerate(picked):
+        raw_name = str(sp.get("name") or "").strip()
+        hits = int(sp.get("hits") or 0)
+        dmg = float(sp.get("damage") or 0)
+        if hits <= 0 and dmg <= 0:
+            continue
+        if mode == "count_dmg":
+            if hits > 0:
+                txt = f"{raw_name[:3]} ×{hits} {_short_num(dmg)}"
+            else:
+                txt = f"{raw_name[:4]} {_short_num(dmg)}"
+        elif mode == "dmg":
+            txt = f"{raw_name[:4]} {_short_num(dmg)}"
+        else:
+            if hits > 0:
+                txt = f"{raw_name[:5]} ×{hits}"
+            else:
+                txt = f"{raw_name[:4]} {_short_num(dmg)}"
+        out.append((txt, _SKILL_CARD_COLORS[idx % len(_SKILL_CARD_COLORS)]))
+    return out
+
+
+def skill_summary_udp_command(
+    combatlog: dict | None,
+    lcd_cfg: dict | None = None,
+    summary: dict | None = None,
+    class_id: str = "",
+) -> dict:
+    """產生推播至 ESP32 LCD 的第 2 頁「技能次數／傷害」UDP 指令。"""
+    cfg = validate(lcd_cfg) if lcd_cfg is not None else defaults()
+    cl = combatlog or {}
+    spells = [s for s in (cl.get("spells_done") or []) if isinstance(s, dict) and (int(s.get("hits") or 0) > 0 or float(s.get("damage") or 0) > 0)]
+    if not spells:
+        spells = _fallback_spells_from_damage_strip(summary, class_id=class_id)
+    non_swing = [s for s in spells if s.get("name") != "普通攻擊"]
+    picked = (non_swing or spells)[:4]
+    ascii_lines = [
+        f"S{i + 1}:{int(sp.get('hits') or 0) if int(sp.get('hits') or 0) > 0 else _short_num(float(sp.get('damage') or 0))}"
+        for i, sp in enumerate(picked)
+    ]
+    return {
+        "action": "combat_summary",
+        "text": " ".join(ascii_lines[:2])[:27] if ascii_lines else "",
+        "lines": ascii_lines,
+        "fullscreen": True,
+        "duration_ms": int(cfg.get("summary_duration_s", 6)) * 1000,
+    }
+
+
+def format_combat_summary_text(
+    summary: dict,
+    lcd_cfg: dict | None = None,
+    combatlog: dict | None = None,
+) -> str:
+    """格式化單場傷害／戰鬥結算為 ESP32 LCD 單行短字串（向下相容 <=27 字元）。"""
+    parts = format_combat_summary_lines(summary, lcd_cfg=lcd_cfg, combatlog=combatlog)
+    if not parts:
+        return ""
+    return " ".join(parts[:2])[:27]
+
+
+def combat_summary_udp_command(
+    summary: dict,
+    lcd_cfg: dict | None = None,
+    combatlog: dict | None = None,
+) -> dict:
+    """產生推播至 ESP32 LCD 的全螢幕 4 格戰鬥結算 UDP 指令。"""
+    cfg = validate(lcd_cfg) if lcd_cfg is not None else defaults()
+    lines = format_combat_summary_lines(summary, lcd_cfg=cfg, combatlog=combatlog)
+    return {
+        "action": "combat_summary",
+        "text": " ".join(lines[:2])[:27] if lines else "",
+        "lines": lines,
+        "fullscreen": True,
+        "duration_ms": int(cfg.get("summary_duration_s", 6)) * 1000,
     }
 
 
@@ -494,7 +814,13 @@ class LcdEditor:
         self.show_rate_var = tk.BooleanVar(value=self.cfg["show_rate"])
         self.show_counts_var = tk.BooleanVar(value=self.cfg["show_counts"])
         self.show_footer_var = tk.BooleanVar(value=self.cfg["show_footer"])
+        self.key_history_var = tk.BooleanVar(value=self.cfg["key_history"])
+        self.keep_combat_var = tk.BooleanVar(value=self.cfg["keep_combat"])
+        self.key_blink_var = tk.BooleanVar(value=self.cfg["key_blink"])
         for var, txt in (
+            (self.key_history_var, "顯示按鍵順序歷程 (6>6>6>3，最多 5 顆)"),
+            (self.keep_combat_var, "持續保留戰鬥畫面 (不因 3 秒無操作跳回待機)"),
+            (self.key_blink_var, "新按鍵閃爍提示 (連續同鍵也能看清觸發)"),
             (self.show_rate_var, "顯示右上速率 (X/S)"),
             (self.show_counts_var, "顯示計數列 (CNT / HID)"),
             (self.show_footer_var, "顯示底部 UDP / IP 資訊"),
@@ -504,6 +830,48 @@ class LcdEditor:
                 bg="#161b22", fg="#e2e8f0", selectcolor="#0d1117", activebackground="#161b22",
                 font=("Microsoft JhengHei UI", 8),
             ).pack(anchor="w")
+
+        # 戰鬥結束全螢幕結算 4 格設定（最多可選四項同時顯示）
+        f_dps = tk.Frame(f_chk, bg="#161b22")
+        f_dps.pack(fill="x", pady=(4, 0))
+        summary_labels = [lbl for _, lbl in LCD_SUMMARY_ITEMS]
+        self.dps_slot_vars: list[tk.StringVar] = []
+        default_keys = ("dps", "total", "crit_pct", "in_dodge")
+        for idx in range(4):
+            s_key = self.cfg.get(f"dps_slot_{idx + 1}", default_keys[idx])
+            var = tk.StringVar(value=_SUMMARY_KEY_TO_LABEL.get(s_key, "不顯示"))
+            self.dps_slot_vars.append(var)
+            r, c = divmod(idx, 2)
+            tk.Label(f_dps, text=f"結算 {idx + 1}：", bg="#161b22", fg="#cbd5e1", font=("Microsoft JhengHei UI", 8)).grid(
+                row=r, column=c * 2, sticky="w", pady=2
+            )
+            cb = ttk.Combobox(f_dps, textvariable=var, values=summary_labels, state="readonly", width=14)
+            cb.grid(row=r, column=c * 2 + 1, sticky="w", padx=(2, 8), pady=2)
+            cb.bind("<<ComboboxSelected>>", lambda _e: self._sync_vars_to_preview())
+
+        self.summary_dur_var = tk.IntVar(value=int(self.cfg.get("summary_duration_s", 6)))
+        self.summary_delay_var = tk.IntVar(value=int(self.cfg.get("summary_delay_s", 1)))
+        f_dur = tk.Frame(f_chk, bg="#161b22")
+        f_dur.pack(fill="x", pady=(2, 0))
+        tk.Label(f_dur, text="脫戰幾秒顯示 (1~10)：", bg="#161b22", fg="#cbd5e1", font=("Microsoft JhengHei UI", 8)).pack(side="left")
+        sp_dly = tk.Spinbox(f_dur, from_=1, to=10, width=3, textvariable=self.summary_delay_var, command=self._sync_vars_to_preview,
+                            bg="#0d1117", fg="#f0f6fc", relief="flat", font=("Consolas", 8))
+        sp_dly.pack(side="left", padx=(2, 10))
+        tk.Label(f_dur, text="全螢幕停留秒數 (2~30)：", bg="#161b22", fg="#cbd5e1", font=("Microsoft JhengHei UI", 8)).pack(side="left")
+        sp_dur = tk.Spinbox(f_dur, from_=2, to=30, width=3, textvariable=self.summary_dur_var, command=self._sync_vars_to_preview,
+                            bg="#0d1117", fg="#f0f6fc", relief="flat", font=("Consolas", 8))
+        sp_dur.pack(side="left", padx=2)
+
+        skill_mode_labels = [lbl for _, lbl in LCD_SKILL_SUMMARY_MODES]
+        self.skill_summary_mode_var = tk.StringVar(
+            value=_SKILL_MODE_KEY_TO_LABEL.get(self.cfg.get("skill_summary_mode", "count_dmg"), "技能＋次數＋傷害")
+        )
+        f_sk = tk.Frame(f_chk, bg="#161b22")
+        f_sk.pack(fill="x", pady=(2, 0))
+        tk.Label(f_sk, text="結算第 2 頁 (前 4 招技能)：", bg="#161b22", fg="#cbd5e1", font=("Microsoft JhengHei UI", 8)).pack(side="left")
+        cb_sk = ttk.Combobox(f_sk, textvariable=self.skill_summary_mode_var, values=skill_mode_labels, state="readonly", width=16)
+        cb_sk.pack(side="left", padx=4)
+        cb_sk.bind("<<ComboboxSelected>>", lambda _e: self._sync_vars_to_preview())
 
         # 5. 底部按鈕列
         btns = tk.Frame(right, bg="#161b22")
@@ -567,6 +935,23 @@ class LcdEditor:
         raw["show_rate"] = self.show_rate_var.get()
         raw["show_counts"] = self.show_counts_var.get()
         raw["show_footer"] = self.show_footer_var.get()
+        raw["key_history"] = self.key_history_var.get()
+        raw["keep_combat"] = self.keep_combat_var.get()
+        raw["key_blink"] = self.key_blink_var.get()
+        for idx in range(4):
+            raw[f"dps_slot_{idx + 1}"] = _SUMMARY_LABEL_TO_KEY.get(self.dps_slot_vars[idx].get(), "none")
+        try:
+            raw["summary_duration_s"] = int(self.summary_dur_var.get())
+        except (TypeError, ValueError, tk.TclError):
+            raw["summary_duration_s"] = 6
+        try:
+            raw["summary_delay_s"] = int(self.summary_delay_var.get())
+        except (TypeError, ValueError, tk.TclError):
+            raw["summary_delay_s"] = 1
+        raw["show_dps"] = any(raw[f"dps_slot_{i}"] != "none" for i in range(1, 5))
+        sm_key = _SKILL_MODE_LABEL_TO_KEY.get(self.skill_summary_mode_var.get(), "count_dmg")
+        raw["skill_summary_mode"] = sm_key
+        raw["show_skill_summary"] = sm_key != "off"
         raw["test_message"] = self.test_msg_var.get()
         return validate(raw)
 

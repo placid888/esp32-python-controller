@@ -79,11 +79,22 @@ DEFAULT_AOE_MODE = {
     'tab_retry_ms': 450,
     'tab_max_attempts': 4,
     'auto_exit_on_ooc': True,
-    'ooc_exit_delay_ms': 1200,
+    'ooc_exit_delay_ms': 8000,
     'overlay_enabled': True,
     'overlay_x': -1,
     'overlay_y': 90,
     'sound_enabled': True,
+    # 自動判別群怪：讀 /eab 設為「附近敵人數」的色塊（插件數交戰中的敵方名條），亮了自動切 AoE 順序
+    'auto_detect': False,
+    'auto_enter_ms': 500,     # 色塊連續亮這麼久才切到群怪（避免一閃而過）
+    'auto_exit_ms': 3000,     # 色塊連續熄這麼久才切回單體（怪死一隻不會馬上跳回）
+    # 色塊位置與顏色：監控開始時自動從 /eab 存檔帶入，x < 0 表示還沒找到
+    'auto_x': -1,
+    'auto_y': -1,
+    'auto_r': 0,
+    'auto_g': 0,
+    'auto_b': 255,
+    'auto_tolerance': 40,
 }
 
 
@@ -265,7 +276,7 @@ def validate(raw=None) -> dict:
     elif raw is not None:
         raise ValueError('aoe_mode 必須是物件')
 
-    for key in ('enabled', 'auto_tab', 'auto_exit_on_ooc', 'overlay_enabled', 'sound_enabled'):
+    for key in ('enabled', 'auto_tab', 'auto_exit_on_ooc', 'overlay_enabled', 'sound_enabled', 'auto_detect'):
         if type(merged[key]) is not bool:
             raise ValueError(f'AoE 模式 {key} 必須是布林值')
 
@@ -273,9 +284,17 @@ def validate(raw=None) -> dict:
         'tab_delay_ms': (50, 5000, '死亡後換目標緩衝 (ms)'),
         'tab_retry_ms': (100, 5000, '換目標重試間隔 (ms)'),
         'tab_max_attempts': (1, 10, '連續換目標上限次數'),
-        'ooc_exit_delay_ms': (200, 10000, '脫戰自動回單體延遲 (ms)'),
+        'ooc_exit_delay_ms': (200, 60000, '脫戰自動回單體延遲 (ms)'),
         'overlay_x': (-100000, 100000, '浮層 X 座標'),
         'overlay_y': (-100000, 100000, '浮層 Y 座標'),
+        'auto_enter_ms': (0, 10000, '自動群怪進入延遲 (ms)'),
+        'auto_exit_ms': (200, 60000, '自動群怪退出延遲 (ms)'),
+        'auto_x': (-100000, 100000, '群怪色塊 X 座標'),
+        'auto_y': (-100000, 100000, '群怪色塊 Y 座標'),
+        'auto_r': (0, 255, '群怪色塊 R'),
+        'auto_g': (0, 255, '群怪色塊 G'),
+        'auto_b': (0, 255, '群怪色塊 B'),
+        'auto_tolerance': (0, 255, '群怪色塊容差'),
     }
     for key, (low, high, label) in int_bounds.items():
         val = merged[key]
@@ -289,6 +308,18 @@ def validate(raw=None) -> dict:
     merged['tab_key'] = validate_target_key(merged['tab_key'])
     merged['skill_priority'] = normalize_aoe_skill_priority(merged['skill_priority'])
     return merged
+
+
+def sample_auto_block(vision, cfg) -> tuple[bool, dict]:
+    """讀「附近敵人數」色塊（3x3 取樣，三成以上像素符合顏色即算亮）。"""
+    if not cfg.get('auto_detect') or cfg.get('auto_x', -1) < 0:
+        return False, {'skipped': True}
+    pixels = vision.get_region_rgb(cfg['auto_x'], cfg['auto_y'], 3)
+    r0, g0, b0, tol = cfg['auto_r'], cfg['auto_g'], cfg['auto_b'], cfg['auto_tolerance']
+    hits = sum(abs(int(p[0]) - r0) <= tol and abs(int(p[1]) - g0) <= tol and abs(int(p[2]) - b0) <= tol for p in pixels)
+    ratio = hits / len(pixels) if pixels else 0.0
+    center = list(pixels[len(pixels) // 2]) if pixels else [0, 0, 0]
+    return ratio >= 0.30, {'actual_rgb': center, 'ratio': round(ratio, 3)}
 
 
 class AoeTargetController:
@@ -307,6 +338,12 @@ class AoeTargetController:
         self._tab_blocked_warned = False
         self._last_reason = 'init'
         self._pending_events: list[dict] = []
+        # 自動判別群怪
+        self._auto_owned = False        # 目前的 AoE 是自動開的（只有自動開的才會被自動關）
+        self._auto_suppressed = False   # 色塊亮著時手動關掉：等色塊熄過一次才再自動開
+        self._auto_lit = False
+        self._auto_lit_since: float | None = None
+        self._auto_dark_since: float | None = None
 
     def _clear_tab_schedule_locked(self):
         """清除任何待送換目標計時器與連續重試計數。"""
@@ -334,6 +371,11 @@ class AoeTargetController:
             self._tab_blocked_warned = False
             self._last_reason = 'reset'
             self._pending_events.clear()
+            self._auto_owned = False
+            self._auto_suppressed = False
+            self._auto_lit = False
+            self._auto_lit_since = None
+            self._auto_dark_since = None
 
     def set_active(self, active: bool, reason: str = 'manual') -> bool:
         """明確設定 AoE 開關狀態；若整體功能停用則強制維持單目標。回傳設定後狀態。"""
@@ -341,6 +383,11 @@ class AoeTargetController:
             target_state = bool(active) and bool(self._cfg['enabled'])
             changed = target_state != self._active
             self._active = target_state
+            if not str(reason).startswith('auto_detect'):
+                # 手動切換優先：手動開的不會被自動關；色塊亮著時手動關，等熄燈後才再自動開
+                self._auto_owned = False
+                if not target_state and self._auto_lit:
+                    self._auto_suppressed = True
             if changed:
                 self._saw_combat = False
                 self._ooc_exit_deadline = None
@@ -431,6 +478,7 @@ class AoeTargetController:
                     self._active = False
                     self._saw_combat = False
                     self._ooc_exit_deadline = None
+                    self._auto_owned = False
                     self._last_reason = 'ooc_auto_exit'
                     events.append({
                         'event': 'AOE_MODE_CHANGED',
@@ -442,6 +490,42 @@ class AoeTargetController:
                 self._ooc_exit_deadline = None
 
             return events
+
+    def auto_detect_ready(self) -> bool:
+        with self._lock:
+            return bool(self._cfg['enabled'] and self._cfg['auto_detect'] and self._cfg['auto_x'] >= 0)
+
+    def observe_auto(self, lit: bool, now: float | None = None) -> list[dict]:
+        """自動判別群怪：依「附近敵人數」色塊亮滅推進，連續亮 auto_enter_ms 開 AoE、連續熄 auto_exit_ms 關（只關自動開的）。"""
+        t = self._clock() if now is None else float(now)
+        turn_on = turn_off = False
+        with self._lock:
+            if not (self._cfg['enabled'] and self._cfg['auto_detect']):
+                return []
+            lit = bool(lit)
+            self._auto_lit = lit
+            if lit:
+                self._auto_dark_since = None
+                if self._auto_lit_since is None:
+                    self._auto_lit_since = t
+                held = (t - self._auto_lit_since) * 1000.0 >= self._cfg['auto_enter_ms'] - 1e-6
+                if held and not self._active and not self._auto_suppressed:
+                    turn_on = True
+            else:
+                self._auto_lit_since = None
+                self._auto_suppressed = False
+                if self._auto_dark_since is None:
+                    self._auto_dark_since = t
+                held = (t - self._auto_dark_since) * 1000.0 >= self._cfg['auto_exit_ms'] - 1e-6
+                if held and self._active and self._auto_owned:
+                    turn_off = True
+        if turn_on:
+            self.set_active(True, reason='auto_detect')
+            with self._lock:
+                self._auto_owned = True
+        elif turn_off:
+            self.set_active(False, reason='auto_detect_exit')
+        return []
 
     def next_deadline(self) -> float | None:
         """回傳下一個需準時喚醒掃描的時間點（換目標到期或脫戰回歸到期）。"""
@@ -504,6 +588,10 @@ class AoeTargetController:
                 'ooc_pending': self._ooc_exit_deadline is not None,
                 'auto_exit_on_ooc': bool(self._cfg['auto_exit_on_ooc']),
                 'last_reason': self._last_reason,
+                'auto_detect': bool(self._cfg['auto_detect']),
+                'auto_ready': bool(self._cfg['auto_detect'] and self._cfg['auto_x'] >= 0),
+                'auto_lit': self._auto_lit,
+                'auto_owned': self._auto_owned,
             }
 
 

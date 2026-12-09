@@ -11,6 +11,30 @@ class GameVision:
     def __init__(self):
         # 初始化 mss 截圖工具，這就像是幫我們的觀察員準備好一台高速相機
         self.sct = mss.mss()
+        self._frame_np = None
+        self._frame_bounds = None
+
+    def begin_frame(self, rect=None):
+        """單輪偵測只執行一次 BitBlt 擷取（優先僅抓工作區外接矩形），後續取樣共用記憶體影像。"""
+        desktop = self.sct.monitors[0]
+        if rect is not None:
+            l, t, w, h = rect
+            dl, dt = int(desktop['left']), int(desktop['top'])
+            dr, db = dl + int(desktop['width']), dt + int(desktop['height'])
+            x0 = max(dl, int(l)); y0 = max(dt, int(t))
+            x1 = min(dr, int(l) + int(w)); y1 = min(db, int(t) + int(h))
+            if x1 > x0 and y1 > y0:
+                box = {'left': x0, 'top': y0, 'width': x1 - x0, 'height': y1 - y0}
+                self._frame_bounds = box
+                self._frame_np = np.asarray(self.sct.grab(box))
+                return
+        self._frame_bounds = desktop
+        self._frame_np = np.asarray(self.sct.grab(desktop))
+
+    def end_frame(self):
+        """釋放本輪共用畫面緩衝。"""
+        self._frame_np = None
+        self._frame_bounds = None
 
     def get_pixel_color(self, x, y):
         """
@@ -35,12 +59,25 @@ class GameVision:
         # 回傳人類比較習慣的 RGB 順序 (紅, 綠, 藍)
         return (r, g, b)
 
+    def _in_frame(self, left: int, top: int, width: int, height: int) -> bool:
+        if self._frame_np is None or self._frame_bounds is None:
+            return False
+        fb = self._frame_bounds
+        fl, ft = int(fb['left']), int(fb['top'])
+        return left >= fl and top >= ft and (left + width) <= (fl + int(fb['width'])) and (top + height) <= (ft + int(fb['height']))
+
     def get_region_rgb(self, x, y, size=1):
         # Screen edge coordinates are clamped to the virtual desktop.
-        desktop=self.sct.monitors[0]
+        desktop = self.sct.monitors[0]
         left=max(desktop['left'],min(x-size//2,desktop['left']+desktop['width']-size))
         top=max(desktop['top'],min(y-size//2,desktop['top']+desktop['height']-size))
-        shot=self.sct.grab({'left':left,'top':top,'width':size,'height':size})
+        if self._in_frame(left, top, size, size):
+            fb = self._frame_bounds
+            ox = left - int(fb['left'])
+            oy = top - int(fb['top'])
+            shot = self._frame_np[oy:oy + size, ox:ox + size]
+        else:
+            shot=self.sct.grab({'left':left,'top':top,'width':size,'height':size})
         # MSS BGRA -> RGB exactly once. No OpenCV/channel-name assumptions.
         return [(int(r),int(g),int(b)) for b,g,r,a in np.asarray(shot).reshape(-1,4)]
 
@@ -50,7 +87,8 @@ class GameVision:
         # DPI/identity scope. Never batch their relative coordinates as desktop XY.
         nodes={name:n for name,n in nodes.items() if n.get('coordinate_mode','desktop_absolute')!='wow_client'}
         if not nodes:return {}
-        bounds=self.sct.monitors[0];rois={}
+        bounds=self.sct.monitors[0]
+        rois={}
         for name,n in nodes.items():
             size={'single_pixel':1,'3x3':3,'5x5':5}[n.get('sample_mode','single_pixel')]
             x=max(bounds['left'],min(n['x']-size//2,bounds['left']+bounds['width']-size))
@@ -58,6 +96,10 @@ class GameVision:
             rois[name]=(x,y,size)
         left=min(r[0] for r in rois.values());top=min(r[1] for r in rois.values())
         right=max(x+z for x,y,z in rois.values());bottom=max(y+z for x,y,z in rois.values())
+        if self._in_frame(left, top, right - left, bottom - top):
+            fb = self._frame_bounds
+            dl = int(fb['left']); dt = int(fb['top'])
+            return {name:[(int(r),int(g),int(b)) for b,g,r,a in self._frame_np[y-dt:y-dt+z,x-dl:x-dl+z].reshape(-1,4)] for name,(x,y,z) in rois.items()}
         frame=np.asarray(self.sct.grab({'left':left,'top':top,'width':right-left,'height':bottom-top}))
         return {name:[(int(r),int(g),int(b)) for b,g,r,a in frame[y-top:y-top+z,x-left:x-left+z].reshape(-1,4)] for name,(x,y,z) in rois.items()}
 
@@ -76,6 +118,11 @@ class GameVision:
         h = y1 - y0
         if w <= 0 or h <= 0:
             return np.zeros((0, 0, 3), dtype=np.uint8)
+        if self._in_frame(x0, y0, w, h):
+            fb = self._frame_bounds
+            fl = int(fb['left']); ft = int(fb['top'])
+            shot = self._frame_np[y0 - ft:y1 - ft, x0 - fl:x1 - fl]
+            return np.ascontiguousarray(shot[:, :, 2::-1], dtype=np.uint8)
         shot = self.sct.grab({'left': x0, 'top': y0, 'width': w, 'height': h})
         return np.ascontiguousarray(np.asarray(shot)[:, :, 2::-1], dtype=np.uint8)
 

@@ -7,7 +7,7 @@ import party_healer
 import dispel_guard
 import priority_boost
 from class_registry import CLASSES, MIGRATION_CLASS, MIGRATION_SPEC, definition, spec_definition
-from skill_model import SKILL_PRIORITY, GATE_NAMES, NODE_NAMES, skill_command, normalize_skill_priority, validate_barbed_shot_settings
+from skill_model import SKILL_PRIORITY, TACTICAL_SKILL_SLOTS, GATE_NAMES, NODE_NAMES, skill_command, normalize_skill_priority, validate_barbed_shot_settings
 from mark_opener import MARK_DEFAULTS
 
 COMBAT_KEYS = ('combat_mode',) + tuple(MARK_DEFAULTS)
@@ -128,13 +128,19 @@ def _migrate_legacy_global_party_healer(p):
         target_spec_obj['party_support'] = support
 
 
+_SPEC_KEYS = ('nodes', 'skill_priority', 'barbed_shot_mode', 'barbed_shot_skill', 'aoe_mode', 'party_support',
+              'dispel_guard', 'priority_boosts', 'state_inputs', 'decision_rules', 'actions', 'metadata')
+
+
 def ensure_tree(p, defaults):
     p.setdefault('global', {})
     _migrate_legacy_global_party_healer(p)
     scanner_keys = p['global']['party_scanner']['target_keys']
 
     for reg in CLASSES.values():
-        cls = p['classes'].setdefault(reg.id, fresh_class(reg, defaults))
+        cls = p['classes'].get(reg.id)
+        if cls is None:
+            cls = p['classes'][reg.id] = fresh_class(reg, defaults)
         shared = cls.setdefault('shared', {})
         shared.setdefault('nodes', {})
         for name in GATE_NAMES:
@@ -147,7 +153,9 @@ def ensure_tree(p, defaults):
             shared.setdefault(k, v)
         specs = cls.setdefault('specs', {})
         for spec in reg.specs:
-            saved = specs.setdefault(spec.id, fresh_spec(defaults))
+            saved = specs.get(spec.id)
+            if saved is None:
+                saved = specs[spec.id] = fresh_spec(defaults)
             saved.setdefault('nodes', {})
             for name in GATE_NAMES:
                 resolve_gate_node(shared, saved, name, defaults)
@@ -156,8 +164,15 @@ def ensure_tree(p, defaults):
                 n.update(saved['nodes'].get(name, {}))
                 n['command'] = skill_command(name)
                 saved['nodes'][name] = n
-            for k, v in fresh_spec(defaults).items():
-                saved.setdefault(k, copy.deepcopy(v))
+            for name in TACTICAL_SKILL_SLOTS:
+                if isinstance(saved['nodes'].get(name), dict):
+                    n = copy.deepcopy(saved['nodes'][name])
+                    n['command'] = skill_command(name)
+                    saved['nodes'][name] = n
+            # 只在真的缺欄位時才建立預設值，避免每個專精都完整複製一次預設樹（原本每次讀檔要 2～3 秒）
+            if any(k not in saved for k in _SPEC_KEYS):
+                for k, v in fresh_spec(defaults).items():
+                    saved.setdefault(k, copy.deepcopy(v))
             # 驗證並補齊專精層級的 AoE 與小隊支援設定，確保各職業專精獨立保存且相容舊設定
             saved['aoe_mode'] = aoe_mode.validate(saved.get('aoe_mode'))
             saved['party_support'] = party_healer.validate_support(saved.get('party_support'), target_keys=scanner_keys)
@@ -174,6 +189,8 @@ def materialize(p):
     spec = cls['specs'][base['selected_spec']]
     view = {k: copy.deepcopy(v) for k, v in base['global'].items() if k not in CANONICAL}
     view.update({k: copy.deepcopy(shared[k]) for k in COMBAT_KEYS})
+    if base['selected_class'] != 'hunter':
+        view['hunter_mark_mode'] = 'off'
     view['skill_priority'] = normalize_skill_priority(spec.get('skill_priority'))
     view.update(validate_barbed_shot_settings(spec.get('barbed_shot_mode', 'custom'), spec.get('barbed_shot_skill', 'Skill_3')))
     view['aoe_mode'] = aoe_mode.validate(spec.get('aoe_mode'))
@@ -188,6 +205,11 @@ def materialize(p):
     view['party_healer'] = party_healer.merge_scanner_and_support(scanner_cfg, support_cfg)
 
     view['nodes'] = {n: resolve_gate_node(shared, spec, n) if n in GATE_NAMES else copy.deepcopy(spec['nodes'][n]) for n in NODE_NAMES}
+    for name in TACTICAL_SKILL_SLOTS:
+        if isinstance(spec['nodes'].get(name), dict):
+            n = copy.deepcopy(spec['nodes'][name])
+            n['command'] = skill_command(name)
+            view['nodes'][name] = n
     p.clear()
     p.update(base)
     p.update(view)
@@ -211,8 +233,10 @@ def apply_changes(p, changes):
                         resolve_gate_node(cls['shared'], spec, name)  # validate merged result
                     else:
                         cls['shared']['nodes'][name] = copy.deepcopy(node)
-                elif name in SKILL_PRIORITY:
-                    spec['nodes'][name] = copy.deepcopy(node)
+                elif name in SKILL_PRIORITY or name in TACTICAL_SKILL_SLOTS:
+                    n = copy.deepcopy(node)
+                    n['command'] = skill_command(name)
+                    spec['nodes'][name] = n
                 else:
                     raise ValueError('Unknown node')
         elif key in COMBAT_KEYS:

@@ -37,6 +37,38 @@ local function trimStr(s)
     return (s or ""):match("^%s*(.-)%s*$")
 end
 
+-- 巨集名稱上限 16 bytes；中文一字 3 bytes，直接 sub 會切壞字，改成依 UTF-8 字元邊界截斷
+local function utf8Truncate(s, maxBytes)
+    if #s <= maxBytes then return s end
+    local cut = maxBytes
+    -- 往前退到字元開頭（續位元組為 0x80~0xBF）
+    while cut > 0 do
+        local b = s:byte(cut + 1)
+        if not b or b < 0x80 or b >= 0xC0 then break end
+        cut = cut - 1
+    end
+    return s:sub(1, cut)
+end
+NS.Utf8Truncate = utf8Truncate
+
+local function currentSpecIndex()
+    if GetSpecialization then
+        local ok, idx = pcall(GetSpecialization)
+        if ok and type(idx) == "number" then return idx end
+    end
+    return nil
+end
+
+-- 此巨集是否適用目前專精（沒標專精 = 全專精適用）
+local function entryFitsSpec(entry, specIdx)
+    if type(entry.specIdx) ~= "table" or #entry.specIdx == 0 or not specIdx then return true end
+    for _, i in ipairs(entry.specIdx) do
+        if i == specIdx then return true end
+    end
+    return false
+end
+NS.MacroEntryFitsSpec = entryFitsSpec
+
 -- Create or update real WoW macro and pick it up onto the mouse cursor for instant action bar drop
 local function pickupMacroEntry(entry, isCommon)
     if InCombatLockdown() then
@@ -46,9 +78,7 @@ local function pickupMacroEntry(entry, isCommon)
 
     local macroName = trimStr(entry.name)
     if macroName == "" then macroName = "EAB巨集" end
-    if #macroName > 16 then
-        macroName = macroName:sub(1, 16)
-    end
+    macroName = utf8Truncate(macroName, 16)
     local body = entry.body or ""
     local iconArg = resolveCreateIconArg(entry)
 
@@ -218,10 +248,14 @@ local function openMacroEditor(templateEntry, customIdx, onSaved)
             if title == "" then title = name end
             local rawIcon = trimStr(editorRefs.iconBox:GetText())
             local iconNum = tonumber(rawIcon) or 0
+            local base = editorRefs.baseEntry or {}
             return {
                 name = name,
                 title = title,
-                desc = title,
+                desc = (base.title == title and base.desc) or title,
+                spec = base.spec,
+                specIdx = base.specIdx,
+                src = base.src,
                 spellId = iconNum,
                 icon = iconNum > 0 and iconNum or 134400,
                 scope = editorRefs.scopeBtn.scope or "COMMON",
@@ -288,6 +322,7 @@ local function openMacroEditor(templateEntry, customIdx, onSaved)
     end
 
     local e = templateEntry or {}
+    editorRefs.baseEntry = e
     editorFrame.title:SetText(customIdx and "編輯自訂巨集" or "新增自訂巨集")
     editorRefs.nameBox:SetText(e.name or "")
     editorRefs.titleBox:SetText(e.title or "")
@@ -316,7 +351,8 @@ function NS.BuildMacroPanel(parent)
     panel:Hide()
 
     local activeCategory = PLAYER_CLASS -- PLAYER_CLASS | "COMMON" | "CUSTOM" | any class key
-    local otherClassIdx = 1
+    local otherClassIdx = 0             -- 0 = 還沒切換；第一次按會到 CLASS_ORDER[2]（法師）
+    local onlyMySpec = false
     local cardPool = {}
 
     local filterBtns = {}
@@ -337,9 +373,9 @@ function NS.BuildMacroPanel(parent)
     -- Top filter bar
     local myClassLabel = NS.CLASS_LABELS[PLAYER_CLASS] or PLAYER_CLASS
     local btnSpecs = {
-        { key = PLAYER_CLASS, text = "本職業 (" .. myClassLabel .. ")", w = 138 },
-        { key = "COMMON",     text = "全職業通用",                       w = 112 },
-        { key = "CUSTOM",     text = "我的自訂",                         w = 100 },
+        { key = PLAYER_CLASS, text = "本職業 (" .. myClassLabel .. ")", w = 124 },
+        { key = "COMMON",     text = "全職業通用",                       w = 96 },
+        { key = "CUSTOM",     text = "我的自訂",                         w = 84 },
     }
 
     local xOff = 10
@@ -355,7 +391,7 @@ function NS.BuildMacroPanel(parent)
 
     -- Cycle other classes button
     local otherBtn = CreateFrame("Button", nil, panel, "GameMenuButtonTemplate")
-    otherBtn:SetSize(140, 24)
+    otherBtn:SetSize(122, 24)
     otherBtn:SetPoint("TOPLEFT", panel, "TOPLEFT", xOff, -4)
     otherBtn:SetText("切換其他職業 >")
     otherBtn:SetScript("OnClick", function(self)
@@ -369,9 +405,30 @@ function NS.BuildMacroPanel(parent)
     end)
 
     local addBtn = CreateFrame("Button", nil, panel, "GameMenuButtonTemplate")
-    addBtn:SetSize(112, 24)
+    addBtn:SetSize(100, 24)
     addBtn:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -4)
     addBtn:SetText("+ 新增自訂")
+
+    -- 只看本專精：本職業分頁才有意義（其他職業／通用一律全部顯示）
+    local specBtn = CreateFrame("Button", nil, panel, "GameMenuButtonTemplate")
+    specBtn:SetSize(96, 24)
+    specBtn:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
+    local function updateSpecBtn()
+        specBtn:SetText(onlyMySpec and "顯示全部專精" or "只看本專精")
+    end
+    updateSpecBtn()
+    specBtn:SetScript("OnClick", function()
+        onlyMySpec = not onlyMySpec
+        updateSpecBtn()
+        if refreshGrid then refreshGrid() end
+    end)
+    specBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("只看本專精", 0.22, 0.74, 0.97)
+        GameTooltip:AddLine("本職業分頁只列出適用目前專精（含全專精）的巨集；本專精適用的巨集永遠排在前面。", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    specBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     addBtn:SetScript("OnClick", function()
         openMacroEditor({ scope = (activeCategory == "COMMON") and "COMMON" or PLAYER_CLASS }, nil, function()
             setFilterActive("CUSTOM")
@@ -383,7 +440,7 @@ function NS.BuildMacroPanel(parent)
     hint:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -34)
     hint:SetWidth(692)
     hint:SetJustifyH("LEFT")
-    hint:SetText("操作：按住直接拖曳（或左鍵點一下）即可放到快捷列｜右鍵可編輯或另存為自訂巨集")
+    hint:SetText("操作：拖曳或左鍵點一下即可放到快捷列｜右鍵編輯或另存為自訂｜滑鼠停在卡片上看完整介紹｜綠框＝適用目前專精")
 
     -- Scrollable grid container
     local listBg = CreateFrame("Frame", nil, panel, "BackdropTemplate")
@@ -456,12 +513,20 @@ function NS.BuildMacroPanel(parent)
             if not self.entry then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine(self.entry.title or self.entry.name, 0.22, 0.74, 0.97)
-            GameTooltip:AddLine("快捷列名稱: " .. (self.entry.name or ""), 1, 0.82, 0)
+            GameTooltip:AddDoubleLine("快捷列名稱: " .. (self.entry.name or ""),
+                "適用: " .. (self.entry.spec or "全專精"), 1, 0.82, 0, 0.6, 0.9, 0.6)
             if self.entry.desc and self.entry.desc ~= "" then
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine("介紹", 1, 0.82, 0)
                 GameTooltip:AddLine(self.entry.desc, 1, 1, 1, true)
             end
             GameTooltip:AddLine(" ")
+            GameTooltip:AddLine("巨集內容", 1, 0.82, 0)
             GameTooltip:AddLine(self.entry.body or "", 0.65, 0.95, 0.75, true)
+            local srcLabel = self.entry.src and NS.MACRO_SOURCES and NS.MACRO_SOURCES[self.entry.src]
+            if srcLabel then
+                GameTooltip:AddLine("來源：" .. srcLabel, 0.55, 0.55, 0.55)
+            end
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine("|cff00ff88左鍵點擊/拖曳|r：直接拿取放到快捷列", 0.8, 0.8, 0.8)
             GameTooltip:AddLine("|cff38bdf8右鍵點擊|r：" .. (self.customIdx and "編輯或刪除此自訂巨集" or "複製並修改為自訂巨集"), 0.8, 0.8, 0.8)
@@ -469,7 +534,11 @@ function NS.BuildMacroPanel(parent)
         end)
 
         card:SetScript("OnLeave", function(self)
-            self:SetBackdropBorderColor(0.28, 0.42, 0.58, 0.85)
+            if self.fitsSpec then
+                self:SetBackdropBorderColor(0.25, 0.75, 0.45, 0.9)
+            else
+                self:SetBackdropBorderColor(0.28, 0.42, 0.58, 0.85)
+            end
             self:SetBackdropColor(0.11, 0.14, 0.20, 0.92)
             GameTooltip:Hide()
         end)
@@ -490,6 +559,10 @@ function NS.BuildMacroPanel(parent)
                     local copy = {
                         name = self.entry.name,
                         title = self.entry.title,
+                        desc = self.entry.desc,
+                        spec = self.entry.spec,
+                        specIdx = self.entry.specIdx,
+                        src = self.entry.src,
                         spellId = self.entry.spellId,
                         icon = self.entry.icon,
                         scope = self.isCommon and "COMMON" or PLAYER_CLASS,
@@ -524,14 +597,21 @@ function NS.BuildMacroPanel(parent)
             local src = NS.BUILTIN_MACROS[activeCategory] or {}
             local isCommon = (activeCategory == "COMMON")
             local tag = NS.CLASS_LABELS[activeCategory] or activeCategory
+            local isMine = (activeCategory == PLAYER_CLASS)
+            local specIdx = isMine and currentSpecIndex() or nil
+            local fit, other = {}, {}
             for _, m in ipairs(src) do
-                table.insert(items, {
-                    entry = m,
-                    customIdx = nil,
-                    isCommon = isCommon,
-                    tag = tag,
-                })
+                local fits = isMine and entryFitsSpec(m, specIdx)
+                local it = { entry = m, customIdx = nil, isCommon = isCommon, tag = tag, fitsSpec = fits }
+                if fits then
+                    table.insert(fit, it)
+                elseif not (isMine and onlyMySpec) then
+                    table.insert(other, it)
+                end
             end
+            -- 本專精適用的排前面（原順序不變）
+            for _, it in ipairs(fit) do table.insert(items, it) end
+            for _, it in ipairs(other) do table.insert(items, it) end
         end
 
         if #items == 0 then
@@ -551,8 +631,11 @@ function NS.BuildMacroPanel(parent)
                 card.entry = it.entry
                 card.customIdx = it.customIdx
                 card.isCommon = it.isCommon
+                card.fitsSpec = it.fitsSpec
+                card:SetBackdropBorderColor(unpack(it.fitsSpec and { 0.25, 0.75, 0.45, 0.9 } or { 0.28, 0.42, 0.58, 0.85 }))
                 card.iconTex:SetTexture(resolveIconTexture(it.entry))
-                card.nameTxt:SetText(it.entry.name or "巨集")
+                local specTag = it.entry.spec and it.entry.spec ~= "全專精" and ("  |cff7fd8a0" .. it.entry.spec .. "|r") or ""
+                card.nameTxt:SetText((it.entry.name or "巨集") .. specTag)
                 card.subTxt:SetText(it.entry.title or it.tag)
                 card:Show()
             end

@@ -1,0 +1,7228 @@
+{
+ "schema_version": 2,
+ "game_version": "12.1 (Midnight)",
+ "class_id": "evoker",
+ "class_name": "喚能師",
+ "class_en_name": "Evoker",
+ "default_spec": "devastation",
+ "max_level": 90,
+ "hero_unlock_level": 71,
+ "level_milestones": [
+  10,
+  15,
+  20,
+  30,
+  45,
+  60,
+  70,
+  90
+ ],
+ "spec_ids": {
+  "devastation": 1467,
+  "preservation": 1468,
+  "augmentation": 1473
+ },
+ "starter_spec_ids": [
+  1465
+ ],
+ "class_tree": {
+  "title": "喚能師通用職業樹（Class Tree）",
+  "cols": 4,
+  "rows": 5,
+  "nodes": [
+   {
+    "id": "ev_cls_358385",
+    "name": "崩石流土",
+    "en_name": "Landslide",
+    "row": 0,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 24,
+    "spell_ids": [
+     358385
+    ],
+    "plain_desc": "朝指定地點召喚一條變形之石，使敵人定身。傷害會移除此效果。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "ev_cls_363916",
+    "name": "黑曜鱗片",
+    "en_name": "Obsidian Scales",
+    "row": 0,
+    "col": 1,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     363916
+    ],
+    "plain_desc": "強化你的鱗片，使你受到的傷害降低一定比例，持續一段時間。",
+    "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "ev_cls_365585",
+    "name": "驅毒",
+    "en_name": "Expunge",
+    "row": 0,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     365585
+    ],
+    "plain_desc": "驅淨一名盟友身上的毒素，移除所有中毒效果。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "ev_cls_369913",
+    "name": "自然匯聚",
+    "en_name": "Natural Convergence",
+    "row": 0,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     369913
+    ],
+    "plain_desc": "崩解的引導速度提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_368838",
+    "name": "強力拍翼",
+    "en_name": "Heavy Wingbeats",
+    "row": 1,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     368838
+    ],
+    "plain_desc": "振翅攻擊的冷卻時間縮短分鐘。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_360995",
+    "name": "翠綠之擁",
+    "en_name": "Verdant Embrace",
+    "row": 1,
+    "col": 1,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 14,
+    "spell_ids": [
+     360995
+    ],
+    "plain_desc": "飛向一名盟友，並為其恢復，或是為你恢復等量生命力。",
+    "hotkey_impact": "放在【鍵 9】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "ev_cls_375406",
+    "name": "黑曜壁壘",
+    "en_name": "Obsidian Bulwark",
+    "row": 1,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 14,
+    "spell_ids": [
+     375406
+    ],
+    "plain_desc": "黑曜鱗片獲得一次使用次數。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_372469",
+    "name": "緋紅演化",
+    "en_name": "Scarlet Adaptation",
+    "row": 1,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 22,
+    "spell_ids": [
+     372469
+    ],
+    "plain_desc": "儲存你有效治療量的一定比例的生命力，最多。你的下一次傷害性生命烈焰消耗所有儲存的治療量，使其造成的傷害提高。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_386405",
+    "name": "內在光輝",
+    "en_name": "Inner Radiance",
+    "row": 2,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 30,
+    "spell_ids": [
+     386405
+    ],
+    "plain_desc": "你的生命烈焰和翡翠之花對自己造成的效果提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_370553",
+    "name": "攪亂均勢",
+    "en_name": "Tip the Scales",
+    "row": 2,
+    "col": 1,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 26,
+    "spell_ids": [
+     370553
+    ],
+    "plain_desc": "壓縮時間，使你的下一個聚能法術會是瞬發並且為最高聚能等級。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "ev_cls_376164",
+    "name": "直覺秘能",
+    "en_name": "Instinctive Arcana",
+    "row": 2,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 32,
+    "spell_ids": [
+     376164
+    ],
+    "plain_desc": "你造成的魔法傷害提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_375544",
+    "name": "固有抗性",
+    "en_name": "Inherent Resistance",
+    "row": 2,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 32,
+    "spell_ids": [
+     375544
+    ],
+    "plain_desc": "受到的魔法傷害降低一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_376166",
+    "name": "龍之傳承",
+    "en_name": "Draconic Legacy",
+    "row": 3,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 28,
+    "spell_ids": [
+     376166
+    ],
+    "plain_desc": "你的耐力提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_375510",
+    "name": "高壓熔爐",
+    "en_name": "Blast Furnace",
+    "row": 3,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 36,
+    "spell_ids": [
+     375510
+    ],
+    "plain_desc": "火焰之息的持續性傷害延長。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_374348",
+    "name": "再生烈焰",
+    "en_name": "Renewing Blaze",
+    "row": 3,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 30,
+    "spell_ids": [
+     374348
+    ],
+    "plain_desc": "黑曜鱗片使你身邊環繞再生烈焰，在一定比例傷害的生命力。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_387761",
+    "name": "萬靈藥",
+    "en_name": "Panacea",
+    "row": 3,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 42,
+    "spell_ids": [
+     387761
+    ],
+    "plain_desc": "施放翡翠之花和翠綠之擁時，立即使你恢復。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_370665",
+    "name": "救援",
+    "en_name": "Rescue",
+    "row": 4,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 58,
+    "spell_ids": [
+     370665
+    ],
+    "plain_desc": "撲向一名盟友的所在位置，並與其一起飛到目標地點。清除你和盟友身上的移動限制效果。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "ev_cls_369939",
+    "name": "跳躍火焰",
+    "en_name": "Leaping Flames",
+    "row": 4,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 58,
+    "spell_ids": [
+     369939
+    ],
+    "plain_desc": "火焰之息的每個聚能等級可使你下一個生命烈焰額外命中1個目標。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_365933",
+    "name": "升空精通",
+    "en_name": "Aerial Mastery",
+    "row": 4,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 64,
+    "spell_ids": [
+     365933
+    ],
+    "plain_desc": "盤旋額外獲得。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "ev_cls_374227",
+    "name": "輕風",
+    "en_name": "Zephyr",
+    "row": 4,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 70,
+    "spell_ids": [
+     374227
+    ],
+    "plain_desc": "產生一道上升氣流，使你和，受到的範圍傷害降低一定比例，且移動速度提高一定比例，持續一段時間。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   }
+  ],
+  "edges": []
+ },
+ "hero_trees": {
+  "scalecommander": {
+   "id": "scalecommander",
+   "name": "龍隊指揮官",
+   "en_name": "Scalecommander",
+   "specs": [
+    "devastation",
+    "augmentation"
+   ],
+   "summary": "龍隊指揮官是天生的領導者，並能激發周遭同袍的潛能。他們是半龍人挑選出來的將領，並能用強化法術來下達命令與召集部隊。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "ev_scal_441705",
+     "name": "黑龍軍團之力",
+     "en_name": "Might of the Black Dragonflight",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      441705
+     ],
+     "plain_desc": "黑曜法術造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_434300",
+     "name": "轟擊",
+     "en_name": "Bombardments",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      434300
+     ],
+     "plain_desc": "集體爆發會標記你的主要目標，在接下來。你和盟友攻擊標記的目標時，有一定機率觸發一次轟擊，造成，由附近的所有敵人分攤。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_441245",
+     "name": "猛襲",
+     "en_name": "Onslaught",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      441245
+     ],
+     "plain_desc": "進入戰鬥時賦予一次燃盡使用次數，使你的下一個生命烈焰成為瞬發法術。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_1260745",
+     "name": "指揮中隊",
+     "en_name": "Command Squadron",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      1260745
+     ],
+     "plain_desc": "在深層吐息期間飛行時，一支半龍人組成的中隊會協助你，以龍焰攻擊敵人，對附近敵人造成，最多。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_441176",
+     "name": "熔化護甲",
+     "en_name": "Melt Armor",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      441176
+     ],
+     "plain_desc": "深層吐息會使敵人受到的轟擊和龍能技能傷害提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_441206",
+     "name": "龍翼領袖",
+     "en_name": "Wingleader",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      441206
+     ],
+     "plain_desc": "集體爆發每擊中一個目標，都會使亙古吐息剩餘的冷卻時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_441246",
+     "name": "無情圍攻",
+     "en_name": "Unrelenting Siege",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      441246
+     ],
+     "plain_desc": "在戰鬥中，蒼藍打擊、生命烈焰和爆發造成的傷害每秒提高一定比例，最高可達一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_1261448",
+     "name": "集中能量",
+     "en_name": "Concentrated Power",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      1261448
+     ],
+     "plain_desc": "集體爆發會額外攻擊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_441180",
+     "name": "硬化鱗片",
+     "en_name": "Hardened Scales",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      441180
+     ],
+     "plain_desc": "黑曜鱗片會使受到的傷害額外降低一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_441257",
+     "name": "低壓氣流",
+     "en_name": "Slipstream",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      441257
+     ],
+     "plain_desc": "深層吐息會恢復一次盤旋使用次數。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_1261452",
+     "name": "精煉龍能",
+     "en_name": "Refined Essence",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      1261452
+     ],
+     "plain_desc": "龍能技能額外造成一定比例傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_scal_433871",
+     "name": "靈活行動",
+     "en_name": "Maneuverability",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      433871
+     ],
+     "plain_desc": "深層吐息現在可以操控方向了。此外，深層吐息會燃燒目標，在。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "flameshaper": {
+   "id": "flameshaper",
+   "name": "塑火者",
+   "en_name": "Flameshaper",
+   "specs": [
+    "devastation",
+    "preservation"
+   ],
+   "summary": "塑火者緊密地與雅立史卓莎同調，並專精於為盟友治療、復原與提供保護。他們還有獨特的技能來擴散、強化與操控龍焰。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "ev_flam_1264269",
+     "name": "生命守縛者的傳承",
+     "en_name": "Legacy of the Lifebinder",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      1264269
+     ],
+     "plain_desc": "夢境之息和火焰之息可額外使用一次。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_1265993",
+     "name": "龍能之井",
+     "en_name": "Essence Well",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      1265993
+     ],
+     "plain_desc": "夢境之息和火焰之息有一定比例的機率產生龍能爆發。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_1265979",
+     "name": "雙生烈焰",
+     "en_name": "Twin Flame",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      1265979
+     ],
+     "plain_desc": "消耗龍能爆發會發射雙生烈焰，為你的目標治療。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_1265992",
+     "name": "火焰洪流",
+     "en_name": "Fire Torrent",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      1265992
+     ],
+     "plain_desc": "雙生烈焰最多額外彈跳至。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_444088",
+     "name": "吞噬火焰",
+     "en_name": "Consume Flame",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      444088
+     ],
+     "plain_desc": "翠綠之擁對盟友造成治療時，會消耗對方身上的數秒夢境之息效果，將其引爆，為其治療相當於一定比例消耗量的生命力。翡翠之花和振翅幼苗對盟友造成治療時，會消耗對方身上的數秒夢境之息效果…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_1218447",
+     "name": "狂亂咆哮",
+     "en_name": "Fulminous Roar",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      1218447
+     ],
+     "plain_desc": "火焰之息和夢境之息造成傷害和治療效果的頻率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_444322",
+     "name": "生命之灰",
+     "en_name": "Lifecinders",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      444322
+     ],
+     "plain_desc": "黑曜鱗片也會對你的目標或附近，效果強度變為一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_1264365",
+     "name": "灰燼躍動",
+     "en_name": "Ashes in Motion",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      1264365
+     ],
+     "plain_desc": "火焰之息的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_444020",
+     "name": "燃燒腎上腺素",
+     "en_name": "Burning Adrenaline",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      444020
+     ],
+     "plain_desc": "火焰之息和夢境之息達到最高聚能等級的速度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_1264321",
+     "name": "深層之息",
+     "en_name": "Deep Exhalation",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      1264321
+     ],
+     "plain_desc": "火焰之息的持續性傷害延長。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_444843",
+     "name": "火焰導體",
+     "en_name": "Conduit of Flame",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      444843
+     ],
+     "plain_desc": "對生命力高於一定比例的目標造成致命一擊的機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_flam_445625",
+     "name": "泰坦精準",
+     "en_name": "Titanic Precision",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      445625
+     ],
+     "plain_desc": "生命烈焰造成致命一擊時，觸發龍能爆發的機率提高。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "chronowarden": {
+   "id": "chronowarden",
+   "name": "時光看守者",
+   "en_name": "Chronowarden",
+   "specs": [
+    "preservation",
+    "augmentation"
+   ],
+   "summary": "時光看守者可以操縱時間，讓他們參透未來以加快攻擊速度，或召喚回音以再次經歷過去的事件。專精於青銅龍魔法使得他們能看到未來的多種可能性，卻也會導致不穩定的結果。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "ev_chro_431442",
+     "name": "時光烈焰",
+     "en_name": "Chrono Flame",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      431442
+     ],
+     "plain_desc": "生命烈焰受到青銅龍魔法的強化，以秘法重複一定比例過去，最高可達。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_431695",
+     "name": "時光爆發",
+     "en_name": "Temporal Burst",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      431695
+     ],
+     "plain_desc": "攪亂均勢會讓你充滿時光能量，使你的加速、移動速度和冷卻恢復速度提高一定比例，並在。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_431615",
+     "name": "迴音震波",
+     "en_name": "Reverberations",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      431615
+     ],
+     "plain_desc": "地裂崩引會在一定比例傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_431657",
+     "name": "至尊",
+     "en_name": "Primacy",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      431657
+     ],
+     "plain_desc": "地裂崩引的每個持續性傷害效果都會使加速提高一定比例，最高可達一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_1291522",
+     "name": "時光發動機",
+     "en_name": "Chronal Dynamo",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      1291522
+     ],
+     "plain_desc": "生命烈焰的施法時間縮短.1秒，且非瞬發施放時，造成的傷害或治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_431715",
+     "name": "諾茲多姆精兵",
+     "en_name": "Nozdormu Adept",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      431715
+     ],
+     "plain_desc": "先見的冷卻時間縮短數秒，並賦予額外一定比例致命一擊機率。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_431484",
+     "name": "不穩定矩陣",
+     "en_name": "Instability Matrix",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      431484
+     ],
+     "plain_desc": "你每次施放一個聚能法術，不穩定的時間魔法都會使其冷卻時間最多縮短。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_431875",
+     "name": "殘像",
+     "en_name": "Afterimage",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      431875
+     ],
+     "plain_desc": "聚能法術最多會對你的目標發送。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_432004",
+     "name": "絕佳機會",
+     "en_name": "Golden Opportunity",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      432004
+     ],
+     "plain_desc": "先見的持續時間延長一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_1260647",
+     "name": "超頻",
+     "en_name": "Overclock",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      1260647
+     ],
+     "plain_desc": "時光烈焰的傷害上限或治療效果上限提高一定比例，最高可達。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_429483",
+     "name": "扭曲傳送",
+     "en_name": "Warp",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      429483
+     ],
+     "plain_desc": "盤旋現在會使你短暫躍傳，然後出現在目的地。盤旋的冷卻時間也會縮短數秒。盤旋會持續讓喚能師能夠邊移動邊施法。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_chro_431873",
+     "name": "時間性",
+     "en_name": "Temporality",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      431873
+     ],
+     "plain_desc": "扭曲會使受到的傷害降低一定比例，此效果會在。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  }
+ },
+ "specs": {
+  "devastation": {
+   "name": "破滅（Devastation）",
+   "short_name": "破滅",
+   "recommended": true,
+   "hero_tree_options": [
+    "scalecommander",
+    "flameshaper"
+   ],
+   "tree_title": "破滅專精樹（Devastation Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "ev_dev_357211",
+     "name": "龍焰",
+     "en_name": "Pyre",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      357211
+     ],
+     "plain_desc": "投擲火球，對目標和。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "ev_dev_376872",
+     "name": "晶紅龍能爆發",
+     "en_name": "Ruby Essence Burst",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      376872
+     ],
+     "plain_desc": "你的生命烈焰有一定比例機率造成龍能爆發，使你下一次的崩解或龍焰不消耗龍能。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_375721",
+     "name": "蒼藍龍能爆發",
+     "en_name": "Azure Essence Burst",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      375721
+     ],
+     "plain_desc": "蒼藍打擊有一定比例機率造成龍能爆發，使你下一次的崩解或龍焰不消耗龍能。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_371034",
+     "name": "夷平",
+     "en_name": "Lay Waste",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      371034
+     ],
+     "plain_desc": "深層吐息的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_351338",
+     "name": "壓制",
+     "en_name": "Quell",
+     "row": 1,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      351338
+     ],
+     "plain_desc": "中斷一名敵人的施法，並防止對方施展同系法術，持續一段時間。",
+     "hotkey_impact": "放在【鍵 7】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_dev_375722",
+     "name": "龍能調和",
+     "en_name": "Essence Attunement",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      375722
+     ],
+     "plain_desc": "龍能爆發可堆疊數次。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_359073",
+     "name": "永恆奔騰",
+     "en_name": "Eternity Surge",
+     "row": 1,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      359073
+     ],
+     "plain_desc": "集中能量以純粹的法力進行轟炸，對一名敵人造成。聚能時，對。I：對1名敵人造成傷害。II：對2名敵人造成傷害。III：對3名敵人造成傷害。",
+     "hotkey_impact": "放在【鍵 4】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_dev_375087",
+     "name": "龍之怒",
+     "en_name": "Dragonrage",
+     "row": 1,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      375087
+     ],
+     "plain_desc": "爆發龍怒，朝。龍能爆發的觸發機率提高一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_dev_375618",
+     "name": "秘法強度",
+     "en_name": "Arcane Intensity",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 29,
+     "spell_ids": [
+      375618
+     ],
+     "plain_desc": "崩解和蒼藍打擊造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_375797",
+     "name": "怒意高漲",
+     "en_name": "Animosity",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      375797
+     ],
+     "plain_desc": "施放聚能法術時，可使龍之怒的持續時間延長數秒。每次在龍之怒持續期間觸發此效果，其效力都會降低一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_371038",
+     "name": "老練突擊",
+     "en_name": "Honed Aggression",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 39,
+     "spell_ids": [
+      371038
+     ],
+     "plain_desc": "你法術的致命一擊機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_376888",
+     "name": "暴君",
+     "en_name": "Tyranny",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      376888
+     ],
+     "plain_desc": "在深層吐息和龍之怒的作用期間，你獲得精通：巨人殺手的最大增益效果，無視目標的生命力。無縛烈焰永遠會獲得最大的增益效果。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_1265802",
+     "name": "崩碎之星",
+     "en_name": "Shattering Stars",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      1265802
+     ],
+     "plain_desc": "永恆奔騰額外朝你的目標釋放崩碎之星，每達到一個聚能等級，造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_375801",
+     "name": "燃盡",
+     "en_name": "Burnout",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      375801
+     ],
+     "plain_desc": "火焰之息傷害有一定比例機率使你下一個生命烈焰成為瞬發法術，最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_370845",
+     "name": "織法者的支配",
+     "en_name": "Spellweaver's Dominance",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      370845
+     ],
+     "plain_desc": "你的傷害性致命一擊造成一定比例傷害，而非往常的200%。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_386272",
+     "name": "泰坦之怒",
+     "en_name": "Titanic Wrath",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 61,
+     "spell_ids": [
+      386272
+     ],
+     "plain_desc": "龍能爆發使受影響法術的傷害提高.1%。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_1219723",
+     "name": "蒼藍迅敏",
+     "en_name": "Azure Celerity",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      1219723
+     ],
+     "plain_desc": "崩解造成傷害的頻率提高一定比例，但造成的傷害降低一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_370839",
+     "name": "力量湧升",
+     "en_name": "Power Swell",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      370839
+     ],
+     "plain_desc": "施放聚能法術可使你的龍能恢復速度提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_375777",
+     "name": "因果關係",
+     "en_name": "Causality",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 63,
+     "spell_ids": [
+      375777
+     ],
+     "plain_desc": "每次崩解造成傷害時便會使你聚能法術的剩餘冷卻時間縮短.2秒。龍焰每擊中一名敵人便會使你聚能法術的剩餘冷卻時間縮短.2秒，最多縮短。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_dev_370821",
+     "name": "閃爍火花",
+     "en_name": "Scintillation",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 69,
+     "spell_ids": [
+      370821
+     ],
+     "plain_desc": "崩解每次造成傷害時有一定比例機率對你的目標施放強度為一定比例的等級1永恆奔騰。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "龍之怒",
+     "spell_id": 375087,
+     "category": "核心大爆發",
+     "unlock_level": 20,
+     "resource_hint": "核心大爆發",
+     "required_talent": "ev_dev_375087"
+    },
+    {
+     "key": "2",
+     "skill": "崩解",
+     "spell_id": 356995,
+     "category": "消耗精華引導高傷",
+     "unlock_level": 10,
+     "resource_hint": "消耗精華引導高傷"
+    },
+    {
+     "key": "3",
+     "skill": "火焰之息",
+     "spell_id": 357208,
+     "category": "蓄力前方範圍 DoT",
+     "unlock_level": 12,
+     "resource_hint": "蓄力前方範圍 DoT"
+    },
+    {
+     "key": "4",
+     "skill": "永恆奔騰",
+     "spell_id": 359073,
+     "category": "蓄力高傷爆發",
+     "unlock_level": 14,
+     "resource_hint": "蓄力高傷爆發",
+     "required_talent": "ev_dev_359073"
+    },
+    {
+     "key": "5",
+     "skill": "生命烈焰",
+     "spell_id": 361469,
+     "category": "基礎讀條輸出／自補",
+     "unlock_level": 10,
+     "resource_hint": "基礎讀條輸出／自補"
+    },
+    {
+     "key": "6",
+     "skill": "蒼藍打擊",
+     "spell_id": 362969,
+     "category": "瞬發雙目標填充",
+     "unlock_level": 10,
+     "resource_hint": "瞬發雙目標填充"
+    },
+    {
+     "key": "7",
+     "skill": "壓制",
+     "spell_id": 351338,
+     "category": "遠程斷法",
+     "unlock_level": 19,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt",
+     "required_talent": "ev_dev_351338"
+    },
+    {
+     "key": "8",
+     "skill": "深層吐息",
+     "spell_id": 357210,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 10,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）"
+    },
+    {
+     "key": "9",
+     "skill": "翠綠之擁",
+     "spell_id": 360995,
+     "category": "自身回血",
+     "unlock_level": 16,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp",
+     "required_talent": "ev_cls_360995"
+    },
+    {
+     "key": "0",
+     "skill": "黑曜鱗片",
+     "spell_id": 363916,
+     "category": "緊急保命減傷",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "ev_cls_363916"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・龍隊指揮官）",
+     "hero_tree": "scalecommander",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "火焰之息、永恆奔騰一律 1 級蓄力。",
+     "beginner_principle": "單體：深層吐息 CD 到就放（7~8 秒後放第二次）→ 火焰之息（1 級）→ 永恆奔騰（1 級）→ 崩解花精華 → 蒼藍掃擊 → 生命烈焰填充（移動中沒盤旋時蒼藍打擊）；龍之怒對齊爆發。",
+     "opener_burst": "群怪：順序與單體相同，精華改用龍焰花在群怪身上。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 44
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 60
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 66
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 85
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_scal_441705",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_scal_434300",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_scal_441245",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_scal_1260745",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_scal_441176",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_scal_441206",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_scal_441246",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_scal_1261448",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_scal_441180",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_scal_441257",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_scal_1261452",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_scal_433871",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_dev_357211",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_dev_376872",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_dev_375721",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_dev_371034",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_dev_351338",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_dev_359073",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_dev_375087",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_dev_375618",
+       "rank": 2,
+       "at_level": 29
+      },
+      {
+       "id": "ev_dev_375797",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_dev_375722",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_dev_371038",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "ev_dev_376888",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_dev_1265802",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_dev_375801",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_dev_370845",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_dev_386272",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "ev_dev_375777",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_dev_1219723",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "ev_dev_370839",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "ev_dev_370821",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 崩解、生命烈焰、蒼藍打擊、深層吐息、黑曜鱗片",
+       "text": "【鍵 2 崩解】、【鍵 5 生命烈焰】、【鍵 6 蒼藍打擊】、【鍵 8 深層吐息】、【鍵 0 黑曜鱗片】可以開始用。崩解：消耗精華引導高傷；生命烈焰：基礎讀條輸出／自補；蒼藍打擊：瞬發雙目標填充；深層吐息：額外爆發／短冷卻；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 火焰之息",
+       "text": "【鍵 3 火焰之息】可以開始用。火焰之息：蓄力前方範圍 DoT。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 永恆奔騰",
+       "text": "【鍵 4 永恆奔騰】可以開始用。永恆奔騰：蓄力高傷爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 翠綠之擁",
+       "text": "【鍵 9 翠綠之擁】可以開始用。翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 龍之怒",
+       "text": "【鍵 1 龍之怒】可以開始用。龍之怒：核心大爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【龍隊指揮官】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/devastation-evoker-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_st_scalecommander": {
+     "name": "團本單體流（龍隊指揮官）",
+     "hero_tree": "scalecommander",
+     "summary": "Icy Veins 12.1.7 滿級配點（Scalecommander Single-Target Raid Build），英雄天賦【龍隊指揮官】：龍隊指揮官是天生的領導者，並能激發周遭同袍的潛能。他們是半龍人挑選出來的將領，並能用強化法術來下達命令與召集部隊。",
+     "one_liner": "火焰之息、永恆奔騰一律 1 級蓄力。",
+     "beginner_principle": "單體：深層吐息 CD 到就放（7~8 秒後放第二次）→ 火焰之息（1 級）→ 永恆奔騰（1 級）→ 崩解花精華 → 蒼藍掃擊 → 生命烈焰填充（移動中沒盤旋時蒼藍打擊）；龍之怒對齊爆發。",
+     "opener_burst": "群怪：順序與單體相同，精華改用龍焰花在群怪身上。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_scal_441705",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_scal_434300",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_scal_441245",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_scal_1260745",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_scal_441176",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_scal_441206",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_scal_441246",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_scal_1261448",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_scal_441180",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_scal_441257",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_scal_1261452",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_scal_433871",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_dev_357211",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_dev_376872",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_dev_375721",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_dev_371034",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_dev_351338",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_dev_359073",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_dev_375087",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_dev_375618",
+       "rank": 2,
+       "at_level": 29
+      },
+      {
+       "id": "ev_dev_375797",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_dev_375722",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_dev_371038",
+       "rank": 2,
+       "at_level": 39
+      },
+      {
+       "id": "ev_dev_376888",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_dev_1265802",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_dev_375801",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_dev_370845",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_dev_386272",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "ev_dev_375777",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_dev_1219723",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "ev_dev_370839",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "ev_dev_370821",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 崩解、生命烈焰、蒼藍打擊、深層吐息、黑曜鱗片",
+       "text": "【鍵 2 崩解】、【鍵 5 生命烈焰】、【鍵 6 蒼藍打擊】、【鍵 8 深層吐息】、【鍵 0 黑曜鱗片】可以開始用。崩解：消耗精華引導高傷；生命烈焰：基礎讀條輸出／自補；蒼藍打擊：瞬發雙目標填充；深層吐息：額外爆發／短冷卻；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 火焰之息",
+       "text": "【鍵 3 火焰之息】可以開始用。火焰之息：蓄力前方範圍 DoT。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 永恆奔騰",
+       "text": "【鍵 4 永恆奔騰】可以開始用。永恆奔騰：蓄力高傷爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 翠綠之擁",
+       "text": "【鍵 9 翠綠之擁】可以開始用。翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 龍之怒",
+       "text": "【鍵 1 龍之怒】可以開始用。龍之怒：核心大爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【龍隊指揮官】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/devastation-evoker-pve-dps-spec-builds-talents",
+      "build": "Scalecommander Single-Target Raid Build"
+     }
+    },
+    "delve_cleave_scalecommander": {
+     "name": "探究單刷順劈流（龍隊指揮官）",
+     "hero_tree": "scalecommander",
+     "summary": "Icy Veins 12.1.7 滿級配點（Scalecommander Raid Cleave and Delve Build），英雄天賦【龍隊指揮官】：龍隊指揮官是天生的領導者，並能激發周遭同袍的潛能。他們是半龍人挑選出來的將領，並能用強化法術來下達命令與召集部隊。",
+     "one_liner": "火焰之息、永恆奔騰一律 1 級蓄力。",
+     "beginner_principle": "單體：深層吐息 CD 到就放（7~8 秒後放第二次）→ 火焰之息（1 級）→ 永恆奔騰（1 級）→ 崩解花精華 → 蒼藍掃擊 → 生命烈焰填充（移動中沒盤旋時蒼藍打擊）；龍之怒對齊爆發。",
+     "opener_burst": "群怪：順序與單體相同，精華改用龍焰花在群怪身上。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_scal_441705",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_scal_434300",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_scal_441245",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_scal_1260745",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_scal_441176",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_scal_441206",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_scal_441246",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_scal_1261448",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_scal_441180",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_scal_441257",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_scal_1261452",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_scal_433871",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_dev_357211",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_dev_376872",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_dev_375721",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_dev_371034",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_dev_351338",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_dev_359073",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_dev_375087",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_dev_375618",
+       "rank": 2,
+       "at_level": 29
+      },
+      {
+       "id": "ev_dev_375797",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_dev_375722",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_dev_371038",
+       "rank": 2,
+       "at_level": 39
+      },
+      {
+       "id": "ev_dev_376888",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_dev_1265802",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_dev_375801",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_dev_370845",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_dev_386272",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "ev_dev_375777",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_dev_1219723",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "ev_dev_370839",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "ev_dev_370821",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 崩解、生命烈焰、蒼藍打擊、深層吐息、黑曜鱗片",
+       "text": "【鍵 2 崩解】、【鍵 5 生命烈焰】、【鍵 6 蒼藍打擊】、【鍵 8 深層吐息】、【鍵 0 黑曜鱗片】可以開始用。崩解：消耗精華引導高傷；生命烈焰：基礎讀條輸出／自補；蒼藍打擊：瞬發雙目標填充；深層吐息：額外爆發／短冷卻；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 火焰之息",
+       "text": "【鍵 3 火焰之息】可以開始用。火焰之息：蓄力前方範圍 DoT。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 永恆奔騰",
+       "text": "【鍵 4 永恆奔騰】可以開始用。永恆奔騰：蓄力高傷爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 翠綠之擁",
+       "text": "【鍵 9 翠綠之擁】可以開始用。翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 龍之怒",
+       "text": "【鍵 1 龍之怒】可以開始用。龍之怒：核心大爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【龍隊指揮官】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/devastation-evoker-pve-dps-spec-builds-talents",
+      "build": "Scalecommander Raid Cleave and Delve Build"
+     }
+    },
+    "mplus_scalecommander": {
+     "name": "傳奇鑰石流（龍隊指揮官）",
+     "hero_tree": "scalecommander",
+     "summary": "Icy Veins 12.1.7 滿級配點（Scalecommander Mythic+ Build），英雄天賦【龍隊指揮官】：龍隊指揮官是天生的領導者，並能激發周遭同袍的潛能。他們是半龍人挑選出來的將領，並能用強化法術來下達命令與召集部隊。",
+     "one_liner": "火焰之息、永恆奔騰一律 1 級蓄力。",
+     "beginner_principle": "單體：深層吐息 CD 到就放（7~8 秒後放第二次）→ 火焰之息（1 級）→ 永恆奔騰（1 級）→ 崩解花精華 → 蒼藍掃擊 → 生命烈焰填充（移動中沒盤旋時蒼藍打擊）；龍之怒對齊爆發。",
+     "opener_burst": "群怪：順序與單體相同，精華改用龍焰花在群怪身上。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_scal_441705",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_scal_434300",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_scal_441245",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_scal_1260745",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_scal_441176",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_scal_441206",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_scal_441246",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_scal_1261448",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_scal_441180",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_scal_441257",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_scal_1261452",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_scal_433871",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_dev_357211",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_dev_376872",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_dev_375721",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_dev_371034",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_dev_351338",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_dev_359073",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_dev_375087",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_dev_375618",
+       "rank": 2,
+       "at_level": 29
+      },
+      {
+       "id": "ev_dev_375797",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_dev_375722",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_dev_371038",
+       "rank": 2,
+       "at_level": 39
+      },
+      {
+       "id": "ev_dev_376888",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_dev_1265802",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_dev_375801",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_dev_370845",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_dev_386272",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "ev_dev_375777",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_dev_1219723",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "ev_dev_370839",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "ev_dev_370821",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 崩解、生命烈焰、蒼藍打擊、深層吐息、黑曜鱗片",
+       "text": "【鍵 2 崩解】、【鍵 5 生命烈焰】、【鍵 6 蒼藍打擊】、【鍵 8 深層吐息】、【鍵 0 黑曜鱗片】可以開始用。崩解：消耗精華引導高傷；生命烈焰：基礎讀條輸出／自補；蒼藍打擊：瞬發雙目標填充；深層吐息：額外爆發／短冷卻；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 火焰之息",
+       "text": "【鍵 3 火焰之息】可以開始用。火焰之息：蓄力前方範圍 DoT。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 永恆奔騰",
+       "text": "【鍵 4 永恆奔騰】可以開始用。永恆奔騰：蓄力高傷爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 翠綠之擁",
+       "text": "【鍵 9 翠綠之擁】可以開始用。翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 龍之怒",
+       "text": "【鍵 1 龍之怒】可以開始用。龍之怒：核心大爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【龍隊指揮官】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/devastation-evoker-pve-dps-spec-builds-talents",
+      "build": "Scalecommander Mythic+ Build"
+     }
+    },
+    "raid_flameshaper": {
+     "name": "團本流（塑火者）",
+     "hero_tree": "flameshaper",
+     "summary": "Icy Veins 12.1.7 滿級配點（Flameshaper Raid Build），英雄天賦【塑火者】：塑火者緊密地與雅立史卓莎同調，並專精於為盟友治療、復原與提供保護。他們還有獨特的技能來擴散、強化與操控龍焰。",
+     "one_liner": "火焰之息、永恆奔騰一律 1 級蓄力。",
+     "beginner_principle": "單體：深層吐息 CD 到就放（7~8 秒後放第二次）→ 火焰之息（1 級）→ 永恆奔騰（1 級）→ 崩解花精華 → 蒼藍掃擊 → 生命烈焰填充（移動中沒盤旋時蒼藍打擊）；龍之怒對齊爆發。",
+     "opener_burst": "群怪：順序與單體相同，精華改用龍焰花在群怪身上。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_flam_1264269",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_flam_1265993",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_flam_1265979",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_flam_1265992",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_flam_444088",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_flam_1218447",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_flam_444322",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_flam_1264365",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_flam_444020",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_flam_1264321",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "ev_flam_444843",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_flam_445625",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_dev_357211",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_dev_376872",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_dev_375721",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_dev_371034",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_dev_351338",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_dev_359073",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_dev_375087",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_dev_375618",
+       "rank": 2,
+       "at_level": 29
+      },
+      {
+       "id": "ev_dev_375797",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_dev_375722",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_dev_371038",
+       "rank": 2,
+       "at_level": 39
+      },
+      {
+       "id": "ev_dev_376888",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_dev_1265802",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_dev_375801",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_dev_370845",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_dev_386272",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "ev_dev_375777",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_dev_1219723",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "ev_dev_370839",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "ev_dev_370821",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 崩解、生命烈焰、蒼藍打擊、深層吐息、黑曜鱗片",
+       "text": "【鍵 2 崩解】、【鍵 5 生命烈焰】、【鍵 6 蒼藍打擊】、【鍵 8 深層吐息】、【鍵 0 黑曜鱗片】可以開始用。崩解：消耗精華引導高傷；生命烈焰：基礎讀條輸出／自補；蒼藍打擊：瞬發雙目標填充；深層吐息：額外爆發／短冷卻；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 火焰之息",
+       "text": "【鍵 3 火焰之息】可以開始用。火焰之息：蓄力前方範圍 DoT。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 永恆奔騰",
+       "text": "【鍵 4 永恆奔騰】可以開始用。永恆奔騰：蓄力高傷爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 翠綠之擁",
+       "text": "【鍵 9 翠綠之擁】可以開始用。翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 龍之怒",
+       "text": "【鍵 1 龍之怒】可以開始用。龍之怒：核心大爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【塑火者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/devastation-evoker-pve-dps-spec-builds-talents",
+      "build": "Flameshaper Raid Build"
+     }
+    },
+    "mplus_flameshaper": {
+     "name": "傳奇鑰石流（塑火者）",
+     "hero_tree": "flameshaper",
+     "summary": "Icy Veins 12.1.7 滿級配點（Flameshaper Mythic+ Build），英雄天賦【塑火者】：塑火者緊密地與雅立史卓莎同調，並專精於為盟友治療、復原與提供保護。他們還有獨特的技能來擴散、強化與操控龍焰。",
+     "one_liner": "火焰之息、永恆奔騰一律 1 級蓄力。",
+     "beginner_principle": "單體：深層吐息 CD 到就放（7~8 秒後放第二次）→ 火焰之息（1 級）→ 永恆奔騰（1 級）→ 崩解花精華 → 蒼藍掃擊 → 生命烈焰填充（移動中沒盤旋時蒼藍打擊）；龍之怒對齊爆發。",
+     "opener_burst": "群怪：順序與單體相同，精華改用龍焰花在群怪身上。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_flam_1264269",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_flam_1265993",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_flam_1265979",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_flam_1265992",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_flam_444088",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_flam_1218447",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_flam_444322",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_flam_1264365",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_flam_444020",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_flam_1264321",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "ev_flam_444843",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_flam_445625",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_dev_357211",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_dev_376872",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_dev_375721",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_dev_371034",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_dev_351338",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_dev_359073",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_dev_375087",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_dev_375797",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_dev_375722",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_dev_376888",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_dev_1265802",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_dev_375801",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_dev_370845",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_dev_386272",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "ev_dev_375777",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_dev_1219723",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "ev_dev_370839",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "ev_dev_370821",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 崩解、生命烈焰、蒼藍打擊、深層吐息、黑曜鱗片",
+       "text": "【鍵 2 崩解】、【鍵 5 生命烈焰】、【鍵 6 蒼藍打擊】、【鍵 8 深層吐息】、【鍵 0 黑曜鱗片】可以開始用。崩解：消耗精華引導高傷；生命烈焰：基礎讀條輸出／自補；蒼藍打擊：瞬發雙目標填充；深層吐息：額外爆發／短冷卻；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 火焰之息",
+       "text": "【鍵 3 火焰之息】可以開始用。火焰之息：蓄力前方範圍 DoT。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 永恆奔騰",
+       "text": "【鍵 4 永恆奔騰】可以開始用。永恆奔騰：蓄力高傷爆發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 翠綠之擁",
+       "text": "【鍵 9 翠綠之擁】可以開始用。翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 19,
+       "title": "Lv.19 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 龍之怒",
+       "text": "【鍵 1 龍之怒】可以開始用。龍之怒：核心大爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【塑火者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/devastation-evoker-pve-dps-spec-builds-talents",
+      "build": "Flameshaper Mythic+ Build"
+     }
+    }
+   }
+  },
+  "augmentation": {
+   "name": "強化（Augmentation）",
+   "short_name": "強化",
+   "recommended": false,
+   "hero_tree_options": [
+    "chronowarden",
+    "scalecommander"
+   ],
+   "tree_title": "強化專精樹（Augmentation Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "ev_aug_395152",
+     "name": "黯黑力量",
+     "en_name": "Ebon Might",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      395152
+     ],
+     "plain_desc": "提高所有傷害輸出盟友的主要屬性，數值相當於你自己的一定比例，並使你自己的傷害提高一定比例，持續一段時間。對，黯黑力量會分散其效果…",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_aug_395160",
+     "name": "爆發",
+     "en_name": "Eruption",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      395160
+     ],
+     "plain_desc": "在一個敵人腳下產生猛烈爆發，造成，由目標和附近敵人平均分攤。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_aug_396187",
+     "name": "龍能爆發",
+     "en_name": "Essence Burst",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      396187
+     ],
+     "plain_desc": "你的生命烈焰和蒼藍打擊分別有一定比例和一定比例的機率使你下一個爆發不消耗龍能。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_406659",
+     "name": "彈射火屑",
+     "en_name": "Ricocheting Pyroclast",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      406659
+     ],
+     "plain_desc": "爆發每擊中一個敵人，造成的傷害都會提高一定比例，最多提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_351338",
+     "name": "壓制",
+     "en_name": "Quell",
+     "row": 1,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      351338
+     ],
+     "plain_desc": "中斷一名敵人的施法，並防止對方施展同系法術，持續一段時間。",
+     "hotkey_impact": "放在【鍵 7】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_aug_375722",
+     "name": "龍能調和",
+     "en_name": "Essence Attunement",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      375722
+     ],
+     "plain_desc": "龍能爆發可堆疊數次。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_396286",
+     "name": "地裂崩引",
+     "en_name": "Upheaval",
+     "row": 1,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      396286
+     ],
+     "plain_desc": "收集敵人腳下的大地之力，使敵人急速向上噴發，對該目標和附近的敵人造成。聚能會提高效果範圍。I：半徑。II：半徑。III：半徑。",
+     "hotkey_impact": "放在【鍵 5】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_aug_403631",
+     "name": "亙古吐息",
+     "en_name": "Breath of Eons",
+     "row": 1,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      403631
+     ],
+     "plain_desc": "飛向目標位置，使路徑上的敵人暴露在，持續一段時間。飛行時，移除定身效果，並賦予對移動限制與喪失控制效果免疫的效果。盟友受黯黑力量影響時，其造成的一定比例傷害會在…",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "ev_aug_404195",
+     "name": "抗拒命運",
+     "en_name": "Defy Fate",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      404195
+     ],
+     "plain_desc": "將致命攻擊轉移至附近的時間線，免除這次攻擊造成的傷害和死亡。釋放的時光能量使你在，附近盟友則恢復。恢復量開始時較高，然後隨著時間降低。此效果每。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_406904",
+     "name": "火山作用",
+     "en_name": "Volcanism",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      406904
+     ],
+     "plain_desc": "爆發消耗的龍能降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_1268881",
+     "name": "強化抗拒命運",
+     "en_name": "Improved Defy Fate",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      1268881
+     ],
+     "plain_desc": "抗拒命運的治療效果提高一定比例，冷卻時間縮短。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_409311",
+     "name": "先見",
+     "en_name": "Prescience",
+     "row": 2,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      409311
+     ],
+     "plain_desc": "賦予一位盟友預知能力，使其致命一擊機率提高一定比例，持續一段時間。如果未指定任何盟友，則影響，優先選擇技能正在冷卻的傷害輸出者。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_aug_408002",
+     "name": "地動之域",
+     "en_name": "Tectonic Locus",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      408002
+     ],
+     "plain_desc": "地裂崩引對主要目標造成的傷害提高一定比例，並將其射得更高。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_408004",
+     "name": "動能轉移",
+     "en_name": "Momentum Shift",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      408004
+     ],
+     "plain_desc": "消耗龍能爆發使你的智力提高一定比例，持續一段時間。最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_375796",
+     "name": "囤積的能量",
+     "en_name": "Hoarded Power",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      375796
+     ],
+     "plain_desc": "有一定比例機率不消耗龍能爆發。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_409267",
+     "name": "機運微粒",
+     "en_name": "Motes of Possibility",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      409267
+     ],
+     "plain_desc": "爆發有一定比例的機率在你附近形成轉移的精華微粒。碰觸到微粒的盟友可從你的武裝獲得隨機增益效果。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_407869",
+     "name": "時代錯誤",
+     "en_name": "Anachronism",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 53,
+     "spell_ids": [
+      407869
+     ],
+     "plain_desc": "先見有一定比例機率賦予龍能爆發。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_407876",
+     "name": "凝聚",
+     "en_name": "Accretion",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      407876
+     ],
+     "plain_desc": "爆發使地裂崩引的剩餘冷卻時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_aug_404977",
+     "name": "時間跳躍",
+     "en_name": "Time Skip",
+     "row": 4,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 59,
+     "spell_ids": [
+      404977
+     ],
+     "plain_desc": "在時間中猛然前進，使你的冷卻時間恢復速度提高一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_aug_407866",
+     "name": "策劃未來",
+     "en_name": "Plot the Future",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 63,
+     "spell_ids": [
+      407866
+     ],
+     "plain_desc": "深層吐息會讓你在降落後獲得守護巨龍之怒，持續一段時間，且不會觸發精疲力竭。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "黯黑力量",
+     "spell_id": 395152,
+     "category": "核心團隊增傷",
+     "unlock_level": 10,
+     "resource_hint": "核心團隊增傷（保持覆蓋）",
+     "required_talent": "ev_aug_395152"
+    },
+    {
+     "key": "2",
+     "skill": "爆發",
+     "spell_id": 395160,
+     "category": "延長黯黑力量主攻",
+     "unlock_level": 12,
+     "resource_hint": "延長黯黑力量主攻",
+     "required_talent": "ev_aug_395160"
+    },
+    {
+     "key": "3",
+     "skill": "先見",
+     "spell_id": 409311,
+     "category": "給隊友上暴擊增益",
+     "unlock_level": 20,
+     "resource_hint": "給隊友上暴擊增益",
+     "required_talent": "ev_aug_409311"
+    },
+    {
+     "key": "4",
+     "skill": "火焰之息",
+     "spell_id": 357208,
+     "category": "蓄力範圍技",
+     "unlock_level": 14,
+     "resource_hint": "蓄力範圍技"
+    },
+    {
+     "key": "5",
+     "skill": "地裂崩引",
+     "spell_id": 396286,
+     "category": "蓄力群傷",
+     "unlock_level": 16,
+     "resource_hint": "蓄力群傷",
+     "required_talent": "ev_aug_396286"
+    },
+    {
+     "key": "6",
+     "skill": "生命烈焰",
+     "spell_id": 361469,
+     "category": "基礎填充",
+     "unlock_level": 10,
+     "resource_hint": "基礎填充"
+    },
+    {
+     "key": "7",
+     "skill": "壓制",
+     "spell_id": 351338,
+     "category": "遠程斷法",
+     "unlock_level": 23,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt",
+     "required_talent": "ev_aug_351338"
+    },
+    {
+     "key": "8",
+     "skill": "時間跳躍",
+     "spell_id": 404977,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 59,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "ev_aug_404977"
+    },
+    {
+     "key": "9",
+     "skill": "翠綠之擁",
+     "spell_id": 360995,
+     "category": "自身回血",
+     "unlock_level": 14,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp",
+     "required_talent": "ev_cls_360995"
+    },
+    {
+     "key": "0",
+     "skill": "黑曜鱗片",
+     "spell_id": 363916,
+     "category": "緊急保命減傷",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "ev_cls_363916"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・時光看守者）",
+     "hero_tree": "chronowarden",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "黯黑力量盡量不斷，蓄力技與爆發用來延長它。",
+     "beginner_principle": "輔助循環：黯黑力量剩 4 秒內刷新（或 CD 到就放）→ 亙古吐息 → 深層吐息 → 先見（不要溢出充能）→ 攪亂均勢 → 火焰之息（最高等級）→ 地裂崩引 → 兩個蓄力技都在冷卻時時間跳躍 → 爆發延長黯黑力量 → 生命烈焰填充。",
+     "opener_burst": "群怪：順序相同；地裂崩引與火焰之息盡量打到整群怪。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 44
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 48
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 66
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_chro_431442",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_chro_431695",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_chro_431615",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_chro_431657",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_chro_1291522",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_chro_431715",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_chro_431484",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_chro_431875",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_chro_432004",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_chro_1260647",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "ev_chro_429483",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_chro_431873",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_aug_395152",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_aug_396187",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_aug_395160",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_aug_406659",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_aug_396286",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_aug_351338",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "ev_aug_404195",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_aug_406904",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "ev_aug_408002",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "ev_aug_1268881",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_aug_409311",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_aug_408004",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "ev_aug_375722",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "ev_aug_403631",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_aug_375796",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_aug_407869",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "ev_aug_407876",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_aug_404977",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "ev_aug_407866",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_aug_409267",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 黯黑力量、生命烈焰、黑曜鱗片",
+       "text": "【鍵 1 黯黑力量】、【鍵 6 生命烈焰】、【鍵 0 黑曜鱗片】可以開始用。黯黑力量：核心團隊增傷；生命烈焰：基礎填充；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12～14 解鎖 爆發／火焰之息、翠綠之擁",
+       "text": "【鍵 2 爆發】可以開始用。爆發：延長黯黑力量主攻。【鍵 4 火焰之息】、【鍵 9 翠綠之擁】可以開始用。火焰之息：蓄力範圍技；翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 地裂崩引",
+       "text": "【鍵 5 地裂崩引】可以開始用。地裂崩引：蓄力群傷。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 先見",
+       "text": "【鍵 3 先見】可以開始用。先見：給隊友上暴擊增益。"
+      },
+      {
+       "min_level": 23,
+       "title": "Lv.23 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 59,
+       "title": "Lv.59 解鎖 時間跳躍",
+       "text": "【鍵 8 時間跳躍】可以開始用。時間跳躍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【時光看守者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/augmentation-evoker-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_chronowarden": {
+     "name": "團本流（時光看守者）",
+     "hero_tree": "chronowarden",
+     "summary": "Icy Veins 12.1.7 滿級配點（Chronowarden Raid Build），英雄天賦【時光看守者】：時光看守者可以操縱時間，讓他們參透未來以加快攻擊速度，或召喚回音以再次經歷過去的事件。專精於青銅龍魔法使得他們能看到未來的多種可能性，卻也會導致不穩定的結果。",
+     "one_liner": "黯黑力量盡量不斷，蓄力技與爆發用來延長它。",
+     "beginner_principle": "輔助循環：黯黑力量剩 4 秒內刷新（或 CD 到就放）→ 亙古吐息 → 深層吐息 → 先見（不要溢出充能）→ 攪亂均勢 → 火焰之息（最高等級）→ 地裂崩引 → 兩個蓄力技都在冷卻時時間跳躍 → 爆發延長黯黑力量 → 生命烈焰填充。",
+     "opener_burst": "群怪：順序相同；地裂崩引與火焰之息盡量打到整群怪。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_chro_431442",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_chro_431695",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_chro_431615",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_chro_431657",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_chro_1291522",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_chro_431715",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_chro_431484",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_chro_431875",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_chro_432004",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_chro_1260647",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "ev_chro_429483",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_chro_431873",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_aug_395152",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_aug_396187",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_aug_395160",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_aug_406659",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_aug_396286",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_aug_351338",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "ev_aug_404195",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_aug_406904",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "ev_aug_408002",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "ev_aug_1268881",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_aug_409311",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_aug_408004",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "ev_aug_375722",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "ev_aug_403631",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_aug_375796",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_aug_407869",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "ev_aug_407876",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_aug_404977",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "ev_aug_407866",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_aug_409267",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 黯黑力量、生命烈焰、黑曜鱗片",
+       "text": "【鍵 1 黯黑力量】、【鍵 6 生命烈焰】、【鍵 0 黑曜鱗片】可以開始用。黯黑力量：核心團隊增傷；生命烈焰：基礎填充；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12～14 解鎖 爆發／火焰之息、翠綠之擁",
+       "text": "【鍵 2 爆發】可以開始用。爆發：延長黯黑力量主攻。【鍵 4 火焰之息】、【鍵 9 翠綠之擁】可以開始用。火焰之息：蓄力範圍技；翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 地裂崩引",
+       "text": "【鍵 5 地裂崩引】可以開始用。地裂崩引：蓄力群傷。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 先見",
+       "text": "【鍵 3 先見】可以開始用。先見：給隊友上暴擊增益。"
+      },
+      {
+       "min_level": 23,
+       "title": "Lv.23 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 59,
+       "title": "Lv.59 解鎖 時間跳躍",
+       "text": "【鍵 8 時間跳躍】可以開始用。時間跳躍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【時光看守者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/augmentation-evoker-pve-dps-spec-builds-talents",
+      "build": "Chronowarden Raid Build"
+     }
+    },
+    "mplus_chronowarden": {
+     "name": "傳奇鑰石流（時光看守者）",
+     "hero_tree": "chronowarden",
+     "summary": "Icy Veins 12.1.7 滿級配點（Chronowarden Mythic+ Build），英雄天賦【時光看守者】：時光看守者可以操縱時間，讓他們參透未來以加快攻擊速度，或召喚回音以再次經歷過去的事件。專精於青銅龍魔法使得他們能看到未來的多種可能性，卻也會導致不穩定的結果。",
+     "one_liner": "黯黑力量盡量不斷，蓄力技與爆發用來延長它。",
+     "beginner_principle": "輔助循環：黯黑力量剩 4 秒內刷新（或 CD 到就放）→ 亙古吐息 → 深層吐息 → 先見（不要溢出充能）→ 攪亂均勢 → 火焰之息（最高等級）→ 地裂崩引 → 兩個蓄力技都在冷卻時時間跳躍 → 爆發延長黯黑力量 → 生命烈焰填充。",
+     "opener_burst": "群怪：順序相同；地裂崩引與火焰之息盡量打到整群怪。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_chro_431442",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_chro_431695",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_chro_431615",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_chro_431657",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_chro_1291522",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_chro_431715",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_chro_431484",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_chro_431875",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_chro_432004",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_chro_1260647",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "ev_chro_429483",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_chro_431873",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_aug_395152",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_aug_396187",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_aug_395160",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_aug_406659",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_aug_396286",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_aug_351338",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "ev_aug_404195",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_aug_406904",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "ev_aug_408002",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "ev_aug_1268881",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_aug_409311",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_aug_408004",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "ev_aug_375722",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "ev_aug_403631",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_aug_375796",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_aug_407869",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "ev_aug_407876",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_aug_404977",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "ev_aug_407866",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_aug_409267",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 黯黑力量、生命烈焰、黑曜鱗片",
+       "text": "【鍵 1 黯黑力量】、【鍵 6 生命烈焰】、【鍵 0 黑曜鱗片】可以開始用。黯黑力量：核心團隊增傷；生命烈焰：基礎填充；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12～14 解鎖 爆發／火焰之息、翠綠之擁",
+       "text": "【鍵 2 爆發】可以開始用。爆發：延長黯黑力量主攻。【鍵 4 火焰之息】、【鍵 9 翠綠之擁】可以開始用。火焰之息：蓄力範圍技；翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 地裂崩引",
+       "text": "【鍵 5 地裂崩引】可以開始用。地裂崩引：蓄力群傷。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 先見",
+       "text": "【鍵 3 先見】可以開始用。先見：給隊友上暴擊增益。"
+      },
+      {
+       "min_level": 23,
+       "title": "Lv.23 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 59,
+       "title": "Lv.59 解鎖 時間跳躍",
+       "text": "【鍵 8 時間跳躍】可以開始用。時間跳躍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【時光看守者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/augmentation-evoker-pve-dps-spec-builds-talents",
+      "build": "Chronowarden Mythic+ Build"
+     }
+    },
+    "raid_scalecommander": {
+     "name": "團本流（龍隊指揮官）",
+     "hero_tree": "scalecommander",
+     "summary": "Icy Veins 12.1.7 滿級配點（Scalecommander Raid Build），英雄天賦【龍隊指揮官】：龍隊指揮官是天生的領導者，並能激發周遭同袍的潛能。他們是半龍人挑選出來的將領，並能用強化法術來下達命令與召集部隊。",
+     "one_liner": "黯黑力量盡量不斷，蓄力技與爆發用來延長它。",
+     "beginner_principle": "輔助循環：黯黑力量剩 4 秒內刷新（或 CD 到就放）→ 亙古吐息 → 深層吐息 → 先見（不要溢出充能）→ 攪亂均勢 → 火焰之息（最高等級）→ 地裂崩引 → 兩個蓄力技都在冷卻時時間跳躍 → 爆發延長黯黑力量 → 生命烈焰填充。",
+     "opener_burst": "群怪：順序相同；地裂崩引與火焰之息盡量打到整群怪。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_scal_441705",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_scal_434300",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_scal_441245",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_scal_1260745",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_scal_441176",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_scal_441206",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_scal_441246",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_scal_1261448",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_scal_441180",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_scal_441257",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_scal_1261452",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_scal_433871",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_aug_395152",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_aug_396187",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_aug_395160",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_aug_406659",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_aug_396286",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_aug_351338",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "ev_aug_404195",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_aug_406904",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "ev_aug_408002",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "ev_aug_1268881",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_aug_409311",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_aug_408004",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "ev_aug_375722",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "ev_aug_403631",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_aug_375796",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_aug_407869",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "ev_aug_407876",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_aug_404977",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "ev_aug_407866",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_aug_409267",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 黯黑力量、生命烈焰、黑曜鱗片",
+       "text": "【鍵 1 黯黑力量】、【鍵 6 生命烈焰】、【鍵 0 黑曜鱗片】可以開始用。黯黑力量：核心團隊增傷；生命烈焰：基礎填充；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12～14 解鎖 爆發／火焰之息、翠綠之擁",
+       "text": "【鍵 2 爆發】可以開始用。爆發：延長黯黑力量主攻。【鍵 4 火焰之息】、【鍵 9 翠綠之擁】可以開始用。火焰之息：蓄力範圍技；翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 地裂崩引",
+       "text": "【鍵 5 地裂崩引】可以開始用。地裂崩引：蓄力群傷。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 先見",
+       "text": "【鍵 3 先見】可以開始用。先見：給隊友上暴擊增益。"
+      },
+      {
+       "min_level": 23,
+       "title": "Lv.23 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 59,
+       "title": "Lv.59 解鎖 時間跳躍",
+       "text": "【鍵 8 時間跳躍】可以開始用。時間跳躍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【龍隊指揮官】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/augmentation-evoker-pve-dps-spec-builds-talents",
+      "build": "Scalecommander Raid Build"
+     }
+    },
+    "delve_scalecommander": {
+     "name": "探究單刷流（龍隊指揮官）",
+     "hero_tree": "scalecommander",
+     "summary": "Icy Veins 12.1.7 滿級配點（Scalecommander Mythic+ and Delve Build），英雄天賦【龍隊指揮官】：龍隊指揮官是天生的領導者，並能激發周遭同袍的潛能。他們是半龍人挑選出來的將領，並能用強化法術來下達命令與召集部隊。",
+     "one_liner": "黯黑力量盡量不斷，蓄力技與爆發用來延長它。",
+     "beginner_principle": "輔助循環：黯黑力量剩 4 秒內刷新（或 CD 到就放）→ 亙古吐息 → 深層吐息 → 先見（不要溢出充能）→ 攪亂均勢 → 火焰之息（最高等級）→ 地裂崩引 → 兩個蓄力技都在冷卻時時間跳躍 → 爆發延長黯黑力量 → 生命烈焰填充。",
+     "opener_burst": "群怪：順序相同；地裂崩引與火焰之息盡量打到整群怪。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_scal_441705",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_scal_434300",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_scal_441245",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_scal_1260745",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_scal_441176",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_scal_441206",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_scal_441246",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_scal_1261448",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_scal_441180",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_scal_441257",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_scal_1261452",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_scal_433871",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_aug_395152",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_aug_396187",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_aug_395160",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_aug_406659",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_aug_396286",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_aug_351338",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "ev_aug_404195",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_aug_406904",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "ev_aug_408002",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "ev_aug_1268881",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_aug_409311",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "ev_aug_408004",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "ev_aug_375722",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "ev_aug_403631",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_aug_375796",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "ev_aug_407869",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "ev_aug_407876",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "ev_aug_404977",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "ev_aug_407866",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "ev_aug_409267",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 黯黑力量、生命烈焰、黑曜鱗片",
+       "text": "【鍵 1 黯黑力量】、【鍵 6 生命烈焰】、【鍵 0 黑曜鱗片】可以開始用。黯黑力量：核心團隊增傷；生命烈焰：基礎填充；黑曜鱗片：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12～14 解鎖 爆發／火焰之息、翠綠之擁",
+       "text": "【鍵 2 爆發】可以開始用。爆發：延長黯黑力量主攻。【鍵 4 火焰之息】、【鍵 9 翠綠之擁】可以開始用。火焰之息：蓄力範圍技；翠綠之擁：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 地裂崩引",
+       "text": "【鍵 5 地裂崩引】可以開始用。地裂崩引：蓄力群傷。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 先見",
+       "text": "【鍵 3 先見】可以開始用。先見：給隊友上暴擊增益。"
+      },
+      {
+       "min_level": 23,
+       "title": "Lv.23 解鎖 壓制",
+       "text": "【鍵 7 壓制】可以開始用。壓制：遠程斷法。"
+      },
+      {
+       "min_level": 59,
+       "title": "Lv.59 解鎖 時間跳躍",
+       "text": "【鍵 8 時間跳躍】可以開始用。時間跳躍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【龍隊指揮官】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/augmentation-evoker-pve-dps-spec-builds-talents",
+      "build": "Scalecommander Mythic+ and Delve Build"
+     }
+    }
+   }
+  },
+  "preservation": {
+   "name": "護存（Preservation）",
+   "short_name": "護存",
+   "recommended": false,
+   "hero_tree_options": [
+    "flameshaper",
+    "chronowarden"
+   ],
+   "tree_title": "護存專精樹（Preservation Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "ev_pre_364343",
+     "name": "回音",
+     "en_name": "Echo",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      364343
+     ],
+     "plain_desc": "以時空能量包裹一名盟友，為其治療，並使你下一個治療法術以一定比例的治療量對該名盟友額外施放一次。龍能法術無法受到回音。",
+     "hotkey_impact": "放在【鍵 7】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_pre_355936",
+     "name": "夢境之息",
+     "en_name": "Dream Breath",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      355936
+     ],
+     "plain_desc": "吸氣，匯聚夢境的能量。釋放後吐氣，使自己和你面前。I：立刻恢復，並在。II：立刻恢復大量生命力，並在。III：立刻恢復大量生命力，並在。",
+     "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "ev_pre_366155",
+     "name": "逆轉",
+     "en_name": "Reversion",
+     "row": 0,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      366155
+     ],
+     "plain_desc": "反轉一名盟友的傷口，在，為其治療。當逆轉造成極效治療時，其持續時間延長2秒，最多延長數秒。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "ev_pre_362874",
+     "name": "時空壓縮",
+     "en_name": "Temporal Compression",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      362874
+     ],
+     "plain_desc": "每次施放青銅法術可使聚能法術達到等級上限的時間縮短一定比例，最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_369297",
+     "name": "龍能爆發",
+     "en_name": "Essence Burst",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      369297
+     ],
+     "plain_desc": "生命烈焰有一定比例機率使你下一次的龍能技能不消耗龍能，而逆轉則有一定比例機率擁有相同效果。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_375722",
+     "name": "龍能調和",
+     "en_name": "Essence Attunement",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      375722
+     ],
+     "plain_desc": "龍能爆發可堆疊數次。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_363534",
+     "name": "時光倒轉",
+     "en_name": "Rewind",
+     "row": 1,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      363534
+     ],
+     "plain_desc": "為一定比例傷害。至少會恢復。不在團隊中時，治療效果提高一定比例。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "ev_pre_357170",
+     "name": "時間擴張",
+     "en_name": "Time Dilation",
+     "row": 1,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      357170
+     ],
+     "plain_desc": "在接下來的，使其承受傷害的一定比例改為在。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "ev_pre_359793",
+     "name": "振翅幼苗",
+     "en_name": "Fluttering Seedlings",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 36,
+     "spell_ids": [
+      359793
+     ],
+     "plain_desc": "翡翠之花在爆發時釋放，此外，如果翡翠之花治療的盟友少於，則最多額外釋放。每個幼苗為最遠。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_378196",
+     "name": "黃金時刻",
+     "en_name": "Golden Hour",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      378196
+     ],
+     "plain_desc": "逆轉會為目標立即治療在最近一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_373861",
+     "name": "時空異象",
+     "en_name": "Temporal Anomaly",
+     "row": 2,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      373861
+     ],
+     "plain_desc": "施放時光能量構成的漩渦，為你和路徑上的任何盟友吸收附近。超過，吸收量降低。對穿過的前一定比例的回音。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "ev_pre_372527",
+     "name": "時間領主",
+     "en_name": "Time Lord",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 35,
+     "spell_ids": [
+      372527
+     ],
+     "plain_desc": "回音複製的治療量提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_376237",
+     "name": "諾茲多姆的教誨",
+     "en_name": "Nozdormu's Teachings",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      376237
+     ],
+     "plain_desc": "時空異象會使你聚能法術的冷卻時間縮短。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_373834",
+     "name": "伊瑟拉之喚",
+     "en_name": "Call of Ysera",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      373834
+     ],
+     "plain_desc": "夢境之息的治療效果提高一定比例，生命烈焰的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_370537",
+     "name": "靜滯",
+     "en_name": "Stasis",
+     "row": 3,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      370537
+     ],
+     "plain_desc": "複製你的下數次有益法術並使其受到時間鎖定。你在，以快速釋放其魔法。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "ev_pre_376239",
+     "name": "喘息時間",
+     "en_name": "Grace Period",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      376239
+     ],
+     "plain_desc": "目標身上有你的逆轉效果時，你對其造成的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_371426",
+     "name": "生命賜予者之焰",
+     "en_name": "Life-Giver's Flame",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 59,
+     "spell_ids": [
+      371426
+     ],
+     "plain_desc": "火焰之息和深層吐息可使附近，恢復量相當於最多對一定比例，並由被治療的盟友平均分攤。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_371257",
+     "name": "再生吐息",
+     "en_name": "Renewing Breath",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 61,
+     "spell_ids": [
+      371257
+     ],
+     "plain_desc": "夢境之息的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_376179",
+     "name": "生命力治癒者",
+     "en_name": "Lifeforce Mender",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 63,
+     "spell_ids": [
+      376179
+     ],
+     "plain_desc": "晶紅法術額外造成一定比例傷害和治療效果。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "ev_pre_443177",
+     "name": "生命火花",
+     "en_name": "Lifespark",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      443177
+     ],
+     "plain_desc": "逆轉的治療效果有一定機率使你的下一個生命烈焰成為瞬發法術，且造成的傷害或治療效果提高一定比例。最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "夢境之息",
+     "spell_id": 355936,
+     "category": "前方群補 HoT",
+     "unlock_level": 12,
+     "resource_hint": "前方群補 HoT",
+     "required_talent": "ev_pre_355936"
+    },
+    {
+     "key": "2",
+     "skill": "回音",
+     "spell_id": 364343,
+     "category": "複製下次治療",
+     "unlock_level": 14,
+     "resource_hint": "複製下次治療",
+     "required_talent": "ev_pre_364343"
+    },
+    {
+     "key": "3",
+     "skill": "翡翠之花",
+     "spell_id": 365261,
+     "category": "範圍延遲治療",
+     "unlock_level": 10,
+     "resource_hint": "範圍延遲治療"
+    },
+    {
+     "key": "4",
+     "skill": "靈魂綻放",
+     "spell_id": 367226,
+     "category": "蓄力強補",
+     "unlock_level": 18,
+     "resource_hint": "蓄力強補"
+    },
+    {
+     "key": "5",
+     "skill": "生命烈焰",
+     "spell_id": 361469,
+     "category": "輸出或單補",
+     "unlock_level": 10,
+     "resource_hint": "輸出或單補"
+    },
+    {
+     "key": "6",
+     "skill": "蒼藍打擊",
+     "spell_id": 362969,
+     "category": "輔助輸出",
+     "unlock_level": 16,
+     "resource_hint": "輔助輸出"
+    },
+    {
+     "key": "7",
+     "skill": "回音 / 逆轉",
+     "spell_id": 364343,
+     "category": "HoT／回音",
+     "unlock_level": 11,
+     "resource_hint": "可改用 逆轉｜先鋪回音再放大招",
+     "required_talent": "ev_pre_364343"
+    },
+    {
+     "key": "8",
+     "skill": "翠綠之擁 / 生命烈焰",
+     "spell_id": 360995,
+     "category": "危急大補 (<45%)",
+     "unlock_level": 14,
+     "resource_hint": "可改用 生命烈焰｜生命火花觸發時點補",
+     "required_talent": "ev_cls_360995"
+    },
+    {
+     "key": "9",
+     "skill": "生命烈焰",
+     "spell_id": 361469,
+     "category": "常規單補 (<80%)",
+     "unlock_level": 10,
+     "resource_hint": "常規單補 (<80%)"
+    },
+    {
+     "key": "0",
+     "skill": "夢境之息 / 翡翠之花",
+     "spell_id": 355936,
+     "category": "群體補血 (2人+)",
+     "unlock_level": 13,
+     "resource_hint": "可改用 翡翠之花",
+     "required_talent": "ev_pre_355936"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・塑火者）",
+     "hero_tree": "flameshaper",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "回音複製大招，夢境之息 CD 到就用。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回音、翠綠之擁、生命烈焰、夢境之息）；沒人掉血就用 1～6 打怪。團本：靜滯配攪亂均勢 → 時空異象 CD 到就放 → 夢境之息 CD 到就用（觸發麥琳瑟拉的祝福）→ 龍能爆發用翡翠之花 → 精華夠就鋪回音 → 麥琳瑟拉的祝福吃掉回音 → 爆發後沒精華時翠綠之擁 → 空檔火焰之息觸發跳躍火焰。M+：先鋪回音 → 時空異象 → 隊友掛逆轉 → 夢境之息（大多 1 級）→ 翡翠之花群補 → 生命火花時生命烈焰點補 → 不需補時崩解輸出。",
+     "opener_burst": "大型群傷：時光倒轉／靈魂綻放 → 夢境之息 → 翡翠之花。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 85
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_flam_1264269",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_flam_1265993",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_flam_1265979",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_flam_1265992",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_flam_444088",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_flam_1218447",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_flam_444322",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_flam_1264365",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_flam_444020",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_flam_1264321",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "ev_flam_444843",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_flam_445625",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_pre_364343",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_pre_355936",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_pre_366155",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_pre_369297",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_pre_363534",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_pre_362874",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_pre_357170",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "ev_pre_375722",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_pre_373861",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "ev_pre_376237",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "ev_pre_378196",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_pre_372527",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "ev_pre_370537",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "ev_pre_376239",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_pre_373834",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_pre_371426",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "ev_pre_371257",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "ev_pre_376179",
+       "rank": 2,
+       "at_level": 63
+      },
+      {
+       "id": "ev_pre_443177",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 翡翠之花、生命烈焰、生命烈焰",
+       "text": "【鍵 3 翡翠之花】、【鍵 5 生命烈焰】、【鍵 9 生命烈焰】可以開始用。翡翠之花：範圍延遲治療；生命烈焰：輸出或單補；生命烈焰：常規單補 (<80%)。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11～12 解鎖 回音／夢境之息",
+       "text": "【鍵 7 回音】可以開始用。回音：HoT／回音。【鍵 1 夢境之息】可以開始用。夢境之息：前方群補 HoT。"
+      },
+      {
+       "min_level": 13,
+       "title": "Lv.13 解鎖 夢境之息",
+       "text": "【鍵 0 夢境之息】可以開始用。夢境之息：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 回音、翠綠之擁",
+       "text": "【鍵 2 回音】、【鍵 8 翠綠之擁】可以開始用。回音：複製下次治療；翠綠之擁：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 蒼藍打擊",
+       "text": "【鍵 6 蒼藍打擊】可以開始用。蒼藍打擊：輔助輸出。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 靈魂綻放",
+       "text": "【鍵 4 靈魂綻放】可以開始用。靈魂綻放：蓄力強補。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【塑火者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/preservation-evoker-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_flameshaper": {
+     "name": "團本流（塑火者）",
+     "hero_tree": "flameshaper",
+     "summary": "Icy Veins 12.1.7 滿級配點（Flameshaper Raid Build），英雄天賦【塑火者】：塑火者緊密地與雅立史卓莎同調，並專精於為盟友治療、復原與提供保護。他們還有獨特的技能來擴散、強化與操控龍焰。",
+     "one_liner": "回音複製大招，夢境之息 CD 到就用。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回音、翠綠之擁、生命烈焰、夢境之息）；沒人掉血就用 1～6 打怪。團本：靜滯配攪亂均勢 → 時空異象 CD 到就放 → 夢境之息 CD 到就用（觸發麥琳瑟拉的祝福）→ 龍能爆發用翡翠之花 → 精華夠就鋪回音 → 麥琳瑟拉的祝福吃掉回音 → 爆發後沒精華時翠綠之擁 → 空檔火焰之息觸發跳躍火焰。M+：先鋪回音 → 時空異象 → 隊友掛逆轉 → 夢境之息（大多 1 級）→ 翡翠之花群補 → 生命火花時生命烈焰點補 → 不需補時崩解輸出。",
+     "opener_burst": "大型群傷：時光倒轉／靈魂綻放 → 夢境之息 → 翡翠之花。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_flam_1264269",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_flam_1265993",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_flam_1265979",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_flam_1265992",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_flam_444088",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_flam_1218447",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_flam_444322",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_flam_1264365",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_flam_444020",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_flam_1264321",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "ev_flam_444843",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_flam_445625",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_pre_364343",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_pre_355936",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_pre_366155",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_pre_369297",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_pre_363534",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_pre_362874",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_pre_357170",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "ev_pre_375722",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_pre_373861",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "ev_pre_376237",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "ev_pre_378196",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_pre_372527",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "ev_pre_359793",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "ev_pre_370537",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "ev_pre_376239",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_pre_373834",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_pre_371426",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "ev_pre_371257",
+       "rank": 2,
+       "at_level": 61
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 翡翠之花、生命烈焰、生命烈焰",
+       "text": "【鍵 3 翡翠之花】、【鍵 5 生命烈焰】、【鍵 9 生命烈焰】可以開始用。翡翠之花：範圍延遲治療；生命烈焰：輸出或單補；生命烈焰：常規單補 (<80%)。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11～12 解鎖 回音／夢境之息",
+       "text": "【鍵 7 回音】可以開始用。回音：HoT／回音。【鍵 1 夢境之息】可以開始用。夢境之息：前方群補 HoT。"
+      },
+      {
+       "min_level": 13,
+       "title": "Lv.13 解鎖 夢境之息",
+       "text": "【鍵 0 夢境之息】可以開始用。夢境之息：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 回音、翠綠之擁",
+       "text": "【鍵 2 回音】、【鍵 8 翠綠之擁】可以開始用。回音：複製下次治療；翠綠之擁：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 蒼藍打擊",
+       "text": "【鍵 6 蒼藍打擊】可以開始用。蒼藍打擊：輔助輸出。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 靈魂綻放",
+       "text": "【鍵 4 靈魂綻放】可以開始用。靈魂綻放：蓄力強補。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【塑火者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/preservation-evoker-pve-healing-spec-builds-talents",
+      "build": "Flameshaper Raid Build"
+     }
+    },
+    "mplus_flameshaper": {
+     "name": "傳奇鑰石流（塑火者）",
+     "hero_tree": "flameshaper",
+     "summary": "Icy Veins 12.1.7 滿級配點（Flameshaper Mythic+ Build），英雄天賦【塑火者】：塑火者緊密地與雅立史卓莎同調，並專精於為盟友治療、復原與提供保護。他們還有獨特的技能來擴散、強化與操控龍焰。",
+     "one_liner": "回音複製大招，夢境之息 CD 到就用。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回音、翠綠之擁、生命烈焰、夢境之息）；沒人掉血就用 1～6 打怪。團本：靜滯配攪亂均勢 → 時空異象 CD 到就放 → 夢境之息 CD 到就用（觸發麥琳瑟拉的祝福）→ 龍能爆發用翡翠之花 → 精華夠就鋪回音 → 麥琳瑟拉的祝福吃掉回音 → 爆發後沒精華時翠綠之擁 → 空檔火焰之息觸發跳躍火焰。M+：先鋪回音 → 時空異象 → 隊友掛逆轉 → 夢境之息（大多 1 級）→ 翡翠之花群補 → 生命火花時生命烈焰點補 → 不需補時崩解輸出。",
+     "opener_burst": "大型群傷：時光倒轉／靈魂綻放 → 夢境之息 → 翡翠之花。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_flam_1264269",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_flam_1265993",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_flam_1265979",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_flam_1265992",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_flam_444088",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "ev_flam_1218447",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_flam_444322",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_flam_1264365",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_flam_444020",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_flam_1264321",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "ev_flam_444843",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "ev_flam_445625",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_pre_364343",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_pre_355936",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_pre_366155",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_pre_369297",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_pre_363534",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_pre_362874",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_pre_357170",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "ev_pre_375722",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_pre_373861",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "ev_pre_376237",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "ev_pre_378196",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_pre_359793",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "ev_pre_370537",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "ev_pre_376239",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_pre_373834",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_pre_371426",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "ev_pre_371257",
+       "rank": 2,
+       "at_level": 61
+      },
+      {
+       "id": "ev_pre_376179",
+       "rank": 2,
+       "at_level": 63
+      },
+      {
+       "id": "ev_pre_443177",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 翡翠之花、生命烈焰、生命烈焰",
+       "text": "【鍵 3 翡翠之花】、【鍵 5 生命烈焰】、【鍵 9 生命烈焰】可以開始用。翡翠之花：範圍延遲治療；生命烈焰：輸出或單補；生命烈焰：常規單補 (<80%)。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11～12 解鎖 回音／夢境之息",
+       "text": "【鍵 7 回音】可以開始用。回音：HoT／回音。【鍵 1 夢境之息】可以開始用。夢境之息：前方群補 HoT。"
+      },
+      {
+       "min_level": 13,
+       "title": "Lv.13 解鎖 夢境之息",
+       "text": "【鍵 0 夢境之息】可以開始用。夢境之息：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 回音、翠綠之擁",
+       "text": "【鍵 2 回音】、【鍵 8 翠綠之擁】可以開始用。回音：複製下次治療；翠綠之擁：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 蒼藍打擊",
+       "text": "【鍵 6 蒼藍打擊】可以開始用。蒼藍打擊：輔助輸出。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 靈魂綻放",
+       "text": "【鍵 4 靈魂綻放】可以開始用。靈魂綻放：蓄力強補。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【塑火者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/preservation-evoker-pve-healing-spec-builds-talents",
+      "build": "Flameshaper Mythic+ Build"
+     }
+    },
+    "raid_chronowarden": {
+     "name": "團本流（時光看守者）",
+     "hero_tree": "chronowarden",
+     "summary": "Icy Veins 12.1.7 滿級配點（Chronowarden Raid Build），英雄天賦【時光看守者】：時光看守者可以操縱時間，讓他們參透未來以加快攻擊速度，或召喚回音以再次經歷過去的事件。專精於青銅龍魔法使得他們能看到未來的多種可能性，卻也會導致不穩定的結果。",
+     "one_liner": "回音複製大招，夢境之息 CD 到就用。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回音、翠綠之擁、生命烈焰、夢境之息）；沒人掉血就用 1～6 打怪。團本：靜滯配攪亂均勢 → 時空異象 CD 到就放 → 夢境之息 CD 到就用（觸發麥琳瑟拉的祝福）→ 龍能爆發用翡翠之花 → 精華夠就鋪回音 → 麥琳瑟拉的祝福吃掉回音 → 爆發後沒精華時翠綠之擁 → 空檔火焰之息觸發跳躍火焰。M+：先鋪回音 → 時空異象 → 隊友掛逆轉 → 夢境之息（大多 1 級）→ 翡翠之花群補 → 生命火花時生命烈焰點補 → 不需補時崩解輸出。",
+     "opener_burst": "大型群傷：時光倒轉／靈魂綻放 → 夢境之息 → 翡翠之花。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_chro_431442",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_chro_431695",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_chro_431615",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_chro_431657",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_chro_1291522",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_chro_431715",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_chro_431484",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_chro_431875",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_chro_432004",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_chro_1260647",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "ev_chro_429483",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_chro_431873",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_pre_364343",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_pre_355936",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_pre_366155",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_pre_369297",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_pre_363534",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_pre_362874",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_pre_357170",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "ev_pre_375722",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_pre_373861",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "ev_pre_376237",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "ev_pre_378196",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_pre_372527",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "ev_pre_359793",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "ev_pre_370537",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "ev_pre_376239",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_pre_373834",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_pre_371426",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "ev_pre_376179",
+       "rank": 2,
+       "at_level": 63
+      },
+      {
+       "id": "ev_pre_443177",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 翡翠之花、生命烈焰、生命烈焰",
+       "text": "【鍵 3 翡翠之花】、【鍵 5 生命烈焰】、【鍵 9 生命烈焰】可以開始用。翡翠之花：範圍延遲治療；生命烈焰：輸出或單補；生命烈焰：常規單補 (<80%)。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11～12 解鎖 回音／夢境之息",
+       "text": "【鍵 7 回音】可以開始用。回音：HoT／回音。【鍵 1 夢境之息】可以開始用。夢境之息：前方群補 HoT。"
+      },
+      {
+       "min_level": 13,
+       "title": "Lv.13 解鎖 夢境之息",
+       "text": "【鍵 0 夢境之息】可以開始用。夢境之息：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 回音、翠綠之擁",
+       "text": "【鍵 2 回音】、【鍵 8 翠綠之擁】可以開始用。回音：複製下次治療；翠綠之擁：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 蒼藍打擊",
+       "text": "【鍵 6 蒼藍打擊】可以開始用。蒼藍打擊：輔助輸出。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 靈魂綻放",
+       "text": "【鍵 4 靈魂綻放】可以開始用。靈魂綻放：蓄力強補。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【時光看守者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/preservation-evoker-pve-healing-spec-builds-talents",
+      "build": "Chronowarden Raid Build"
+     }
+    },
+    "mplus_chronowarden": {
+     "name": "傳奇鑰石流（時光看守者）",
+     "hero_tree": "chronowarden",
+     "summary": "Icy Veins 12.1.7 滿級配點（Chronowarden Mythic+ Build），英雄天賦【時光看守者】：時光看守者可以操縱時間，讓他們參透未來以加快攻擊速度，或召喚回音以再次經歷過去的事件。專精於青銅龍魔法使得他們能看到未來的多種可能性，卻也會導致不穩定的結果。",
+     "one_liner": "回音複製大招，夢境之息 CD 到就用。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（回音、翠綠之擁、生命烈焰、夢境之息）；沒人掉血就用 1～6 打怪。團本：靜滯配攪亂均勢 → 時空異象 CD 到就放 → 夢境之息 CD 到就用（觸發麥琳瑟拉的祝福）→ 龍能爆發用翡翠之花 → 精華夠就鋪回音 → 麥琳瑟拉的祝福吃掉回音 → 爆發後沒精華時翠綠之擁 → 空檔火焰之息觸發跳躍火焰。M+：先鋪回音 → 時空異象 → 隊友掛逆轉 → 夢境之息（大多 1 級）→ 翡翠之花群補 → 生命火花時生命烈焰點補 → 不需補時崩解輸出。",
+     "opener_burst": "大型群傷：時光倒轉／靈魂綻放 → 夢境之息 → 翡翠之花。",
+     "class_points": [
+      {
+       "id": "ev_cls_363916",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_365585",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "ev_cls_369913",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_368838",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "ev_cls_375406",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_360995",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "ev_cls_372469",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "ev_cls_358385",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "ev_cls_370553",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "ev_cls_376166",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "ev_cls_386405",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_374348",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "ev_cls_376164",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375544",
+       "rank": 2,
+       "at_level": 32
+      },
+      {
+       "id": "ev_cls_375510",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "ev_cls_387761",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "ev_cls_370665",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_369939",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "ev_cls_365933",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "ev_cls_374227",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "ev_chro_431442",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_chro_431695",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "ev_chro_431615",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "ev_chro_431657",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "ev_chro_1291522",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "ev_chro_431715",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "ev_chro_431484",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "ev_chro_431875",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "ev_chro_432004",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "ev_chro_1260647",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "ev_chro_429483",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "ev_chro_431873",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "ev_pre_364343",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "ev_pre_355936",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "ev_pre_366155",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "ev_pre_369297",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "ev_pre_363534",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "ev_pre_362874",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "ev_pre_357170",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "ev_pre_375722",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "ev_pre_373861",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "ev_pre_376237",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "ev_pre_378196",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "ev_pre_372527",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "ev_pre_359793",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "ev_pre_370537",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "ev_pre_376239",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "ev_pre_373834",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "ev_pre_371426",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "ev_pre_371257",
+       "rank": 2,
+       "at_level": 61
+      },
+      {
+       "id": "ev_pre_376179",
+       "rank": 2,
+       "at_level": 63
+      },
+      {
+       "id": "ev_pre_443177",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 翡翠之花、生命烈焰、生命烈焰",
+       "text": "【鍵 3 翡翠之花】、【鍵 5 生命烈焰】、【鍵 9 生命烈焰】可以開始用。翡翠之花：範圍延遲治療；生命烈焰：輸出或單補；生命烈焰：常規單補 (<80%)。"
+      },
+      {
+       "min_level": 11,
+       "title": "Lv.11～12 解鎖 回音／夢境之息",
+       "text": "【鍵 7 回音】可以開始用。回音：HoT／回音。【鍵 1 夢境之息】可以開始用。夢境之息：前方群補 HoT。"
+      },
+      {
+       "min_level": 13,
+       "title": "Lv.13 解鎖 夢境之息",
+       "text": "【鍵 0 夢境之息】可以開始用。夢境之息：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 回音、翠綠之擁",
+       "text": "【鍵 2 回音】、【鍵 8 翠綠之擁】可以開始用。回音：複製下次治療；翠綠之擁：危急大補 (<45%)。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 蒼藍打擊",
+       "text": "【鍵 6 蒼藍打擊】可以開始用。蒼藍打擊：輔助輸出。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 靈魂綻放",
+       "text": "【鍵 4 靈魂綻放】可以開始用。靈魂綻放：蓄力強補。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【時光看守者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/preservation-evoker-pve-healing-spec-builds-talents",
+      "build": "Chronowarden Mythic+ Build"
+     }
+    }
+   }
+  }
+ },
+ "aoe_priorities": {
+  "devastation": [
+   "Skill_1",
+   "Skill_3",
+   "Skill_4",
+   "Skill_6",
+   "Skill_2",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "preservation": [
+   "Skill_1",
+   "Skill_3",
+   "Skill_4",
+   "Skill_2",
+   "Skill_6",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "augmentation": [
+   "Skill_1",
+   "Skill_4",
+   "Skill_5",
+   "Skill_2",
+   "Skill_3",
+   "Skill_6",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ]
+ },
+ "draft": {
+  "devastation": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "preservation": {
+   "combat_mode": "auto",
+   "lowhp_key": null,
+   "interrupt_key": null
+  },
+  "augmentation": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  }
+ },
+ "sources": [
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/devastation-evoker-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/devastation-evoker-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/preservation-evoker-pve-healing-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/preservation-evoker-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/augmentation-evoker-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/augmentation-evoker-leveling-guide"
+  }
+ ]
+}

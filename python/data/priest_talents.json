@@ -1335,6 +1335,7 @@
     {
      "key": "1",
      "skill": "神聖之火",
+     "spell_id": 14914,
      "category": "高傷起手技",
      "unlock_level": 16,
      "resource_hint": "CD 好就打｜燒灼有額外傷害"
@@ -1342,6 +1343,7 @@
     {
      "key": "2",
      "skill": "聖言術：譴",
+     "spell_id": 88625,
      "category": "控場＋爆發",
      "unlock_level": 13,
      "resource_hint": "有就放｜懲擊會縮短冷卻",
@@ -1350,6 +1352,7 @@
     {
      "key": "3",
      "skill": "暗言術：痛",
+     "spell_id": 589,
      "category": "持續傷害",
      "unlock_level": 4,
      "resource_hint": "目標沒有痛才補｜防連發 12 秒",
@@ -1358,6 +1361,7 @@
     {
      "key": "4",
      "skill": "神聖新星",
+     "spell_id": 132157,
      "category": "近身群攻",
      "unlock_level": 10,
      "resource_hint": "3 隻以上敵人圍身才按"
@@ -1365,6 +1369,7 @@
     {
      "key": "5",
      "skill": "懲擊",
+     "spell_id": 585,
      "category": "填充輸出",
      "unlock_level": 1,
      "resource_hint": "其他技能都在冷卻時才按"
@@ -1372,6 +1377,7 @@
     {
      "key": "6",
      "skill": "真言術：盾",
+     "spell_id": 17,
      "category": "自保護盾",
      "unlock_level": 10,
      "resource_hint": "自己被打時套盾"
@@ -1379,6 +1385,7 @@
     {
      "key": "7",
      "skill": "癒合禱言",
+     "spell_id": 33076,
      "category": "HoT／輔助",
      "unlock_level": 10,
      "resource_hint": "CD 到就掛｜優先掉血者或近戰"
@@ -1386,6 +1393,7 @@
     {
      "key": "8",
      "skill": "聖言術：寧",
+     "spell_id": 2050,
      "category": "危急大補（<45%）",
      "unlock_level": 11,
      "resource_hint": "瞬發超高單補｜冷卻中改快速治療",
@@ -1394,6 +1402,7 @@
     {
      "key": "9",
      "skill": "快速治療",
+     "spell_id": 2061,
      "category": "常規單補（<80%）",
      "unlock_level": 3,
      "resource_hint": "有光之澎湃時優先"
@@ -1401,6 +1410,7 @@
     {
      "key": "0",
      "skill": "聖言術：庇",
+     "spell_id": 34861,
      "category": "群體補血（2 人以上）",
      "unlock_level": 23,
      "resource_hint": "冷卻中改治療禱言",
@@ -3243,6 +3253,7 @@
     {
      "key": "1",
      "skill": "懺悟",
+     "spell_id": 47540,
      "category": "核心引導（打怪回血）",
      "unlock_level": 10,
      "resource_hint": "CD 好就打｜贖罪轉成治療"
@@ -3250,6 +3261,7 @@
     {
      "key": "2",
      "skill": "心靈震爆",
+     "spell_id": 8092,
      "category": "爆發傷害",
      "unlock_level": 4,
      "resource_hint": "CD 好就打"
@@ -3257,6 +3269,7 @@
     {
      "key": "3",
      "skill": "暗言術：痛",
+     "spell_id": 589,
      "category": "持續傷害＋持續贖罪",
      "unlock_level": 4,
      "resource_hint": "目標沒有痛才補｜防連發 12 秒",
@@ -3265,6 +3278,7 @@
     {
      "key": "4",
      "skill": "暗言術：死",
+     "spell_id": 32379,
      "category": "斬殺／短 CD",
      "unlock_level": 28,
      "resource_hint": "目標血量低時優先"
@@ -3272,6 +3286,7 @@
     {
      "key": "5",
      "skill": "懲擊",
+     "spell_id": 585,
      "category": "填充輸出",
      "unlock_level": 1,
      "resource_hint": "其他技能都在冷卻時才按"
@@ -3279,6 +3294,7 @@
     {
      "key": "6",
      "skill": "佈道",
+     "spell_id": 472433,
      "category": "爆發延長贖罪",
      "unlock_level": 35,
      "resource_hint": "全隊鋪好贖罪後才按",
@@ -3287,6 +3303,7 @@
     {
      "key": "7",
      "skill": "真言術：盾",
+     "spell_id": 17,
      "category": "護盾／鋪贖罪",
      "unlock_level": 10,
      "resource_hint": "每人自動鎖 7.5 秒不重複按"
@@ -3294,6 +3311,7 @@
     {
      "key": "8",
      "skill": "快速治療",
+     "spell_id": 2061,
      "category": "危急大補（<45%）",
      "unlock_level": 3,
      "resource_hint": "危急直接硬補"
@@ -3301,6 +3319,7 @@
     {
      "key": "9",
      "skill": "快速治療",
+     "spell_id": 2061,
      "category": "常規單補（<80%）",
      "unlock_level": 3,
      "resource_hint": ""
@@ -3308,6 +3327,7 @@
     {
      "key": "0",
      "skill": "真言術：輝",
+     "spell_id": 194509,
      "category": "群體補血（3 人以上）",
      "unlock_level": 19,
      "resource_hint": "全隊鋪贖罪後接佈道與打怪｜自動鎖 10 秒"
@@ -5420,6 +5440,7 @@
     {
      "key": "1",
      "skill": "暗言術：瘋",
+     "spell_id": 335467,
      "category": "主力爆發",
      "unlock_level": 11,
      "resource_hint": "狂亂值夠就按｜快結束時刷新",
@@ -5428,6 +5449,7 @@
     {
      "key": "2",
      "skill": "心靈震爆",
+     "spell_id": 8092,
      "category": "產狂亂值",
      "unlock_level": 4,
      "resource_hint": "CD 好就打"
@@ -5435,6 +5457,7 @@
     {
      "key": "3",
      "skill": "吸血之觸",
+     "spell_id": 34914,
      "category": "核心 DoT",
      "unlock_level": 10,
      "resource_hint": "目標沒有才補｜防連發 12 秒",
@@ -5443,6 +5466,7 @@
     {
      "key": "4",
      "skill": "暗言術：痛",
+     "spell_id": 589,
      "category": "DoT",
      "unlock_level": 4,
      "resource_hint": "點了悲慘可免放｜防連發 12 秒",
@@ -5451,6 +5475,7 @@
     {
      "key": "5",
      "skill": "觸手猛擊",
+     "spell_id": 1227280,
      "category": "群怪上 DoT",
      "unlock_level": 15,
      "resource_hint": "多隻怪時優先",
@@ -5459,6 +5484,7 @@
     {
      "key": "6",
      "skill": "暗言術：死",
+     "spell_id": 32379,
      "category": "斬殺",
      "unlock_level": 30,
      "resource_hint": "目標血量 20% 以下"
@@ -5466,6 +5492,7 @@
     {
      "key": "7",
      "skill": "沉默",
+     "spell_id": 15487,
      "category": "斷法",
      "unlock_level": 20,
      "resource_hint": "怪讀條時按",
@@ -5474,6 +5501,7 @@
     {
      "key": "8",
      "skill": "虛無形態",
+     "spell_id": 228260,
      "category": "大招爆發",
      "unlock_level": 27,
      "resource_hint": "王戰或血多的怪開",
@@ -5482,6 +5510,7 @@
     {
      "key": "9",
      "skill": "影散",
+     "spell_id": 47585,
      "category": "保命",
      "unlock_level": 20,
      "resource_hint": "自己血量低時按",
@@ -5490,6 +5519,7 @@
     {
      "key": "0",
      "skill": "精神鞭笞",
+     "spell_id": 15407,
      "category": "填充引導",
      "unlock_level": 12,
      "resource_hint": "其他技能都在冷卻時才按"

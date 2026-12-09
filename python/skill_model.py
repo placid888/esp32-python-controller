@@ -3,6 +3,11 @@ import re
 
 SKILL_PRIORITY = tuple('Skill_' + key for key in '1234567890')
 SKILL_KEYS = {name: name.removeprefix('Skill_') for name in SKILL_PRIORITY}
+# 第二排戰術格（S1~S9, S0，共 10 格，對應魔獸 DominosActionButton13~22 / Shift+1~Shift+0，預設關閉）
+TACTICAL_SKILL_SLOTS = tuple(f'Skill_S{k}' for k in '1234567890')
+TACTICAL_SKILL_KEYS = {f'Skill_S{k}': f'shift+{k}' for k in '1234567890'}
+ALL_SKILL_SLOTS = SKILL_PRIORITY + TACTICAL_SKILL_SLOTS
+ALL_SKILL_KEYS = {**SKILL_KEYS, **TACTICAL_SKILL_KEYS}
 GATE_NAMES = ('Node_Target', 'Node_Combat', 'Node_Mark')
 
 # 技能綠燈亮起後到送鍵的隨機反應延遲（毫秒）。
@@ -41,7 +46,7 @@ BARBED_SHOT_PRESETS = {
 
 
 def skill_command(name):
-    return {'action': 'tap', 'key': SKILL_KEYS[name]}
+    return {'action': 'tap', 'key': ALL_SKILL_KEYS[name]}
 
 
 def normalize_skill_priority(value):

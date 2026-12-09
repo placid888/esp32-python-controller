@@ -1,7 +1,7 @@
 """Priority-selected repeat, one in-flight event, per-skill anti-spam cooldown, freshly timed after each dispatch."""
 import random
 import time
-from skill_model import SKILL_PRIORITY, skill_command
+from skill_model import SKILL_PRIORITY, TACTICAL_SKILL_SLOTS, skill_command
 
 # 送出後同一技能的防連發鎖定（毫秒）。節點沒設定時使用此值。
 # 色塊在按鍵後通常還會亮 50–300ms（插件每 50ms 更新＋遊戲延遲），沒有鎖定會重複送同一個鍵。
@@ -52,7 +52,13 @@ class DecisionEngine:
         self.states['Node_Combat'] = combat
         gate = bool(gate and (combat_mode == 'auto' or (combat_mode == 'manual_first_hit' and combat)))
         self.states['Skill_Gate'] = gate
-        priority = tuple(skill_priority) if skill_priority else SKILL_PRIORITY
+        base_priority = tuple(skill_priority) if skill_priority else SKILL_PRIORITY
+        # 第二排戰術格（S1~S6）有啟用時自動排在第一排輸出之前；未啟用時不加入，維持原有行為
+        tactical_active = tuple(
+            name for name in TACTICAL_SKILL_SLOTS
+            if name not in base_priority and nodes.get(name, {}).get('enabled', False)
+        )
+        priority = tactical_active + base_priority
 
         eligible = []
         cooldown_rem = {}

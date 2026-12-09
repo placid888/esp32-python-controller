@@ -55,9 +55,10 @@ def build(app, notebook):
     row2 = ttk.Frame(hb)
     row2.pack(fill='x', pady=(4, 0))
     ttk.Button(row2, text='測試心跳', width=10, command=lambda: test_heartbeat(app)).pack(side='left', padx=(0, 8))
+    ttk.Button(row2, text='從 /eab 讀取位置', command=lambda: sync_heartbeat_position(app, announce=True)).pack(side='left', padx=(0, 8))
     app.hb_test_var = tk.StringVar(value='尚未測試')
     ttk.Label(row2, textvariable=app.hb_test_var, foreground='#94a3b8').pack(side='left', padx=(0, 10))
-    ttk.Label(hb, text='座標就是遊戲內 /eab 色塊清單「心跳閃爍」那一列顯示的 (X, Y)。測試時本視窗會暫時隱藏 1 秒。',
+    ttk.Label(hb, text='座標以遊戲內 /eab 設定為準：在 /eab 拖曳心跳並 /reload 後，測試與開始監控都會自動讀取新位置。測試時本視窗會暫時隱藏 1 秒。',
               foreground='#38bdf8').pack(anchor='w', pady=(4, 0))
 
     # --- 緊急反射層 ---
@@ -92,7 +93,10 @@ def build(app, notebook):
     ttk.Combobox(common, textvariable=app.reflex_sample_var, values=_SAMPLE_MODES, state='readonly', width=11).pack(side='left', padx=(0, 8))
     app.reflex_ratio_var = tk.StringVar(value=str(r['match_ratio']))
     _entry(common, '符合比例', app.reflex_ratio_var, 5)
-    ttk.Label(rf, text='按下「儲存設定」後生效。兩者都觸發時，低血量保命優先。',
+    ttk.Button(common, text='從 /eab 讀取位置', command=lambda: sync_reflex_positions(app, announce=True)).pack(side='left', padx=(4, 8))
+    app.reflex_sync_var = tk.StringVar(value='')
+    ttk.Label(common, textvariable=app.reflex_sync_var, foreground='#94a3b8').pack(side='left')
+    ttk.Label(rf, text='按下「儲存設定」後生效。兩者都觸發時，低血量保命優先；在 /eab 拖曳 #9(粉) 或 #5(橘) 並 /reload 後可點「從 /eab 讀取位置」自動同步座標。',
               foreground='#38bdf8').pack(anchor='w', pady=(4, 0))
     return tab
 
@@ -109,6 +113,7 @@ def load(app, profile):
     app.hb_x_var.set(str(hb['x']))
     app.hb_y_var.set(str(hb['y']))
     app.hb_timeout_var.set(str(hb['timeout_ms']))
+    sync_heartbeat_position(app)   # 欄位直接顯示 /eab 目前的心跳位置
     for prefix, _ in _REFLEX_PARTS:
         v = app.reflex_vars[prefix]
         v['enabled'].set(rg[f'{prefix}_enabled'])
@@ -120,6 +125,7 @@ def load(app, profile):
         v['cooldown_ms'].set(str(rg[f'{prefix}_cooldown_ms']))
     app.reflex_sample_var.set(rg['sample_mode'])
     app.reflex_ratio_var.set(str(rg['match_ratio']))
+    sync_reflex_positions(app)   # 欄位直接對齊 /eab 目前的 lowhp (#9粉) 與 interrupt (#5橘) 位置
 
 
 def edited_heartbeat(app):
@@ -166,8 +172,75 @@ def edited_reflex(app):
     return reflex_guard.validate(base)
 
 
+def sync_heartbeat_position(app, announce=False):
+    """從插件設定檔讀心跳座標（依目前職業）並填入 X／Y；回傳 (x, y) 或 None。"""
+    try:
+        import eab_sync
+        pos = eab_sync.block_position(getattr(app, 'selected_class', ''), 'heartbeat')
+    except Exception:
+        pos = None
+    if not pos:
+        if announce:
+            app.hb_test_var.set('讀不到 /eab 設定')
+            app.log_msg('⚠️ 讀不到插件設定檔裡的心跳位置：請在遊戲內 /reload 後再試。')
+        return None
+    old = (app.hb_x_var.get().strip(), app.hb_y_var.get().strip())
+    app.hb_x_var.set(str(pos[0]))
+    app.hb_y_var.set(str(pos[1]))
+    if announce or old != (str(pos[0]), str(pos[1])):
+        app.log_msg(f'💓 心跳位置依 /eab 設定更新為 X={pos[0]} Y={pos[1]}（原本 X={old[0]} Y={old[1]}），記得按「儲存設定」。')
+        app.hb_test_var.set(f'位置：({pos[0]}, {pos[1]})')
+    return pos
+
+
+def sync_reflex_positions(app, announce=False):
+    """從插件設定檔讀取低血量 (#9粉 lowhp) 與自動斷法 (#5橘 interrupt) 座標並填入 X／Y。"""
+    if not hasattr(app, 'reflex_vars'):
+        return {}
+    cls_id = getattr(app, 'selected_class', '')
+    found = {}
+    changed = []
+    try:
+        import eab_sync
+        for prefix, title in _REFLEX_PARTS:
+            pos = eab_sync.block_position(cls_id, prefix)
+            if not pos:
+                continue
+            found[prefix] = pos
+            v = app.reflex_vars[prefix]
+            old = (v['x'].get().strip(), v['y'].get().strip())
+            v['x'].set(str(pos[0]))
+            v['y'].set(str(pos[1]))
+            if old != (str(pos[0]), str(pos[1])):
+                changed.append(f'{title.split(" ", 1)[-1]}({pos[0]},{pos[1]})')
+    except Exception as exc:
+        if announce:
+            if hasattr(app, 'reflex_sync_var'):
+                app.reflex_sync_var.set('讀取失敗')
+            app.log_msg(f'⚠️ 讀取 /eab 緊急反射層座標失敗：{exc}')
+        return {}
+
+    if not found:
+        if announce:
+            if hasattr(app, 'reflex_sync_var'):
+                app.reflex_sync_var.set('讀不到 /eab 設定')
+            app.log_msg('⚠️ 讀不到插件設定檔裡的低血量／斷法位置：請在遊戲內 /reload 後再試。')
+        return {}
+
+    summary = ' / '.join(
+        f"{'低血量' if k == 'lowhp' else '斷法'}({p[0]},{p[1]})"
+        for k, p in found.items()
+    )
+    if hasattr(app, 'reflex_sync_var'):
+        app.reflex_sync_var.set(summary)
+    if announce or changed:
+        app.log_msg(f'🛡️ 緊急反射層位置已依 /eab 更新：{summary}，記得按「儲存設定」。')
+    return found
+
+
 def test_heartbeat(app, duration_ms=1000, step_ms=20):
     """隱藏視窗 1 秒，持續取樣心跳位置，回報有沒有看到白／橘交替。"""
+    sync_heartbeat_position(app)   # 心跳在 /eab 被拖動過時，先換成新座標
     try:
         cfg = edited_heartbeat(app)
     except ValueError as exc:

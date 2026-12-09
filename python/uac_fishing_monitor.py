@@ -66,6 +66,20 @@ WOW_MACROS_TEXT = """【1. 自動上釣餌巨集（預設綁在 8，建議間隔
 # 錯誤代碼說明集中在 firmware_replies.py
 FIRMWARE_ERROR_TEXT = firmware_replies.ERROR_TEXT
 
+def classify_armed_transition(prev_armed: bool | None, new_armed: bool, event: str = "") -> str | None:
+    """判斷 ESP32 釣魚狀態轉換：回傳 'start' | 'stop' | None（防重複觸發）。"""
+    ev = str(event or "").strip().lower()
+    if ev == "goal_reached" or (ev == "disarmed" and prev_armed is not False):
+        return "stop"
+    if ev == "armed" and prev_armed is not True:
+        return "start"
+    if prev_armed is False and new_armed is True:
+        return "start"
+    if prev_armed is True and new_armed is False:
+        return "stop"
+    return None
+
+
 class UacFishingPanel(ttk.Frame):
     """Embeddable UAC Audio Fishing tab for MacroDashboard (gui.py) or standalone."""
 
@@ -92,6 +106,10 @@ class UacFishingPanel(ttk.Frame):
         self._strip_loot_seen = False
         self._strip_counts: dict[str, int] = {}
         self._last_strip_poll = 0.0
+        self._last_armed: bool | None = None
+        self._last_uptime_ms: int | None = None
+        self._synced_cfg_once: bool = False
+        self._fish_sound_toggled: bool = False
 
         self._ensure_csv_header()
         self._load_ui_cfg()
@@ -105,6 +123,7 @@ class UacFishingPanel(ttk.Frame):
 
         self._build_ui()
         self._poll_queue()
+        self.after(700, self._auto_subscribe_on_startup)
 
     def _ensure_csv_header(self):
         if not CSV_LOG_PATH.exists():
@@ -135,11 +154,16 @@ class UacFishingPanel(ttk.Frame):
             "trash_every": 20,
             "max_casts": 0,
             "max_catches": 0,
+            "boot_auto_audio": True,
+            "sync_game_sound": False,
+            "game_sound_hotkey": "ctrl+shift+f10",
         }
         if UI_CFG_PATH.exists():
             try:
                 data = json.loads(UI_CFG_PATH.read_text(encoding="utf-8"))
                 self.cfg.update(data)
+                if str(self.cfg.get("game_sound_hotkey", "")).strip().lower() in ("f10", "ctrl+f10"):
+                    self.cfg["game_sound_hotkey"] = "ctrl+shift+f10"
             except Exception:
                 pass
 
@@ -190,14 +214,34 @@ class UacFishingPanel(ttk.Frame):
         stat_f.columnconfigure(1, weight=1)
 
         # ---- Audio One-Click Switcher ----
-        aud_f = ttk.LabelFrame(self, text="Windows 音效一鍵切換（立即生效，不需重開魔獸）", padding=6)
+        aud_f = ttk.LabelFrame(self, text="Windows 音效一鍵／BOOT 鍵全自動切換（不需重開魔獸）", padding=6)
         aud_f.pack(fill="x", **pad)
 
-        ttk.Button(aud_f, text="🔊 一鍵切換釣魚音效 (ESP32)", command=self.switch_to_fishing_audio).pack(side="left", padx=6, pady=2)
-        ttk.Button(aud_f, text="↩ 一鍵回復原本音效", command=self.restore_original_audio).pack(side="left", padx=4, pady=2)
-
+        aud_top = ttk.Frame(aud_f)
+        aud_top.pack(fill="x")
+        ttk.Button(aud_top, text="🔊 一鍵切換釣魚音效 (ESP32)", command=self.switch_to_fishing_audio).pack(side="left", padx=6, pady=2)
+        ttk.Button(aud_top, text="↩ 一鍵回復原本音效", command=self.restore_original_audio).pack(side="left", padx=4, pady=2)
         self.var_audio_dev = tk.StringVar(value="目前輸出：偵測中...")
-        ttk.Label(aud_f, textvariable=self.var_audio_dev, foreground="#f59e0b").pack(side="right", padx=6)
+        ttk.Label(aud_top, textvariable=self.var_audio_dev, foreground="#f59e0b").pack(side="right", padx=6)
+
+        aud_auto = ttk.Frame(aud_f)
+        aud_auto.pack(fill="x", pady=(4, 0))
+        self.var_boot_auto_audio = tk.BooleanVar(value=bool(self.cfg.get("boot_auto_audio", True)))
+        ttk.Checkbutton(
+            aud_auto,
+            text="壓 BOOT 鍵自動切換／還原電腦音效",
+            variable=self.var_boot_auto_audio,
+            command=self._save_audio_auto_prefs,
+        ).pack(side="left", padx=6)
+        self.var_sync_game_sound = tk.BooleanVar(value=bool(self.cfg.get("sync_game_sound", False)))
+        ttk.Checkbutton(
+            aud_auto,
+            text="同時送出遊戲靜音熱鍵（需在 /eab 第三頁右鍵「釣魚純淨音效」綁定）",
+            variable=self.var_sync_game_sound,
+            command=self._save_audio_auto_prefs,
+        ).pack(side="left", padx=(8, 4))
+        self.var_game_sound_hotkey = tk.StringVar(value=str(self.cfg.get("game_sound_hotkey", "ctrl+shift+f10")))
+        ttk.Entry(aud_auto, textvariable=self.var_game_sound_hotkey, width=12).pack(side="left", padx=2)
         self._refresh_audio_device_label()
 
         # ---- Control Buttons (Hardware BOOT Start Only + Emergency Stop) ----
@@ -259,7 +303,7 @@ class UacFishingPanel(ttk.Frame):
         ttk.Label(cfg_f, text="每幾竿清一次 (建議20):").grid(row=4, column=2, sticky="e", padx=4)
         ttk.Entry(cfg_f, textvariable=self.var_trash_n, width=8).grid(row=4, column=3, sticky="w", padx=4)
 
-        ttk.Button(cfg_f, text="💾 套用設定到 ESP32", command=self.apply_config).grid(row=2, column=4, rowspan=3, columnspan=2, padx=10, pady=4, sticky="nsew")
+        ttk.Button(cfg_f, text="💾 套用並永久存檔", command=self.apply_config).grid(row=2, column=4, rowspan=3, columnspan=2, padx=10, pady=4, sticky="nsew")
 
         # ---- Bottom Split: Caught Items List + Live Event Log ----
         bottom_f = ttk.Frame(self)
@@ -319,10 +363,53 @@ class UacFishingPanel(ttk.Frame):
         label = audio_switcher.label_for_id(cur_id)
         self.var_audio_dev.set(f"目前輸出：{label}")
 
-    def switch_to_fishing_audio(self):
+    def _save_audio_auto_prefs(self):
+        self.cfg["boot_auto_audio"] = bool(self.var_boot_auto_audio.get())
+        self.cfg["sync_game_sound"] = bool(self.var_sync_game_sound.get())
+        hk = (self.var_game_sound_hotkey.get() or "ctrl+shift+f10").strip().lower()[:15] or "ctrl+shift+f10"
+        self.cfg["game_sound_hotkey"] = hk
+        self._save_ui_cfg()
+
+    def _auto_subscribe_on_startup(self):
+        host = (self.var_host.get() or "").strip()
+        if not host or host == "192.168.1.100":
+            return
+        try:
+            self._ensure_socket()
+            local_port = self.sock.getsockname()[1]
+            self.send_cmd({"action": "fish_subscribe", "port": local_port})
+        except Exception:
+            pass
+
+    def push_saved_config_to_esp32(self, log_it: bool = False):
+        """將已存檔的竿數上限、魚餌、開物、清包與門檻同步送到 ESP32（重連／拔插後自動補同步）。"""
+        cmd = {
+            "action": "fish_config",
+            "threshold": int(self.cfg.get("threshold", 60)),
+            "cast_key": str(self.cfg.get("cast_key", "-"))[:15] or "-",
+            "interact_key": str(self.cfg.get("interact_key", "f"))[:15] or "f",
+            "lure_key": str(self.cfg.get("lure_key", "8"))[:15] or "8",
+            "lure_interval_s": int(self.cfg.get("lure_interval_s", 600)),
+            "open_key": str(self.cfg.get("open_key", "9"))[:15] or "9",
+            "open_every": int(self.cfg.get("open_every", 15)),
+            "trash_key": str(self.cfg.get("trash_key", "0"))[:15] or "0",
+            "trash_every": int(self.cfg.get("trash_every", 20)),
+            "max_casts": int(self.cfg.get("max_casts", 0)),
+            "max_catches": int(self.cfg.get("max_catches", 0)),
+        }
+        self.send_cmd(cmd)
+        if log_it:
+            mc = cmd["max_casts"]
+            mc_txt = f"{mc} 竿" if mc > 0 else "無限"
+            self._log(f"已自動同步釣魚記憶至 ESP32（目標：{mc_txt}，魚餌：{cmd['lure_interval_s']}s，清包：每 {cmd['trash_every']} 竿）")
+
+    def switch_to_fishing_audio(self, quiet: bool = False):
         esp = audio_switcher.find_esp32_speaker()
         if not esp:
-            messagebox.showwarning("找不到裝置", "找不到 ESP32 Fishing Speaker，請確認 ESP32 原生 USB 已插入。")
+            if quiet:
+                self._log("BOOT 自動切換音效略過：找不到 ESP32 Fishing Speaker（請確認原生 USB 已插）")
+            else:
+                messagebox.showwarning("找不到裝置", "找不到 ESP32 Fishing Speaker，請確認 ESP32 原生 USB 已插入。")
             return
         esp_id, esp_label = esp
         cur_id = audio_switcher.get_default_playback_id()
@@ -336,7 +423,7 @@ class UacFishingPanel(ttk.Frame):
             self._log("切換釣魚音效失敗（COM 回傳非 0）")
         self._refresh_audio_device_label()
 
-    def restore_original_audio(self):
+    def restore_original_audio(self, quiet: bool = False):
         esp = audio_switcher.find_esp32_speaker()
         esp_id = esp[0].lower() if esp else ""
 
@@ -352,7 +439,10 @@ class UacFishingPanel(ttk.Frame):
                     break
 
         if not target_id:
-            messagebox.showwarning("找不到原音效裝置", "找不到其他可用的喇叭或耳機裝置。")
+            if quiet:
+                self._log("自動回復原本音效略過：找不到其他可用的喇叭或耳機裝置。")
+            else:
+                messagebox.showwarning("找不到原音效裝置", "找不到其他可用的喇叭或耳機裝置。")
             return
 
         label = audio_switcher.label_for_id(target_id)
@@ -467,9 +557,13 @@ class UacFishingPanel(ttk.Frame):
             messagebox.showerror("錯誤", "數值欄位請填整數")
             return
         self.cfg.update({k: v for k, v in cmd.items() if k != "action"})
+        self.cfg["boot_auto_audio"] = bool(self.var_boot_auto_audio.get())
+        self.cfg["sync_game_sound"] = bool(self.var_sync_game_sound.get())
+        self.cfg["game_sound_hotkey"] = (self.var_game_sound_hotkey.get() or "f10").strip().lower()[:15] or "f10"
         self._save_ui_cfg()
         self.send_cmd(cmd)
-        self._log(f"已套用設定: {cmd}")
+        self._synced_cfg_once = True
+        self._log(f"已套用並永久存檔: {cmd}")
 
     def reset_stats(self):
         self.session_start = time.time()
@@ -650,6 +744,43 @@ class UacFishingPanel(ttk.Frame):
         elif ev and ev != "heartbeat":
             self._append_csv(msg, rate_pct)
             self._log(f"事件={ev:8s} 竿={casts} 收={catches} 逾時={timeouts} L={lvl} P={pk} 耗時={msg.get('elapsed_ms', 0)}ms")
+
+        # 偵測 ESP32 首次連線或拔插重開機（uptime_ms 歸零）：自動補送已存檔的 100 竿與魚餌／清包設定
+        raw_up = msg.get("uptime_ms")
+        up_ms = int(raw_up) if isinstance(raw_up, (int, float)) else None
+        rebooted = (up_ms is not None and self._last_uptime_ms is not None and up_ms < self._last_uptime_ms)
+        if up_ms is not None:
+            self._last_uptime_ms = up_ms
+        if (not self._synced_cfg_once) or rebooted:
+            self._synced_cfg_once = True
+            self.push_saved_config_to_esp32(log_it=True)
+
+        # 偵測實體 BOOT 鍵開釣 / 停釣 / 達標停手：全自動切換／還原電腦與遊戲音效
+        new_armed = bool(armed)
+        action = classify_armed_transition(self._last_armed, new_armed, ev)
+        self._last_armed = new_armed
+        if action == "start":
+            if bool(self.var_boot_auto_audio.get()):
+                self.switch_to_fishing_audio(quiet=True)
+            if bool(self.var_sync_game_sound.get()) and not self._fish_sound_toggled:
+                hk = (self.var_game_sound_hotkey.get() or "ctrl+shift+f10").strip().lower()[:15] or "ctrl+shift+f10"
+                # 延遲 650ms 讓 Windows 完成切換預設音效裝置後，魔獸再重啟音效引擎才會抓到 ESP32
+                self.after(650, lambda k=hk: self.send_cmd({"action": "tap", "key": k}))
+                self._fish_sound_toggled = True
+                self._log(f"BOOT 開釣：已排程送出遊戲釣魚純淨音效鍵 ({hk})")
+        elif action == "stop":
+            if bool(self.var_boot_auto_audio.get()):
+                self.restore_original_audio(quiet=True)
+            if bool(self.var_sync_game_sound.get()):
+                hk = (self.var_game_sound_hotkey.get() or "ctrl+shift+f10").strip().lower()[:15] or "ctrl+shift+f10"
+                # 預設 ctrl+shift+f10 對應專用還原鍵 ctrl+shift+f12（避開 F11 重載熱鍵，冪等不反轉）
+                off_hk = "ctrl+shift+f12" if hk == "ctrl+shift+f10" else hk
+                if hk != "ctrl+shift+f10" and not self._fish_sound_toggled:
+                    off_hk = ""
+                if off_hk:
+                    self.after(700, lambda k=off_hk: self.send_cmd({"action": "tap", "key": k}))
+                    self._log(f"已停釣：已排程送出遊戲音效還原鍵 ({off_hk})")
+                self._fish_sound_toggled = False
 
     def _poll_queue(self):
         try:

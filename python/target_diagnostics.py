@@ -3,7 +3,8 @@ import json
 import time
 from pathlib import Path
 from datetime import datetime
-from skill_model import SKILL_PRIORITY, SKILL_KEYS
+from log_rotate import rotate_log_if_needed
+from skill_model import ALL_SKILL_SLOTS, ALL_SKILL_KEYS
 
 class TargetDiagnostics:
     def __init__(self,sink=None,path=None,clock=time.monotonic,interval=.75):
@@ -16,6 +17,7 @@ class TargetDiagnostics:
         try:
             if self.path:
                 self.path.parent.mkdir(parents=True,exist_ok=True)
+                rotate_log_if_needed(self.path)
                 with self.path.open('a',encoding='utf-8') as f:f.write(line+'\n')
             if self.sink:self.sink('[DIAG] '+line)
         except Exception as exc:self.last_error=str(exc)
@@ -29,14 +31,14 @@ class TargetDiagnostics:
             fingerprint=(n['enabled'],match,target,reason,selected,bool(pending),brain.latched.get(name,False))
             if periodic or self.fingerprints.get(name)!=fingerprint:
                 wanted=tuple(n[k] for k in ('r','g','b'))
-                self.emit('SKILL_TRACE' if name in SKILL_PRIORITY else 'Node_Target_SAMPLE',node=name,
+                self.emit('SKILL_TRACE' if name in ALL_SKILL_SLOTS else 'Node_Target_SAMPLE',node=name,
                     x=n['x'],y=n['y'],enabled=n['enabled'],actual_rgb=actual,target_rgb=wanted,
                     diff=tuple(abs(a-b) for a,b in zip(actual,wanted)) if actual is not None else None,
-                    brightness=sum(actual)/3 if actual else None,mode=n['mode'],threshold=n['threshold'],
+                    brightness=sum(actual)/3 if actual else None,mode=n['mode'],threshold=n.get('threshold',175),
                     tolerance=n['tolerance'],match=match,Node_Target=target,Gate=bool(target and match and n['enabled']),
                     priority_selected=selected,blocked_by_priority=selected if reason.startswith('blocked_by_priority=') else None,
-                    key=SKILL_KEYS.get(name),latched=brain.latched.get(name,False),reason=reason,
-                    min_delay_ms=n['min_delay'],max_delay_ms=n['max_delay'],
+                    key=ALL_SKILL_KEYS.get(name),latched=brain.latched.get(name,False),reason=reason,
+                    min_delay_ms=n.get('min_delay',25),max_delay_ms=n.get('max_delay',60),
                     chosen_delay_ms=pending[2] if pending else None,remaining_ms=round(max(0,pending[0]-now)*1000,1) if pending else None)
                 self.fingerprints[name]=fingerprint
         if periodic:self.last_snapshot=now

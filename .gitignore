@@ -9,6 +9,7 @@ python/custom_spellbook.json
 python/uac_fishing_ui_config.json
 # Per-user UI state (spec_ui 不存在時自動用預設 retail / 等級 20)
 python/guide_state.json
+python/mini_hud_pos.json
 .env
 .env.*
 !.env.example
@@ -20,6 +21,7 @@ __pycache__/
 *.py[cod]
 *.log
 *.bak
+*.bak-*
 *.bin
 *.elf
 logs/

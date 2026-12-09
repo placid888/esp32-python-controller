@@ -343,7 +343,7 @@ function NS.IdentityStripOverlaps()
     if not NS.ListOccupiedRects then return nil end
     local cfg = identityCfg()
     local ax, ay = cfg.x - 2, cfg.y - CELL_H / 2 - 2
-    local aw, ah = CELLS * CELL_W + 4, 10 + CELL_H + 4
+    local aw, ah = CELLS * CELL_W + 4, 20 + CELL_H + 4   -- 身分、拾取、傷害結算三排
     for _, r in ipairs(NS.ListOccupiedRects()) do
         if ax < r.x + r.w and r.x < ax + aw and ay < r.y + r.h and r.y < ay + ah then
             return r.name
@@ -358,6 +358,7 @@ function NS.SetIdentityStripPos(x, y)
     cfg.y = math.max(0, math.min(2160, math.floor(y + 0.5)))
     NS.RefreshIdentityStrip(true)
     if lootStrip then lootLayout() end
+    if NS.DamageStripLayout then NS.DamageStripLayout() end
     placeHandle()
 end
 
@@ -561,3 +562,132 @@ function NS.BuildIdentityPanel(parent)
     end)
     return panel
 end
+
+-- ============================================================ 傷害結算色塊（技能計算用，脫戰後）
+-- 遊戲內建傷害統計 C_DamageMeter 戰鬥中是秘密值；脫戰約 1 秒後讀「本場」結算，畫在身分色塊下方第 3 排（y + 20）。
+--   資料：序號(1) 頁碼(1：高 4 位第幾頁、低 4 位共幾頁) 旗標(1：bit0 讀得到) 總傷害(5) 戰鬥時間 0.1 秒(2)
+--         ＋ 最多 3 個技能：技能ID(3) 傷害(5)
+-- 技能依傷害排序，最多 4 頁 12 個，每 0.4 秒換一頁輪播到下一場戰鬥開始。讀不到（秘密值）時旗標為 0，Python 改用戰鬥紀錄檔。
+local dmgStrip, dmgCells, dmgSeq, dmgPages, dmgPage, dmgTicker = nil, {}, 0, nil, 1, nil
+local DMG_PER_PAGE, DMG_MAX_PAGES = 3, 4
+
+local function bytesOf(v, n)
+    local out = {}
+    v = math.max(0, math.floor(tonumber(v) or 0))
+    for i = n - 1, 0, -1 do
+        out[#out + 1] = math.floor(v / (256 ^ i)) % 256
+    end
+    return out
+end
+
+function NS.DamageBuildCells(seq, page, pages, readable, total, duration, spells)
+    local payload = { seq % 256, (page - 1) * 16 + pages, readable and 1 or 0 }
+    for _, b in ipairs(bytesOf(total, 5)) do payload[#payload + 1] = b end
+    for _, b in ipairs(bytesOf(math.min(65535, (duration or 0) * 10), 2)) do payload[#payload + 1] = b end
+    for i = (page - 1) * DMG_PER_PAGE + 1, math.min(#spells, page * DMG_PER_PAGE) do
+        for _, b in ipairs(bytesOf(spells[i].id, 3)) do payload[#payload + 1] = b end
+        for _, b in ipairs(bytesOf(spells[i].amount, 5)) do payload[#payload + 1] = b end
+    end
+    return NS.StripFrameToCells(0x44, payload)
+end
+
+-- 讀本場結算：回傳 readable, total, duration, spells（依傷害排序）
+function NS.ReadDamageSummary()
+    if not (C_DamageMeter and C_DamageMeter.GetCombatSessionSourceFromType and Enum
+            and Enum.DamageMeterSessionType and Enum.DamageMeterType) then
+        return false, 0, 0, {}
+    end
+    local isSecret = NS.IsSecret or function() return false end
+    local guid = UnitGUID and UnitGUID("player")
+    local ok, src = pcall(C_DamageMeter.GetCombatSessionSourceFromType,
+        Enum.DamageMeterSessionType.Current, Enum.DamageMeterType.DamageDone, guid)
+    if not ok or src == nil or isSecret(src) then return false, 0, 0, {} end
+    local total = src.totalAmount
+    if total == nil or isSecret(total) then return false, 0, 0, {} end
+    local duration = 0
+    if C_DamageMeter.GetSessionDurationSeconds then
+        local okD, d = pcall(C_DamageMeter.GetSessionDurationSeconds, Enum.DamageMeterSessionType.Current)
+        if okD and type(d) == "number" and not isSecret(d) then duration = d end
+    end
+    local spells = {}
+    if type(src.combatSpells) == "table" and not isSecret(src.combatSpells) then
+        for _, sp in ipairs(src.combatSpells) do
+            if type(sp) == "table" and not isSecret(sp.spellID) and not isSecret(sp.totalAmount)
+                and type(sp.spellID) == "number" and type(sp.totalAmount) == "number" then
+                spells[#spells + 1] = { id = sp.spellID, amount = sp.totalAmount }
+            end
+        end
+    end
+    table.sort(spells, function(a, b) return a.amount > b.amount end)
+    while #spells > DMG_PER_PAGE * DMG_MAX_PAGES do table.remove(spells) end
+    return true, tonumber(total) or 0, duration, spells
+end
+
+local function dmgLayout()
+    local cfg = identityCfg()
+    local physToUi = NS.PhysToUi
+    local w, h = physToUi(CELLS * CELL_W, CELL_H)
+    local ux, uy = physToUi(cfg.x, cfg.y + 20 - CELL_H / 2)
+    dmgStrip:SetSize(w, h)
+    dmgStrip:ClearAllPoints()
+    dmgStrip:SetPoint("TOPLEFT", UIParent, "TOPLEFT", ux, -uy)
+    for i = 1, CELLS do
+        local cx = physToUi((i - 1) * CELL_W, 0)
+        local cw, ch = physToUi(CELL_W, CELL_H)
+        dmgCells[i]:ClearAllPoints()
+        dmgCells[i]:SetPoint("TOPLEFT", dmgStrip, "TOPLEFT", cx, 0)
+        dmgCells[i]:SetSize(cw, ch)
+    end
+end
+NS.DamageStripLayout = function() if dmgStrip then dmgLayout() end end
+
+local function drawDamagePage()
+    if not dmgStrip or not dmgPages then return end
+    local p = dmgPages
+    local data = NS.DamageBuildCells(p.seq, dmgPage, p.pages, p.readable, p.total, p.duration, p.spells)
+    for i = 1, CELLS do
+        local c = data[i]
+        dmgCells[i]:SetColorTexture(c[1] / 3, c[2] / 3, c[3] / 3, 1)
+    end
+    dmgPage = (dmgPage % p.pages) + 1
+end
+
+function NS.ShowDamageSummary()
+    if not NS.PhysToUi then return end
+    local cfg = identityCfg()
+    if not cfg.enabled then return end
+    local readable, total, duration, spells = NS.ReadDamageSummary()
+    if not dmgStrip then
+        dmgStrip = CreateFrame("Frame", "EAB_DamageStrip", UIParent)
+        dmgStrip:SetFrameStrata("TOOLTIP")
+        dmgStrip:EnableMouse(false)
+        for i = 1, CELLS do dmgCells[i] = dmgStrip:CreateTexture(nil, "OVERLAY") end
+    end
+    dmgSeq = (dmgSeq + 1) % 256
+    local pages = math.max(1, math.min(DMG_MAX_PAGES, math.ceil(#spells / DMG_PER_PAGE)))
+    dmgPages = { seq = dmgSeq, pages = pages, readable = readable, total = total, duration = duration, spells = spells }
+    dmgPage = 1
+    dmgLayout()
+    drawDamagePage()
+    dmgStrip:Show()
+    if dmgTicker then dmgTicker:Cancel() end
+    if C_Timer and C_Timer.NewTicker and pages > 1 then
+        dmgTicker = C_Timer.NewTicker(0.4, drawDamagePage)
+    end
+end
+
+local dmgEv = CreateFrame("Frame")
+dmgEv:RegisterEvent("PLAYER_REGEN_ENABLED")
+dmgEv:RegisterEvent("PLAYER_REGEN_DISABLED")
+dmgEv:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_DISABLED" then
+        if dmgTicker then dmgTicker:Cancel(); dmgTicker = nil end
+        return
+    end
+    -- 脫戰後等 1.2 秒讓本場結算完成再讀
+    if C_Timer and C_Timer.After then
+        C_Timer.After(1.2, NS.ShowDamageSummary)
+    else
+        NS.ShowDamageSummary()
+    end
+end)

@@ -1,6 +1,6 @@
 """職業天賦頁（WoW 12.1 Midnight）：三區模擬天賦樹、10~90 級漸進流派引導、1~0 配鍵建議與 /eab 連動檢查獨立視窗。
 
-資料放在 data/<職業>_talents.json（目前有盜賊 rogue、牧師 priest）。依主視窗選的職業開啟對應資料；
+資料放在 data/<職業>_talents.json（13 個職業全部都有）。依主視窗選的職業開啟對應資料；
 沒有資料的職業開盜賊示範。檔名沿用 rogue_talent_guide.py 以相容既有呼叫。
 """
 
@@ -327,8 +327,40 @@ def evaluate_eab_checks(
     return checks
 
 
+def _is_utility_hotkey(hk: dict) -> bool:
+    """判斷是否為斷法／保命／驅散類輔助鍵（不應在一般輸出循環中被亂按）。"""
+    req_block = str(hk.get('required_block') or '')
+    if req_block in ('interrupt', 'lowhp', 'target_enrage'):
+        return True
+    cat = str(hk.get('category') or '')
+    return any(tok in cat for tok in ('斷法', '打斷', '保命', '自補', '減傷', '驅散'))
+
+
+def _derive_hotkey_rule(hk: dict, class_id: str) -> dict | None:
+    """從天賦建議的單一鍵位描述自動推導對應的 /eab specRules 色塊規則。"""
+    if _is_utility_hotkey(hk):
+        return {'enabled': False}
+    rule: dict = {}
+    dot_sec = hk.get('dot_lock_sec')
+    if isinstance(dot_sec, (int, float)) and dot_sec > 0:
+        rule['dotLockSec'] = int(dot_sec)
+    if hk.get('proc_highlight'):
+        rule['requireGlow'] = True
+    cat = str(hk.get('category') or '')
+    skill = str(hk.get('skill') or '')
+    if class_id == 'rogue':
+        if '終結' in cat or any(n in skill for n in ('抹殺', '正中眉心', '剔骨', '刺骨', '毒化', '毒傷', '割裂', '黑火藥', '幻影秘技')):
+            rule['secMin'] = 4
+        if any(n in skill for n in ('暗影打擊', '伏擊')):
+            rule['stealthOnly'] = True
+    elif class_id == 'priest':
+        if '噬靈瘟疫' in skill or '暗言術：瘋' in skill:
+            rule['pwrMin'] = 50
+    return rule or None
+
+
 def apply_rogue_draft_to_profile(app, spec_id: str, build_id: str, level: int, data: dict) -> Path:
-    """安全寫入 1~0 建議草稿到目前 Profile（寫入前自動備份，且所有技能保持 enabled=False）。"""
+    """寫入 1~0 流派配鍵到目前 Profile（寫入前自動備份，自動啟用已解鎖輸出鍵，排除斷法／保命鍵）。"""
     if getattr(app, 'is_running', False):
         raise RuntimeError('請先停止視覺監控，再套用建議草稿。')
 
@@ -346,9 +378,10 @@ def apply_rogue_draft_to_profile(app, spec_id: str, build_id: str, level: int, d
         if node_name not in nodes:
             continue
         unlocked = int(level) >= int(hk.get('unlock_level', 1))
+        is_util = _is_utility_hotkey(hk)
         # 維持型／流血技能設 1200ms 送出後防連發鎖，一般技能設 220ms 消除畫面刷新空窗期重複連按
         anti_spam_ms = 1200 if hk.get('dot_lock_sec') else 220
-        nodes[node_name]['enabled'] = False  # 安全防呆：草稿一律先維持停用，避免誤觸發
+        nodes[node_name]['enabled'] = bool(unlocked and not is_util)
         nodes[node_name]['post_dispatch_cooldown_ms'] = anti_spam_ms
         nodes[node_name]['draft_skill_name'] = hk['skill']
         nodes[node_name]['draft_category'] = hk['category']
@@ -383,9 +416,79 @@ def apply_rogue_draft_to_profile(app, spec_id: str, build_id: str, level: int, d
         app.skill_priority_var.set(format_skill_priority(SKILL_PRIORITY))
     if hasattr(app, 'log_msg'):
         app.log_msg(
-            f"已備份設定（{backup_path.name}）並寫入{class_name_of(data)}【{spec['name']} - {build['name']} Lv.{level}】1~0 草稿（全部維持停用防誤觸發）。"
+            f"已備份設定（{backup_path.name}）並聯動套用{class_name_of(data)}【{spec['name']} - {build['name']} Lv.{level}】1~0 配鍵（僅啟用已解鎖輸出鍵，保命／斷法維持停用）。"
         )
     return backup_path
+
+
+def _lua_str(text) -> str:
+    return '"' + str(text).replace('\\', '\\\\').replace('"', '\\"').replace('\n', ' ') + '"'
+
+
+def _lua_rule_table(rule: dict) -> str:
+    parts = []
+    for k in sorted(rule.keys()):
+        v = rule[k]
+        if isinstance(v, bool):
+            parts.append(f'{k} = {"true" if v else "false"}')
+        elif isinstance(v, (int, float)):
+            parts.append(f'{k} = {int(v)}')
+        else:
+            parts.append(f'{k} = {_lua_str(v)}')
+    return '{ ' + ', '.join(parts) + ' }'
+
+
+def pending_bar_lua(data: dict, spec_id: str, build_id: str, level: int, token: str) -> str:
+    """產生 ESP32AssistBlocks_Pending.lua：主快捷列 1~0 技能＋對應 /eab specRules 色塊規則。"""
+    spec = data['specs'][spec_id]
+    build = spec['builds'][build_id]
+    class_id = str(data.get('class_id', 'rogue'))
+    wow_class = eab_sync.CLASS_ID_TO_WOW.get(class_id, 'ROGUE')
+    title = f"{class_name_of(data)}・{spec.get('short_name', spec_id)}・{build['name']}（Lv.{level}）"
+    lines = [
+        '-- 由 Python 天賦頁「套用此流派配鍵」自動產生，請勿手動修改。',
+        'local _, NS = ...',
+        'NS.PendingBarLayout = {',
+        f'    token = {_lua_str(token)},',
+        f'    class = {_lua_str(wow_class)},',
+        f'    specID = {int(spec_ids_of(data).get(spec_id, 0) or 0)},',
+        f'    title = {_lua_str(title)},',
+        '    slots = {',
+    ]
+    rules: dict[int, dict] = {}
+    for hk in resolve_build_hotkeys(spec, build):
+        slot = 10 if hk['key'] == '0' else int(hk['key'])
+        # 「聖言術：庇 / 治療禱言」這類二選一只放第一個；括號補充說明不算名稱
+        name = re.split(r'\s*[/／]\s*', str(hk['skill']))[0].split('（')[0].strip()
+        sid = hk.get('spell_id')
+        id_part = f'id = {int(sid)}, ' if sid else ''
+        lines.append(f'        [{slot}] = {{ {id_part}name = {_lua_str(name)} }},')
+        r = _derive_hotkey_rule(hk, class_id)
+        if r:
+            rules[slot] = r
+    lines.append('    },')
+    if rules:
+        lines.append('    rules = {')
+        for slot in sorted(rules.keys()):
+            lines.append(f'        [{slot}] = {_lua_rule_table(rules[slot])},')
+        lines.append('    },')
+    lines += ['}', '']
+    return '\n'.join(lines)
+
+
+def write_pending_bar_layout(data: dict, spec_id: str, build_id: str, level: int) -> Path:
+    """把 1~0 配置寫進遊戲插件資料夾；找不到插件或插件太舊時丟出 RuntimeError（說明原因）。"""
+    import time
+    sv = eab_sync.find_saved_variables()
+    if sv is None:
+        raise RuntimeError('找不到魔獸的 SavedVariables，無法定位插件資料夾。')
+    addon = Path(sv).parents[4] / 'Interface' / 'AddOns' / 'ESP32AssistBlocks'
+    if not (addon / 'ESP32AssistBlocks_BarApply.lua').is_file():
+        raise RuntimeError(f'遊戲裡的插件版本太舊（{addon} 沒有快捷列套用功能），請先執行 INSTALL_WOW_ADDON.cmd 更新插件。')
+    token = time.strftime('%Y%m%d%H%M%S')
+    target = addon / 'ESP32AssistBlocks_Pending.lua'
+    target.write_text(pending_bar_lua(data, spec_id, build_id, level, token), encoding='utf-8')
+    return target
 
 
 def short_title(text: str) -> str:
@@ -1017,17 +1120,31 @@ class RogueTalentGuideWindow:
 
     def _on_apply_draft(self):
         if not messagebox.askyesno(
-            '確認套用建議草稿',
-            f'這會先自動備份目前的 config.json，再將此{class_name_of(self.data)}流派的 1~0 建議配置寫入目前 Profile 的 Skill_1~Skill_0 草稿。\n\n'
-            '所有技能格會保持「停用 (enabled=False)」以防止誤觸發，確認後請自行勾選啟用並按存檔。\n\n確定要套用嗎？',
+            '確認聯動套用此流派',
+            f'這會先自動備份目前的 config.json，再聯動完成：\n'
+            f'1. 寫入此{class_name_of(self.data)}流派 1~0 配鍵與優先順序（僅自動啟用已解鎖輸出鍵，斷法／保命鍵維持停用）。\n'
+            f'2. 同步輸出遊戲快捷列與 /eab 色塊循環規則（連擊點／發光／防連發）。\n\n確定要套用嗎？',
             parent=self.win,
         ):
             return
         try:
             backup_path = apply_rogue_draft_to_profile(self.app, self.spec_id, self.build_id, self.level, self.data)
+            try:
+                write_pending_bar_layout(self.data, self.spec_id, self.build_id, self.level)
+                import game_reload
+                if game_reload.request_game_reload(self.app, '天賦頁套用流派'):
+                    bar_msg = ('遊戲聯動：已送出 1~0 技能擺位與 /eab 色塊循環規則。切回遊戲會跳出「重新載入」確認視窗，'
+                               '按「立即重新載入」後自動套用到快捷列（還沒學會的技能那格不動）。')
+                else:
+                    bar_msg = ('遊戲聯動：已送出 1~0 技能擺位與 /eab 色塊循環規則。ESP32 沒連線，請在遊戲裡打 /reload，'
+                               '跳出確認視窗按「套用到快捷列」即生效。')
+            except Exception as exc:
+                bar_msg = f'遊戲聯動：沒有送出（{exc}），請手動把技能拖到 1~0。'
+            if hasattr(self.app, 'log_msg'):
+                self.app.log_msg(bar_msg)
             messagebox.showinfo(
-                '已套用建議草稿',
-                f'已自動備份原設定至：\n{backup_path.name}\n\n1~0 建議配置草稿已寫入目前 Profile（全部技能維持停用），請回到主視窗確認。',
+                '已聯動套用此流派',
+                f'已自動備份原設定至：\n{backup_path.name}\n\nPython 已自動啟用本等級已解鎖的輸出鍵。\n\n{bar_msg}',
                 parent=self.win,
             )
         except Exception as exc:

@@ -117,7 +117,8 @@ class PriestSnapshotTest(unittest.TestCase):
         self.assertIn('牧師', checks[0][1])
 
     def test_unknown_class_falls_back_to_rogue(self):
-        self.assertEqual(rtg.load_class_data('warlock')['class_id'], 'rogue')
+        # 13 職業都有資料檔了，用不存在的職業 ID 測試退回盜賊示範
+        self.assertEqual(rtg.load_class_data('no_such_class')['class_id'], 'rogue')
 
 
 if __name__ == '__main__':

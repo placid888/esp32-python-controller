@@ -1,0 +1,7432 @@
+{
+ "schema_version": 2,
+ "game_version": "12.1 (Midnight)",
+ "class_id": "warrior",
+ "class_name": "戰士",
+ "class_en_name": "Warrior",
+ "default_spec": "arms",
+ "max_level": 90,
+ "hero_unlock_level": 71,
+ "level_milestones": [
+  10,
+  15,
+  20,
+  30,
+  45,
+  60,
+  70,
+  90
+ ],
+ "spec_ids": {
+  "arms": 71,
+  "fury": 72,
+  "protection": 73
+ },
+ "starter_spec_ids": [
+  1446
+ ],
+ "class_tree": {
+  "title": "戰士通用職業樹（Class Tree）",
+  "cols": 4,
+  "rows": 5,
+  "nodes": [
+   {
+    "id": "wr_cls_386208",
+    "name": "防禦姿態",
+    "en_name": "Defensive Stance",
+    "row": 0,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     386208
+    ],
+    "plain_desc": "一種防禦性的戰鬥狀態，你受到的所有傷害降低一定比例，造成的所有傷害降低一定比例。此效果將持續到取消為止。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wr_cls_262231",
+    "name": "戰爭機器",
+    "en_name": "War Machine",
+    "row": 0,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     262231
+    ],
+    "plain_desc": "你的自動攻擊產生的怒氣提高?一定比例。擊殺敵人會立即產生大量怒氣，並且使你的移動速度提高一定比例，持續一段時間。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_6343",
+    "name": "雷霆一擊",
+    "en_name": "Thunder Clap",
+    "row": 0,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     6343
+    ],
+    "plain_desc": "衝擊，造成一定比例，持續一段時間。超過，造成的傷害降低。",
+    "hotkey_impact": "放在【鍵 4】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "wr_cls_382258",
+    "name": "汲取打擊",
+    "en_name": "Leeching Strikes",
+    "row": 0,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 22,
+    "spell_ids": [
+     382258
+    ],
+    "plain_desc": "汲取提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_202168",
+    "name": "勝利在望",
+    "en_name": "Impending Victory",
+    "row": 1,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 16,
+    "spell_ids": [
+     202168
+    ],
+    "plain_desc": "立即攻擊目標，造成一定比例。殺死一個敵人並得到經驗或榮譽值後會重置勝利在望的冷卻時間，並且不需要消耗怒氣。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wr_cls_6544",
+    "name": "英勇躍擊",
+    "en_name": "Heroic Leap",
+    "row": 1,
+    "col": 1,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     6544
+    ],
+    "plain_desc": "躍向空中，落地時猛擊目標區域，對。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wr_cls_107570",
+    "name": "暴風怒擲",
+    "en_name": "Storm Bolt",
+    "row": 1,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 46,
+    "spell_ids": [
+     107570
+    ],
+    "plain_desc": "向一名敵人擲出你的武器，造成，並使其昏迷。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wr_cls_392792",
+    "name": "飛沫戰狂",
+    "en_name": "Frothing Berserker",
+    "row": 1,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 46,
+    "spell_ids": [
+     392792
+    ],
+    "plain_desc": "?c2一定比例的機率立刻返還?c2%消耗的怒氣。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_202163",
+    "name": "昂首闊步",
+    "en_name": "Bounding Stride",
+    "row": 2,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 14,
+    "spell_ids": [
+     202163
+    ],
+    "plain_desc": "英勇躍擊的冷卻時間縮短數秒，且英勇躍擊還會使你的移動速度提高一定比例，持續一段時間。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_382549",
+    "name": "吃得苦中苦",
+    "en_name": "Pain and Gain",
+    "row": 2,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 24,
+    "spell_ids": [
+     382549
+    ],
+    "plain_desc": "當你受到任何傷害時，治療你生命力上限的.1%。此效果每。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_97462",
+    "name": "振奮咆哮",
+    "en_name": "Rallying Cry",
+    "row": 2,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 50,
+    "spell_ids": [
+     97462
+    ],
+    "plain_desc": "發出振奮咆哮，使一定比例的生命力以及生命力上限，持續一段時間。不在團隊時，賦予的生命力提高一定比例。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wr_cls_23920",
+    "name": "法術反射",
+    "en_name": "Spell Reflection",
+    "row": 2,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 26,
+    "spell_ids": [
+     23920
+    ],
+    "plain_desc": "舉起你的武器，反射第一個對你施放的法術，並使你受到的魔法傷害降低一定比例，持續一段時間。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wr_cls_391271",
+    "name": "老練反應",
+    "en_name": "Honed Reflexes",
+    "row": 3,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 32,
+    "spell_ids": [
+     391271
+    ],
+    "plain_desc": "?c2、阻擾、干預、法術反射、暴風怒擲和拳擊的冷卻時間縮短一定比例。成功中斷敵人會使你對其造成的傷害提高一定比例，持續一段時間。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_384124",
+    "name": "全副武裝",
+    "en_name": "Armored to the Teeth",
+    "row": 3,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 36,
+    "spell_ids": [
+     384124
+    ],
+    "plain_desc": "獲得相當於你護甲值一定比例的力量。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_382939",
+    "name": "強化鎧甲",
+    "en_name": "Reinforced Plates",
+    "row": 3,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 40,
+    "spell_ids": [
+     382939
+    ],
+    "plain_desc": "耐力提高一定比例。護甲值提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_103827",
+    "name": "雙倍速",
+    "en_name": "Double Time",
+    "row": 3,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 30,
+    "spell_ids": [
+     103827
+    ],
+    "plain_desc": "衝鋒可額外使用，且其冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_392777",
+    "name": "殘忍打擊",
+    "en_name": "Cruel Strikes",
+    "row": 4,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 58,
+    "spell_ids": [
+     392777
+    ],
+    "plain_desc": "致命一擊機率提高一定比例，斬殺的致命一擊傷害提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_382946",
+    "name": "狂野打擊",
+    "en_name": "Wild Strikes",
+    "row": 4,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 64,
+    "spell_ids": [
+     382946
+    ],
+    "plain_desc": "加速提高一定比例，且你的自動攻擊造成致命一擊後，使自動攻擊速度提高一定比例，持續一段時間。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_152278",
+    "name": "憤怒掌控",
+    "en_name": "Anger Management",
+    "row": 4,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 62,
+    "spell_ids": [
+     152278
+    ],
+    "plain_desc": "你每消耗?c2點怒氣在攻擊上，都會使巨像化身和?c2的冷卻時間縮短1秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wr_cls_424742",
+    "name": "戰場指揮官",
+    "en_name": "Battlefield Commander",
+    "row": 4,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 68,
+    "spell_ids": [
+     424742
+    ],
+    "plain_desc": "你的怒吼技能具備額外效果。：賦予你額外一定比例攻擊強度。：賦予額外一定比例生命力，且持續時間延長數秒。：半徑提高一定比例：半徑提高一定比例。：冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   }
+  ],
+  "edges": []
+ },
+ "hero_trees": {
+  "slayer": {
+   "id": "slayer",
+   "name": "殺戮者",
+   "en_name": "Slayer",
+   "specs": [
+    "arms",
+    "fury"
+   ],
+   "summary": "一名凶狠的戰士會鎖定一個目標，並進行無情追擊，直到對手被一連串攻擊與兵器擊倒為止。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "wr_slay_444767",
+     "name": "殺戮者之威",
+     "en_name": "Slayer's Dominance",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      444767
+     ],
+     "plain_desc": "你對主要目標的攻擊有一定比例的機率能突破其防禦，並觸發殺戮者打擊，造成，使你斬殺的傷害提高一定比例，持續一段時間。處決者層數可重複堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_444769",
+     "name": "死亡將至",
+     "en_name": "Imminent Demise",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      444769
+     ],
+     "plain_desc": "每。使用驟亡加速你的下一個劍刃風暴，額外攻擊1次（最多）。劍刃風暴的總持續時間不變。驟亡有一定比例的機率觸發收割風暴，效果強度變為一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_444772",
+     "name": "強勢劍刃",
+     "en_name": "Overwhelming Blades",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      444772
+     ],
+     "plain_desc": "劍刃風暴的每次攻擊都會對所有受影響的敵人施加強勢壓制，使你對其造成的傷害提高一定比例，持續一段時間，最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_444776",
+     "name": "無情追擊",
+     "en_name": "Relentless Pursuit",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      444776
+     ],
+     "plain_desc": "衝鋒會使你的移動速度提高一定比例，持續一段時間。衝鋒會移除所有移動限制效果，此效果每。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_444770",
+     "name": "死亡驅使",
+     "en_name": "Death Drive",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 82,
+     "spell_ids": [
+      444770
+     ],
+     "plain_desc": "使你恢復相當於驟亡所造成傷害一定比例的生命力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_444778",
+     "name": "屠戮颶風",
+     "en_name": "Culling Cyclone",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 82,
+     "spell_ids": [
+      444778
+     ],
+     "plain_desc": "劍刃風暴的每次攻擊會額外造成一定比例傷害，由所有目標平均分攤。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_1270718",
+     "name": "致命專注",
+     "en_name": "Deadly Focus",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 82,
+     "spell_ids": [
+      1270718
+     ],
+     "plain_desc": "處決者的持續時間延長數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_444771",
+     "name": "毫不留情",
+     "en_name": "Show No Mercy",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 88,
+     "spell_ids": [
+      444771
+     ],
+     "plain_desc": "處決者也會使你斬殺的致命一擊機率和致命一擊傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_444775",
+     "name": "收割風暴",
+     "en_name": "Reap the Storm",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 88,
+     "spell_ids": [
+      444775
+     ],
+     "plain_desc": "當暴怒命中，你有一定比例的機率釋放鋼鐵亂舞，攻擊附近所有敵人，造成，並施加強勢壓制。超過，造成的傷害降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_444779",
+     "name": "殺戮者之怨",
+     "en_name": "Slayer's Malice",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 88,
+     "spell_ids": [
+      444779
+     ],
+     "plain_desc": "狂怒之擊和斬殺的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_386628",
+     "name": "精神異常",
+     "en_name": "Unhinged",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 88,
+     "spell_ids": [
+      386628
+     ],
+     "plain_desc": "劍刃風暴每攻擊，你會自動對目標或附近的隨機敵人施放嗜血，造成一定比例普通傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_slay_444780",
+     "name": "無情猛襲",
+     "en_name": "Unrelenting Onslaught",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      444780
+     ],
+     "plain_desc": "每有一層處決者，使用驟亡都會使劍刃風暴的冷卻時間縮短，並對主要目標施加。你可以在劍刃風暴作用期間使用拳擊和暴風怒擲。劍刃風暴的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "colossus": {
+   "id": "colossus",
+   "name": "巨像",
+   "en_name": "Colossus",
+   "specs": [
+    "arms",
+    "protection"
+   ],
+   "summary": "一個身經百戰的精兵可以擺脫大多數致命攻擊，同時使用高超技巧來發動最強力的攻擊，並粉碎敵人。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "wr_colo_436358",
+     "name": "毀壞",
+     "en_name": "Demolish",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      436358
+     ],
+     "plain_desc": "對你目標發動一連串精準的強力打擊，對其造成大量傷害，並對其。超過，造成的傷害降低。在引導毀壞時，你受到的傷害降低一定比例，並對昏迷、擊退和強制移動效果免疫。在引導毀壞時…",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "wr_colo_429634",
+     "name": "巨像之力",
+     "en_name": "Colossal Might",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      429634
+     ],
+     "plain_desc": "巨像之力會使你下一個毀壞造成的傷害提高一定比例。最多可堆疊。盾牌猛擊會賦予一層巨像之力，當復仇命中，也會賦予一層巨像之力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_colo_429641",
+     "name": "戰場局勢",
+     "en_name": "Tide of Battle",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      429641
+     ],
+     "plain_desc": "每層巨像之力會使你復仇和斬殺的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_colo_431548",
+     "name": "精準之力",
+     "en_name": "Precise Might",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      431548
+     ],
+     "plain_desc": "盾牌猛擊的致命一擊會額外賦予一層巨像之力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_colo_429636",
+     "name": "巨像之霸",
+     "en_name": "Dominance of the Colossus",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      429636
+     ],
+     "plain_desc": "敵人受到毀壞影響時，你對其造成的傷害最多提高一定比例，其對你造成的傷害最多降低一定比例，持續一段時間，實際百分比取決於毀壞消耗的巨像之力層數。巨像之力最多可堆疊10層。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_colo_429638",
+     "name": "武藝專家",
+     "en_name": "Martial Expert",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      429638
+     ],
+     "plain_desc": "你技能的致命一擊傷害提高一定比例，且極效格擋可格擋的傷害量提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_colo_429639",
+     "name": "震骨襲",
+     "en_name": "Boneshaker",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      429639
+     ],
+     "plain_desc": "震懾波的昏迷效果持續時間延長數秒，且昏迷效果結束後，使受影響敵人的移動速度降低一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_colo_429647",
+     "name": "精練打擊",
+     "en_name": "Practiced Strikes",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      429647
+     ],
+     "plain_desc": "盾牌猛擊的傷害提高一定比例。復仇和雷霆一擊的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_colo_1270704",
+     "name": "屠殺者",
+     "en_name": "Decimator",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      1270704
+     ],
+     "plain_desc": "毀壞的最後一擊會對所有目標施加效果強度為一定比例的重傷。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_colo_1270709",
+     "name": "入骨之擊",
+     "en_name": "Cut to the Bone",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      1270709
+     ],
+     "plain_desc": "盾牌猛擊造成致命一擊時，使你的撕裂和重傷的傷害提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_colo_1270710",
+     "name": "快刀斬麻",
+     "en_name": "Celeritous Conclusion",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      1270710
+     ],
+     "plain_desc": "毀壞的最後一擊賦予一定比例加速，持續一段時間，並使你下一個盾牌猛擊的致命一擊機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_colo_429642",
+     "name": "千錘百鍊之軀",
+     "en_name": "Mountain of Muscle and Scars",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      429642
+     ],
+     "plain_desc": "你造成的傷害提高一定比例，受到的傷害降低一定比例體型增大一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "mountain_thane": {
+   "id": "mountain_thane",
+   "name": "山脈族長",
+   "en_name": "Mountain Thane",
+   "specs": [
+    "fury",
+    "protection"
+   ],
+   "summary": "山脈族長是英勇的鬥士，他們活著就是為了挑戰更強大的對手。他們能從風暴與大地汲取力量，並以雷霆萬鈞的攻勢擊倒敵人。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "wr_moun_434969",
+     "name": "閃電之擊",
+     "en_name": "Lightning Strikes",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      434969
+     ],
+     "plain_desc": "用雷霆一擊、狂怒之擊或斬殺對敵人造成傷害時，有一定比例的機率以一道閃電打擊目標，造成。在巨像化身持續期間，閃電之擊觸發機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_436707",
+     "name": "暴雷轟擊",
+     "en_name": "Crashing Thunder",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      436707
+     ],
+     "plain_desc": "你技能造成的颶擊傷害或自然傷害提高一定比例。颶擊傷害無視護甲值。雷霆一擊的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_435607",
+     "name": "雷霆暴擊",
+     "en_name": "Thunder Blast",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      435607
+     ],
+     "plain_desc": "盾牌猛擊和嗜血有一定比例的機率使你獲得雷霆暴擊，最多可堆疊2次。你的下一個雷霆一擊變成雷霆暴擊，造成，並產生大量怒氣。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_437134",
+     "name": "風暴化身",
+     "en_name": "Avatar of the Storm",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      437134
+     ],
+     "plain_desc": "施放巨像化身會使你獲得，並重置雷霆一擊的冷卻時間。在巨像化身非作用期間，閃電之擊有一定比例的機率使你獲得巨像化身，持續一段時間。你的下一個雷霆一擊變成雷霆暴擊，造成颶擊傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_437068",
+     "name": "山脈之力",
+     "en_name": "Strength of the Mountain",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      437068
+     ],
+     "plain_desc": "盾牌猛擊的傷害提高一定比例。嗜血和暴怒的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_275336",
+     "name": "暴風壓境",
+     "en_name": "Storm Surge",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      275336
+     ],
+     "plain_desc": "巨像化身使雷霆一擊的傷害提高一定比例，並使其冷卻時間縮短一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_1270723",
+     "name": "導電",
+     "en_name": "Conductivity",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      1270723
+     ],
+     "plain_desc": "閃電之擊的傷害提高一定比例，致命一擊傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_1270724",
+     "name": "充蓄電能",
+     "en_name": "Capacitance",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      1270724
+     ],
+     "plain_desc": "在巨像化身作用期間，雷霆暴擊會使巨像化身的持續時間延長.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_436148",
+     "name": "大地湧流",
+     "en_name": "Ground Current",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      436148
+     ],
+     "plain_desc": "閃電之擊也會對目標附近的敵人造成。超過，造成的傷害降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_438590",
+     "name": "腳踏實地",
+     "en_name": "Keep Your Feet on the Ground",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      438590
+     ],
+     "plain_desc": "受到的物理傷害降低一定比例。雷霆暴擊使你受到的傷害降低一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_437118",
+     "name": "力量爆發",
+     "en_name": "Burst of Power",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      437118
+     ],
+     "plain_desc": "閃電之擊有一定比例的機率使你接下來的。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_moun_436152",
+     "name": "索林姆之力",
+     "en_name": "Thorim's Might",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      436152
+     ],
+     "plain_desc": "閃電之擊會產生大量怒氣。狂怒之擊和斬殺的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  }
+ },
+ "specs": {
+  "arms": {
+   "name": "武器（Arms）",
+   "short_name": "武器",
+   "recommended": true,
+   "hero_tree_options": [
+    "colossus",
+    "slayer"
+   ],
+   "tree_title": "武器專精樹（Arms Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "wr_arm_12294",
+     "name": "致死打擊",
+     "en_name": "Mortal Strike",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      12294
+     ],
+     "plain_desc": "一次猛烈的攻擊，造成，並使目標受到的治療效果降低一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_arm_7384",
+     "name": "壓制",
+     "en_name": "Overpower",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      7384
+     ],
+     "plain_desc": "壓制敵人，造成。壓制無法被格擋、閃躲或招架。?s316440",
+     "hotkey_impact": "放在【鍵 4】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_arm_29725",
+     "name": "驟亡",
+     "en_name": "Sudden Death",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      29725
+     ],
+     "plain_desc": "你的攻擊有一定機率使你的下一個斬殺可以用在任何目標身上，不受其生命力影響。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_383103",
+     "name": "暴力催化",
+     "en_name": "Fueled by Violence",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      383103
+     ],
+     "plain_desc": "使你恢復相當於撕裂和重傷造成的一定比例流血傷害的生命力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_118038",
+     "name": "劍下亡魂",
+     "en_name": "Die by the Sword",
+     "row": 1,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      118038
+     ],
+     "plain_desc": "使你的招架機率提高一定比例，且受到的所有傷害降低一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_arm_385571",
+     "name": "強化壓制",
+     "en_name": "Improved Overpower",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      385571
+     ],
+     "plain_desc": "壓制可使用數次，且造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_316405",
+     "name": "強化斬殺",
+     "en_name": "Improved Execute",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      316405
+     ],
+     "plain_desc": "斬殺不再有冷卻時間，若該敵人存活，恢復一定比例消耗的怒氣。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_184783",
+     "name": "戰術大師",
+     "en_name": "Tactician",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      184783
+     ],
+     "plain_desc": "當你使用消耗怒氣的攻擊時，有一定比例的機率獲得一層壓制。即使該技能的怒氣消耗已降為零，仍會施加此效果。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_167105",
+     "name": "千鈞潰擊",
+     "en_name": "Colossus Smash",
+     "row": 2,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      167105
+     ],
+     "plain_desc": "潰擊地面並粉碎，造成一定比例，持續一段時間。超過，造成的傷害降低。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_arm_383430",
+     "name": "刺穿",
+     "en_name": "Impale",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      383430
+     ],
+     "plain_desc": "你技能的致命一擊傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_400803",
+     "name": "武裝戰力",
+     "en_name": "Strength of Arms",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 43,
+     "spell_ids": [
+      400803
+     ],
+     "plain_desc": "壓制和猛擊的傷害提高一定比例，致命一擊傷害提高一定比例。猛擊和壓制的致命一擊機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_383341",
+     "name": "鋒利刀刃",
+     "en_name": "Sharpened Blades",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 49,
+     "spell_ids": [
+      383341
+     ],
+     "plain_desc": "致死打擊、順劈斬和斬殺的傷害提高一定比例，致命一擊傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_845",
+     "name": "順劈斬",
+     "en_name": "Cleave",
+     "row": 3,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      845
+     ],
+     "plain_desc": "攻擊你面前的所有敵人，造成。超過，造成的傷害降低。如果你已習得撕裂，則對所有目標造成撕裂。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "wr_arm_1261050",
+     "name": "強力動能",
+     "en_name": "Powerful Momentum",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      1261050
+     ],
+     "plain_desc": "橫掃攻擊對次要目標額外造成一定比例傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_1261060",
+     "name": "重傷",
+     "en_name": "Deep Wounds",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 63,
+     "spell_ids": [
+      1261060
+     ],
+     "plain_desc": "斬殺對目標施加重傷。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_383154",
+     "name": "放血",
+     "en_name": "Bloodletting",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      383154
+     ],
+     "plain_desc": "你的技能對受到撕裂影響的目標造成致命一擊的機率提高一定比例。如果已習得撕裂，致死打擊會對生命力低於一定比例的目標施加撕裂。重傷的持續時間延長一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_386634",
+     "name": "處決者的精準",
+     "en_name": "Executioner's Precision",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      386634
+     ],
+     "plain_desc": "斬殺會使你下一個致死打擊的傷害提高一定比例。最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_1261062",
+     "name": "致死重傷",
+     "en_name": "Mortal Wounds",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 59,
+     "spell_ids": [
+      1261062
+     ],
+     "plain_desc": "致死打擊和猛擊造成致命一擊時，會施加效果強度為一定比例的重傷。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_arm_227847",
+     "name": "劍刃風暴",
+     "en_name": "Bladestorm",
+     "row": 4,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 70,
+     "spell_ids": [
+      227847
+     ],
+     "plain_desc": "你化身為勢不可擋的毀滅旋風，在。超過，造成的傷害降低。你對移動限制與喪失控制效果免疫，並且能使用防禦技能和閃避攻擊。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_arm_107574",
+     "name": "巨像化身",
+     "en_name": "Avatar",
+     "row": 4,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 69,
+     "spell_ids": [
+      107574
+     ],
+     "plain_desc": "你變身為巨像，使你造成的所有傷害提高一定比例?c2?c3，持續一段時間。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "斬殺",
+     "spell_id": 5308,
+     "category": "低血量／觸發猝死立刻按",
+     "unlock_level": 10,
+     "resource_hint": "低血量／觸發猝死立刻按"
+    },
+    {
+     "key": "2",
+     "skill": "致死打擊 / 猛擊",
+     "spell_id": 12294,
+     "category": "核心高傷主攻",
+     "unlock_level": 1,
+     "resource_hint": "核心高傷主攻"
+    },
+    {
+     "key": "3",
+     "skill": "千鈞潰擊",
+     "spell_id": 167105,
+     "category": "核心破甲增傷爆發",
+     "unlock_level": 22,
+     "resource_hint": "核心破甲增傷爆發",
+     "required_talent": "wr_arm_167105"
+    },
+    {
+     "key": "4",
+     "skill": "壓制",
+     "spell_id": 7384,
+     "category": "增幅下一次致死打擊",
+     "unlock_level": 4,
+     "resource_hint": "增幅下一次致死打擊"
+    },
+    {
+     "key": "5",
+     "skill": "旋風斬",
+     "spell_id": 1680,
+     "category": "群怪範圍輸出",
+     "unlock_level": 14,
+     "resource_hint": "群怪範圍輸出"
+    },
+    {
+     "key": "6",
+     "skill": "衝鋒",
+     "spell_id": 100,
+     "category": "起手突進＋怒氣",
+     "unlock_level": 8,
+     "resource_hint": "起手突進＋怒氣"
+    },
+    {
+     "key": "7",
+     "skill": "拳擊",
+     "spell_id": 6552,
+     "category": "近戰斷法",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt"
+    },
+    {
+     "key": "8",
+     "skill": "劍刃風暴",
+     "spell_id": 227847,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 10,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "wr_arm_227847"
+    },
+    {
+     "key": "9",
+     "skill": "勝利衝擊",
+     "spell_id": 34428,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "劍下亡魂",
+     "spell_id": 118038,
+     "category": "緊急保命減傷",
+     "unlock_level": 17,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "wr_arm_118038"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・巨像）",
+     "hero_tree": "colossus",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "千鈞潰擊窗口內打毀壞與劍刃風暴，驟亡觸發的斬殺不要浪費。",
+     "beginner_principle": "單體：致死打擊 → 撕裂剩 <10 秒且千鈞潰擊快好時補撕裂 → 千鈞潰擊前放劫毀旋刃 → 巨像化身 → 千鈞潰擊 → 千鈞潰擊期間毀壞 → 英勇打擊 → 驟亡 2 層打斬殺。斬殺階段（20% 以下）：致死打擊維持撕裂 → 伺機而動 2 層打壓制 → 驟亡或 40 怒以上斬殺 → 壓制填充。",
+     "opener_burst": "群怪：橫掃攻擊 → 順劈斬先上撕裂 → 劫毀旋刃 → 巨像化身＋千鈞潰擊 → 附加傷害 3 層打順劈斬 → 劍刃風暴 → 驟亡 2 層斬殺 → 順劈斬填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 44
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 70
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 85
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_colo_436358",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_colo_429634",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_colo_429641",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_colo_431548",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wr_colo_429636",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_colo_429638",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_colo_429647",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_colo_1270704",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_colo_1270709",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_colo_1270710",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_colo_429642",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_arm_12294",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_arm_7384",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_arm_29725",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_arm_118038",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_arm_316405",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_arm_383103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_arm_385571",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_arm_167105",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_arm_383430",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_arm_845",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_arm_1261050",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wr_arm_184783",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_arm_400803",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wr_arm_383341",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "wr_arm_383154",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_arm_1261062",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wr_arm_1261060",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "wr_arm_386634",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wr_arm_107574",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 致死打擊",
+       "text": "【鍵 2 致死打擊】可以開始用。致死打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 壓制",
+       "text": "【鍵 4 壓制】可以開始用。壓制：增幅下一次致死打擊。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 衝鋒／斬殺、拳擊、劍刃風暴、勝利衝擊",
+       "text": "【鍵 6 衝鋒】可以開始用。衝鋒：起手突進＋怒氣。【鍵 1 斬殺】、【鍵 7 拳擊】、【鍵 8 劍刃風暴】、【鍵 9 勝利衝擊】可以開始用。斬殺：低血量／觸發猝死立刻按；拳擊：近戰斷法；劍刃風暴：額外爆發／短冷卻；勝利衝擊：自身回血。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 旋風斬",
+       "text": "【鍵 5 旋風斬】可以開始用。旋風斬：群怪範圍輸出。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17 解鎖 劍下亡魂",
+       "text": "【鍵 0 劍下亡魂】可以開始用。劍下亡魂：緊急保命減傷。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 千鈞潰擊",
+       "text": "【鍵 3 千鈞潰擊】可以開始用。千鈞潰擊：核心破甲增傷爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【巨像】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arms-warrior-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_st_slayer": {
+     "name": "團本單體流（殺戮者）",
+     "hero_tree": "slayer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Slayer Single-Target Raid Talents），英雄天賦【殺戮者】：一名凶狠的戰士會鎖定一個目標，並進行無情追擊，直到對手被一連串攻擊與兵器擊倒為止。",
+     "one_liner": "千鈞潰擊窗口內打毀壞與劍刃風暴，驟亡觸發的斬殺不要浪費。",
+     "beginner_principle": "單體：致死打擊 → 撕裂剩 <10 秒且千鈞潰擊快好時補撕裂 → 千鈞潰擊前放劫毀旋刃 → 巨像化身 → 千鈞潰擊 → 千鈞潰擊期間毀壞 → 英勇打擊 → 驟亡 2 層打斬殺。斬殺階段（20% 以下）：致死打擊維持撕裂 → 伺機而動 2 層打壓制 → 驟亡或 40 怒以上斬殺 → 壓制填充。",
+     "opener_burst": "群怪：橫掃攻擊 → 順劈斬先上撕裂 → 劫毀旋刃 → 巨像化身＋千鈞潰擊 → 附加傷害 3 層打順劈斬 → 劍刃風暴 → 驟亡 2 層斬殺 → 順劈斬填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_slay_444767",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_slay_444769",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444776",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444772",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444778",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444770",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_1270718",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444771",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444779",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444775",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_386628",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444780",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_arm_12294",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_arm_7384",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_arm_29725",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_arm_118038",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_arm_316405",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_arm_383103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_arm_385571",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_arm_167105",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_arm_383430",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_arm_845",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_arm_184783",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_arm_400803",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wr_arm_383341",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "wr_arm_383154",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_arm_1261062",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wr_arm_1261060",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "wr_arm_386634",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wr_arm_107574",
+       "rank": 1,
+       "at_level": 69
+      },
+      {
+       "id": "wr_arm_227847",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 致死打擊",
+       "text": "【鍵 2 致死打擊】可以開始用。致死打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 壓制",
+       "text": "【鍵 4 壓制】可以開始用。壓制：增幅下一次致死打擊。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 衝鋒／斬殺、拳擊、劍刃風暴、勝利衝擊",
+       "text": "【鍵 6 衝鋒】可以開始用。衝鋒：起手突進＋怒氣。【鍵 1 斬殺】、【鍵 7 拳擊】、【鍵 8 劍刃風暴】、【鍵 9 勝利衝擊】可以開始用。斬殺：低血量／觸發猝死立刻按；拳擊：近戰斷法；劍刃風暴：額外爆發／短冷卻；勝利衝擊：自身回血。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 旋風斬",
+       "text": "【鍵 5 旋風斬】可以開始用。旋風斬：群怪範圍輸出。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17 解鎖 劍下亡魂",
+       "text": "【鍵 0 劍下亡魂】可以開始用。劍下亡魂：緊急保命減傷。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 千鈞潰擊",
+       "text": "【鍵 3 千鈞潰擊】可以開始用。千鈞潰擊：核心破甲增傷爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【殺戮者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arms-warrior-pve-dps-spec-builds-talents",
+      "build": "Slayer Single-Target Raid Talents"
+     }
+    },
+    "mplus_slayer": {
+     "name": "傳奇鑰石流（殺戮者）",
+     "hero_tree": "slayer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Slayer Mythic+ Dungeon Talents for Arms Warrior），英雄天賦【殺戮者】：一名凶狠的戰士會鎖定一個目標，並進行無情追擊，直到對手被一連串攻擊與兵器擊倒為止。",
+     "one_liner": "千鈞潰擊窗口內打毀壞與劍刃風暴，驟亡觸發的斬殺不要浪費。",
+     "beginner_principle": "單體：致死打擊 → 撕裂剩 <10 秒且千鈞潰擊快好時補撕裂 → 千鈞潰擊前放劫毀旋刃 → 巨像化身 → 千鈞潰擊 → 千鈞潰擊期間毀壞 → 英勇打擊 → 驟亡 2 層打斬殺。斬殺階段（20% 以下）：致死打擊維持撕裂 → 伺機而動 2 層打壓制 → 驟亡或 40 怒以上斬殺 → 壓制填充。",
+     "opener_burst": "群怪：橫掃攻擊 → 順劈斬先上撕裂 → 劫毀旋刃 → 巨像化身＋千鈞潰擊 → 附加傷害 3 層打順劈斬 → 劍刃風暴 → 驟亡 2 層斬殺 → 順劈斬填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_slay_444767",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_slay_444769",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444776",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444772",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444778",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444770",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_1270718",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444771",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444779",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444775",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_386628",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444780",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_arm_12294",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_arm_7384",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_arm_29725",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_arm_118038",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_arm_316405",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_arm_383103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_arm_385571",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_arm_167105",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_arm_383430",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_arm_845",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_arm_1261050",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wr_arm_184783",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_arm_400803",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wr_arm_383341",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "wr_arm_383154",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_arm_1261062",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wr_arm_1261060",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "wr_arm_386634",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wr_arm_107574",
+       "rank": 1,
+       "at_level": 69
+      },
+      {
+       "id": "wr_arm_227847",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 致死打擊",
+       "text": "【鍵 2 致死打擊】可以開始用。致死打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 壓制",
+       "text": "【鍵 4 壓制】可以開始用。壓制：增幅下一次致死打擊。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 衝鋒／斬殺、拳擊、劍刃風暴、勝利衝擊",
+       "text": "【鍵 6 衝鋒】可以開始用。衝鋒：起手突進＋怒氣。【鍵 1 斬殺】、【鍵 7 拳擊】、【鍵 8 劍刃風暴】、【鍵 9 勝利衝擊】可以開始用。斬殺：低血量／觸發猝死立刻按；拳擊：近戰斷法；劍刃風暴：額外爆發／短冷卻；勝利衝擊：自身回血。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 旋風斬",
+       "text": "【鍵 5 旋風斬】可以開始用。旋風斬：群怪範圍輸出。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17 解鎖 劍下亡魂",
+       "text": "【鍵 0 劍下亡魂】可以開始用。劍下亡魂：緊急保命減傷。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 千鈞潰擊",
+       "text": "【鍵 3 千鈞潰擊】可以開始用。千鈞潰擊：核心破甲增傷爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【殺戮者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arms-warrior-pve-dps-spec-builds-talents",
+      "build": "Slayer Mythic+ Dungeon Talents for Arms Warrior"
+     }
+    },
+    "mplus_slayer_2": {
+     "name": "傳奇鑰石流（殺戮者）・方案二",
+     "hero_tree": "slayer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Slayer Mythic+ Dungeon Talents for Arms Warrior），英雄天賦【殺戮者】：一名凶狠的戰士會鎖定一個目標，並進行無情追擊，直到對手被一連串攻擊與兵器擊倒為止。",
+     "one_liner": "千鈞潰擊窗口內打毀壞與劍刃風暴，驟亡觸發的斬殺不要浪費。",
+     "beginner_principle": "單體：致死打擊 → 撕裂剩 <10 秒且千鈞潰擊快好時補撕裂 → 千鈞潰擊前放劫毀旋刃 → 巨像化身 → 千鈞潰擊 → 千鈞潰擊期間毀壞 → 英勇打擊 → 驟亡 2 層打斬殺。斬殺階段（20% 以下）：致死打擊維持撕裂 → 伺機而動 2 層打壓制 → 驟亡或 40 怒以上斬殺 → 壓制填充。",
+     "opener_burst": "群怪：橫掃攻擊 → 順劈斬先上撕裂 → 劫毀旋刃 → 巨像化身＋千鈞潰擊 → 附加傷害 3 層打順劈斬 → 劍刃風暴 → 驟亡 2 層斬殺 → 順劈斬填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_slay_444767",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_slay_444769",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444776",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444772",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444778",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444770",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_1270718",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444771",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444779",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444775",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_386628",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444780",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_arm_12294",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_arm_7384",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_arm_29725",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_arm_118038",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_arm_316405",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_arm_383103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_arm_385571",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_arm_167105",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_arm_383430",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_arm_845",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_arm_1261050",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wr_arm_184783",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_arm_400803",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wr_arm_383341",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "wr_arm_383154",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_arm_1261062",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wr_arm_1261060",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "wr_arm_386634",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wr_arm_107574",
+       "rank": 1,
+       "at_level": 69
+      },
+      {
+       "id": "wr_arm_227847",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 致死打擊",
+       "text": "【鍵 2 致死打擊】可以開始用。致死打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 壓制",
+       "text": "【鍵 4 壓制】可以開始用。壓制：增幅下一次致死打擊。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 衝鋒／斬殺、拳擊、劍刃風暴、勝利衝擊",
+       "text": "【鍵 6 衝鋒】可以開始用。衝鋒：起手突進＋怒氣。【鍵 1 斬殺】、【鍵 7 拳擊】、【鍵 8 劍刃風暴】、【鍵 9 勝利衝擊】可以開始用。斬殺：低血量／觸發猝死立刻按；拳擊：近戰斷法；劍刃風暴：額外爆發／短冷卻；勝利衝擊：自身回血。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 旋風斬",
+       "text": "【鍵 5 旋風斬】可以開始用。旋風斬：群怪範圍輸出。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17 解鎖 劍下亡魂",
+       "text": "【鍵 0 劍下亡魂】可以開始用。劍下亡魂：緊急保命減傷。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 千鈞潰擊",
+       "text": "【鍵 3 千鈞潰擊】可以開始用。千鈞潰擊：核心破甲增傷爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【殺戮者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arms-warrior-pve-dps-spec-builds-talents",
+      "build": "Slayer Mythic+ Dungeon Talents for Arms Warrior"
+     }
+    },
+    "raid_aoe_colossus": {
+     "name": "團本群怪流（巨像）",
+     "hero_tree": "colossus",
+     "summary": "Icy Veins 12.1.7 滿級配點（Colossus Multi-Target Raid Talents），英雄天賦【巨像】：一個身經百戰的精兵可以擺脫大多數致命攻擊，同時使用高超技巧來發動最強力的攻擊，並粉碎敵人。",
+     "one_liner": "千鈞潰擊窗口內打毀壞與劍刃風暴，驟亡觸發的斬殺不要浪費。",
+     "beginner_principle": "單體：致死打擊 → 撕裂剩 <10 秒且千鈞潰擊快好時補撕裂 → 千鈞潰擊前放劫毀旋刃 → 巨像化身 → 千鈞潰擊 → 千鈞潰擊期間毀壞 → 英勇打擊 → 驟亡 2 層打斬殺。斬殺階段（20% 以下）：致死打擊維持撕裂 → 伺機而動 2 層打壓制 → 驟亡或 40 怒以上斬殺 → 壓制填充。",
+     "opener_burst": "群怪：橫掃攻擊 → 順劈斬先上撕裂 → 劫毀旋刃 → 巨像化身＋千鈞潰擊 → 附加傷害 3 層打順劈斬 → 劍刃風暴 → 驟亡 2 層斬殺 → 順劈斬填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_colo_436358",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_colo_429634",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_colo_429641",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_colo_431548",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wr_colo_429636",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_colo_429638",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_colo_429639",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_colo_429647",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_colo_1270704",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_colo_1270709",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_colo_1270710",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_colo_429642",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_arm_12294",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_arm_7384",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_arm_29725",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_arm_118038",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_arm_316405",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_arm_383103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_arm_385571",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_arm_167105",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_arm_383430",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_arm_845",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_arm_1261050",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wr_arm_184783",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_arm_400803",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wr_arm_383341",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "wr_arm_383154",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_arm_1261062",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wr_arm_1261060",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "wr_arm_386634",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wr_arm_107574",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 致死打擊",
+       "text": "【鍵 2 致死打擊】可以開始用。致死打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 壓制",
+       "text": "【鍵 4 壓制】可以開始用。壓制：增幅下一次致死打擊。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 衝鋒／斬殺、拳擊、劍刃風暴、勝利衝擊",
+       "text": "【鍵 6 衝鋒】可以開始用。衝鋒：起手突進＋怒氣。【鍵 1 斬殺】、【鍵 7 拳擊】、【鍵 8 劍刃風暴】、【鍵 9 勝利衝擊】可以開始用。斬殺：低血量／觸發猝死立刻按；拳擊：近戰斷法；劍刃風暴：額外爆發／短冷卻；勝利衝擊：自身回血。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 旋風斬",
+       "text": "【鍵 5 旋風斬】可以開始用。旋風斬：群怪範圍輸出。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17 解鎖 劍下亡魂",
+       "text": "【鍵 0 劍下亡魂】可以開始用。劍下亡魂：緊急保命減傷。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 千鈞潰擊",
+       "text": "【鍵 3 千鈞潰擊】可以開始用。千鈞潰擊：核心破甲增傷爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【巨像】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arms-warrior-pve-dps-spec-builds-talents",
+      "build": "Colossus Multi-Target Raid Talents"
+     }
+    },
+    "mplus_colossus": {
+     "name": "傳奇鑰石流（巨像）",
+     "hero_tree": "colossus",
+     "summary": "Icy Veins 12.1.7 滿級配點（Colossus Mythic+ Dungeon Talents for Arms Warrior），英雄天賦【巨像】：一個身經百戰的精兵可以擺脫大多數致命攻擊，同時使用高超技巧來發動最強力的攻擊，並粉碎敵人。",
+     "one_liner": "千鈞潰擊窗口內打毀壞與劍刃風暴，驟亡觸發的斬殺不要浪費。",
+     "beginner_principle": "單體：致死打擊 → 撕裂剩 <10 秒且千鈞潰擊快好時補撕裂 → 千鈞潰擊前放劫毀旋刃 → 巨像化身 → 千鈞潰擊 → 千鈞潰擊期間毀壞 → 英勇打擊 → 驟亡 2 層打斬殺。斬殺階段（20% 以下）：致死打擊維持撕裂 → 伺機而動 2 層打壓制 → 驟亡或 40 怒以上斬殺 → 壓制填充。",
+     "opener_burst": "群怪：橫掃攻擊 → 順劈斬先上撕裂 → 劫毀旋刃 → 巨像化身＋千鈞潰擊 → 附加傷害 3 層打順劈斬 → 劍刃風暴 → 驟亡 2 層斬殺 → 順劈斬填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_colo_436358",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_colo_429634",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_colo_429641",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_colo_431548",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wr_colo_429636",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_colo_429638",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_colo_429639",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_colo_429647",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_colo_1270704",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_colo_1270709",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_colo_1270710",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_colo_429642",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_arm_12294",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_arm_7384",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_arm_29725",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_arm_118038",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_arm_316405",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_arm_383103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_arm_385571",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_arm_167105",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_arm_383430",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_arm_845",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_arm_1261050",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wr_arm_184783",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_arm_400803",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wr_arm_383341",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "wr_arm_383154",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_arm_1261062",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wr_arm_1261060",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "wr_arm_386634",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wr_arm_107574",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 致死打擊",
+       "text": "【鍵 2 致死打擊】可以開始用。致死打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 壓制",
+       "text": "【鍵 4 壓制】可以開始用。壓制：增幅下一次致死打擊。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 衝鋒／斬殺、拳擊、劍刃風暴、勝利衝擊",
+       "text": "【鍵 6 衝鋒】可以開始用。衝鋒：起手突進＋怒氣。【鍵 1 斬殺】、【鍵 7 拳擊】、【鍵 8 劍刃風暴】、【鍵 9 勝利衝擊】可以開始用。斬殺：低血量／觸發猝死立刻按；拳擊：近戰斷法；劍刃風暴：額外爆發／短冷卻；勝利衝擊：自身回血。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 旋風斬",
+       "text": "【鍵 5 旋風斬】可以開始用。旋風斬：群怪範圍輸出。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17 解鎖 劍下亡魂",
+       "text": "【鍵 0 劍下亡魂】可以開始用。劍下亡魂：緊急保命減傷。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 千鈞潰擊",
+       "text": "【鍵 3 千鈞潰擊】可以開始用。千鈞潰擊：核心破甲增傷爆發。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【巨像】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arms-warrior-pve-dps-spec-builds-talents",
+      "build": "Colossus Mythic+ Dungeon Talents for Arms Warrior"
+     }
+    }
+   }
+  },
+  "fury": {
+   "name": "狂怒（Fury）",
+   "short_name": "狂怒",
+   "recommended": false,
+   "hero_tree_options": [
+    "mountain_thane",
+    "slayer"
+   ],
+   "tree_title": "狂怒專精樹（Fury Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "wr_fur_23881",
+     "name": "嗜血",
+     "en_name": "Bloodthirst",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      23881
+     ],
+     "plain_desc": "以嗜血般的狂意攻擊目標，造成，並恢復一定比例生命力。產生大量怒氣，並有一定比例的機率使你陷入狂怒狀態。",
+     "hotkey_impact": "放在【鍵 4】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_fur_85288",
+     "name": "狂怒之擊",
+     "en_name": "Raging Blow",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      85288
+     ],
+     "plain_desc": "以主、副手武器猛力一擊，造成總計。產生大量怒氣。",
+     "hotkey_impact": "放在【鍵 5】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_fur_29725",
+     "name": "驟亡",
+     "en_name": "Sudden Death",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      29725
+     ],
+     "plain_desc": "你的攻擊有一定機率使你的下一個斬殺可以用在任何目標身上，不受其生命力影響。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_316402",
+     "name": "強化斬殺",
+     "en_name": "Improved Execute",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      316402
+     ],
+     "plain_desc": "斬殺不再消耗怒氣，改為產生大量怒氣。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_383486",
+     "name": "混沌專注",
+     "en_name": "Focus in Chaos",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      383486
+     ],
+     "plain_desc": "在狂怒期間，你的自動攻擊必定命中。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_184364",
+     "name": "狂怒恢復",
+     "en_name": "Enraged Regeneration",
+     "row": 1,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      184364
+     ],
+     "plain_desc": "使受到的傷害降低一定比例，且嗜血會額外恢復一定比例生命力，持續一段時間。可以在昏迷或癱瘓狀態下使用。",
+     "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_fur_208154",
+     "name": "戰爭塗裝",
+     "en_name": "Warpaint",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      208154
+     ],
+     "plain_desc": "你在狂怒狀態下受到的傷害降低一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_12950",
+     "name": "強化旋風斬",
+     "en_name": "Improved Whirlwind",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      12950
+     ],
+     "plain_desc": "旋風斬使你下一定比例的傷害。每命中一名目標，旋風斬會額外產生。最多產生。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_215568",
+     "name": "屠宰鮮肉",
+     "en_name": "Fresh Meat",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      215568
+     ],
+     "plain_desc": "你第一次打擊目標時，嗜血必定會使你進入狂怒狀態，並且其觸發狂怒的機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_383854",
+     "name": "強化狂怒之擊",
+     "en_name": "Improved Raging Blow",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      383854
+     ],
+     "plain_desc": "狂怒之擊可使用數次，並有一定比例的機率立刻重置冷卻時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_184367",
+     "name": "暴怒",
+     "en_name": "Rampage",
+     "row": 2,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      184367
+     ],
+     "plain_desc": "連續發動，一共造成。使你進入狂怒狀態。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_fur_383852",
+     "name": "忿恨",
+     "en_name": "Spite",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 45,
+     "spell_ids": [
+      383852
+     ],
+     "plain_desc": "嗜血和狂怒之擊的傷害提高.1%，致命一擊傷害進一步提高.1%。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_383877",
+     "name": "劈斬",
+     "en_name": "Hack and Slash",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      383877
+     ],
+     "plain_desc": "暴怒有一定比例的機率返還一次狂怒之擊使用次數，並使你下一個狂怒之擊的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_392931",
+     "name": "殘忍",
+     "en_name": "Cruelty",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 35,
+     "spell_ids": [
+      392931
+     ],
+     "plain_desc": "在狂怒期間，嗜血和狂怒之擊造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_1719",
+     "name": "魯莽",
+     "en_name": "Recklessness",
+     "row": 3,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      1719
+     ],
+     "plain_desc": "進入狂暴狀態，使你產生的所有怒氣提高一定比例，且技能造成致命一擊的機率提高一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_fur_392936",
+     "name": "怒上加怒",
+     "en_name": "Wrath and Fury",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      392936
+     ],
+     "plain_desc": "狂怒之擊造成的傷害提高一定比例，且在狂怒期間，狂怒之擊有一定比例的機率立刻重置冷卻時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_335077",
+     "name": "狂亂",
+     "en_name": "Frenzy",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 61,
+     "spell_ids": [
+      335077
+     ],
+     "plain_desc": "暴怒會使你的加速提高一定比例，持續一段時間。效果可重疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_385059",
+     "name": "歐丁之怒",
+     "en_name": "Odyn's Fury",
+     "row": 4,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      385059
+     ],
+     "plain_desc": "釋放你的力量，對，並在。超過，造成的傷害降低。使你陷入狂怒狀態，並產生大量怒氣。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_fur_385703",
+     "name": "血源詛咒",
+     "en_name": "Bloodborne",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 63,
+     "spell_ids": [
+      385703
+     ],
+     "plain_desc": "嗜血使你的流血效果額外造成一定比例傷害，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_fur_396749",
+     "name": "盡情放縱",
+     "en_name": "Reckless Abandon",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 57,
+     "spell_ids": [
+      396749
+     ],
+     "plain_desc": "啟動魯莽會產生大量怒氣，在魯莽作用期間，狂怒之擊和嗜血會升級成碾擊和浴血。造成的傷害提高，且額外造成一定比例致命一擊傷害。造成的傷害提高，並使目標受傷，在…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "魯莽",
+     "spell_id": 1719,
+     "category": "核心暴擊大爆發",
+     "unlock_level": 24,
+     "resource_hint": "核心暴擊大爆發",
+     "required_talent": "wr_fur_1719"
+    },
+    {
+     "key": "2",
+     "skill": "暴怒",
+     "spell_id": 184367,
+     "category": "滿怒氣立刻洩怒",
+     "unlock_level": 10,
+     "resource_hint": "滿怒氣立刻洩怒（觸發激怒）",
+     "required_talent": "wr_fur_184367"
+    },
+    {
+     "key": "3",
+     "skill": "斬殺",
+     "spell_id": 5308,
+     "category": "低血量斬殺",
+     "unlock_level": 14,
+     "resource_hint": "低血量斬殺"
+    },
+    {
+     "key": "4",
+     "skill": "嗜血",
+     "spell_id": 23881,
+     "category": "回血＋攢怒氣主攻",
+     "unlock_level": 1,
+     "resource_hint": "回血＋攢怒氣主攻"
+    },
+    {
+     "key": "5",
+     "skill": "狂怒之擊",
+     "spell_id": 85288,
+     "category": "雙持高傷攢怒",
+     "unlock_level": 10,
+     "resource_hint": "雙持高傷攢怒",
+     "required_talent": "wr_fur_85288"
+    },
+    {
+     "key": "6",
+     "skill": "旋風斬",
+     "spell_id": 190411,
+     "category": "群怪順劈前置",
+     "unlock_level": 12,
+     "resource_hint": "群怪順劈前置"
+    },
+    {
+     "key": "7",
+     "skill": "拳擊",
+     "spell_id": 6552,
+     "category": "近戰斷法",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt"
+    },
+    {
+     "key": "8",
+     "skill": "歐丁之怒",
+     "spell_id": 385059,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 55,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "wr_fur_385059"
+    },
+    {
+     "key": "9",
+     "skill": "勝利衝擊",
+     "spell_id": 34428,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "狂怒恢復",
+     "spell_id": 184364,
+     "category": "緊急保命減傷",
+     "unlock_level": 67,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "wr_fur_184364"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・山脈族長）",
+     "hero_tree": "mountain_thane",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "保持狂怒（暴怒觸發），浴血與碾擊是主要填充。",
+     "beginner_principle": "單體：魯莽＋巨像化身開爆發 → 怒氣 >100 或沒有狂怒時暴怒 → 雷霆暴擊（2 層或巨像化身快結束時）→ 浴血（套裝效果先連打兩次）→ 觸發時碾擊 → 暴怒 → 雷霆暴擊 → 碾擊 → 斬殺 → 沒事可做打雷霆一擊。",
+     "opener_burst": "群怪：開怪歐丁之怒觸發狂怒、旋風斬上順劈 → 魯莽＋巨像化身 → 沒有狂怒就歐丁之怒／暴怒 → 雷霆暴擊 → 6 隻以上雷霆一擊 → 浴血 → 碾擊 → 暴怒 → 雷霆一擊填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 38
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 42
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_6343",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 82
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 88
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_moun_434969",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_436707",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_435607",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_moun_437134",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_moun_437068",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_moun_275336",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_moun_1270723",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_moun_1270724",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_moun_436148",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_moun_438590",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_moun_437118",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wr_moun_436152",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_fur_23881",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_fur_85288",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_fur_316402",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_fur_12950",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_fur_29725",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_fur_383486",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_fur_208154",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_fur_184367",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_fur_215568",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_fur_383854",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_fur_383877",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_fur_392931",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "wr_fur_392936",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_fur_1719",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_fur_383852",
+       "rank": 2,
+       "at_level": 45
+      },
+      {
+       "id": "wr_fur_385059",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_fur_396749",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_fur_335077",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_fur_385703",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "wr_fur_184364",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 嗜血",
+       "text": "【鍵 4 嗜血】可以開始用。嗜血：回血＋攢怒氣主攻。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 暴怒、狂怒之擊、拳擊、勝利衝擊／旋風斬",
+       "text": "【鍵 2 暴怒】、【鍵 5 狂怒之擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。暴怒：滿怒氣立刻洩怒；狂怒之擊：雙持高傷攢怒；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 6 旋風斬】可以開始用。旋風斬：群怪順劈前置。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 斬殺",
+       "text": "【鍵 3 斬殺】可以開始用。斬殺：低血量斬殺。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 魯莽",
+       "text": "【鍵 1 魯莽】可以開始用。魯莽：核心暴擊大爆發。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 歐丁之怒",
+       "text": "【鍵 8 歐丁之怒】可以開始用。歐丁之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 67,
+       "title": "Lv.67 解鎖 狂怒恢復",
+       "text": "【鍵 0 狂怒恢復】可以開始用。狂怒恢復：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【山脈族長】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fury-warrior-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_st_slayer": {
+     "name": "團本單體流（殺戮者）",
+     "hero_tree": "slayer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Slayer Single-Target Raid Talents），英雄天賦【殺戮者】：一名凶狠的戰士會鎖定一個目標，並進行無情追擊，直到對手被一連串攻擊與兵器擊倒為止。",
+     "one_liner": "保持狂怒（暴怒觸發），浴血與碾擊是主要填充。",
+     "beginner_principle": "單體：魯莽＋巨像化身開爆發 → 怒氣 >100 或沒有狂怒時暴怒 → 雷霆暴擊（2 層或巨像化身快結束時）→ 浴血（套裝效果先連打兩次）→ 觸發時碾擊 → 暴怒 → 雷霆暴擊 → 碾擊 → 斬殺 → 沒事可做打雷霆一擊。",
+     "opener_burst": "群怪：開怪歐丁之怒觸發狂怒、旋風斬上順劈 → 魯莽＋巨像化身 → 沒有狂怒就歐丁之怒／暴怒 → 雷霆暴擊 → 6 隻以上雷霆一擊 → 浴血 → 碾擊 → 暴怒 → 雷霆一擊填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_slay_444767",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_slay_444769",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444776",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444772",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444778",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444770",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_1270718",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444771",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444779",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444775",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_386628",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444780",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_fur_23881",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_fur_85288",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_fur_316402",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_fur_12950",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_fur_29725",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_fur_383486",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_fur_208154",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_fur_184367",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_fur_215568",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_fur_383854",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_fur_383877",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_fur_392931",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "wr_fur_392936",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_fur_1719",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_fur_383852",
+       "rank": 2,
+       "at_level": 45
+      },
+      {
+       "id": "wr_fur_385059",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_fur_396749",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_fur_335077",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_fur_385703",
+       "rank": 1,
+       "at_level": 63
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 嗜血",
+       "text": "【鍵 4 嗜血】可以開始用。嗜血：回血＋攢怒氣主攻。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 暴怒、狂怒之擊、拳擊、勝利衝擊／旋風斬",
+       "text": "【鍵 2 暴怒】、【鍵 5 狂怒之擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。暴怒：滿怒氣立刻洩怒；狂怒之擊：雙持高傷攢怒；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 6 旋風斬】可以開始用。旋風斬：群怪順劈前置。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 斬殺",
+       "text": "【鍵 3 斬殺】可以開始用。斬殺：低血量斬殺。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 魯莽",
+       "text": "【鍵 1 魯莽】可以開始用。魯莽：核心暴擊大爆發。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 歐丁之怒",
+       "text": "【鍵 8 歐丁之怒】可以開始用。歐丁之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 67,
+       "title": "Lv.67 解鎖 狂怒恢復",
+       "text": "【鍵 0 狂怒恢復】可以開始用。狂怒恢復：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【殺戮者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fury-warrior-pve-dps-spec-builds-talents",
+      "build": "Slayer Single-Target Raid Talents"
+     }
+    },
+    "raid_aoe_slayer": {
+     "name": "團本群怪流（殺戮者）",
+     "hero_tree": "slayer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Slayer Multi-Target Raid Talents），英雄天賦【殺戮者】：一名凶狠的戰士會鎖定一個目標，並進行無情追擊，直到對手被一連串攻擊與兵器擊倒為止。",
+     "one_liner": "保持狂怒（暴怒觸發），浴血與碾擊是主要填充。",
+     "beginner_principle": "單體：魯莽＋巨像化身開爆發 → 怒氣 >100 或沒有狂怒時暴怒 → 雷霆暴擊（2 層或巨像化身快結束時）→ 浴血（套裝效果先連打兩次）→ 觸發時碾擊 → 暴怒 → 雷霆暴擊 → 碾擊 → 斬殺 → 沒事可做打雷霆一擊。",
+     "opener_burst": "群怪：開怪歐丁之怒觸發狂怒、旋風斬上順劈 → 魯莽＋巨像化身 → 沒有狂怒就歐丁之怒／暴怒 → 雷霆暴擊 → 6 隻以上雷霆一擊 → 浴血 → 碾擊 → 暴怒 → 雷霆一擊填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_slay_444767",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_slay_444769",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444776",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444772",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444778",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444770",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_1270718",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444771",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444779",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444775",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_386628",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444780",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_fur_23881",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_fur_85288",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_fur_316402",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_fur_12950",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_fur_29725",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_fur_383486",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_fur_208154",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_fur_184367",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_fur_215568",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_fur_383854",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_fur_383877",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_fur_392931",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "wr_fur_392936",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_fur_1719",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_fur_383852",
+       "rank": 2,
+       "at_level": 45
+      },
+      {
+       "id": "wr_fur_385059",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_fur_396749",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_fur_335077",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_fur_385703",
+       "rank": 1,
+       "at_level": 63
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 嗜血",
+       "text": "【鍵 4 嗜血】可以開始用。嗜血：回血＋攢怒氣主攻。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 暴怒、狂怒之擊、拳擊、勝利衝擊／旋風斬",
+       "text": "【鍵 2 暴怒】、【鍵 5 狂怒之擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。暴怒：滿怒氣立刻洩怒；狂怒之擊：雙持高傷攢怒；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 6 旋風斬】可以開始用。旋風斬：群怪順劈前置。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 斬殺",
+       "text": "【鍵 3 斬殺】可以開始用。斬殺：低血量斬殺。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 魯莽",
+       "text": "【鍵 1 魯莽】可以開始用。魯莽：核心暴擊大爆發。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 歐丁之怒",
+       "text": "【鍵 8 歐丁之怒】可以開始用。歐丁之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 67,
+       "title": "Lv.67 解鎖 狂怒恢復",
+       "text": "【鍵 0 狂怒恢復】可以開始用。狂怒恢復：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【殺戮者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fury-warrior-pve-dps-spec-builds-talents",
+      "build": "Slayer Multi-Target Raid Talents"
+     }
+    },
+    "delve_slayer": {
+     "name": "探究單刷流（殺戮者）",
+     "hero_tree": "slayer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Slayer Mythic+ Dungeon & Delve Talents），英雄天賦【殺戮者】：一名凶狠的戰士會鎖定一個目標，並進行無情追擊，直到對手被一連串攻擊與兵器擊倒為止。",
+     "one_liner": "保持狂怒（暴怒觸發），浴血與碾擊是主要填充。",
+     "beginner_principle": "單體：魯莽＋巨像化身開爆發 → 怒氣 >100 或沒有狂怒時暴怒 → 雷霆暴擊（2 層或巨像化身快結束時）→ 浴血（套裝效果先連打兩次）→ 觸發時碾擊 → 暴怒 → 雷霆暴擊 → 碾擊 → 斬殺 → 沒事可做打雷霆一擊。",
+     "opener_burst": "群怪：開怪歐丁之怒觸發狂怒、旋風斬上順劈 → 魯莽＋巨像化身 → 沒有狂怒就歐丁之怒／暴怒 → 雷霆暴擊 → 6 隻以上雷霆一擊 → 浴血 → 碾擊 → 暴怒 → 雷霆一擊填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_slay_444767",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_slay_444769",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444776",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444772",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_slay_444778",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444770",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_1270718",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "wr_slay_444771",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444779",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444775",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_386628",
+       "rank": 1,
+       "at_level": 88
+      },
+      {
+       "id": "wr_slay_444780",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_fur_23881",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_fur_85288",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_fur_316402",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_fur_12950",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_fur_29725",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_fur_383486",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_fur_208154",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_fur_184367",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_fur_215568",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_fur_383854",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_fur_383877",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_fur_392931",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "wr_fur_392936",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_fur_1719",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_fur_383852",
+       "rank": 2,
+       "at_level": 45
+      },
+      {
+       "id": "wr_fur_385059",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_fur_396749",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_fur_335077",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_fur_385703",
+       "rank": 1,
+       "at_level": 63
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 嗜血",
+       "text": "【鍵 4 嗜血】可以開始用。嗜血：回血＋攢怒氣主攻。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 暴怒、狂怒之擊、拳擊、勝利衝擊／旋風斬",
+       "text": "【鍵 2 暴怒】、【鍵 5 狂怒之擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。暴怒：滿怒氣立刻洩怒；狂怒之擊：雙持高傷攢怒；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 6 旋風斬】可以開始用。旋風斬：群怪順劈前置。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 斬殺",
+       "text": "【鍵 3 斬殺】可以開始用。斬殺：低血量斬殺。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 魯莽",
+       "text": "【鍵 1 魯莽】可以開始用。魯莽：核心暴擊大爆發。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 歐丁之怒",
+       "text": "【鍵 8 歐丁之怒】可以開始用。歐丁之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 67,
+       "title": "Lv.67 解鎖 狂怒恢復",
+       "text": "【鍵 0 狂怒恢復】可以開始用。狂怒恢復：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【殺戮者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fury-warrior-pve-dps-spec-builds-talents",
+      "build": "Slayer Mythic+ Dungeon & Delve Talents"
+     }
+    },
+    "raid_aoe_mountain_thane": {
+     "name": "團本群怪流（山脈族長）",
+     "hero_tree": "mountain_thane",
+     "summary": "Icy Veins 12.1.7 滿級配點（Mountain Thane Multi-Target Raid Talents），英雄天賦【山脈族長】：山脈族長是英勇的鬥士，他們活著就是為了挑戰更強大的對手。他們能從風暴與大地汲取力量，並以雷霆萬鈞的攻勢擊倒敵人。",
+     "one_liner": "保持狂怒（暴怒觸發），浴血與碾擊是主要填充。",
+     "beginner_principle": "單體：魯莽＋巨像化身開爆發 → 怒氣 >100 或沒有狂怒時暴怒 → 雷霆暴擊（2 層或巨像化身快結束時）→ 浴血（套裝效果先連打兩次）→ 觸發時碾擊 → 暴怒 → 雷霆暴擊 → 碾擊 → 斬殺 → 沒事可做打雷霆一擊。",
+     "opener_burst": "群怪：開怪歐丁之怒觸發狂怒、旋風斬上順劈 → 魯莽＋巨像化身 → 沒有狂怒就歐丁之怒／暴怒 → 雷霆暴擊 → 6 隻以上雷霆一擊 → 浴血 → 碾擊 → 暴怒 → 雷霆一擊填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6343",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_moun_434969",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_436707",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_435607",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_moun_437134",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_moun_437068",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_moun_275336",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_moun_1270723",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_moun_1270724",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_moun_436148",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_moun_438590",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_moun_437118",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wr_moun_436152",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_fur_23881",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_fur_85288",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_fur_316402",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_fur_12950",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_fur_29725",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_fur_383486",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_fur_208154",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_fur_184367",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_fur_215568",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_fur_383854",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_fur_383877",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_fur_392931",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "wr_fur_392936",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_fur_1719",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_fur_383852",
+       "rank": 2,
+       "at_level": 45
+      },
+      {
+       "id": "wr_fur_396749",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_fur_335077",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_fur_385703",
+       "rank": 1,
+       "at_level": 63
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 嗜血",
+       "text": "【鍵 4 嗜血】可以開始用。嗜血：回血＋攢怒氣主攻。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 暴怒、狂怒之擊、拳擊、勝利衝擊／旋風斬",
+       "text": "【鍵 2 暴怒】、【鍵 5 狂怒之擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。暴怒：滿怒氣立刻洩怒；狂怒之擊：雙持高傷攢怒；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 6 旋風斬】可以開始用。旋風斬：群怪順劈前置。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 斬殺",
+       "text": "【鍵 3 斬殺】可以開始用。斬殺：低血量斬殺。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 魯莽",
+       "text": "【鍵 1 魯莽】可以開始用。魯莽：核心暴擊大爆發。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 歐丁之怒",
+       "text": "【鍵 8 歐丁之怒】可以開始用。歐丁之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 67,
+       "title": "Lv.67 解鎖 狂怒恢復",
+       "text": "【鍵 0 狂怒恢復】可以開始用。狂怒恢復：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【山脈族長】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fury-warrior-pve-dps-spec-builds-talents",
+      "build": "Mountain Thane Multi-Target Raid Talents"
+     }
+    },
+    "delve_mountain_thane": {
+     "name": "探究單刷流（山脈族長）",
+     "hero_tree": "mountain_thane",
+     "summary": "Icy Veins 12.1.7 滿級配點（Mountain Thane Mythic+ Dungeon & Delve Talents），英雄天賦【山脈族長】：山脈族長是英勇的鬥士，他們活著就是為了挑戰更強大的對手。他們能從風暴與大地汲取力量，並以雷霆萬鈞的攻勢擊倒敵人。",
+     "one_liner": "保持狂怒（暴怒觸發），浴血與碾擊是主要填充。",
+     "beginner_principle": "單體：魯莽＋巨像化身開爆發 → 怒氣 >100 或沒有狂怒時暴怒 → 雷霆暴擊（2 層或巨像化身快結束時）→ 浴血（套裝效果先連打兩次）→ 觸發時碾擊 → 暴怒 → 雷霆暴擊 → 碾擊 → 斬殺 → 沒事可做打雷霆一擊。",
+     "opener_burst": "群怪：開怪歐丁之怒觸發狂怒、旋風斬上順劈 → 魯莽＋巨像化身 → 沒有狂怒就歐丁之怒／暴怒 → 雷霆暴擊 → 6 隻以上雷霆一擊 → 浴血 → 碾擊 → 暴怒 → 雷霆一擊填充。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6343",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_moun_434969",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_436707",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_435607",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_moun_437134",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_moun_437068",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_moun_275336",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_moun_1270723",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_moun_1270724",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_moun_436148",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_moun_438590",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_moun_437118",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wr_moun_436152",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_fur_23881",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_fur_85288",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_fur_316402",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_fur_12950",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_fur_29725",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_fur_383486",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_fur_208154",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wr_fur_184367",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_fur_215568",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_fur_383854",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_fur_383877",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_fur_392931",
+       "rank": 2,
+       "at_level": 35
+      },
+      {
+       "id": "wr_fur_392936",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_fur_1719",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wr_fur_383852",
+       "rank": 2,
+       "at_level": 45
+      },
+      {
+       "id": "wr_fur_396749",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_fur_335077",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_fur_385703",
+       "rank": 1,
+       "at_level": 63
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 嗜血",
+       "text": "【鍵 4 嗜血】可以開始用。嗜血：回血＋攢怒氣主攻。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 暴怒、狂怒之擊、拳擊、勝利衝擊／旋風斬",
+       "text": "【鍵 2 暴怒】、【鍵 5 狂怒之擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。暴怒：滿怒氣立刻洩怒；狂怒之擊：雙持高傷攢怒；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 6 旋風斬】可以開始用。旋風斬：群怪順劈前置。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 斬殺",
+       "text": "【鍵 3 斬殺】可以開始用。斬殺：低血量斬殺。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 魯莽",
+       "text": "【鍵 1 魯莽】可以開始用。魯莽：核心暴擊大爆發。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 歐丁之怒",
+       "text": "【鍵 8 歐丁之怒】可以開始用。歐丁之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 67,
+       "title": "Lv.67 解鎖 狂怒恢復",
+       "text": "【鍵 0 狂怒恢復】可以開始用。狂怒恢復：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【山脈族長】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fury-warrior-pve-dps-spec-builds-talents",
+      "build": "Mountain Thane Mythic+ Dungeon & Delve Talents"
+     }
+    }
+   }
+  },
+  "protection": {
+   "name": "防護（Protection）",
+   "short_name": "防護",
+   "recommended": false,
+   "hero_tree_options": [
+    "mountain_thane",
+    "colossus"
+   ],
+   "tree_title": "防護專精樹（Protection Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "wr_pro_190456",
+     "name": "無視苦痛",
+     "en_name": "Ignore Pain",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      190456
+     ],
+     "plain_desc": "忍受痛苦繼續作戰，無視受到的一定比例傷害，直到減免大量傷害為止。",
+     "hotkey_impact": "放在【鍵 6】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_pro_1160",
+     "name": "挫志怒吼",
+     "en_name": "Demoralizing Shout",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      1160
+     ],
+     "plain_desc": "使，對你造成的傷害降低一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_pro_6572",
+     "name": "復仇",
+     "en_name": "Revenge",
+     "row": 0,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      6572
+     ],
+     "plain_desc": "大範圍揮掃，對你面前的所有敵人造成。超過，造成的傷害降低。當你成功閃躲、招架或自動攻擊時，有一定機率使你的下一個復仇不消耗怒氣。",
+     "hotkey_impact": "放在【鍵 5】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_pro_386030",
+     "name": "盾擊緩衝",
+     "en_name": "Brace For Impact",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      386030
+     ],
+     "plain_desc": "使用盾牌猛擊會使盾牌猛擊的傷害提高一定比例，並使你的盾牌格擋值提高一定比例，持續一段時間。最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_383103",
+     "name": "暴力催化",
+     "en_name": "Fueled by Violence",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      383103
+     ],
+     "plain_desc": "使你恢復相當於撕裂和重傷造成的一定比例流血傷害的生命力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_1234769",
+     "name": "護甲專精",
+     "en_name": "Armor Specialization",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      1234769
+     ],
+     "plain_desc": "護甲值提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_236279",
+     "name": "毀滅者",
+     "en_name": "Devastator",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      236279
+     ],
+     "plain_desc": "你的自動攻擊會額外造成，並且有一定比例的機率重置盾牌猛擊剩餘的冷卻時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_384041",
+     "name": "軍事專家",
+     "en_name": "Strategist",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      384041
+     ],
+     "plain_desc": "挫敗、雷霆一擊、復仇和斬殺有一定比例的機率重置盾牌猛擊的剩餘冷卻時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_394311",
+     "name": "唆使",
+     "en_name": "Instigate",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      394311
+     ],
+     "plain_desc": "挫敗造成的傷害提高一定比例，並產生大量怒氣。毀滅者造成的傷害提高一定比例，並產生大量怒氣。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_202560",
+     "name": "冷酷復仇",
+     "en_name": "Best Served Cold",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      202560
+     ],
+     "plain_desc": "你的閃躲、招架和自動攻擊使你的復仇不消耗怒氣的頻率提高一定比例，並使你不消耗怒氣的復仇造成的傷害提高一定比例。復仇使你下一個雷霆一擊的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_871",
+     "name": "盾牆",
+     "en_name": "Shield Wall",
+     "row": 2,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      871
+     ],
+     "plain_desc": "你受到的所有傷害降低一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_pro_385840",
+     "name": "雷霆之王",
+     "en_name": "Thunderlord",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 37,
+     "spell_ids": [
+      385840
+     ],
+     "plain_desc": "挫志怒吼的有效半徑提高。雷霆一擊每命中一個敵人，都會使挫志怒吼的剩餘冷卻時間縮短.1秒，最多可達.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_397103",
+     "name": "防衛者的禦盾",
+     "en_name": "Defender's Aegis",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      397103
+     ],
+     "plain_desc": "盾牆可額外使用，且其冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_275334",
+     "name": "懲護盾擊",
+     "en_name": "Punish",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      275334
+     ],
+     "plain_desc": "盾牌猛擊造成的傷害提高一定比例，並使敵人對你造成的傷害降低一定比例，持續一段時間。懲護盾擊可多次重疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_386027",
+     "name": "堅毅防禦",
+     "en_name": "Enduring Defenses",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 41,
+     "spell_ids": [
+      386027
+     ],
+     "plain_desc": "盾牌格擋的持續時間延長數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_202743",
+     "name": "震耳嗓音",
+     "en_name": "Booming Voice",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 57,
+     "spell_ids": [
+      202743
+     ],
+     "plain_desc": "挫志怒吼也會產生大量怒氣，並使你對受影響目標造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_386477",
+     "name": "激烈爆發",
+     "en_name": "Violent Outburst",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 61,
+     "spell_ids": [
+      386477
+     ],
+     "plain_desc": "每消耗，觸發激烈爆發，使你下一個盾牌猛擊造成的傷害提高一定比例，產生的怒氣提高一定比例，並賦予無視苦痛。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wr_pro_385952",
+     "name": "盾牌衝鋒",
+     "en_name": "Shield Charge",
+     "row": 4,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      385952
+     ],
+     "plain_desc": "舉盾衝向一個敵人，賦予你盾牌格擋，並對其造成，並對10碼範圍內的所有敵人造成。同時使主要目標昏迷。產生大量怒氣。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "wr_pro_107574",
+     "name": "巨像化身",
+     "en_name": "Avatar",
+     "row": 4,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      107574
+     ],
+     "plain_desc": "你變身為巨像，使你造成的所有傷害提高一定比例?c2?c3，持續一段時間。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wr_pro_1235113",
+     "name": "迴旋刀刃",
+     "en_name": "Whirling Blade",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 63,
+     "spell_ids": [
+      1235113
+     ],
+     "plain_desc": "你的攻擊有一定機率以劫毀旋刃鎖定附近一個敵人，持續數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "盾牌格擋",
+     "spell_id": 231847,
+     "category": "核心物理減傷",
+     "unlock_level": 14,
+     "resource_hint": "核心物理減傷"
+    },
+    {
+     "key": "2",
+     "skill": "巨像化身",
+     "spell_id": 107574,
+     "category": "坦克增傷減傷爆發",
+     "unlock_level": 24,
+     "resource_hint": "坦克增傷減傷爆發",
+     "required_talent": "wr_pro_107574"
+    },
+    {
+     "key": "3",
+     "skill": "盾牌猛擊",
+     "spell_id": 23922,
+     "category": "最高仇恨與傷害",
+     "unlock_level": 1,
+     "resource_hint": "最高仇恨與傷害（CD到就按）"
+    },
+    {
+     "key": "4",
+     "skill": "雷霆一擊",
+     "spell_id": 6343,
+     "category": "群怪拉怪＋緩速",
+     "unlock_level": 10,
+     "resource_hint": "群怪拉怪＋緩速",
+     "required_talent": "wr_cls_6343"
+    },
+    {
+     "key": "5",
+     "skill": "復仇",
+     "spell_id": 6572,
+     "category": "觸發免費時優先按",
+     "unlock_level": 12,
+     "resource_hint": "觸發免費時優先按",
+     "required_talent": "wr_pro_6572"
+    },
+    {
+     "key": "6",
+     "skill": "無視苦痛",
+     "spell_id": 190456,
+     "category": "吸收盾保命",
+     "unlock_level": 18,
+     "resource_hint": "吸收盾保命",
+     "required_talent": "wr_pro_190456"
+    },
+    {
+     "key": "7",
+     "skill": "拳擊",
+     "spell_id": 6552,
+     "category": "近戰斷法",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt"
+    },
+    {
+     "key": "8",
+     "skill": "挫志怒吼",
+     "spell_id": 1160,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 17,
+     "resource_hint": "王戰或拉大量怪時開（降低敵人傷害）",
+     "required_talent": "wr_pro_1160"
+    },
+    {
+     "key": "9",
+     "skill": "勝利衝擊",
+     "spell_id": 34428,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "盾牆",
+     "spell_id": 871,
+     "category": "緊急保命減傷",
+     "unlock_level": 29,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "wr_pro_871"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・山脈族長）",
+     "hero_tree": "mountain_thane",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "盾牌猛擊是最重要的產怒＋傷害技，會被雷霆一擊、復仇、斬殺重置。",
+     "beginner_principle": "單體：巨像化身 → 挫志怒吼 → 勇士之矛 → 劫毀旋刃 → 毀壞 → 盾牌衝鋒 → 雷霆暴擊 2 層時先用 → 盾牌猛擊 CD 到就按 → 雷霆暴擊 → 不需要怒氣保命時斬殺 → 方陣沒開時雷霆一擊；怒氣拿去盾牌格擋／無視苦痛。",
+     "opener_burst": "群怪：巨像化身 → 挫志怒吼 → 劫毀旋刃 → 勇士之矛 → 盾牌衝鋒 → 方陣開著時盾牌猛擊 → 雷霆暴擊 → 毀壞 → 盾牌猛擊 → 雷霆一擊 → 復仇（缺怒氣時改按雷霆一擊）。",
+     "class_points": [
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6343",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 38
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 42
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 82
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 88
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_moun_434969",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_436707",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_435607",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_moun_437134",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_moun_437068",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_moun_275336",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_moun_1270723",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_moun_1270724",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_moun_436148",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_moun_438590",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_moun_437118",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wr_moun_436152",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_pro_190456",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_pro_6572",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_pro_236279",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_pro_1160",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_pro_1234769",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_pro_384041",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_pro_386030",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_pro_394311",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_pro_871",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_pro_202560",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_pro_275334",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_pro_385840",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "wr_pro_397103",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_pro_386027",
+       "rank": 2,
+       "at_level": 41
+      },
+      {
+       "id": "wr_pro_383103",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wr_pro_107574",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "wr_pro_385952",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_pro_202743",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_pro_386477",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_pro_1235113",
+       "rank": 1,
+       "at_level": 63
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 盾牌猛擊",
+       "text": "【鍵 3 盾牌猛擊】可以開始用。盾牌猛擊：最高仇恨與傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 雷霆一擊、拳擊、勝利衝擊／復仇",
+       "text": "【鍵 4 雷霆一擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。雷霆一擊：群怪拉怪＋緩速；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 5 復仇】可以開始用。復仇：觸發免費時優先按。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 盾牌格擋",
+       "text": "【鍵 1 盾牌格擋】可以開始用。盾牌格擋：核心物理減傷。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17～18 解鎖 挫志怒吼／無視苦痛",
+       "text": "【鍵 8 挫志怒吼】可以開始用。挫志怒吼：額外爆發／短冷卻。【鍵 6 無視苦痛】可以開始用。無視苦痛：吸收盾保命。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 巨像化身",
+       "text": "【鍵 2 巨像化身】可以開始用。巨像化身：坦克增傷減傷爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 盾牆",
+       "text": "【鍵 0 盾牆】可以開始用。盾牆：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【山脈族長】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/protection-warrior-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_mountain_thane": {
+     "name": "團本流（山脈族長）",
+     "hero_tree": "mountain_thane",
+     "summary": "Icy Veins 12.1.7 滿級配點（Mountain Thane Raid Talents），英雄天賦【山脈族長】：山脈族長是英勇的鬥士，他們活著就是為了挑戰更強大的對手。他們能從風暴與大地汲取力量，並以雷霆萬鈞的攻勢擊倒敵人。",
+     "one_liner": "盾牌猛擊是最重要的產怒＋傷害技，會被雷霆一擊、復仇、斬殺重置。",
+     "beginner_principle": "單體：巨像化身 → 挫志怒吼 → 勇士之矛 → 劫毀旋刃 → 毀壞 → 盾牌衝鋒 → 雷霆暴擊 2 層時先用 → 盾牌猛擊 CD 到就按 → 雷霆暴擊 → 不需要怒氣保命時斬殺 → 方陣沒開時雷霆一擊；怒氣拿去盾牌格擋／無視苦痛。",
+     "opener_burst": "群怪：巨像化身 → 挫志怒吼 → 劫毀旋刃 → 勇士之矛 → 盾牌衝鋒 → 方陣開著時盾牌猛擊 → 雷霆暴擊 → 毀壞 → 盾牌猛擊 → 雷霆一擊 → 復仇（缺怒氣時改按雷霆一擊）。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6343",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_moun_434969",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_436707",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_435607",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_moun_437134",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_moun_437068",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_moun_275336",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_moun_1270723",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_moun_1270724",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_moun_436148",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_moun_438590",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_moun_437118",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wr_moun_436152",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_pro_190456",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_pro_6572",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_pro_236279",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_pro_1160",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_pro_1234769",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_pro_384041",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_pro_386030",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_pro_394311",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_pro_871",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_pro_202560",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_pro_275334",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_pro_385840",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "wr_pro_397103",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_pro_386027",
+       "rank": 2,
+       "at_level": 41
+      },
+      {
+       "id": "wr_pro_383103",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wr_pro_107574",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "wr_pro_385952",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_pro_202743",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_pro_386477",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_pro_1235113",
+       "rank": 1,
+       "at_level": 63
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 盾牌猛擊",
+       "text": "【鍵 3 盾牌猛擊】可以開始用。盾牌猛擊：最高仇恨與傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 雷霆一擊、拳擊、勝利衝擊／復仇",
+       "text": "【鍵 4 雷霆一擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。雷霆一擊：群怪拉怪＋緩速；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 5 復仇】可以開始用。復仇：觸發免費時優先按。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 盾牌格擋",
+       "text": "【鍵 1 盾牌格擋】可以開始用。盾牌格擋：核心物理減傷。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17～18 解鎖 挫志怒吼／無視苦痛",
+       "text": "【鍵 8 挫志怒吼】可以開始用。挫志怒吼：額外爆發／短冷卻。【鍵 6 無視苦痛】可以開始用。無視苦痛：吸收盾保命。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 巨像化身",
+       "text": "【鍵 2 巨像化身】可以開始用。巨像化身：坦克增傷減傷爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 盾牆",
+       "text": "【鍵 0 盾牆】可以開始用。盾牆：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【山脈族長】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/protection-warrior-pve-tank-spec-builds-talents",
+      "build": "Mountain Thane Raid Talents"
+     }
+    },
+    "general_aoe_mountain_thane": {
+     "name": "通用群怪流（山脈族長）",
+     "hero_tree": "mountain_thane",
+     "summary": "Icy Veins 12.1.7 滿級配點（Mountain Thane AoE Talents），英雄天賦【山脈族長】：山脈族長是英勇的鬥士，他們活著就是為了挑戰更強大的對手。他們能從風暴與大地汲取力量，並以雷霆萬鈞的攻勢擊倒敵人。",
+     "one_liner": "盾牌猛擊是最重要的產怒＋傷害技，會被雷霆一擊、復仇、斬殺重置。",
+     "beginner_principle": "單體：巨像化身 → 挫志怒吼 → 勇士之矛 → 劫毀旋刃 → 毀壞 → 盾牌衝鋒 → 雷霆暴擊 2 層時先用 → 盾牌猛擊 CD 到就按 → 雷霆暴擊 → 不需要怒氣保命時斬殺 → 方陣沒開時雷霆一擊；怒氣拿去盾牌格擋／無視苦痛。",
+     "opener_burst": "群怪：巨像化身 → 挫志怒吼 → 劫毀旋刃 → 勇士之矛 → 盾牌衝鋒 → 方陣開著時盾牌猛擊 → 雷霆暴擊 → 毀壞 → 盾牌猛擊 → 雷霆一擊 → 復仇（缺怒氣時改按雷霆一擊）。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6343",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_moun_434969",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_436707",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_moun_435607",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_moun_437134",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_moun_437068",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_moun_275336",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_moun_1270723",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_moun_1270724",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_moun_436148",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_moun_438590",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_moun_437118",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wr_moun_436152",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_pro_190456",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_pro_6572",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_pro_236279",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_pro_1160",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_pro_1234769",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_pro_384041",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_pro_386030",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_pro_394311",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_pro_871",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_pro_202560",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_pro_275334",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_pro_385840",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "wr_pro_397103",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_pro_386027",
+       "rank": 2,
+       "at_level": 41
+      },
+      {
+       "id": "wr_pro_383103",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wr_pro_107574",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "wr_pro_385952",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_pro_202743",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_pro_386477",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_pro_1235113",
+       "rank": 1,
+       "at_level": 63
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 盾牌猛擊",
+       "text": "【鍵 3 盾牌猛擊】可以開始用。盾牌猛擊：最高仇恨與傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 雷霆一擊、拳擊、勝利衝擊／復仇",
+       "text": "【鍵 4 雷霆一擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。雷霆一擊：群怪拉怪＋緩速；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 5 復仇】可以開始用。復仇：觸發免費時優先按。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 盾牌格擋",
+       "text": "【鍵 1 盾牌格擋】可以開始用。盾牌格擋：核心物理減傷。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17～18 解鎖 挫志怒吼／無視苦痛",
+       "text": "【鍵 8 挫志怒吼】可以開始用。挫志怒吼：額外爆發／短冷卻。【鍵 6 無視苦痛】可以開始用。無視苦痛：吸收盾保命。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 巨像化身",
+       "text": "【鍵 2 巨像化身】可以開始用。巨像化身：坦克增傷減傷爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 盾牆",
+       "text": "【鍵 0 盾牆】可以開始用。盾牆：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【山脈族長】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/protection-warrior-pve-tank-spec-builds-talents",
+      "build": "Mountain Thane AoE Talents"
+     }
+    },
+    "raid_colossus": {
+     "name": "團本流（巨像）",
+     "hero_tree": "colossus",
+     "summary": "Icy Veins 12.1.7 滿級配點（Colossus Raid Talents），英雄天賦【巨像】：一個身經百戰的精兵可以擺脫大多數致命攻擊，同時使用高超技巧來發動最強力的攻擊，並粉碎敵人。",
+     "one_liner": "盾牌猛擊是最重要的產怒＋傷害技，會被雷霆一擊、復仇、斬殺重置。",
+     "beginner_principle": "單體：巨像化身 → 挫志怒吼 → 勇士之矛 → 劫毀旋刃 → 毀壞 → 盾牌衝鋒 → 雷霆暴擊 2 層時先用 → 盾牌猛擊 CD 到就按 → 雷霆暴擊 → 不需要怒氣保命時斬殺 → 方陣沒開時雷霆一擊；怒氣拿去盾牌格擋／無視苦痛。",
+     "opener_burst": "群怪：巨像化身 → 挫志怒吼 → 劫毀旋刃 → 勇士之矛 → 盾牌衝鋒 → 方陣開著時盾牌猛擊 → 雷霆暴擊 → 毀壞 → 盾牌猛擊 → 雷霆一擊 → 復仇（缺怒氣時改按雷霆一擊）。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6343",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_392792",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_colo_436358",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_colo_429634",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_colo_429641",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_colo_431548",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wr_colo_429636",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_colo_429638",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_colo_429639",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_colo_429647",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_colo_1270704",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_colo_1270709",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_colo_1270710",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_colo_429642",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_pro_190456",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_pro_6572",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_pro_236279",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_pro_1160",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_pro_1234769",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_pro_384041",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_pro_386030",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_pro_394311",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_pro_871",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_pro_202560",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_pro_275334",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_pro_385840",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "wr_pro_397103",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_pro_386027",
+       "rank": 2,
+       "at_level": 41
+      },
+      {
+       "id": "wr_pro_383103",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wr_pro_107574",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "wr_pro_385952",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_pro_202743",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_pro_386477",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_pro_1235113",
+       "rank": 1,
+       "at_level": 63
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 盾牌猛擊",
+       "text": "【鍵 3 盾牌猛擊】可以開始用。盾牌猛擊：最高仇恨與傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 雷霆一擊、拳擊、勝利衝擊／復仇",
+       "text": "【鍵 4 雷霆一擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。雷霆一擊：群怪拉怪＋緩速；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 5 復仇】可以開始用。復仇：觸發免費時優先按。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 盾牌格擋",
+       "text": "【鍵 1 盾牌格擋】可以開始用。盾牌格擋：核心物理減傷。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17～18 解鎖 挫志怒吼／無視苦痛",
+       "text": "【鍵 8 挫志怒吼】可以開始用。挫志怒吼：額外爆發／短冷卻。【鍵 6 無視苦痛】可以開始用。無視苦痛：吸收盾保命。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 巨像化身",
+       "text": "【鍵 2 巨像化身】可以開始用。巨像化身：坦克增傷減傷爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 盾牆",
+       "text": "【鍵 0 盾牆】可以開始用。盾牆：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【巨像】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/protection-warrior-pve-tank-spec-builds-talents",
+      "build": "Colossus Raid Talents"
+     }
+    },
+    "general_aoe_colossus": {
+     "name": "通用群怪流（巨像）",
+     "hero_tree": "colossus",
+     "summary": "Icy Veins 12.1.7 滿級配點（Colossus AoE Talents），英雄天賦【巨像】：一個身經百戰的精兵可以擺脫大多數致命攻擊，同時使用高超技巧來發動最強力的攻擊，並粉碎敵人。",
+     "one_liner": "盾牌猛擊是最重要的產怒＋傷害技，會被雷霆一擊、復仇、斬殺重置。",
+     "beginner_principle": "單體：巨像化身 → 挫志怒吼 → 勇士之矛 → 劫毀旋刃 → 毀壞 → 盾牌衝鋒 → 雷霆暴擊 2 層時先用 → 盾牌猛擊 CD 到就按 → 雷霆暴擊 → 不需要怒氣保命時斬殺 → 方陣沒開時雷霆一擊；怒氣拿去盾牌格擋／無視苦痛。",
+     "opener_burst": "群怪：巨像化身 → 挫志怒吼 → 劫毀旋刃 → 勇士之矛 → 盾牌衝鋒 → 方陣開著時盾牌猛擊 → 雷霆暴擊 → 毀壞 → 盾牌猛擊 → 雷霆一擊 → 復仇（缺怒氣時改按雷霆一擊）。",
+     "class_points": [
+      {
+       "id": "wr_cls_262231",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_386208",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6343",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wr_cls_6544",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wr_cls_202163",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "wr_cls_202168",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "wr_cls_382258",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wr_cls_382549",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wr_cls_23920",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wr_cls_103827",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "wr_cls_391271",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wr_cls_384124",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "wr_cls_382939",
+       "rank": 2,
+       "at_level": 40
+      },
+      {
+       "id": "wr_cls_107570",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "wr_cls_97462",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wr_cls_392777",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wr_cls_152278",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wr_cls_382946",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "wr_cls_424742",
+       "rank": 1,
+       "at_level": 68
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wr_colo_436358",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_colo_429634",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wr_colo_429641",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wr_colo_431548",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wr_colo_429636",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wr_colo_429638",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wr_colo_429639",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wr_colo_429647",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wr_colo_1270704",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wr_colo_1270709",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wr_colo_1270710",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wr_colo_429642",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wr_pro_190456",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wr_pro_6572",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wr_pro_236279",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wr_pro_1160",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wr_pro_1234769",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wr_pro_384041",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wr_pro_386030",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wr_pro_394311",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wr_pro_871",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wr_pro_202560",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "wr_pro_275334",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wr_pro_385840",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "wr_pro_397103",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wr_pro_386027",
+       "rank": 2,
+       "at_level": 41
+      },
+      {
+       "id": "wr_pro_383103",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wr_pro_107574",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "wr_pro_385952",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wr_pro_202743",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wr_pro_386477",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wr_pro_1235113",
+       "rank": 1,
+       "at_level": 63
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 盾牌猛擊",
+       "text": "【鍵 3 盾牌猛擊】可以開始用。盾牌猛擊：最高仇恨與傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 雷霆一擊、拳擊、勝利衝擊／復仇",
+       "text": "【鍵 4 雷霆一擊】、【鍵 7 拳擊】、【鍵 9 勝利衝擊】可以開始用。雷霆一擊：群怪拉怪＋緩速；拳擊：近戰斷法；勝利衝擊：自身回血。【鍵 5 復仇】可以開始用。復仇：觸發免費時優先按。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 盾牌格擋",
+       "text": "【鍵 1 盾牌格擋】可以開始用。盾牌格擋：核心物理減傷。"
+      },
+      {
+       "min_level": 17,
+       "title": "Lv.17～18 解鎖 挫志怒吼／無視苦痛",
+       "text": "【鍵 8 挫志怒吼】可以開始用。挫志怒吼：額外爆發／短冷卻。【鍵 6 無視苦痛】可以開始用。無視苦痛：吸收盾保命。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 巨像化身",
+       "text": "【鍵 2 巨像化身】可以開始用。巨像化身：坦克增傷減傷爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 盾牆",
+       "text": "【鍵 0 盾牆】可以開始用。盾牆：緊急保命減傷。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【巨像】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/protection-warrior-pve-tank-spec-builds-talents",
+      "build": "Colossus AoE Talents"
+     }
+    }
+   }
+  }
+ },
+ "aoe_priorities": {
+  "arms": [
+   "Skill_5",
+   "Skill_3",
+   "Skill_1",
+   "Skill_4",
+   "Skill_2",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "fury": [
+   "Skill_1",
+   "Skill_6",
+   "Skill_2",
+   "Skill_3",
+   "Skill_4",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "protection": [
+   "Skill_1",
+   "Skill_2",
+   "Skill_4",
+   "Skill_5",
+   "Skill_3",
+   "Skill_6",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ]
+ },
+ "draft": {
+  "arms": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "fury": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "protection": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  }
+ },
+ "sources": [
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/arms-warrior-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/arms-warrior-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/fury-warrior-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/fury-warrior-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/protection-warrior-pve-tank-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/protection-warrior-leveling-guide"
+  }
+ ]
+}

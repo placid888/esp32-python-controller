@@ -260,11 +260,25 @@ local function createBlocks()
         local f = CreateFrame("Frame", "EAB_Block_" .. def.key, UIParent)
         f:SetFrameStrata("TOOLTIP")
         f:SetClampedToScreen(true)
+        f:SetClipsChildren(true)
 
         local tex = f:CreateTexture(nil, "OVERLAY")
         tex:SetAllPoints(f)
         tex:SetColorTexture(def.r, def.g, def.b, 1)
         f.tex = tex
+
+        -- WoW 12.1 (Midnight) 原生 StatusBar 秘密值血量遮罩（專用於低血量色塊，戰鬥中不受 Secret Value 限制）
+        if def.key == "lowhp" then
+            local mask = CreateFrame("StatusBar", nil, f)
+            mask:SetFrameLevel(f:GetFrameLevel() + 2)
+            mask:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+            mask:SetStatusBarColor(0, 0, 0, 1)
+            mask:SetMinMaxValues(0, 1)
+            mask:SetValue(1)
+            mask:EnableMouse(false)
+            mask:Hide()
+            f.hpMask = mask
+        end
 
         f:SetMovable(true)
         f:RegisterForDrag("LeftButton")
@@ -583,6 +597,40 @@ local function isAnyPartyLowHp(pct)
     return false
 end
 
+-- 附近交戰中的敵人數（自動群怪用）：看畫面上的敵方名條，只算活著、可攻擊而且已經交戰的。
+-- 交戰判定先看仇恨表（UnitThreatSituation：我在牠的仇恨表上），讀不到再看牠是否在戰鬥中；
+-- 12.x 戰鬥中兩者都是秘密值時保守算進去（名條在畫面附近多半就是正在打的怪），unknown 另外回報給 /eab probe。
+local function countEngagedEnemies()
+    if not C_NamePlate or not C_NamePlate.GetNamePlates then return 0, 0 end
+    local okP, plates = pcall(C_NamePlate.GetNamePlates, false)
+    if not okP or type(plates) ~= "table" then return 0, 0 end
+    local n, unknown = 0, 0
+    for _, plate in ipairs(plates) do
+        local unit = plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
+        if unit and UnitExists(unit) then
+            local okA, attackable = pcall(UnitCanAttack, "player", unit)
+            local okD, dead = pcall(UnitIsDead, unit)
+            local alive = not (okD and not isSecret(dead) and dead)
+            if okA and not isSecret(attackable) and attackable and alive then
+                local okT, threat = pcall(UnitThreatSituation, "player", unit)
+                if okT and not isSecret(threat) then
+                    if threat ~= nil then n = n + 1 end
+                else
+                    local okC, inCombat = pcall(UnitAffectingCombat, unit)
+                    if okC and not isSecret(inCombat) then
+                        if inCombat then n = n + 1 end
+                    else
+                        n = n + 1
+                        unknown = unknown + 1
+                    end
+                end
+            end
+        end
+    end
+    return n, unknown
+end
+NS.CountEngagedEnemies = countEngagedEnemies
+
 local function evalCondition(key, cfg)
     local cSpell = cfg and tonumber(cfg.spellId) or nil
     local cPct = cfg and tonumber(cfg.pct) or nil
@@ -676,6 +724,8 @@ local function evalCondition(key, cfg)
     elseif key == "in_instance" then
         local ok, inInst = pcall(IsInInstance)
         return ok and (inInst == true)
+    elseif key == "enemy_count" then
+        return countEngagedEnemies() >= (cPct or 3)
     elseif key == "target_magic_buff" then
         return targetHasHelpfulAura("Magic", nil)
     elseif key == "target_enrage" then
@@ -784,6 +834,7 @@ local LOGIC_ORDER = {
     "stealthed", "mounted", "no_pet",
     "party_lowhp", "in_group", "in_instance",
     "target_magic_buff", "target_enrage", "target_buff",
+    "enemy_count",
 }
 
 local BLOCK_LOGIC_META = {
@@ -823,6 +874,8 @@ local BLOCK_LOGIC_META = {
     target_magic_buff = { label = "目標可驅散魔法", paramKind = "none", hint = "敵對目標有可驅散魔法增益時亮燈（牧師驅散／法師偷取／薩滿淨化／獵人寧神）" },
     target_enrage   = { label = "目標激怒狀態",  paramKind = "none",  hint = "敵對目標處於激怒狀態時亮燈（德魯伊安撫／獵人寧神／盜賊毒刃）" },
     target_buff     = { label = "目標有指定增益", paramKind = "spell", paramLabel = "敵對目標增益 法術ID:" },
+    enemy_count     = { label = "附近敵人數",   paramKind = "pct",   paramLabel = "交戰敵人至少(隻):", defaultPct = 3, unit = "隻",
+                        hint = "畫面上已交戰的敵方名條達到隻數時亮燈（Python 自動群怪用，需開啟敵方名條）" },
 }
 
 local function formatBlockDisplayTitle(idx, def, cfg)
@@ -841,6 +894,9 @@ local function formatBlockDisplayTitle(idx, def, cfg)
     elseif meta and meta.paramKind == "pct" then
         local pct = tonumber(cfg.pct) or (meta.field and tonumber(dbClass[meta.field])) or meta.defaultPct or 0
         if pct > 0 then
+            if meta.unit then
+                return string.format("#%d %s≥%d%s", idx, modeLabel, pct, meta.unit)
+            end
             return string.format("#%d %s(%d%%)", idx, modeLabel, pct)
         end
     end
@@ -883,7 +939,7 @@ local function buildUI()
     f.TitleBg:SetHeight(30)
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.title:SetPoint("CENTER", f.TitleBg, "CENTER", 0, 0)
-    f.title:SetText("ESP32 全職業整合色塊與巨集助手 v4.3 (/eab)  [" .. preset.label .. "]")
+    f.title:SetText("ESP32 全職業整合色塊與巨集助手 v4.4 (/eab)  [" .. preset.label .. "]")
 
     -- 頂部 5 分頁列：[1] 色塊設定 | [2] 常用巨集庫 | [3] 快捷欄燈號 (1~0) | [4] 介面整理 | [5] 身分／拾取
     local blocksPanel = CreateFrame("Frame", nil, f)
@@ -1274,6 +1330,19 @@ local function buildUI()
     uiRefs.sizeBox:SetPoint("LEFT", sizeLbl, "RIGHT", 10, 0)
     uiRefs.sizeBox:SetScript("OnEscapePressed", uiRefs.sizeBox.ClearFocus)
 
+    -- 遊戲只在重新載入／登出時才把設定寫進存檔，Python 讀的是存檔：改完色塊位置或判斷邏輯後按這顆
+    local rlBtn = CreateFrame("Button", nil, blocksPanel, "GameMenuButtonTemplate")
+    rlBtn:SetSize(240, 24)
+    rlBtn:SetPoint("LEFT", uiRefs.sizeBox, "RIGHT", 24, 0)
+    rlBtn:SetText("存檔並重新載入（Python 才讀得到）")
+    rlBtn:SetScript("OnClick", function()
+        if NS.RequestReloadForPython then
+            NS.RequestReloadForPython("要重新載入介面嗎？\n\n色塊位置、判斷邏輯等 /eab 設定會寫進存檔，Python 下次開始監控時就會讀到。")
+        else
+            ReloadUI()
+        end
+    end)
+
     local tip = blocksPanel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     tip:SetPoint("TOPLEFT", blocksPanel, "TOPLEFT", 20, -330)
     tip:SetWidth(680)
@@ -1376,6 +1445,28 @@ mainEv:SetScript("OnEvent", function(_, event, arg1, arg2)
                 LoggingChat(true)
             end
         end
+        -- 自動開啟／連動完整戰鬥紀錄（/combatlog + 進階紀錄），供 Python 區分怪物／玩家／副本與分析承受傷害
+        local combatLogPendingApplied = false
+        if NS.PendingCombatLog ~= nil and ESP32AssistBlocksDB then
+            ESP32AssistBlocksDB.autoCombatLog = (NS.PendingCombatLog ~= false)
+            NS.PendingCombatLog = nil
+            combatLogPendingApplied = true
+        end
+        local wantCombatLog = (ESP32AssistBlocksDB and ESP32AssistBlocksDB.autoCombatLog ~= false)
+        if wantCombatLog then
+            if C_CVar and C_CVar.SetCVar then
+                pcall(C_CVar.SetCVar, "advancedCombatLogging", "1")
+            elseif SetCVar then
+                pcall(SetCVar, "advancedCombatLogging", "1")
+            end
+            if LoggingCombat and not LoggingCombat() then
+                pcall(LoggingCombat, true)
+            end
+        elseif combatLogPendingApplied then
+            if LoggingCombat and LoggingCombat() then
+                pcall(LoggingCombat, false)
+            end
+        end
     elseif event == "PLAYER_TARGET_CHANGED" then
         targetCasting = false
         targetUninterruptible = false
@@ -1449,6 +1540,30 @@ playerEv:SetScript("OnEvent", function(_, _, _, _, spellID)
     end
 end)
 
+-- WoW 12.1 秘密值安全更新低血量遮罩：以原生 StatusBar 直接吃 UnitHealth/UnitHealthMax
+-- 血量 > pct% 時黑幕覆蓋整個 20x20 方塊；血量 <= pct% 時黑幕縮回露出純粉紅 (255,0,128)
+local function updateLowHpSecretMask(f, cfg)
+    local mask = f and f.hpMask
+    if not mask then return false end
+    local pct = (cfg and tonumber(cfg.pct)) or (dbClass and tonumber(dbClass.lowHpPct)) or 50
+    if pct < 5 then pct = 5 elseif pct > 95 then pct = 95 end
+    local barW = 2000
+    local bh = f:GetHeight() or 20
+    if mask._lastPct ~= pct or mask._lastH ~= bh then
+        mask:SetSize(barW, bh + 4)
+        mask:ClearAllPoints()
+        mask:SetPoint("LEFT", f, "CENTER", -(barW * (pct / 100)), 0)
+        mask._lastPct = pct
+        mask._lastH = bh
+    end
+    local maxHp = UnitHealthMax("player")
+    local curHp = UnitHealth("player")
+    mask:SetMinMaxValues(0, maxHp)
+    mask:SetValue(curHp)
+    mask:Show()
+    return true
+end
+
 -- 節流列印錯誤訊息（每個 key 最多每 30 秒印一次，避免聊天室洗頻）
 local function reportThrottledError(errKey, errMsg)
     local now = GetTime()
@@ -1475,27 +1590,41 @@ updater:SetScript("OnUpdate", function(_, elapsed)
             local cfg = dbClass.blocks[def.key]
             if f and cfg then
                 if not cfg.enabled then
+                    if f.hpMask then f.hpMask:Hide() end
                     f:Hide()
                 elseif forceShow then
+                    if f.hpMask then f.hpMask:Hide() end
                     f:Show()
                 else
                     local activeLogic = (cfg.logicKey and cfg.logicKey ~= "") and cfg.logicKey or def.key
-                    local ok, matched = pcall(function()
-                        if def.key == "combat" and now < testErrorUntil then
-                            error("模擬戰鬥色塊錯誤 (/eab testerror)")
-                        end
-                        return evalCondition(activeLogic, cfg)
-                    end)
-                    if ok then
-                        if matched then
+                    if activeLogic == "lowhp" and f.hpMask then
+                        local ok, err = pcall(updateLowHpSecretMask, f, cfg)
+                        if ok then
                             f:Show()
                         else
+                            if f.hpMask then f.hpMask:Hide() end
                             f:Hide()
+                            reportThrottledError(def.key, err)
                         end
                     else
-                        -- 發生錯誤一律熄滅該色塊，不影響其他色塊更新
-                        f:Hide()
-                        reportThrottledError(def.key, matched)
+                        if f.hpMask then f.hpMask:Hide() end
+                        local ok, matched = pcall(function()
+                            if def.key == "combat" and now < testErrorUntil then
+                                error("模擬戰鬥色塊錯誤 (/eab testerror)")
+                            end
+                            return evalCondition(activeLogic, cfg)
+                        end)
+                        if ok then
+                            if matched then
+                                f:Show()
+                            else
+                                f:Hide()
+                            end
+                        else
+                            -- 發生錯誤一律熄滅該色塊，不影響其他色塊更新
+                            f:Hide()
+                            reportThrottledError(def.key, matched)
+                        end
                     end
                 end
             end
@@ -1606,7 +1735,16 @@ local function exportPlayerSnapshot()
             end
         end
 
+        local pname = (UnitName and UnitName("player")) or ""
+        if isSecret and isSecret(pname) then pname = "" end
+        local prealm = (GetRealmName and GetRealmName()) or ""
+        if isSecret and isSecret(prealm) then prealm = "" end
+        local ts = (time and time()) or 0
+
         return {
+            playerName = tostring(pname or ""),
+            realm = tostring(prealm or ""),
+            updatedAt = tonumber(ts) or 0,
             level = lv,
             classFile = PLAYER_CLASS,
             specID = specID,
@@ -1618,6 +1756,15 @@ local function exportPlayerSnapshot()
     end)
     if ok and type(snap) == "table" then
         ESP32AssistBlocksDB.playerSnapshot[PLAYER_CLASS] = snap
+        ESP32AssistBlocksDB.lastPlayer = {
+            playerName = snap.playerName,
+            realm = snap.realm,
+            updatedAt = snap.updatedAt,
+            level = snap.level,
+            classFile = snap.classFile,
+            specID = snap.specID,
+            specName = snap.specName,
+        }
     end
 end
 
@@ -1673,6 +1820,27 @@ SlashCmdList["ESP32ASSISTBLOCKS"] = function(msg)
             if NS.StopSecretProbe then NS.StopSecretProbe(false) end
         elseif NS.StartSecretProbe then
             NS.StartSecretProbe(tonumber(arg) or 90)
+        end
+    elseif msg == "barapply" then
+        if NS.ShowPendingBarLayout then NS.ShowPendingBarLayout(true) end
+    elseif msg == "debug" then
+        if NS.ToggleDebugHud then NS.ToggleDebugHud() end
+    elseif msg == "fishsound" then
+        if NS.ToggleFishSound then NS.ToggleFishSound() end
+    elseif msg == "combatlog on" or msg == "combatlog off" or msg == "combatlog" then
+        local enable = (msg == "combatlog on") or (msg == "combatlog" and not (LoggingCombat and LoggingCombat()))
+        if ESP32AssistBlocksDB then ESP32AssistBlocksDB.autoCombatLog = enable end
+        if enable then
+            if C_CVar and C_CVar.SetCVar then
+                pcall(C_CVar.SetCVar, "advancedCombatLogging", "1")
+            elseif SetCVar then
+                pcall(SetCVar, "advancedCombatLogging", "1")
+            end
+            if LoggingCombat then pcall(LoggingCombat, true) end
+            print("|cff38bdf8ESP32AssistBlocks:|r 已開啟完整戰鬥紀錄 (/combatlog + 進階紀錄)")
+        else
+            if LoggingCombat then pcall(LoggingCombat, false) end
+            print("|cffffaa00ESP32AssistBlocks:|r 已關閉自動戰鬥紀錄 (/combatlog)")
         end
     elseif msg == "sync" then
         if NS.ApplyStandardLayout then

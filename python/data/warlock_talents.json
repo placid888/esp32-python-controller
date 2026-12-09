@@ -1,0 +1,7485 @@
+{
+ "schema_version": 2,
+ "game_version": "12.1 (Midnight)",
+ "class_id": "warlock",
+ "class_name": "術士",
+ "class_en_name": "Warlock",
+ "default_spec": "affliction",
+ "max_level": 90,
+ "hero_unlock_level": 71,
+ "level_milestones": [
+  10,
+  15,
+  20,
+  30,
+  45,
+  60,
+  70,
+  90
+ ],
+ "spec_ids": {
+  "affliction": 265,
+  "demonology": 266,
+  "destruction": 267
+ },
+ "starter_spec_ids": [
+  1454
+ ],
+ "class_tree": {
+  "title": "術士通用職業樹（Class Tree）",
+  "cols": 4,
+  "rows": 5,
+  "nodes": [
+   {
+    "id": "wl_cls_333889",
+    "name": "惡魔支配",
+    "en_name": "Fel Domination",
+    "row": 0,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     333889
+    ],
+    "plain_desc": "你下一個小鬼、虛無行者、夢魔、媚魔、惡魔獵犬或惡魔守衛的召喚法術不會消耗法力，並且施法時間縮短一定比例。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wl_cls_1311653",
+    "name": "靈魂汲取",
+    "en_name": "Soul Leech",
+    "row": 0,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     1311653
+    ],
+    "plain_desc": "你和僕從造成的單體傷害，會讓你和寵物獲得一面暗影般的護盾，吸收量等同傷害量的一定比例，持續一段時間，吸收量最高為生命力上限的一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_111400",
+    "name": "燃燒狂奔",
+    "en_name": "Burning Rush",
+    "row": 0,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     111400
+    ],
+    "plain_desc": "使你的移動速度提高一定比例，但是每一定比例的傷害。移動限制效果無法使你的移動速度低於正常移動速度的一定比例，持續一段時間。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wl_cls_219272",
+    "name": "惡魔皮膚",
+    "en_name": "Demon Skin",
+    "row": 0,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 14,
+    "spell_ids": [
+     219272
+    ],
+    "plain_desc": "你靈魂汲取的吸收護盾現在每一定比例，且現在可以額外吸收生命力上限的一定比例。使你的護甲值提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_386124",
+    "name": "魔化護甲",
+    "en_name": "Fel Armor",
+    "row": 1,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 18,
+    "spell_ids": [
+     386124
+    ],
+    "plain_desc": "當靈魂汲取吸收傷害時，你受到的傷害其中一定比例會改於在。使受到的傷害降低.1%。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_288843",
+    "name": "惡魔之擁",
+    "en_name": "Demonic Embrace",
+    "row": 1,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 22,
+    "spell_ids": [
+     288843
+    ],
+    "plain_desc": "耐力提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_386617",
+    "name": "惡魔堅韌",
+    "en_name": "Demonic Fortitude",
+    "row": 1,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 24,
+    "spell_ids": [
+     386617
+    ],
+    "plain_desc": "使你和寵物的生命力上限提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_6789",
+    "name": "死影纏繞",
+    "en_name": "Mortal Coil",
+    "row": 1,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 26,
+    "spell_ids": [
+     6789
+    ],
+    "plain_desc": "使目標因恐懼而逃跑，持續一段時間，同時為你治療等同生命力上限一定比例的生命力。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wl_cls_1270693",
+    "name": "安尼希蘭契約",
+    "en_name": "Pact of the Annihilan",
+    "row": 2,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 32,
+    "spell_ids": [
+     1270693
+    ],
+    "plain_desc": "使你造成致命一擊的機率提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_268358",
+    "name": "惡魔法陣",
+    "en_name": "Demonic Circle",
+    "row": 2,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 52,
+    "spell_ids": [
+     268358
+    ],
+    "plain_desc": "你同時習得：",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_1270691",
+    "name": "薩特契約",
+    "en_name": "Pact of the Satyr",
+    "row": 2,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 34,
+    "spell_ids": [
+     1270691
+    ],
+    "plain_desc": "你的加速提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_108416",
+    "name": "黑暗契約",
+    "en_name": "Dark Pact",
+    "row": 2,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 38,
+    "spell_ids": [
+     108416
+    ],
+    "plain_desc": "犧牲你當前生命力的一定比例，使你獲得相當於犧牲生命力一定比例及額外，持續一段時間。可在受到控場效果時使用。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wl_cls_1271694",
+    "name": "強悍靈魂",
+    "en_name": "Fortified Soul",
+    "row": 3,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 42,
+    "spell_ids": [
+     1271694
+    ],
+    "plain_desc": "靈魂汲取現在會額外吸收生命力上限的一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_386664",
+    "name": "魔鬼膿液",
+    "en_name": "Ichor of Devils",
+    "row": 3,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 40,
+    "spell_ids": [
+     386664
+    ],
+    "plain_desc": "黑暗契約只犧牲你當前一定比例的生命力，便可獲得相同的護盾值。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_1270695",
+    "name": "埃雷達爾契約",
+    "en_name": "Pact of the Eredar",
+    "row": 3,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 42,
+    "spell_ids": [
+     1270695
+    ],
+    "plain_desc": "你的智力提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_317138",
+    "name": "意志魄力",
+    "en_name": "Strength of Will",
+    "row": 3,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 56,
+    "spell_ids": [
+     317138
+    ],
+    "plain_desc": "心志堅定使受到的傷害額外降低一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_111771",
+    "name": "惡魔之門",
+    "en_name": "Demonic Gateway",
+    "row": 4,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 66,
+    "spell_ids": [
+     111771
+    ],
+    "plain_desc": "召喚一座可在兩地之間傳送的惡魔之門。啟動惡魔之門會立即將使用者傳送至另一座門。每位玩家每。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "wl_cls_108415",
+    "name": "靈魂鏈結",
+    "en_name": "Soul Link",
+    "row": 4,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 58,
+    "spell_ids": [
+     108415
+    ],
+    "plain_desc": "你所受傷害的一定比例會轉嫁給你的惡魔寵物。在犧牲魔典作用期間，你的耐力提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_386689",
+    "name": "暴食契約",
+    "en_name": "Pact of Gluttony",
+    "row": 4,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 62,
+    "spell_ids": [
+     386689
+    ],
+    "plain_desc": "你把自己製造的治療石變成惡魔治療石，並可在戰鬥中多次使用。惡魔治療石無法交易。60秒冷卻時間。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "wl_cls_385899",
+    "name": "靈魂炙燃",
+    "en_name": "Soulburn",
+    "row": 4,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 64,
+    "spell_ids": [
+     385899
+    ],
+    "plain_desc": "消耗一枚靈魂裂片，解鎖法術的隱藏力量。惡魔法陣：傳送：使你的移動速度提高一定比例，並使你對緩速和定身效果免疫，持續一段時間。惡魔之門：成為瞬發法術…",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   }
+  ],
+  "edges": []
+ },
+ "hero_trees": {
+  "soul_harvester": {
+   "id": "soul_harvester",
+   "name": "靈魂收割者",
+   "en_name": "Soul Harvester",
+   "specs": [
+    "affliction",
+    "demonology"
+   ],
+   "summary": "雖然只有少數人能掌控蘊藏在靈魂中的力量，但許多人都知道惡魔對死者靈魂共同的渴望。靈魂收割者與來自扭曲虛空的惡魔簽訂契約，成為它們的主人，並用敵人的靈魂供養它們，以換取無與倫比的力量。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "wl_soul_449614",
+     "name": "魔性之魂",
+     "en_name": "Demonic Soul",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      449614
+     ],
+     "plain_desc": "惡魔實體現在寄宿在你的靈魂中，可讓你察覺靈魂裂片產生時，是否具備多汁的靈魂。消耗多汁的靈魂的釋放你的魔性之魂，對目標。超過8個目標時，傷害降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_449629",
+     "name": "惡魔狂熱",
+     "en_name": "Demoniac's Fervor",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      449629
+     ],
+     "plain_desc": "你的魔性之魂對古爾丹之手的主要目標造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_449707",
+     "name": "永恆奴役",
+     "en_name": "Eternal Servitude",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      449707
+     ],
+     "plain_desc": "惡魔支配的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_449637",
+     "name": "莎泰爾的決斷",
+     "en_name": "Sataiel's Volition",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      449637
+     ],
+     "plain_desc": "狂野小鬼的傷害提高一定比例，且爆炸的狂野小鬼有額外一定比例的機率賦予魔能之核。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_449638",
+     "name": "死亡之影",
+     "en_name": "Shadow of Death",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      449638
+     ],
+     "plain_desc": "你的召喚惡魔暴君法術受到你體內的惡魔實體強化，使其賦予塊靈魂裂片，且每塊都含有多汁的靈魂。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_449624",
+     "name": "靈魂咒逐",
+     "en_name": "Soul Anathema",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      449624
+     ],
+     "plain_desc": "釋放你的魔性之魂會對其目標的靈魂附加惡魔實體，在。如果再次施加此效果，任何剩餘傷害都會追加至新的靈魂咒逐。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_449634",
+     "name": "滅魂之影",
+     "en_name": "Quietus",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      449634
+     ],
+     "plain_desc": "靈魂咒逐的傷害提高一定比例，且造成傷害的速度提高一定比例。消耗魔能之核會啟動命運共享或靈魂饗宴。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_449620",
+     "name": "通靈師教義",
+     "en_name": "Necrolyte Teachings",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      449620
+     ],
+     "plain_desc": "暗影箭的傷害提高一定比例。魔能虹吸會使惡魔箭的傷害額外提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_449703",
+     "name": "黑暗中的朋友",
+     "en_name": "Friends In Dark Places",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      449703
+     ],
+     "plain_desc": "黑暗契約賦予的護盾吸收量額外提高相當於犧牲生命力的一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_449631",
+     "name": "邪惡收割",
+     "en_name": "Wicked Reaping",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      449631
+     ],
+     "plain_desc": "你魔性之魂造成的傷害提高一定比例。消耗魔能之核會壯大你體內的惡魔實體，使其現身，並對目標造成大量暗影傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_1268889",
+     "name": "共享容器",
+     "en_name": "Shared Vessel",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      1268889
+     ],
+     "plain_desc": "你的精通提高一定比例。當惡魔實體協助你戰鬥時，此效果加倍。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_soul_1268903",
+     "name": "永世飢渴",
+     "en_name": "Eternal Hunger",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      1268903
+     ],
+     "plain_desc": "使顯現貪婪的持續時間延長數秒，靈魂揮擊的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "hellcaller": {
+   "id": "hellcaller",
+   "name": "喚魔者",
+   "en_name": "Hellcaller",
+   "specs": [
+    "affliction",
+    "destruction"
+   ],
+   "summary": "在艾澤拉斯的薩特教團中，喚魔者最令人聞風喪膽。喚魔者術士會以腐化自己的靈魂為代價，藉以操弄最邪惡的暗影魔法與魔化火焰。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "wl_hell_440043",
+     "name": "黑化靈魂",
+     "en_name": "Blackened Soul",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      440043
+     ],
+     "plain_desc": "如果目標受你的枯萎影響，施放混沌箭和暗影灼燒使其層數提高。每獲得一層枯萎，都有一定機率產生崩解，每，直到剩下1層效果為止。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_440051",
+     "name": "冷心戰術",
+     "en_name": "Bleakheart Tactics",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      440051
+     ],
+     "plain_desc": "枯萎的傷害提高一定比例。當枯萎從黑化靈魂獲得一層效果時，有一定機率額外獲得一層效果。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_440055",
+     "name": "消亡種子",
+     "en_name": "Seeds of Their Demise",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      440055
+     ],
+     "plain_desc": "在枯萎達到，或其宿主的生命力達到一定比例時，枯萎每，直到剩下1層效果為止。當黑化靈魂造成傷害時，你有一定機率獲得裂片易變。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_440044",
+     "name": "薩蘭的殘暴",
+     "en_name": "Xalan's Ferocity",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      440044
+     ],
+     "plain_desc": "你法術與技能造成的火焰傷害提高一定比例，你的火焰法術從所有形式獲得致命一擊機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_440057",
+     "name": "薩特詛咒",
+     "en_name": "Curse of the Satyr",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      440057
+     ],
+     "plain_desc": "虛弱詛咒受到強化，並轉化為薩特詛咒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_440046",
+     "name": "薩維斯印記",
+     "en_name": "Mark of Xavius",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      440046
+     ],
+     "plain_desc": "枯萎的傷害提高一定比例。每層枯萎都會使黑化靈魂造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_1266799",
+     "name": "穿越魔藤",
+     "en_name": "Through the Felvine",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      1266799
+     ],
+     "plain_desc": "使混沌箭的傷害提高一定比例，火焰之雨的傷害提高一定比例。在惡意作用期間，此效果加倍。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_1266805",
+     "name": "惡魔果實",
+     "en_name": "Devil Fruit",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      1266805
+     ],
+     "plain_desc": "枯萎造成的週期性傷害有機率賦予惡意，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_1266803",
+     "name": "奧茲恩之罪",
+     "en_name": "Alzzin's Iniquity",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      1266803
+     ],
+     "plain_desc": "惡意賦予額外一定比例加速，且施放時會使正在作用的枯萎的層數額外提高。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_440040",
+     "name": "薩蘭的殘酷",
+     "en_name": "Xalan's Cruelty",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      440040
+     ],
+     "plain_desc": "你法術與技能造成的暗影傷害提高一定比例，你的暗影法術從所有形式獲得致命一擊機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_440065",
+     "name": "瑟雷姆的韌性",
+     "en_name": "Zevrim's Resilience",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      440065
+     ],
+     "plain_desc": "在黑暗契約作用期間，每。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_hell_440045",
+     "name": "佩洛薩恩印記",
+     "en_name": "Mark of Peroth'arn",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      440045
+     ],
+     "plain_desc": "枯萎造成的傷害性致命一擊造成一定比例點傷害，而非往常的200%。黑化靈魂造成的傷害性致命一擊造成一定比例點傷害，而非往常的200%。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "diabolist": {
+   "id": "diabolist",
+   "name": "崇魔者",
+   "en_name": "Diabolist",
+   "specs": [
+    "demonology",
+    "destruction"
+   ],
+   "summary": "燃燒軍團的落敗讓許多強大的惡魔脫離束縛。崇魔者能夠操控一度被認為無法掌控的強大惡魔，並在戰場上釋出從扭曲虛空汲取的異界力量。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "wl_diab_428514",
+     "name": "惡靈儀式",
+     "en_name": "Diabolic Ritual",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      428514
+     ],
+     "plain_desc": "施放混沌箭、火焰之雨或暗影灼燒會賦予惡靈儀式，持續一段時間。如果惡靈儀式已經生效，則會使其持續時間縮短。惡靈儀式效果結束後，你會獲得惡魔邪術…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_428518",
+     "name": "女巫之秘",
+     "en_name": "Secrets of the Coven",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      428518
+     ],
+     "plain_desc": "混沌之母會將你的下一個燒盡強化成煉獄箭。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_429893",
+     "name": "朗寇拉之觸",
+     "en_name": "Touch of Rancora",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      429893
+     ],
+     "plain_desc": "惡魔邪術會使你下一個混沌箭、火焰之雨或暗影灼燒的傷害提高一定比例，並使其施法時間縮短一定比例。施放混沌箭會使惡靈儀式的持續時間額外縮短。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_429917",
+     "name": "煉獄機械",
+     "en_name": "Infernal Machine",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      429917
+     ],
+     "plain_desc": "在你的煉獄火在場時，在傷害法術上消耗靈魂裂片會使惡靈儀式的持續時間額外縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_429581",
+     "name": "深淵統御",
+     "en_name": "Abyssal Dominion",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      429581
+     ],
+     "plain_desc": "召喚煉獄火獲得強化，造成的傷害提高一定比例。你的召喚煉獄火結束時，它會分裂成兩個較小的煉獄火，效果強度為一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_428522",
+     "name": "禍滅",
+     "en_name": "Ruination",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      428522
+     ],
+     "plain_desc": "召喚深淵領主會使你的下一個混沌箭變成禍滅。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_428517",
+     "name": "裂魂",
+     "en_name": "Cloven Souls",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      428517
+     ],
+     "plain_desc": "受你惡魔主宰傷害之敵人的靈魂會遭撕裂，使你和你寵物對其造成的傷害提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_428911",
+     "name": "蝕魂法陣",
+     "en_name": "Soul-Etched Circles",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      428911
+     ],
+     "plain_desc": "施放惡魔法陣：傳送時，你會獲得靈魂炙燃的增益效果，移動速度提高50%，並使你對緩速和定身效果免疫，持續6秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_429657",
+     "name": "克索諾斯之焰",
+     "en_name": "Flames of Xoroth",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      429657
+     ],
+     "plain_desc": "火焰傷害提高一定比例，且你惡魔造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_429115",
+     "name": "煉獄活力",
+     "en_name": "Infernal Vitality",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      429115
+     ],
+     "plain_desc": "心志堅定會在一定比例的生命力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_429899",
+     "name": "納斯雷薩之影",
+     "en_name": "Gloom of Nathreza",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      429899
+     ],
+     "plain_desc": "以單體法術攻擊遭到浩劫標記的敵人時，此敵人會承受一定比例額外的傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_diab_1268716",
+     "name": "心靈之眼",
+     "en_name": "Mind's Eyes",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      1268716
+     ],
+     "plain_desc": "你的惡魔之目觀察戰場收集資訊，並在爆炸後傳遞給你，每個惡魔之目都會使你的智力提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  }
+ },
+ "specs": {
+  "affliction": {
+   "name": "痛苦（Affliction）",
+   "short_name": "痛苦",
+   "recommended": true,
+   "hero_tree_options": [
+    "soul_harvester",
+    "hellcaller"
+   ],
+   "tree_title": "痛苦專精樹（Affliction Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "wl_aff_980",
+     "name": "痛苦",
+     "en_name": "Agony",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      980
+     ],
+     "plain_desc": "對目標施加逐漸增加的痛苦，在。傷害一開始較低，然後逐漸提高。重置痛苦時，將會維持當前所提升的週期性傷害量。痛苦造成傷害時，有時會產生1塊靈魂裂片。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_aff_1259790",
+     "name": "痛苦動盪",
+     "en_name": "Unstable Affliction",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      1259790
+     ],
+     "plain_desc": "在。多次使用這個技能時，效果可重疊。如遭到驅散，會對驅散者造成大量傷害，並使其陷入沉默，持續一段時間。目標身上的每層效果都會使此傷害提高一定比例。如果目標在受到影響時死亡，會產生。",
+     "hotkey_impact": "放在【鍵 4】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_aff_27243",
+     "name": "腐蝕種子",
+     "en_name": "Seed of Corruption",
+     "row": 0,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      27243
+     ],
+     "plain_desc": "在敵方目標身上種下，對，並對其施放腐蝕術。超過，傷害降低。如果目標遭到其他爆炸效果波及，或受到你所施放的法術所造成的大量法術傷害，種子就會提早引爆。",
+     "hotkey_impact": "放在【鍵 6】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_aff_108558",
+     "name": "夜暮",
+     "en_name": "Nightfall",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      108558
+     ],
+     "plain_desc": "腐蝕術造成傷害後，有一定機率使你的下一個暗影箭或惡毒之握造成的傷害提高一定比例。受效果影響時，暗影箭成為瞬發法術，且惡毒之握的引導速度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_48181",
+     "name": "蝕魂術",
+     "en_name": "Haunt",
+     "row": 1,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      48181
+     ],
+     "plain_desc": "鬼魅之魂糾纏一個目標，造成，並使你對該目標造成的傷害提高一定比例，持續一段時間。若該目標死亡，蝕魂術的冷卻時間重置。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "wl_aff_1259825",
+     "name": "共享痛苦",
+     "en_name": "Shared Agony",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      1259825
+     ],
+     "plain_desc": "痛苦的傷害提高一定比例，且痛苦現在會命中目標附近。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_388667",
+     "name": "吸取靈魂",
+     "en_name": "Drain Soul",
+     "row": 1,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      388667
+     ],
+     "plain_desc": "吸取靈魂（Drain Soul）",
+     "hotkey_impact": "放在【鍵 5】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_aff_196103",
+     "name": "絕對腐化",
+     "en_name": "Absolute Corruption",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      196103
+     ],
+     "plain_desc": "腐蝕術效果會持續存在，且造成的傷害提高一定比例。對玩家施用時，持續時間降至。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_453172",
+     "name": "狡詐殘忍",
+     "en_name": "Cunning Cruelty",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      453172
+     ],
+     "plain_desc": "暗影箭和吸取靈魂有一定機率觸發暗影箭雨，對當前目標附近。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_264000",
+     "name": "死亡蔓延",
+     "en_name": "Creeping Death",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 29,
+     "spell_ids": [
+      264000
+     ],
+     "plain_desc": "你的痛苦、腐蝕術和痛苦動盪造成傷害的速度加快一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_1257052",
+     "name": "黑暗收割",
+     "en_name": "Dark Harvest",
+     "row": 2,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      1257052
+     ],
+     "plain_desc": "消耗受你週期性傷害效果影響的每個目標的生命力，在。黑暗收割造成傷害時，為你治療相當於所造成傷害一定比例的生命力。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "wl_aff_1259811",
+     "name": "精練瘟疫",
+     "en_name": "Practiced Pestilence",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      1259811
+     ],
+     "plain_desc": "精通提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_205180",
+     "name": "召喚暗凝",
+     "en_name": "Summon Darkglare",
+     "row": 3,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 37,
+     "spell_ids": [
+      205180
+     ],
+     "plain_desc": "從扭曲虛空召喚一隻暗凝，在場時，使你痛苦、腐蝕術和痛苦動盪的傷害提高一定比例。暗凝會效力，為你攻擊目標造成。你對其當前目標施放的每個持續性傷害效果會使其傷害提高一定比例。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_aff_453087",
+     "name": "詛咒",
+     "en_name": "Malediction",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 49,
+     "spell_ids": [
+      453087
+     ],
+     "plain_desc": "痛苦、腐蝕術和痛苦動盪的致命一擊機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_453105",
+     "name": "召喚者之擁",
+     "en_name": "Summoner's Embrace",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      453105
+     ],
+     "plain_desc": "你的法術和惡魔造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_453096",
+     "name": "動盪蔓延",
+     "en_name": "Contagion",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 69,
+     "spell_ids": [
+      453096
+     ],
+     "plain_desc": "痛苦、腐蝕術和痛苦動盪造成的致命一擊傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_1260264",
+     "name": "裂片易變",
+     "en_name": "Shard Instability",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 59,
+     "spell_ids": [
+      1260264
+     ],
+     "plain_desc": "暗影箭造成傷害時，有一定比例的機率使你的下一個痛苦動盪或腐蝕種子不消耗靈魂裂片，並成為瞬發法術。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_1279510",
+     "name": "尼斯卡拉之法",
+     "en_name": "Niskaran Methods",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      1279510
+     ],
+     "plain_desc": "痛苦和腐蝕術造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_459440",
+     "name": "飢饞痛苦",
+     "en_name": "Ravenous Afflictions",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 53,
+     "spell_ids": [
+      459440
+     ],
+     "plain_desc": "你的痛苦、腐蝕術和痛苦動盪造成致命一擊時，有一定機率賦予夜暮。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_aff_234876",
+     "name": "死亡之擁",
+     "en_name": "Death's Embrace",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      234876
+     ],
+     "plain_desc": "對生命力低於一定比例的目標使用痛苦、腐蝕術、痛苦動盪、腐蝕種子和暗影箭時，最高可額外造成一定比例傷害。對生命力低的目標造成的額外傷害較高。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "痛苦",
+     "spell_id": 980,
+     "category": "核心疊層 DoT",
+     "unlock_level": 1,
+     "resource_hint": "核心疊層 DoT（保持不斷）",
+     "dot_lock_sec": 12
+    },
+    {
+     "key": "2",
+     "skill": "邪惡狂喜",
+     "spell_id": 324536,
+     "category": "引爆所有 DoT 傷害",
+     "unlock_level": 12,
+     "resource_hint": "引爆所有 DoT 傷害"
+    },
+    {
+     "key": "3",
+     "skill": "腐蝕術",
+     "spell_id": 172,
+     "category": "基礎持續傷害",
+     "unlock_level": 3,
+     "resource_hint": "基礎持續傷害",
+     "dot_lock_sec": 12
+    },
+    {
+     "key": "4",
+     "skill": "痛苦動盪",
+     "spell_id": 1259790,
+     "category": "高傷 DoT",
+     "unlock_level": 10,
+     "resource_hint": "高傷 DoT",
+     "required_talent": "wl_aff_1259790"
+    },
+    {
+     "key": "5",
+     "skill": "吸取靈魂 / 暗影箭",
+     "spell_id": 388667,
+     "category": "填充技",
+     "unlock_level": 14,
+     "resource_hint": "填充技",
+     "required_talent": "wl_aff_388667"
+    },
+    {
+     "key": "6",
+     "skill": "腐蝕種子",
+     "spell_id": 27243,
+     "category": "群怪上毒爆發",
+     "unlock_level": 22,
+     "resource_hint": "群怪上毒爆發",
+     "required_talent": "wl_aff_27243"
+    },
+    {
+     "key": "7",
+     "skill": "惡魔號令",
+     "spell_id": 119898,
+     "category": "遠程斷法",
+     "unlock_level": 29,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt"
+    },
+    {
+     "key": "8",
+     "skill": "召喚暗凝",
+     "spell_id": 205180,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 37,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "wl_aff_205180"
+    },
+    {
+     "key": "9",
+     "skill": "吸取生命",
+     "spell_id": 234153,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "心志堅定",
+     "spell_id": 104773,
+     "category": "緊急保命減傷",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・靈魂收割者）",
+     "hero_tree": "soul_harvester",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "痛苦＋腐蝕術（或枯萎）常駐，靈魂裂片不要溢出。",
+     "beginner_principle": "單體：維持痛苦與腐蝕術（點枯萎則維持枯萎）→ 裂片滿時痛苦動盪 → 蝕魂術 CD 到就放 → 惡意 CD 到就放 → 2 片以下時黑暗收割 → 免費痛苦動盪在時間內用掉 → 痛苦動盪防溢出 → 吸取靈魂（或暗影箭）填充；召喚暗凝當大爆發。",
+     "opener_burst": "群怪：痛苦掛滿（最多 10~14 隻）→ 3 隻以上疊在一起用腐蝕種子上腐蝕術／枯萎 → 主目標蝕魂術 → 惡意 → 黑暗收割 → 5 片裂片時腐蝕種子。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_soul_449629",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449614",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449707",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_soul_449637",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_soul_449638",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_soul_449624",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_soul_449634",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_soul_449620",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_soul_449703",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_soul_449631",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_soul_1268889",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_soul_1268903",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_aff_980",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_aff_1259790",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_aff_27243",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_aff_48181",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_aff_108558",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_aff_1259825",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_aff_196103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_aff_388667",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_aff_453172",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wl_aff_264000",
+       "rank": 2,
+       "at_level": 29
+      },
+      {
+       "id": "wl_aff_1257052",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wl_aff_205180",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "wl_aff_453105",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wl_aff_1259811",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_aff_453087",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_aff_1279510",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "wl_aff_459440",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "wl_aff_234876",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wl_aff_1260264",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wl_aff_453096",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 痛苦",
+       "text": "【鍵 1 痛苦】可以開始用。痛苦：核心疊層 DoT。"
+      },
+      {
+       "min_level": 3,
+       "title": "Lv.3 解鎖 腐蝕術",
+       "text": "【鍵 3 腐蝕術】可以開始用。腐蝕術：基礎持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 痛苦動盪、吸取生命、心志堅定／邪惡狂喜／吸取靈魂",
+       "text": "【鍵 4 痛苦動盪】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。痛苦動盪：高傷 DoT；吸取生命：自身回血；心志堅定：緊急保命減傷。【鍵 2 邪惡狂喜】可以開始用。邪惡狂喜：引爆所有 DoT 傷害。【鍵 5 吸取靈魂】可以開始用。吸取靈魂：填充技。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 腐蝕種子",
+       "text": "【鍵 6 腐蝕種子】可以開始用。腐蝕種子：群怪上毒爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 37,
+       "title": "Lv.37 解鎖 召喚暗凝",
+       "text": "【鍵 8 召喚暗凝】可以開始用。召喚暗凝：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【靈魂收割者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/affliction-warlock-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "general_st_soul_harvester": {
+     "name": "通用單體流（靈魂收割者）",
+     "hero_tree": "soul_harvester",
+     "summary": "Icy Veins 12.1.7 滿級配點（Single-Target Talents），英雄天賦【靈魂收割者】：雖然只有少數人能掌控蘊藏在靈魂中的力量，但許多人都知道惡魔對死者靈魂共同的渴望。靈魂收割者與來自扭曲虛空的惡魔簽訂契約，成為它們的主人，並用敵人的靈魂供養它們，以換取無與倫比的力量。",
+     "one_liner": "痛苦＋腐蝕術（或枯萎）常駐，靈魂裂片不要溢出。",
+     "beginner_principle": "單體：維持痛苦與腐蝕術（點枯萎則維持枯萎）→ 裂片滿時痛苦動盪 → 蝕魂術 CD 到就放 → 惡意 CD 到就放 → 2 片以下時黑暗收割 → 免費痛苦動盪在時間內用掉 → 痛苦動盪防溢出 → 吸取靈魂（或暗影箭）填充；召喚暗凝當大爆發。",
+     "opener_burst": "群怪：痛苦掛滿（最多 10~14 隻）→ 3 隻以上疊在一起用腐蝕種子上腐蝕術／枯萎 → 主目標蝕魂術 → 惡意 → 黑暗收割 → 5 片裂片時腐蝕種子。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_soul_449629",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449614",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449707",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_soul_449637",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_soul_449638",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_soul_449624",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_soul_449634",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_soul_449620",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_soul_449703",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_soul_449631",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_soul_1268889",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_soul_1268903",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_aff_980",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_aff_1259790",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_aff_27243",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_aff_48181",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_aff_108558",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_aff_1259825",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_aff_196103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_aff_388667",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_aff_453172",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wl_aff_264000",
+       "rank": 2,
+       "at_level": 29
+      },
+      {
+       "id": "wl_aff_1257052",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wl_aff_205180",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "wl_aff_453105",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wl_aff_1259811",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_aff_453087",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_aff_1279510",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "wl_aff_459440",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "wl_aff_234876",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wl_aff_1260264",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wl_aff_453096",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 痛苦",
+       "text": "【鍵 1 痛苦】可以開始用。痛苦：核心疊層 DoT。"
+      },
+      {
+       "min_level": 3,
+       "title": "Lv.3 解鎖 腐蝕術",
+       "text": "【鍵 3 腐蝕術】可以開始用。腐蝕術：基礎持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 痛苦動盪、吸取生命、心志堅定／邪惡狂喜／吸取靈魂",
+       "text": "【鍵 4 痛苦動盪】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。痛苦動盪：高傷 DoT；吸取生命：自身回血；心志堅定：緊急保命減傷。【鍵 2 邪惡狂喜】可以開始用。邪惡狂喜：引爆所有 DoT 傷害。【鍵 5 吸取靈魂】可以開始用。吸取靈魂：填充技。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 腐蝕種子",
+       "text": "【鍵 6 腐蝕種子】可以開始用。腐蝕種子：群怪上毒爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 37,
+       "title": "Lv.37 解鎖 召喚暗凝",
+       "text": "【鍵 8 召喚暗凝】可以開始用。召喚暗凝：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【靈魂收割者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/affliction-warlock-pve-dps-spec-builds-talents",
+      "build": "Single-Target Talents"
+     }
+    },
+    "mplus_aoe_soul_harvester": {
+     "name": "傳奇鑰石群怪流（靈魂收割者）",
+     "hero_tree": "soul_harvester",
+     "summary": "Icy Veins 12.1.7 滿級配點（AoE/Mythic+ Soul Harvester Talents），英雄天賦【靈魂收割者】：雖然只有少數人能掌控蘊藏在靈魂中的力量，但許多人都知道惡魔對死者靈魂共同的渴望。靈魂收割者與來自扭曲虛空的惡魔簽訂契約，成為它們的主人，並用敵人的靈魂供養它們，以換取無與倫比的力量。",
+     "one_liner": "痛苦＋腐蝕術（或枯萎）常駐，靈魂裂片不要溢出。",
+     "beginner_principle": "單體：維持痛苦與腐蝕術（點枯萎則維持枯萎）→ 裂片滿時痛苦動盪 → 蝕魂術 CD 到就放 → 惡意 CD 到就放 → 2 片以下時黑暗收割 → 免費痛苦動盪在時間內用掉 → 痛苦動盪防溢出 → 吸取靈魂（或暗影箭）填充；召喚暗凝當大爆發。",
+     "opener_burst": "群怪：痛苦掛滿（最多 10~14 隻）→ 3 隻以上疊在一起用腐蝕種子上腐蝕術／枯萎 → 主目標蝕魂術 → 惡意 → 黑暗收割 → 5 片裂片時腐蝕種子。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_soul_449629",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449614",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449707",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_soul_449637",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_soul_449638",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_soul_449624",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_soul_449634",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_soul_449620",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_soul_449703",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_soul_449631",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_soul_1268889",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_soul_1268903",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_aff_980",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_aff_1259790",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_aff_27243",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_aff_48181",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_aff_108558",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_aff_1259825",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_aff_196103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_aff_453172",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wl_aff_264000",
+       "rank": 2,
+       "at_level": 29
+      },
+      {
+       "id": "wl_aff_1257052",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wl_aff_205180",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "wl_aff_453105",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wl_aff_1259811",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_aff_453087",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_aff_1279510",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "wl_aff_459440",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "wl_aff_234876",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wl_aff_1260264",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wl_aff_453096",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 痛苦",
+       "text": "【鍵 1 痛苦】可以開始用。痛苦：核心疊層 DoT。"
+      },
+      {
+       "min_level": 3,
+       "title": "Lv.3 解鎖 腐蝕術",
+       "text": "【鍵 3 腐蝕術】可以開始用。腐蝕術：基礎持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 痛苦動盪、吸取生命、心志堅定／邪惡狂喜／吸取靈魂",
+       "text": "【鍵 4 痛苦動盪】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。痛苦動盪：高傷 DoT；吸取生命：自身回血；心志堅定：緊急保命減傷。【鍵 2 邪惡狂喜】可以開始用。邪惡狂喜：引爆所有 DoT 傷害。【鍵 5 吸取靈魂】可以開始用。吸取靈魂：填充技。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 腐蝕種子",
+       "text": "【鍵 6 腐蝕種子】可以開始用。腐蝕種子：群怪上毒爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 37,
+       "title": "Lv.37 解鎖 召喚暗凝",
+       "text": "【鍵 8 召喚暗凝】可以開始用。召喚暗凝：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【靈魂收割者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/affliction-warlock-pve-dps-spec-builds-talents",
+      "build": "AoE/Mythic+ Soul Harvester Talents"
+     }
+    },
+    "delve_soul_harvester": {
+     "name": "探究單刷流（靈魂收割者）",
+     "hero_tree": "soul_harvester",
+     "summary": "Icy Veins 12.1.7 滿級配點（Delve Talents），英雄天賦【靈魂收割者】：雖然只有少數人能掌控蘊藏在靈魂中的力量，但許多人都知道惡魔對死者靈魂共同的渴望。靈魂收割者與來自扭曲虛空的惡魔簽訂契約，成為它們的主人，並用敵人的靈魂供養它們，以換取無與倫比的力量。",
+     "one_liner": "痛苦＋腐蝕術（或枯萎）常駐，靈魂裂片不要溢出。",
+     "beginner_principle": "單體：維持痛苦與腐蝕術（點枯萎則維持枯萎）→ 裂片滿時痛苦動盪 → 蝕魂術 CD 到就放 → 惡意 CD 到就放 → 2 片以下時黑暗收割 → 免費痛苦動盪在時間內用掉 → 痛苦動盪防溢出 → 吸取靈魂（或暗影箭）填充；召喚暗凝當大爆發。",
+     "opener_burst": "群怪：痛苦掛滿（最多 10~14 隻）→ 3 隻以上疊在一起用腐蝕種子上腐蝕術／枯萎 → 主目標蝕魂術 → 惡意 → 黑暗收割 → 5 片裂片時腐蝕種子。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_soul_449629",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449614",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449707",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_soul_449637",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_soul_449638",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_soul_449624",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_soul_449634",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_soul_449620",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_soul_449703",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_soul_449631",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_soul_1268889",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_soul_1268903",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_aff_980",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_aff_1259790",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_aff_27243",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_aff_48181",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_aff_108558",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_aff_1259825",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_aff_196103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_aff_453172",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wl_aff_264000",
+       "rank": 2,
+       "at_level": 29
+      },
+      {
+       "id": "wl_aff_1257052",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wl_aff_205180",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "wl_aff_453105",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wl_aff_1259811",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_aff_453087",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_aff_1279510",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "wl_aff_459440",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "wl_aff_234876",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wl_aff_453096",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 痛苦",
+       "text": "【鍵 1 痛苦】可以開始用。痛苦：核心疊層 DoT。"
+      },
+      {
+       "min_level": 3,
+       "title": "Lv.3 解鎖 腐蝕術",
+       "text": "【鍵 3 腐蝕術】可以開始用。腐蝕術：基礎持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 痛苦動盪、吸取生命、心志堅定／邪惡狂喜／吸取靈魂",
+       "text": "【鍵 4 痛苦動盪】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。痛苦動盪：高傷 DoT；吸取生命：自身回血；心志堅定：緊急保命減傷。【鍵 2 邪惡狂喜】可以開始用。邪惡狂喜：引爆所有 DoT 傷害。【鍵 5 吸取靈魂】可以開始用。吸取靈魂：填充技。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 腐蝕種子",
+       "text": "【鍵 6 腐蝕種子】可以開始用。腐蝕種子：群怪上毒爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 37,
+       "title": "Lv.37 解鎖 召喚暗凝",
+       "text": "【鍵 8 召喚暗凝】可以開始用。召喚暗凝：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【靈魂收割者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/affliction-warlock-pve-dps-spec-builds-talents",
+      "build": "Delve Talents"
+     }
+    },
+    "mplus_aoe_hellcaller": {
+     "name": "傳奇鑰石群怪流（喚魔者）",
+     "hero_tree": "hellcaller",
+     "summary": "Icy Veins 12.1.7 滿級配點（AoE/Mythic+ Hellcaller Talents），英雄天賦【喚魔者】：在艾澤拉斯的薩特教團中，喚魔者最令人聞風喪膽。喚魔者術士會以腐化自己的靈魂為代價，藉以操弄最邪惡的暗影魔法與魔化火焰。",
+     "one_liner": "痛苦＋腐蝕術（或枯萎）常駐，靈魂裂片不要溢出。",
+     "beginner_principle": "單體：維持痛苦與腐蝕術（點枯萎則維持枯萎）→ 裂片滿時痛苦動盪 → 蝕魂術 CD 到就放 → 惡意 CD 到就放 → 2 片以下時黑暗收割 → 免費痛苦動盪在時間內用掉 → 痛苦動盪防溢出 → 吸取靈魂（或暗影箭）填充；召喚暗凝當大爆發。",
+     "opener_burst": "群怪：痛苦掛滿（最多 10~14 隻）→ 3 隻以上疊在一起用腐蝕種子上腐蝕術／枯萎 → 主目標蝕魂術 → 惡意 → 黑暗收割 → 5 片裂片時腐蝕種子。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_hell_440043",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_hell_440051",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_hell_440055",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_hell_440044",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_hell_440057",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wl_hell_440046",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_hell_1266799",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_hell_1266805",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_hell_1266803",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_hell_440040",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wl_hell_440065",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_hell_440045",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_aff_980",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_aff_1259790",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_aff_27243",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_aff_48181",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_aff_108558",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_aff_1259825",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_aff_196103",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_aff_453172",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "wl_aff_264000",
+       "rank": 2,
+       "at_level": 29
+      },
+      {
+       "id": "wl_aff_1257052",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "wl_aff_205180",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "wl_aff_453105",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "wl_aff_1259811",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_aff_453087",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_aff_1279510",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "wl_aff_1260264",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wl_aff_453096",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 痛苦",
+       "text": "【鍵 1 痛苦】可以開始用。痛苦：核心疊層 DoT。"
+      },
+      {
+       "min_level": 3,
+       "title": "Lv.3 解鎖 腐蝕術",
+       "text": "【鍵 3 腐蝕術】可以開始用。腐蝕術：基礎持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 痛苦動盪、吸取生命、心志堅定／邪惡狂喜／吸取靈魂",
+       "text": "【鍵 4 痛苦動盪】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。痛苦動盪：高傷 DoT；吸取生命：自身回血；心志堅定：緊急保命減傷。【鍵 2 邪惡狂喜】可以開始用。邪惡狂喜：引爆所有 DoT 傷害。【鍵 5 吸取靈魂】可以開始用。吸取靈魂：填充技。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 腐蝕種子",
+       "text": "【鍵 6 腐蝕種子】可以開始用。腐蝕種子：群怪上毒爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 37,
+       "title": "Lv.37 解鎖 召喚暗凝",
+       "text": "【鍵 8 召喚暗凝】可以開始用。召喚暗凝：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【喚魔者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/affliction-warlock-pve-dps-spec-builds-talents",
+      "build": "AoE/Mythic+ Hellcaller Talents"
+     }
+    }
+   }
+  },
+  "demonology": {
+   "name": "惡魔學識（Demonology）",
+   "short_name": "惡魔學識",
+   "recommended": false,
+   "hero_tree_options": [
+    "diabolist",
+    "soul_harvester"
+   ],
+   "tree_title": "惡魔學識專精樹（Demonology Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "wl_dem_426115",
+     "name": "惡魔附身",
+     "en_name": "Demoniac",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      426115
+     ],
+     "plain_desc": "可以使用下列技能：",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_104316",
+     "name": "召喚恐懼潛獵犬",
+     "en_name": "Call Dreadstalkers",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      104316
+     ],
+     "plain_desc": "召喚，持續一段時間。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_dem_1250372",
+     "name": "惡魔智力",
+     "en_name": "Fel Intellect",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      1250372
+     ],
+     "plain_desc": "你的智力提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_416230",
+     "name": "小鬼大將軍",
+     "en_name": "Imp-erator",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      416230
+     ],
+     "plain_desc": "你的狂野小鬼施展魔化火焰箭造成致命一擊的機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_196277",
+     "name": "小鬼爆破",
+     "en_name": "Implosion",
+     "row": 1,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      196277
+     ],
+     "plain_desc": "以惡魔之力將，在接觸時引發猛烈爆炸，對。",
+     "hotkey_impact": "放在【鍵 6】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_dem_264130",
+     "name": "魔能虹吸",
+     "en_name": "Power Siphon",
+     "row": 1,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      264130
+     ],
+     "plain_desc": "立刻犧牲最多，產生，並且使惡魔箭額外造成一定比例傷害。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_dem_30146",
+     "name": "召喚惡魔守衛",
+     "en_name": "Summon Felguard",
+     "row": 1,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      30146
+     ],
+     "plain_desc": "召喚一隻惡魔守衛為你效力，是強大的近戰鬥士。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "wl_dem_1263941",
+     "name": "煉獄迅捷",
+     "en_name": "Infernal Rapidity",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      1263941
+     ],
+     "plain_desc": "當你的狂野小鬼施放魔化火焰箭時，它們有一定比例的機率立即施放另一發效果強度為一定比例的魔化火焰箭。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_453744",
+     "name": "影之符文",
+     "en_name": "Rune of Shadows",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 27,
+     "spell_ids": [
+      453744
+     ],
+     "plain_desc": "暗影箭的施法時間縮短一定比例，傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_386194",
+     "name": "噬肉潛獵者",
+     "en_name": "Carnivorous Stalkers",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 31,
+     "spell_ids": [
+      386194
+     ],
+     "plain_desc": "你的恐懼潛獵犬攻擊後，有一定比例的機率觸發額外的恐懼噬咬。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_453908",
+     "name": "魔性殘暴",
+     "en_name": "Demonic Brutality",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 40,
+     "spell_ids": [
+      453908
+     ],
+     "plain_desc": "你和你的惡魔造成的傷害性致命一擊造成一定比例傷害，而非往常的200%。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_265187",
+     "name": "召喚惡魔暴君",
+     "en_name": "Summon Demonic Tyrant",
+     "row": 2,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      265187
+     ],
+     "plain_desc": "召喚惡魔暴君對目標造成傷害，持續一段時間。場上的每個狂野小鬼和恐懼潛獵犬都會使惡魔暴君造成的傷害提高一定比例。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_dem_1276956",
+     "name": "荒疫之顎",
+     "en_name": "Blighted Maw",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 69,
+     "spell_ids": [
+      1276956
+     ],
+     "plain_desc": "恐懼潛獵犬的尖牙被腐蝕性唾液覆蓋，使恐懼噬咬額外造成傷害，相當於瘟疫傷害所造成傷害的一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_1276746",
+     "name": "暴君奉獻",
+     "en_name": "Tyrant's Oblation",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 49,
+     "spell_ids": [
+      1276746
+     ],
+     "plain_desc": "你的惡魔暴君在作用期間也會強化你，使你的加速提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_453699",
+     "name": "火焰之觸",
+     "en_name": "Flametouched",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      453699
+     ],
+     "plain_desc": "你的恐懼潛獵犬的攻擊速度提高一定比例，致命一擊機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_1240189",
+     "name": "召喚大師",
+     "en_name": "Master Summoner",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      1240189
+     ],
+     "plain_desc": "精通提高一定比例，且你召喚惡魔暴君和召喚惡魔守衛的施法時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_1276947",
+     "name": "惡魔呼喚",
+     "en_name": "Demonic Calling",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 51,
+     "spell_ids": [
+      1276947
+     ],
+     "plain_desc": "召喚恐懼潛獵犬消耗的靈魂裂片降低，且其施法時間縮短一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_1250897",
+     "name": "無良指揮官",
+     "en_name": "Hellbent Commander",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 57,
+     "spell_ids": [
+      1250897
+     ],
+     "plain_desc": "你每控制一隻惡魔，都會使你惡魔造成的傷害提高.1%。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_1251778",
+     "name": "召喚邪惡犬魔",
+     "en_name": "Summon Vilefiend",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 61,
+     "spell_ids": [
+      1251778
+     ],
+     "plain_desc": "召喚恐懼潛獵犬也會召喚邪惡犬魔來協助你戰鬥，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_dem_1281511",
+     "name": "歷劫歸來",
+     "en_name": "To Hell and Back",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 59,
+     "spell_ids": [
+      1281511
+     ],
+     "plain_desc": "每犧牲，魔能虹吸和小鬼爆破就會召喚。以此方式召喚的狂野小鬼會獲得靈魂動盪。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "召喚惡魔暴君",
+     "spell_id": 265187,
+     "category": "延長所有惡魔大爆發",
+     "unlock_level": 24,
+     "resource_hint": "延長所有惡魔大爆發",
+     "required_talent": "wl_dem_265187"
+    },
+    {
+     "key": "2",
+     "skill": "古爾丹之手",
+     "spell_id": 1250273,
+     "category": "消耗裂片召喚野生小鬼",
+     "unlock_level": 10,
+     "resource_hint": "消耗裂片召喚野生小鬼"
+    },
+    {
+     "key": "3",
+     "skill": "召喚恐懼潛獵犬",
+     "spell_id": 104316,
+     "category": "高傷雙犬",
+     "unlock_level": 10,
+     "resource_hint": "高傷雙犬（CD到就放）",
+     "required_talent": "wl_dem_104316"
+    },
+    {
+     "key": "4",
+     "skill": "惡魔箭",
+     "spell_id": 264178,
+     "category": "觸發「魔能之核」亮燈瞬發",
+     "unlock_level": 12,
+     "resource_hint": "觸發「魔能之核」亮燈瞬發"
+    },
+    {
+     "key": "5",
+     "skill": "暗影箭",
+     "spell_id": 686,
+     "category": "讀條產裂片",
+     "unlock_level": 1,
+     "resource_hint": "讀條產裂片"
+    },
+    {
+     "key": "6",
+     "skill": "小鬼爆破",
+     "spell_id": 196277,
+     "category": "引爆小鬼群傷",
+     "unlock_level": 16,
+     "resource_hint": "引爆小鬼群傷",
+     "required_talent": "wl_dem_196277"
+    },
+    {
+     "key": "7",
+     "skill": "惡魔號令",
+     "spell_id": 119898,
+     "category": "遠程斷法",
+     "unlock_level": 29,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt"
+    },
+    {
+     "key": "8",
+     "skill": "魔能虹吸",
+     "spell_id": 264130,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 10,
+     "resource_hint": "魔能之核少、野生小鬼 ≥2 隻時按",
+     "required_talent": "wl_dem_264130"
+    },
+    {
+     "key": "9",
+     "skill": "吸取生命",
+     "spell_id": 234153,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "心志堅定",
+     "spell_id": 104773,
+     "category": "緊急保命減傷",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・崇魔者）",
+     "hero_tree": "diabolist",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "先召恐懼潛獵犬與小鬼，再用召喚惡魔暴君延長所有惡魔。",
+     "beginner_principle": "單體：魔典：小鬼領主 → 魔典：魔化劫毀者 → 召喚惡魔暴君 → 召喚末日守衛 → 魔能之核 ≤2 層且至少 2 隻野生小鬼時魔能虹吸 → 6 隻野生小鬼時小鬼爆破 → 召喚恐懼潛獵犬 → 4~5 片裂片古爾丹之手 → 魔能之核 2 層以上惡魔箭 → 2 片以下煉獄箭 → 暗影箭產裂片。",
+     "opener_burst": "群怪：順序與單體相同；小鬼數量夠時用小鬼爆破換大量範圍傷害。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 44
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_diab_428518",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_diab_428514",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_diab_429893",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_diab_429917",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_diab_429581",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_diab_428522",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_diab_428517",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wl_diab_428911",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_diab_429657",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_diab_429115",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_diab_429899",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_diab_1268716",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_dem_104316",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_dem_426115",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_dem_30146",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_dem_1250372",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_dem_196277",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_dem_416230",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_dem_453744",
+       "rank": 2,
+       "at_level": 27
+      },
+      {
+       "id": "wl_dem_386194",
+       "rank": 2,
+       "at_level": 31
+      },
+      {
+       "id": "wl_dem_453699",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "wl_dem_265187",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_dem_1276746",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_dem_1276947",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "wl_dem_1250897",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wl_dem_1281511",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wl_dem_1251778",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wl_dem_1263941",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_dem_1240189",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wl_dem_1276956",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 暗影箭",
+       "text": "【鍵 5 暗影箭】可以開始用。暗影箭：讀條產裂片。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 古爾丹之手、召喚恐懼潛獵犬、魔能虹吸、吸取生命、心志堅定",
+       "text": "【鍵 2 古爾丹之手】、【鍵 3 召喚恐懼潛獵犬】、【鍵 8 魔能虹吸】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。古爾丹之手：消耗裂片召喚野生小鬼；召喚恐懼潛獵犬：高傷雙犬；魔能虹吸：額外爆發／短冷卻；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 惡魔箭",
+       "text": "【鍵 4 惡魔箭】可以開始用。惡魔箭：觸發「魔能之核」亮燈瞬發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 小鬼爆破",
+       "text": "【鍵 6 小鬼爆破】可以開始用。小鬼爆破：引爆小鬼群傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚惡魔暴君",
+       "text": "【鍵 1 召喚惡魔暴君】可以開始用。召喚惡魔暴君：延長所有惡魔大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【崇魔者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/demonology-warlock-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "general_st_diabolist": {
+     "name": "通用單體流（崇魔者）",
+     "hero_tree": "diabolist",
+     "summary": "Icy Veins 12.1.7 滿級配點（Single-Target Talents），英雄天賦【崇魔者】：燃燒軍團的落敗讓許多強大的惡魔脫離束縛。崇魔者能夠操控一度被認為無法掌控的強大惡魔，並在戰場上釋出從扭曲虛空汲取的異界力量。",
+     "one_liner": "先召恐懼潛獵犬與小鬼，再用召喚惡魔暴君延長所有惡魔。",
+     "beginner_principle": "單體：魔典：小鬼領主 → 魔典：魔化劫毀者 → 召喚惡魔暴君 → 召喚末日守衛 → 魔能之核 ≤2 層且至少 2 隻野生小鬼時魔能虹吸 → 6 隻野生小鬼時小鬼爆破 → 召喚恐懼潛獵犬 → 4~5 片裂片古爾丹之手 → 魔能之核 2 層以上惡魔箭 → 2 片以下煉獄箭 → 暗影箭產裂片。",
+     "opener_burst": "群怪：順序與單體相同；小鬼數量夠時用小鬼爆破換大量範圍傷害。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_diab_428518",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_diab_428514",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_diab_429893",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_diab_429917",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_diab_429581",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_diab_428522",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_diab_428517",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wl_diab_428911",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_diab_429657",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_diab_429115",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_diab_429899",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_diab_1268716",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_dem_104316",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_dem_426115",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_dem_30146",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_dem_1250372",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_dem_196277",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_dem_416230",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_dem_453744",
+       "rank": 2,
+       "at_level": 27
+      },
+      {
+       "id": "wl_dem_386194",
+       "rank": 2,
+       "at_level": 31
+      },
+      {
+       "id": "wl_dem_453908",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_dem_453699",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "wl_dem_265187",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_dem_1276746",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_dem_1276947",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "wl_dem_1250897",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wl_dem_1281511",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wl_dem_1251778",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wl_dem_1263941",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_dem_1240189",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wl_dem_1276956",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 暗影箭",
+       "text": "【鍵 5 暗影箭】可以開始用。暗影箭：讀條產裂片。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 古爾丹之手、召喚恐懼潛獵犬、魔能虹吸、吸取生命、心志堅定",
+       "text": "【鍵 2 古爾丹之手】、【鍵 3 召喚恐懼潛獵犬】、【鍵 8 魔能虹吸】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。古爾丹之手：消耗裂片召喚野生小鬼；召喚恐懼潛獵犬：高傷雙犬；魔能虹吸：額外爆發／短冷卻；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 惡魔箭",
+       "text": "【鍵 4 惡魔箭】可以開始用。惡魔箭：觸發「魔能之核」亮燈瞬發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 小鬼爆破",
+       "text": "【鍵 6 小鬼爆破】可以開始用。小鬼爆破：引爆小鬼群傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚惡魔暴君",
+       "text": "【鍵 1 召喚惡魔暴君】可以開始用。召喚惡魔暴君：延長所有惡魔大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【崇魔者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/demonology-warlock-pve-dps-spec-builds-talents",
+      "build": "Single-Target Talents"
+     }
+    },
+    "mplus_aoe_diabolist": {
+     "name": "傳奇鑰石群怪流（崇魔者）",
+     "hero_tree": "diabolist",
+     "summary": "Icy Veins 12.1.7 滿級配點（AoE/Mythic+ Diabolist Talents），英雄天賦【崇魔者】：燃燒軍團的落敗讓許多強大的惡魔脫離束縛。崇魔者能夠操控一度被認為無法掌控的強大惡魔，並在戰場上釋出從扭曲虛空汲取的異界力量。",
+     "one_liner": "先召恐懼潛獵犬與小鬼，再用召喚惡魔暴君延長所有惡魔。",
+     "beginner_principle": "單體：魔典：小鬼領主 → 魔典：魔化劫毀者 → 召喚惡魔暴君 → 召喚末日守衛 → 魔能之核 ≤2 層且至少 2 隻野生小鬼時魔能虹吸 → 6 隻野生小鬼時小鬼爆破 → 召喚恐懼潛獵犬 → 4~5 片裂片古爾丹之手 → 魔能之核 2 層以上惡魔箭 → 2 片以下煉獄箭 → 暗影箭產裂片。",
+     "opener_burst": "群怪：順序與單體相同；小鬼數量夠時用小鬼爆破換大量範圍傷害。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_diab_428518",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_diab_428514",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_diab_429893",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_diab_429917",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_diab_429581",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_diab_428522",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_diab_428517",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wl_diab_428911",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_diab_429657",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_diab_429115",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_diab_429899",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_diab_1268716",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_dem_104316",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_dem_426115",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_dem_30146",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_dem_1250372",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_dem_196277",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_dem_416230",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_dem_453744",
+       "rank": 2,
+       "at_level": 27
+      },
+      {
+       "id": "wl_dem_386194",
+       "rank": 2,
+       "at_level": 31
+      },
+      {
+       "id": "wl_dem_453908",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_dem_453699",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "wl_dem_265187",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_dem_1276746",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_dem_1276947",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "wl_dem_1250897",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wl_dem_1281511",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wl_dem_1251778",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wl_dem_1263941",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_dem_1240189",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wl_dem_1276956",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 暗影箭",
+       "text": "【鍵 5 暗影箭】可以開始用。暗影箭：讀條產裂片。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 古爾丹之手、召喚恐懼潛獵犬、魔能虹吸、吸取生命、心志堅定",
+       "text": "【鍵 2 古爾丹之手】、【鍵 3 召喚恐懼潛獵犬】、【鍵 8 魔能虹吸】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。古爾丹之手：消耗裂片召喚野生小鬼；召喚恐懼潛獵犬：高傷雙犬；魔能虹吸：額外爆發／短冷卻；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 惡魔箭",
+       "text": "【鍵 4 惡魔箭】可以開始用。惡魔箭：觸發「魔能之核」亮燈瞬發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 小鬼爆破",
+       "text": "【鍵 6 小鬼爆破】可以開始用。小鬼爆破：引爆小鬼群傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚惡魔暴君",
+       "text": "【鍵 1 召喚惡魔暴君】可以開始用。召喚惡魔暴君：延長所有惡魔大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【崇魔者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/demonology-warlock-pve-dps-spec-builds-talents",
+      "build": "AoE/Mythic+ Diabolist Talents"
+     }
+    },
+    "general_st_soul_harvester": {
+     "name": "通用單體流（靈魂收割者）",
+     "hero_tree": "soul_harvester",
+     "summary": "Icy Veins 12.1.7 滿級配點（Single-Target Talents），英雄天賦【靈魂收割者】：雖然只有少數人能掌控蘊藏在靈魂中的力量，但許多人都知道惡魔對死者靈魂共同的渴望。靈魂收割者與來自扭曲虛空的惡魔簽訂契約，成為它們的主人，並用敵人的靈魂供養它們，以換取無與倫比的力量。",
+     "one_liner": "先召恐懼潛獵犬與小鬼，再用召喚惡魔暴君延長所有惡魔。",
+     "beginner_principle": "單體：魔典：小鬼領主 → 魔典：魔化劫毀者 → 召喚惡魔暴君 → 召喚末日守衛 → 魔能之核 ≤2 層且至少 2 隻野生小鬼時魔能虹吸 → 6 隻野生小鬼時小鬼爆破 → 召喚恐懼潛獵犬 → 4~5 片裂片古爾丹之手 → 魔能之核 2 層以上惡魔箭 → 2 片以下煉獄箭 → 暗影箭產裂片。",
+     "opener_burst": "群怪：順序與單體相同；小鬼數量夠時用小鬼爆破換大量範圍傷害。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_soul_449629",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449614",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449707",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_soul_449637",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_soul_449638",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_soul_449624",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_soul_449634",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_soul_449620",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_soul_449703",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_soul_449631",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_soul_1268889",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_soul_1268903",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_dem_104316",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_dem_426115",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_dem_30146",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_dem_1250372",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_dem_264130",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_dem_416230",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_dem_453744",
+       "rank": 2,
+       "at_level": 27
+      },
+      {
+       "id": "wl_dem_453908",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_dem_453699",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "wl_dem_265187",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_dem_1276746",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_dem_1276947",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "wl_dem_1250897",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wl_dem_1251778",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wl_dem_1263941",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_dem_1240189",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 暗影箭",
+       "text": "【鍵 5 暗影箭】可以開始用。暗影箭：讀條產裂片。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 古爾丹之手、召喚恐懼潛獵犬、魔能虹吸、吸取生命、心志堅定",
+       "text": "【鍵 2 古爾丹之手】、【鍵 3 召喚恐懼潛獵犬】、【鍵 8 魔能虹吸】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。古爾丹之手：消耗裂片召喚野生小鬼；召喚恐懼潛獵犬：高傷雙犬；魔能虹吸：額外爆發／短冷卻；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 惡魔箭",
+       "text": "【鍵 4 惡魔箭】可以開始用。惡魔箭：觸發「魔能之核」亮燈瞬發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 小鬼爆破",
+       "text": "【鍵 6 小鬼爆破】可以開始用。小鬼爆破：引爆小鬼群傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚惡魔暴君",
+       "text": "【鍵 1 召喚惡魔暴君】可以開始用。召喚惡魔暴君：延長所有惡魔大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【靈魂收割者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/demonology-warlock-pve-dps-spec-builds-talents",
+      "build": "Single-Target Talents"
+     }
+    },
+    "mplus_aoe_soul_harvester": {
+     "name": "傳奇鑰石群怪流（靈魂收割者）",
+     "hero_tree": "soul_harvester",
+     "summary": "Icy Veins 12.1.7 滿級配點（AoE/Mythic+ Soul Harvester Talents），英雄天賦【靈魂收割者】：雖然只有少數人能掌控蘊藏在靈魂中的力量，但許多人都知道惡魔對死者靈魂共同的渴望。靈魂收割者與來自扭曲虛空的惡魔簽訂契約，成為它們的主人，並用敵人的靈魂供養它們，以換取無與倫比的力量。",
+     "one_liner": "先召恐懼潛獵犬與小鬼，再用召喚惡魔暴君延長所有惡魔。",
+     "beginner_principle": "單體：魔典：小鬼領主 → 魔典：魔化劫毀者 → 召喚惡魔暴君 → 召喚末日守衛 → 魔能之核 ≤2 層且至少 2 隻野生小鬼時魔能虹吸 → 6 隻野生小鬼時小鬼爆破 → 召喚恐懼潛獵犬 → 4~5 片裂片古爾丹之手 → 魔能之核 2 層以上惡魔箭 → 2 片以下煉獄箭 → 暗影箭產裂片。",
+     "opener_burst": "群怪：順序與單體相同；小鬼數量夠時用小鬼爆破換大量範圍傷害。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_soul_449629",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449614",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449707",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_soul_449637",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_soul_449638",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_soul_449624",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_soul_449634",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_soul_449620",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_soul_449703",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_soul_449631",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_soul_1268889",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_soul_1268903",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_dem_104316",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_dem_426115",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_dem_30146",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_dem_1250372",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_dem_196277",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_dem_416230",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_dem_453744",
+       "rank": 2,
+       "at_level": 27
+      },
+      {
+       "id": "wl_dem_386194",
+       "rank": 2,
+       "at_level": 31
+      },
+      {
+       "id": "wl_dem_453908",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_dem_453699",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "wl_dem_265187",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_dem_1276746",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_dem_1276947",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "wl_dem_1250897",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wl_dem_1281511",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wl_dem_1251778",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wl_dem_1263941",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_dem_1240189",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wl_dem_1276956",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 暗影箭",
+       "text": "【鍵 5 暗影箭】可以開始用。暗影箭：讀條產裂片。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 古爾丹之手、召喚恐懼潛獵犬、魔能虹吸、吸取生命、心志堅定",
+       "text": "【鍵 2 古爾丹之手】、【鍵 3 召喚恐懼潛獵犬】、【鍵 8 魔能虹吸】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。古爾丹之手：消耗裂片召喚野生小鬼；召喚恐懼潛獵犬：高傷雙犬；魔能虹吸：額外爆發／短冷卻；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 惡魔箭",
+       "text": "【鍵 4 惡魔箭】可以開始用。惡魔箭：觸發「魔能之核」亮燈瞬發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 小鬼爆破",
+       "text": "【鍵 6 小鬼爆破】可以開始用。小鬼爆破：引爆小鬼群傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚惡魔暴君",
+       "text": "【鍵 1 召喚惡魔暴君】可以開始用。召喚惡魔暴君：延長所有惡魔大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【靈魂收割者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/demonology-warlock-pve-dps-spec-builds-talents",
+      "build": "AoE/Mythic+ Soul Harvester Talents"
+     }
+    },
+    "delve_soul_harvester": {
+     "name": "探究單刷流（靈魂收割者）",
+     "hero_tree": "soul_harvester",
+     "summary": "Icy Veins 12.1.7 滿級配點（Delve Talents），英雄天賦【靈魂收割者】：雖然只有少數人能掌控蘊藏在靈魂中的力量，但許多人都知道惡魔對死者靈魂共同的渴望。靈魂收割者與來自扭曲虛空的惡魔簽訂契約，成為它們的主人，並用敵人的靈魂供養它們，以換取無與倫比的力量。",
+     "one_liner": "先召恐懼潛獵犬與小鬼，再用召喚惡魔暴君延長所有惡魔。",
+     "beginner_principle": "單體：魔典：小鬼領主 → 魔典：魔化劫毀者 → 召喚惡魔暴君 → 召喚末日守衛 → 魔能之核 ≤2 層且至少 2 隻野生小鬼時魔能虹吸 → 6 隻野生小鬼時小鬼爆破 → 召喚恐懼潛獵犬 → 4~5 片裂片古爾丹之手 → 魔能之核 2 層以上惡魔箭 → 2 片以下煉獄箭 → 暗影箭產裂片。",
+     "opener_burst": "群怪：順序與單體相同；小鬼數量夠時用小鬼爆破換大量範圍傷害。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_soul_449629",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449614",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_soul_449707",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_soul_449637",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_soul_449638",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_soul_449624",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_soul_449634",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_soul_449620",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_soul_449703",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_soul_449631",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_soul_1268889",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_soul_1268903",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_dem_104316",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_dem_426115",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_dem_30146",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "wl_dem_1250372",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_dem_196277",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_dem_416230",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_dem_453744",
+       "rank": 2,
+       "at_level": 27
+      },
+      {
+       "id": "wl_dem_386194",
+       "rank": 2,
+       "at_level": 31
+      },
+      {
+       "id": "wl_dem_453908",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_dem_453699",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "wl_dem_265187",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "wl_dem_1276746",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_dem_1276947",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "wl_dem_1250897",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wl_dem_1281511",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "wl_dem_1251778",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "wl_dem_1263941",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_dem_1276956",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 暗影箭",
+       "text": "【鍵 5 暗影箭】可以開始用。暗影箭：讀條產裂片。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 古爾丹之手、召喚恐懼潛獵犬、魔能虹吸、吸取生命、心志堅定",
+       "text": "【鍵 2 古爾丹之手】、【鍵 3 召喚恐懼潛獵犬】、【鍵 8 魔能虹吸】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。古爾丹之手：消耗裂片召喚野生小鬼；召喚恐懼潛獵犬：高傷雙犬；魔能虹吸：額外爆發／短冷卻；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 惡魔箭",
+       "text": "【鍵 4 惡魔箭】可以開始用。惡魔箭：觸發「魔能之核」亮燈瞬發。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 小鬼爆破",
+       "text": "【鍵 6 小鬼爆破】可以開始用。小鬼爆破：引爆小鬼群傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚惡魔暴君",
+       "text": "【鍵 1 召喚惡魔暴君】可以開始用。召喚惡魔暴君：延長所有惡魔大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令",
+       "text": "【鍵 7 惡魔號令】可以開始用。惡魔號令：遠程斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【靈魂收割者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/demonology-warlock-pve-dps-spec-builds-talents",
+      "build": "Delve Talents"
+     }
+    }
+   }
+  },
+  "destruction": {
+   "name": "毀滅（Destruction）",
+   "short_name": "毀滅",
+   "recommended": false,
+   "hero_tree_options": [
+    "hellcaller",
+    "diabolist"
+   ],
+   "tree_title": "毀滅專精樹（Destruction Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "wl_des_116858",
+     "name": "混沌箭",
+     "en_name": "Chaos Bolt",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      116858
+     ],
+     "plain_desc": "釋放毀滅性的混沌衝擊，造成大量致命一擊的混沌傷害。你的致命一擊機率會額外提高其所造成的傷害。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_des_17962",
+     "name": "焚燒",
+     "en_name": "Conflagrate",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      17962
+     ],
+     "plain_desc": "引爆目標，造成。產生。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_des_5740",
+     "name": "火焰之雨",
+     "en_name": "Rain of Fire",
+     "row": 0,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      5740
+     ],
+     "plain_desc": "在目標位置呼喚地獄之火從天而降，在。此法術在選定的位置施放。",
+     "hotkey_impact": "放在【鍵 6】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_des_196406",
+     "name": "爆燃",
+     "en_name": "Backdraft",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      196406
+     ],
+     "plain_desc": "焚燒會讓你下一次燒盡、混沌箭或靈魂之火的施法時間縮短一定比例。最多可賦予。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_1244310",
+     "name": "咆哮之炎",
+     "en_name": "Roaring Blaze",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      1244310
+     ],
+     "plain_desc": "焚燒的傷害提高一定比例。焚燒現在會使目標的獻祭爆發，使其擴散至附近最多。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_388827",
+     "name": "爆炸潛力",
+     "en_name": "Explosive Potential",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      388827
+     ],
+     "plain_desc": "使焚燒的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_388832",
+     "name": "滾燙烈焰",
+     "en_name": "Scalding Flames",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      388832
+     ],
+     "plain_desc": "獻祭的傷害提高一定比例，持續時間延長數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_17877",
+     "name": "暗影灼燒",
+     "en_name": "Shadowburn",
+     "row": 1,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      17877
+     ],
+     "plain_desc": "衝擊目標，造成。只能對生命力低於一定比例的敵人使用。如果目標在，可恢復塊靈魂裂片，並移除其冷卻時間。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_des_387252",
+     "name": "灰燼殘骸",
+     "en_name": "Ashen Remains",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 43,
+     "spell_ids": [
+      387252
+     ],
+     "plain_desc": "對受獻祭影響的目標，混沌箭、暗影灼燒和燒盡造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_1245633",
+     "name": "殘酷魔性",
+     "en_name": "Fiendish Cruelty",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      1245633
+     ],
+     "plain_desc": "混沌箭、焚燒或燒盡造成致命一擊時，有一定比例的機率使你在，且可用在任何目標上，無論其生命力高低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_1122",
+     "name": "召喚煉獄火",
+     "en_name": "Summon Infernal",
+     "row": 2,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      1122
+     ],
+     "plain_desc": "從扭曲虛空中召來一個煉獄火，對其著陸區域的所有敵人造成，並且使他們昏迷。煉獄火會為你效力，每，並且每。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "wl_des_454744",
+     "name": "餘燼風暴",
+     "en_name": "Emberstorm",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      454744
+     ],
+     "plain_desc": "你的火焰法術造成的傷害提高一定比例，且燒盡的施法時間縮短一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_205148",
+     "name": "逆轉熵值",
+     "en_name": "Reverse Entropy",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      205148
+     ],
+     "plain_desc": "你的法術有一定機率賦予你一定比例加速，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_453105",
+     "name": "召喚者之擁",
+     "en_name": "Summoner's Embrace",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 49,
+     "spell_ids": [
+      453105
+     ],
+     "plain_desc": "你的法術和惡魔造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_387103",
+     "name": "毀滅",
+     "en_name": "Ruin",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 61,
+     "spell_ids": [
+      387103
+     ],
+     "plain_desc": "使你的毀滅系法術的致命一擊傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_456951",
+     "name": "強化混沌箭",
+     "en_name": "Improved Chaos Bolt",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      456951
+     ],
+     "plain_desc": "混沌箭的傷害提高一定比例，施法時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_1244928",
+     "name": "毀滅疾速",
+     "en_name": "Destructive Rapidity",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 62,
+     "spell_ids": [
+      1244928
+     ],
+     "plain_desc": "使火焰之雨造成傷害的速度提高一定比例，並使你煉獄火的獻祭造成傷害的速度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_387275",
+     "name": "混沌化身",
+     "en_name": "Chaos Incarnate",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 57,
+     "spell_ids": [
+      387275
+     ],
+     "plain_desc": "混沌箭、火焰之雨和暗影灼燒必定能從你的精通：混沌能量獲得最大效益至少一定比例以上的效果。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_387108",
+     "name": "混沌焚燒",
+     "en_name": "Conflagration of Chaos",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      387108
+     ],
+     "plain_desc": "焚燒和暗影灼燒有一定比例的機率造成致命一擊，並依你的致命一擊機率提高其傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "wl_des_387173",
+     "name": "魔鬼餘燼",
+     "en_name": "Diabolic Embers",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 69,
+     "spell_ids": [
+      387173
+     ],
+     "plain_desc": "燒盡現在會額外產生一定比例靈魂裂片碎塊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "召喚煉獄火",
+     "spell_id": 1122,
+     "category": "大爆發冷卻",
+     "unlock_level": 24,
+     "resource_hint": "大爆發冷卻",
+     "required_talent": "wl_des_1122"
+    },
+    {
+     "key": "2",
+     "skill": "焚燒",
+     "spell_id": 17962,
+     "category": "瞬發高傷＋加速讀條",
+     "unlock_level": 10,
+     "resource_hint": "瞬發高傷＋加速讀條",
+     "required_talent": "wl_des_17962"
+    },
+    {
+     "key": "3",
+     "skill": "混沌箭",
+     "spell_id": 116858,
+     "category": "滿 2+ 裂片超高傷爆發",
+     "unlock_level": 10,
+     "resource_hint": "滿 2+ 裂片超高傷爆發",
+     "required_talent": "wl_des_116858"
+    },
+    {
+     "key": "4",
+     "skill": "獻祭",
+     "spell_id": 348,
+     "category": "保持火焰持續傷害",
+     "unlock_level": 4,
+     "resource_hint": "保持火焰持續傷害",
+     "dot_lock_sec": 12
+    },
+    {
+     "key": "5",
+     "skill": "燒盡",
+     "spell_id": 29722,
+     "category": "主力讀條攢靈魂裂片",
+     "unlock_level": 1,
+     "resource_hint": "主力讀條攢靈魂裂片"
+    },
+    {
+     "key": "6",
+     "skill": "火焰之雨",
+     "spell_id": 5740,
+     "category": "群怪範圍輸出",
+     "unlock_level": 16,
+     "resource_hint": "群怪範圍輸出",
+     "required_talent": "wl_des_5740"
+    },
+    {
+     "key": "7",
+     "skill": "惡魔號令",
+     "spell_id": 119898,
+     "category": "遠程斷法",
+     "unlock_level": 29,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt"
+    },
+    {
+     "key": "8",
+     "skill": "暗影灼燒",
+     "spell_id": 17877,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 29,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "wl_des_17877"
+    },
+    {
+     "key": "9",
+     "skill": "吸取生命",
+     "spell_id": 234153,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "心志堅定",
+     "spell_id": 104773,
+     "category": "緊急保命減傷",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・喚魔者）",
+     "hero_tree": "hellcaller",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "獻祭（或枯萎）常駐，混沌箭避免靈魂裂片溢出。",
+     "beginner_principle": "單體：維持獻祭（點枯萎則維持枯萎）→ 召喚煉獄火 → 惡意 → 暗影灼燒 CD 到就放 → 4 片以下靈魂之火 → 快滿片時混沌箭 → 災變 → 4 片以下煉獄箭 → 引導惡魔火焰 → 焚燒 2 充能時用（可加速混沌箭讀條）→ 焚燒產裂片。",
+     "opener_burst": "群怪：主目標獻祭、盡量多目標上枯萎 → 召喚煉獄火 → 惡意 → 焚燒主目標擴散 → 災變 → 惡意期間暗影灼燒 → 混沌箭／暗影灼燒觸發惡靈儀式 → 4 隻以上火焰之雨。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_hell_440043",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_hell_440051",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_hell_440055",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_hell_440044",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_hell_440057",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wl_hell_440046",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_hell_1266799",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_hell_1266805",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_hell_1266803",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_hell_440040",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wl_hell_440065",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_hell_440045",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_des_116858",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_des_17962",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_des_5740",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_des_196406",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_des_1244310",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_des_388832",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_des_388827",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_des_17877",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wl_des_1122",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wl_des_205148",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wl_des_387252",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wl_des_454744",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "wl_des_453105",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_des_456951",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wl_des_387275",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wl_des_387103",
+       "rank": 2,
+       "at_level": 61
+      },
+      {
+       "id": "wl_des_387108",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_des_1245633",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wl_des_387173",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 燒盡",
+       "text": "【鍵 5 燒盡】可以開始用。燒盡：主力讀條攢靈魂裂片。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 獻祭",
+       "text": "【鍵 4 獻祭】可以開始用。獻祭：保持火焰持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 焚燒、混沌箭、吸取生命、心志堅定",
+       "text": "【鍵 2 焚燒】、【鍵 3 混沌箭】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。焚燒：瞬發高傷＋加速讀條；混沌箭：滿 2+ 裂片超高傷爆發；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 火焰之雨",
+       "text": "【鍵 6 火焰之雨】可以開始用。火焰之雨：群怪範圍輸出。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚煉獄火",
+       "text": "【鍵 1 召喚煉獄火】可以開始用。召喚煉獄火：大爆發冷卻。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令、暗影灼燒",
+       "text": "【鍵 7 惡魔號令】、【鍵 8 暗影灼燒】可以開始用。惡魔號令：遠程斷法；暗影灼燒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【喚魔者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/destruction-warlock-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "general_st_diabolist": {
+     "name": "通用單體流（崇魔者）",
+     "hero_tree": "diabolist",
+     "summary": "Icy Veins 12.1.7 滿級配點（Single-Target Talents），英雄天賦【崇魔者】：燃燒軍團的落敗讓許多強大的惡魔脫離束縛。崇魔者能夠操控一度被認為無法掌控的強大惡魔，並在戰場上釋出從扭曲虛空汲取的異界力量。",
+     "one_liner": "獻祭（或枯萎）常駐，混沌箭避免靈魂裂片溢出。",
+     "beginner_principle": "單體：維持獻祭（點枯萎則維持枯萎）→ 召喚煉獄火 → 惡意 → 暗影灼燒 CD 到就放 → 4 片以下靈魂之火 → 快滿片時混沌箭 → 災變 → 4 片以下煉獄箭 → 引導惡魔火焰 → 焚燒 2 充能時用（可加速混沌箭讀條）→ 焚燒產裂片。",
+     "opener_burst": "群怪：主目標獻祭、盡量多目標上枯萎 → 召喚煉獄火 → 惡意 → 焚燒主目標擴散 → 災變 → 惡意期間暗影灼燒 → 混沌箭／暗影灼燒觸發惡靈儀式 → 4 隻以上火焰之雨。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_diab_428518",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_diab_428514",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_diab_429893",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_diab_429917",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_diab_429581",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_diab_428522",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_diab_428517",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wl_diab_428911",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_diab_429657",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_diab_429115",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_diab_429899",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_diab_1268716",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_des_116858",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_des_17962",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_des_5740",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_des_196406",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_des_1244310",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_des_388832",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_des_388827",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_des_17877",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wl_des_1122",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wl_des_205148",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wl_des_387252",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wl_des_454744",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "wl_des_453105",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_des_456951",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wl_des_387275",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wl_des_387103",
+       "rank": 2,
+       "at_level": 61
+      },
+      {
+       "id": "wl_des_1244928",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_des_387108",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_des_1245633",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wl_des_387173",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 燒盡",
+       "text": "【鍵 5 燒盡】可以開始用。燒盡：主力讀條攢靈魂裂片。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 獻祭",
+       "text": "【鍵 4 獻祭】可以開始用。獻祭：保持火焰持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 焚燒、混沌箭、吸取生命、心志堅定",
+       "text": "【鍵 2 焚燒】、【鍵 3 混沌箭】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。焚燒：瞬發高傷＋加速讀條；混沌箭：滿 2+ 裂片超高傷爆發；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 火焰之雨",
+       "text": "【鍵 6 火焰之雨】可以開始用。火焰之雨：群怪範圍輸出。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚煉獄火",
+       "text": "【鍵 1 召喚煉獄火】可以開始用。召喚煉獄火：大爆發冷卻。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令、暗影灼燒",
+       "text": "【鍵 7 惡魔號令】、【鍵 8 暗影灼燒】可以開始用。惡魔號令：遠程斷法；暗影灼燒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【崇魔者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/destruction-warlock-pve-dps-spec-builds-talents",
+      "build": "Single-Target Talents"
+     }
+    },
+    "mplus_aoe_diabolist": {
+     "name": "傳奇鑰石群怪流（崇魔者）",
+     "hero_tree": "diabolist",
+     "summary": "Icy Veins 12.1.7 滿級配點（AoE/Mythic+ Diabolist Talents），英雄天賦【崇魔者】：燃燒軍團的落敗讓許多強大的惡魔脫離束縛。崇魔者能夠操控一度被認為無法掌控的強大惡魔，並在戰場上釋出從扭曲虛空汲取的異界力量。",
+     "one_liner": "獻祭（或枯萎）常駐，混沌箭避免靈魂裂片溢出。",
+     "beginner_principle": "單體：維持獻祭（點枯萎則維持枯萎）→ 召喚煉獄火 → 惡意 → 暗影灼燒 CD 到就放 → 4 片以下靈魂之火 → 快滿片時混沌箭 → 災變 → 4 片以下煉獄箭 → 引導惡魔火焰 → 焚燒 2 充能時用（可加速混沌箭讀條）→ 焚燒產裂片。",
+     "opener_burst": "群怪：主目標獻祭、盡量多目標上枯萎 → 召喚煉獄火 → 惡意 → 焚燒主目標擴散 → 災變 → 惡意期間暗影灼燒 → 混沌箭／暗影灼燒觸發惡靈儀式 → 4 隻以上火焰之雨。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_diab_428518",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_diab_428514",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_diab_429893",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_diab_429917",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_diab_429581",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "wl_diab_428522",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_diab_428517",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wl_diab_428911",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_diab_429657",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_diab_429115",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_diab_429899",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_diab_1268716",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_des_116858",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_des_17962",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_des_5740",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_des_196406",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_des_1244310",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_des_388832",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_des_388827",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_des_17877",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wl_des_1122",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wl_des_205148",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wl_des_387252",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wl_des_454744",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "wl_des_453105",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_des_456951",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wl_des_387103",
+       "rank": 2,
+       "at_level": 61
+      },
+      {
+       "id": "wl_des_1244928",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_des_387108",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_des_1245633",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wl_des_387173",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 燒盡",
+       "text": "【鍵 5 燒盡】可以開始用。燒盡：主力讀條攢靈魂裂片。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 獻祭",
+       "text": "【鍵 4 獻祭】可以開始用。獻祭：保持火焰持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 焚燒、混沌箭、吸取生命、心志堅定",
+       "text": "【鍵 2 焚燒】、【鍵 3 混沌箭】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。焚燒：瞬發高傷＋加速讀條；混沌箭：滿 2+ 裂片超高傷爆發；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 火焰之雨",
+       "text": "【鍵 6 火焰之雨】可以開始用。火焰之雨：群怪範圍輸出。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚煉獄火",
+       "text": "【鍵 1 召喚煉獄火】可以開始用。召喚煉獄火：大爆發冷卻。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令、暗影灼燒",
+       "text": "【鍵 7 惡魔號令】、【鍵 8 暗影灼燒】可以開始用。惡魔號令：遠程斷法；暗影灼燒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【崇魔者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/destruction-warlock-pve-dps-spec-builds-talents",
+      "build": "AoE/Mythic+ Diabolist Talents"
+     }
+    },
+    "general_st_hellcaller": {
+     "name": "通用單體流（喚魔者）",
+     "hero_tree": "hellcaller",
+     "summary": "Icy Veins 12.1.7 滿級配點（Single-Target Talents），英雄天賦【喚魔者】：在艾澤拉斯的薩特教團中，喚魔者最令人聞風喪膽。喚魔者術士會以腐化自己的靈魂為代價，藉以操弄最邪惡的暗影魔法與魔化火焰。",
+     "one_liner": "獻祭（或枯萎）常駐，混沌箭避免靈魂裂片溢出。",
+     "beginner_principle": "單體：維持獻祭（點枯萎則維持枯萎）→ 召喚煉獄火 → 惡意 → 暗影灼燒 CD 到就放 → 4 片以下靈魂之火 → 快滿片時混沌箭 → 災變 → 4 片以下煉獄箭 → 引導惡魔火焰 → 焚燒 2 充能時用（可加速混沌箭讀條）→ 焚燒產裂片。",
+     "opener_burst": "群怪：主目標獻祭、盡量多目標上枯萎 → 召喚煉獄火 → 惡意 → 焚燒主目標擴散 → 災變 → 惡意期間暗影灼燒 → 混沌箭／暗影灼燒觸發惡靈儀式 → 4 隻以上火焰之雨。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_hell_440043",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_hell_440051",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_hell_440055",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_hell_440044",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_hell_440046",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_hell_1266799",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_hell_1266805",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_hell_1266803",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_hell_440040",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wl_hell_440065",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_hell_440045",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_des_116858",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_des_17962",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_des_5740",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_des_196406",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_des_1244310",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_des_388832",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_des_388827",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_des_17877",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wl_des_1122",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wl_des_205148",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wl_des_387252",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wl_des_454744",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "wl_des_453105",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_des_456951",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wl_des_387275",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wl_des_387103",
+       "rank": 2,
+       "at_level": 61
+      },
+      {
+       "id": "wl_des_1244928",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_des_387108",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_des_1245633",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wl_des_387173",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 燒盡",
+       "text": "【鍵 5 燒盡】可以開始用。燒盡：主力讀條攢靈魂裂片。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 獻祭",
+       "text": "【鍵 4 獻祭】可以開始用。獻祭：保持火焰持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 焚燒、混沌箭、吸取生命、心志堅定",
+       "text": "【鍵 2 焚燒】、【鍵 3 混沌箭】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。焚燒：瞬發高傷＋加速讀條；混沌箭：滿 2+ 裂片超高傷爆發；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 火焰之雨",
+       "text": "【鍵 6 火焰之雨】可以開始用。火焰之雨：群怪範圍輸出。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚煉獄火",
+       "text": "【鍵 1 召喚煉獄火】可以開始用。召喚煉獄火：大爆發冷卻。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令、暗影灼燒",
+       "text": "【鍵 7 惡魔號令】、【鍵 8 暗影灼燒】可以開始用。惡魔號令：遠程斷法；暗影灼燒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【喚魔者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/destruction-warlock-pve-dps-spec-builds-talents",
+      "build": "Single-Target Talents"
+     }
+    },
+    "mplus_aoe_hellcaller": {
+     "name": "傳奇鑰石群怪流（喚魔者）",
+     "hero_tree": "hellcaller",
+     "summary": "Icy Veins 12.1.7 滿級配點（AoE/Mythic+ Hellcaller Talents），英雄天賦【喚魔者】：在艾澤拉斯的薩特教團中，喚魔者最令人聞風喪膽。喚魔者術士會以腐化自己的靈魂為代價，藉以操弄最邪惡的暗影魔法與魔化火焰。",
+     "one_liner": "獻祭（或枯萎）常駐，混沌箭避免靈魂裂片溢出。",
+     "beginner_principle": "單體：維持獻祭（點枯萎則維持枯萎）→ 召喚煉獄火 → 惡意 → 暗影灼燒 CD 到就放 → 4 片以下靈魂之火 → 快滿片時混沌箭 → 災變 → 4 片以下煉獄箭 → 引導惡魔火焰 → 焚燒 2 充能時用（可加速混沌箭讀條）→ 焚燒產裂片。",
+     "opener_burst": "群怪：主目標獻祭、盡量多目標上枯萎 → 召喚煉獄火 → 惡意 → 焚燒主目標擴散 → 災變 → 惡意期間暗影灼燒 → 混沌箭／暗影灼燒觸發惡靈儀式 → 4 隻以上火焰之雨。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_hell_440043",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_hell_440051",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_hell_440055",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_hell_440044",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_hell_440057",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wl_hell_440046",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_hell_1266799",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_hell_1266805",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_hell_1266803",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_hell_440040",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wl_hell_440065",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_hell_440045",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_des_116858",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_des_17962",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_des_5740",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_des_196406",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_des_1244310",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_des_388832",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_des_388827",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_des_17877",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wl_des_1122",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wl_des_205148",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wl_des_387252",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wl_des_454744",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "wl_des_453105",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_des_456951",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wl_des_387275",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "wl_des_387103",
+       "rank": 2,
+       "at_level": 61
+      },
+      {
+       "id": "wl_des_1244928",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_des_387108",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_des_1245633",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wl_des_387173",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 燒盡",
+       "text": "【鍵 5 燒盡】可以開始用。燒盡：主力讀條攢靈魂裂片。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 獻祭",
+       "text": "【鍵 4 獻祭】可以開始用。獻祭：保持火焰持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 焚燒、混沌箭、吸取生命、心志堅定",
+       "text": "【鍵 2 焚燒】、【鍵 3 混沌箭】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。焚燒：瞬發高傷＋加速讀條；混沌箭：滿 2+ 裂片超高傷爆發；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 火焰之雨",
+       "text": "【鍵 6 火焰之雨】可以開始用。火焰之雨：群怪範圍輸出。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚煉獄火",
+       "text": "【鍵 1 召喚煉獄火】可以開始用。召喚煉獄火：大爆發冷卻。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令、暗影灼燒",
+       "text": "【鍵 7 惡魔號令】、【鍵 8 暗影灼燒】可以開始用。惡魔號令：遠程斷法；暗影灼燒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【喚魔者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/destruction-warlock-pve-dps-spec-builds-talents",
+      "build": "AoE/Mythic+ Hellcaller Talents"
+     }
+    },
+    "delve_hellcaller": {
+     "name": "探究單刷流（喚魔者）",
+     "hero_tree": "hellcaller",
+     "summary": "Icy Veins 12.1.7 滿級配點（Delve Talents），英雄天賦【喚魔者】：在艾澤拉斯的薩特教團中，喚魔者最令人聞風喪膽。喚魔者術士會以腐化自己的靈魂為代價，藉以操弄最邪惡的暗影魔法與魔化火焰。",
+     "one_liner": "獻祭（或枯萎）常駐，混沌箭避免靈魂裂片溢出。",
+     "beginner_principle": "單體：維持獻祭（點枯萎則維持枯萎）→ 召喚煉獄火 → 惡意 → 暗影灼燒 CD 到就放 → 4 片以下靈魂之火 → 快滿片時混沌箭 → 災變 → 4 片以下煉獄箭 → 引導惡魔火焰 → 焚燒 2 充能時用（可加速混沌箭讀條）→ 焚燒產裂片。",
+     "opener_burst": "群怪：主目標獻祭、盡量多目標上枯萎 → 召喚煉獄火 → 惡意 → 焚燒主目標擴散 → 災變 → 惡意期間暗影灼燒 → 混沌箭／暗影灼燒觸發惡靈儀式 → 4 隻以上火焰之雨。",
+     "class_points": [
+      {
+       "id": "wl_cls_333889",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_1311653",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "wl_cls_111400",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "wl_cls_219272",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "wl_cls_386124",
+       "rank": 2,
+       "at_level": 18
+      },
+      {
+       "id": "wl_cls_288843",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "wl_cls_386617",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "wl_cls_6789",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "wl_cls_1270693",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "wl_cls_1270691",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "wl_cls_108416",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "wl_cls_386664",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "wl_cls_1270695",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_1271694",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "wl_cls_268358",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "wl_cls_317138",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "wl_cls_108415",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "wl_cls_386689",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_cls_385899",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "wl_cls_111771",
+       "rank": 1,
+       "at_level": 66
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "wl_hell_440043",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "wl_hell_440051",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "wl_hell_440055",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "wl_hell_440044",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "wl_hell_440057",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "wl_hell_440046",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "wl_hell_1266799",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "wl_hell_1266805",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "wl_hell_1266803",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "wl_hell_440040",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "wl_hell_440065",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "wl_hell_440045",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "wl_des_116858",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "wl_des_17962",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "wl_des_5740",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "wl_des_196406",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "wl_des_1244310",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "wl_des_388832",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "wl_des_388827",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "wl_des_17877",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "wl_des_1122",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "wl_des_205148",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "wl_des_387252",
+       "rank": 2,
+       "at_level": 43
+      },
+      {
+       "id": "wl_des_454744",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "wl_des_453105",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "wl_des_456951",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "wl_des_387103",
+       "rank": 2,
+       "at_level": 61
+      },
+      {
+       "id": "wl_des_1244928",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "wl_des_387108",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "wl_des_1245633",
+       "rank": 1,
+       "at_level": 67
+      },
+      {
+       "id": "wl_des_387173",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 燒盡",
+       "text": "【鍵 5 燒盡】可以開始用。燒盡：主力讀條攢靈魂裂片。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 獻祭",
+       "text": "【鍵 4 獻祭】可以開始用。獻祭：保持火焰持續傷害。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 焚燒、混沌箭、吸取生命、心志堅定",
+       "text": "【鍵 2 焚燒】、【鍵 3 混沌箭】、【鍵 9 吸取生命】、【鍵 0 心志堅定】可以開始用。焚燒：瞬發高傷＋加速讀條；混沌箭：滿 2+ 裂片超高傷爆發；吸取生命：自身回血；心志堅定：緊急保命減傷。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 火焰之雨",
+       "text": "【鍵 6 火焰之雨】可以開始用。火焰之雨：群怪範圍輸出。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 召喚煉獄火",
+       "text": "【鍵 1 召喚煉獄火】可以開始用。召喚煉獄火：大爆發冷卻。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 惡魔號令、暗影灼燒",
+       "text": "【鍵 7 惡魔號令】、【鍵 8 暗影灼燒】可以開始用。惡魔號令：遠程斷法；暗影灼燒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【喚魔者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/destruction-warlock-pve-dps-spec-builds-talents",
+      "build": "Delve Talents"
+     }
+    }
+   }
+  }
+ },
+ "aoe_priorities": {
+  "affliction": [
+   "Skill_6",
+   "Skill_2",
+   "Skill_1",
+   "Skill_3",
+   "Skill_4",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "demonology": [
+   "Skill_1",
+   "Skill_6",
+   "Skill_3",
+   "Skill_2",
+   "Skill_4",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "destruction": [
+   "Skill_1",
+   "Skill_6",
+   "Skill_2",
+   "Skill_4",
+   "Skill_5",
+   "Skill_3",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ]
+ },
+ "draft": {
+  "affliction": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "demonology": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "destruction": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  }
+ },
+ "sources": [
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/affliction-warlock-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/affliction-warlock-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/demonology-warlock-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/demonology-warlock-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/destruction-warlock-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/destruction-warlock-leveling-guide"
+  }
+ ]
+}

@@ -375,6 +375,7 @@ def shell(app):
     tabs = [
         ('dashboard', '⚔️ 戰鬥主控台'),
         ('fishing', '🎣 自動釣魚'),
+        ('profession', '⚒️ 生活專業'),
         ('skills', '🎯 技能與採色設定'),
         ('settings', '⚙️ 硬體與進階'),
         ('reports', '📊 戰鬥報告'),
@@ -407,6 +408,7 @@ def shell(app):
 
     app.dashboard_body = bodies['dashboard']
     app.fishing_body = bodies['fishing']
+    app.profession_body = bodies['profession']
     app.skills_body = bodies['skills']
     app.settings_body = bodies['settings']
     app.reports_body = bodies['reports']

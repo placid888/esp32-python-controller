@@ -2,6 +2,8 @@
   "schema_version": 2,
   "game_version": "12.1 (Midnight)",
   "class_id": "rogue",
+  "spec_ids": {"assassination": 259, "outlaw": 260, "subtlety": 261},
+  "starter_spec_ids": [1453],
   "class_name": "盜賊",
   "default_spec": "outlaw",
   "max_level": 90,

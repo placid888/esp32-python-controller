@@ -46,6 +46,16 @@ NODE_FRIENDLY_LABELS = {
     'Skill_8': '鍵 8 綠燈',
     'Skill_9': '鍵 9 綠燈',
     'Skill_0': '鍵 0 綠燈',
+    'Skill_S1': '戰術鍵 S1 綠燈',
+    'Skill_S2': '戰術鍵 S2 綠燈',
+    'Skill_S3': '戰術鍵 S3 綠燈',
+    'Skill_S4': '戰術鍵 S4 綠燈',
+    'Skill_S5': '戰術鍵 S5 綠燈',
+    'Skill_S6': '戰術鍵 S6 綠燈',
+    'Skill_S7': '戰術鍵 S7 綠燈',
+    'Skill_S8': '戰術鍵 S8 綠燈',
+    'Skill_S9': '戰術鍵 S9 綠燈',
+    'Skill_S0': '戰術鍵 S0 綠燈',
 }
 
 _TOKEN_RE = re.compile(
@@ -232,6 +242,28 @@ def load_eab_sync(class_id: str, saved_vars_path=None) -> dict:
             'sample_mode': '3x3',
         }
 
+    # 2b. 第二排戰術格 S1~S0（共 10 格，僅在 actionBar.row2Enabled 為真時啟用）
+    row2_enabled = bool(ab.get('row2Enabled', False)) and bool(ab.get('enabled', True))
+    row2_y = bar_y + int(ab.get('row2OffsetY', 26))
+    for i, key_ch in enumerate('1234567890', start=1):
+        slot_num = 10 + i
+        rule = slot_rules.get(slot_num)
+        slot_enabled = row2_enabled
+        if isinstance(rule, dict) and rule.get('enabled') is False:
+            slot_enabled = False
+        if row2_enabled or isinstance(rule, dict):
+            node_patches[f'Skill_S{key_ch}'] = {
+                'x': start_x + (i - 1) * step_x,
+                'y': row2_y,
+                'enabled': slot_enabled,
+                'mode': 'color',
+                'r': 0,
+                'g': 255,
+                'b': 0,
+                'tolerance': 25,
+                'sample_mode': '3x3',
+            }
+
     # 3. 高血量/王 (Boss)
     boss_patch = None
     boss_cfg = blocks.get('boss')
@@ -301,7 +333,7 @@ def effective_slot_rules(ab: dict, spec_id: int) -> dict:
     by_spec = _lua_get(ab.get('specRules'), int(spec_id or 0))
     legacy = ab.get('slotRules') if isinstance(ab.get('slotRules'), dict) else {}
     out = {}
-    for slot in range(1, 11):
+    for slot in range(1, 21):
         rule = _lua_get(by_spec, slot) if isinstance(by_spec, dict) else None
         if rule is False:
             continue
@@ -345,6 +377,108 @@ def _normalize_snapshot(raw_snap: dict) -> dict:
         'known_passive_names': set(known_passives.values()),
         'action_bar': action_bar,
     }
+
+
+def _resolve_spec_id(class_id: str, spec_name: str, wow_spec_id: int) -> str | None:
+    """從遊戲專精名稱或 ID 對應回 Python class_registry 的 spec_id。"""
+    try:
+        import class_registry
+        cdef = class_registry.definition(class_id)
+    except Exception:
+        return None
+    sname = str(spec_name or '').strip()
+    if sname:
+        for s in cdef.specs:
+            if s.name == sname or sname in s.name or s.name.split(' / ')[0] == sname:
+                return s.id
+    # 常見初始專精（Lv.1~9）沒有對應專精名稱時回傳 None
+    return None
+
+
+def load_latest_character_snapshot(saved_vars_path=None) -> dict | None:
+    """讀取最近一次登入／/reload 的遊戲角色名稱、職業、專精與等級。"""
+    try:
+        path = Path(saved_vars_path) if saved_vars_path else find_saved_variables()
+        if path is None or not path.is_file():
+            return None
+        db = parse_saved_variables_lua(path.read_text(encoding='utf-8', errors='replace'))
+        if not isinstance(db, dict):
+            return None
+
+        wow_to_cls = {v: k for k, v in CLASS_ID_TO_WOW.items()}
+        cand = db.get('lastPlayer') if isinstance(db.get('lastPlayer'), dict) else None
+        if not cand:
+            snaps = db.get('playerSnapshot') if isinstance(db.get('playerSnapshot'), dict) else {}
+            best = None
+            best_ts = -1
+            for _, item in snaps.items():
+                if isinstance(item, dict):
+                    ts = int(item.get('updatedAt') or 0)
+                    if ts >= best_ts:
+                        best_ts = ts
+                        best = item
+            cand = best
+        if not isinstance(cand, dict):
+            return None
+
+        wow_cls = str(cand.get('classFile') or '').upper()
+        cls_id = wow_to_cls.get(wow_cls)
+        if not cls_id:
+            return None
+        lv = max(1, min(90, int(cand.get('level') or 1)))
+        wow_spec = int(cand.get('specID') or 0)
+        spec_name = str(cand.get('specName') or '').strip()
+        spec_id = _resolve_spec_id(cls_id, spec_name, wow_spec)
+        return {
+            'player_name': str(cand.get('playerName') or '').strip(),
+            'realm': str(cand.get('realm') or '').strip(),
+            'class_id': cls_id,
+            'spec_id': spec_id,
+            'spec_name': spec_name,
+            'wow_spec_id': wow_spec,
+            'level': lv,
+            'updated_at': int(cand.get('updatedAt') or 0),
+        }
+    except Exception:
+        return None
+
+
+def resolve_best_character_snapshot(vision=None, identity_cfg=None, saved_vars_path=None) -> dict | None:
+    """合併「即時螢幕身分色塊（免 /reload）」與「SavedVariables 存檔」，優先採用即時最新資料。"""
+    live_snap = None
+    try:
+        import identity_guard
+        cfg = identity_guard.validate(identity_cfg or identity_strip_config_cached(saved_vars_path))
+        if vision is not None:
+            raw = identity_guard.decode_cells(identity_guard.read_cells(vision, cfg))
+        else:
+            from vision import GameVision
+            v = GameVision()
+            try:
+                raw = identity_guard.decode_cells(identity_guard.read_cells(v, cfg))
+            finally:
+                if hasattr(v, 'close'):
+                    v.close()
+        if isinstance(raw, dict) and raw.get('class') and raw.get('name'):
+            live_snap = {
+                'source': 'live_strip',
+                'player_name': str(raw.get('name') or '').strip(),
+                'class_id': str(raw['class']),
+                'spec_id': (raw.get('spec') or None) if not raw.get('starter_spec') else None,
+                'spec_name': '',
+                'level': max(1, min(90, int(raw.get('level') or 1))),
+                'hero': str(raw.get('hero') or ''),
+            }
+    except Exception:
+        live_snap = None
+
+    if live_snap is not None:
+        return live_snap
+
+    disk_snap = load_latest_character_snapshot(saved_vars_path=saved_vars_path)
+    if isinstance(disk_snap, dict):
+        disk_snap['source'] = 'saved_vars'
+    return disk_snap
 
 
 def load_player_snapshot(class_id: str, saved_vars_path=None) -> dict | None:
@@ -400,6 +534,50 @@ def identity_strip_config(saved_vars_path=None) -> dict:
         except (TypeError, ValueError):
             pass
     return out
+
+
+# 插件第一頁色塊的固定顏色（ESP32AssistBlocks.lua DEFAULT_BLOCKS 的 r/g/b × 255）；改邏輯不會改顏色
+BLOCK_COLORS = {
+    'combat': (255, 0, 0), 'mark': (0, 255, 0), 'target': (255, 255, 255), 'proc1': (255, 255, 0),
+    'interrupt': (255, 128, 0), 'proc2': (0, 255, 255), 'boss': (255, 0, 255), 'cd1': (0, 128, 255),
+    'lowhp': (255, 0, 128), 'resource': (128, 255, 0), 'execute': (255, 64, 64), 'selfbuff': (255, 199, 0),
+    'snare': (0, 0, 255),
+}
+
+
+def logic_block(class_id: str, logic_key: str, saved_vars_path=None) -> dict | None:
+    """找出 /eab 第一頁「判斷邏輯」設為 logic_key 而且有啟用的色塊（例如自動群怪的 enemy_count）。
+
+    回傳 {'block', 'x', 'y', 'r', 'g', 'b', 'param'}；找不到回傳 None。
+    """
+    try:
+        path = Path(saved_vars_path) if saved_vars_path else find_saved_variables()
+        if path is None or not path.is_file():
+            return None
+        db = parse_saved_variables_lua(path.read_text(encoding='utf-8', errors='replace'))
+    except (OSError, ValueError):
+        return None
+    wow_class = CLASS_ID_TO_WOW.get(str(class_id or '').lower())
+    classes = db.get('classes') if isinstance(db, dict) else None
+    cls = classes.get(wow_class) if isinstance(classes, dict) and wow_class else None
+    blocks = cls.get('blocks') if isinstance(cls, dict) else None
+    if not isinstance(blocks, dict):
+        return None
+    for key in sorted(blocks):
+        b = blocks[key]
+        if not (isinstance(b, dict) and b.get('enabled') and b.get('logicKey') == logic_key and key in BLOCK_COLORS):
+            continue
+        try:
+            x, y = int(round(float(b['x']))), int(round(float(b['y'])))
+        except (KeyError, TypeError, ValueError):
+            continue
+        r, g, bb = BLOCK_COLORS[key]
+        try:
+            param = int(float(b.get('pct'))) if b.get('pct') is not None else None
+        except (TypeError, ValueError):
+            param = None
+        return {'block': key, 'x': x, 'y': y, 'r': r, 'g': g, 'b': bb, 'param': param}
+    return None
 
 
 def block_position(class_id: str, block_key: str, saved_vars_path=None):

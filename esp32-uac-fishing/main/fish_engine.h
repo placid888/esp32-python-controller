@@ -66,6 +66,8 @@ typedef struct {
 
 void lcd_ctrl_note_hid_action(const char *action, const char *key_label, bool count_hid);
 void lcd_ctrl_set_combat_status(const char *spec, const char *mode, const char *state);
+void lcd_ctrl_set_combat_summary(const char *summary);
+void lcd_ctrl_set_combat_summary_ex(const char *summary, const char lines[4][16], uint8_t count, bool fullscreen, uint32_t duration_ms);
 void lcd_ctrl_set_style(const lcd_style_cfg_t *style);
 void lcd_ctrl_get_style(lcd_style_cfg_t *out);
 void lcd_ctrl_note_lcd_test(const char *msg);

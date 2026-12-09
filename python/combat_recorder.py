@@ -20,9 +20,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from skill_model import SKILL_KEYS
+from skill_model import ALL_SKILL_KEYS
 
-DEFAULT_KEEP_FILES = 60
+DEFAULT_KEEP_FILES = 0  # 0 = 不限制保留場數（可由介面自訂或手動歸零）
 QUEUE_SIZE = 8192
 
 
@@ -42,12 +42,15 @@ def _short_reason(reason):
 
 class CombatRecorder:
     def __init__(self, directory, clock=time.monotonic, wall=time.time, end_grace_s=3.0,
-                 keep_files=DEFAULT_KEEP_FILES, start_thread=True):
+                 keep_files=DEFAULT_KEEP_FILES, start_thread=True, combatlog_tailer=None):
         self.directory = Path(directory)
         self.clock = clock
         self.wall = wall
         self.end_grace_s = float(end_grace_s)
         self.keep_files = int(keep_files)
+        self.combatlog_tailer = combatlog_tailer
+        self.last_combatlog = None
+        self._pending_lcd_summary = None
         self.meta = {}
         self.dropped = 0
         self._q = queue.Queue(maxsize=QUEUE_SIZE)
@@ -75,21 +78,23 @@ class CombatRecorder:
         except queue.Full:
             self.dropped += 1
 
-    def frame(self, t, *, active, gate, lit, chosen, arbitration, priority, casting=False, aoe=False, reason=''):
+    def frame(self, t, *, active, gate, lit, chosen, arbitration, priority, casting=False, aoe=False, reason='',
+              moving=False):
         """每輪偵測呼叫一次；只有內容改變時才排入佇列。"""
-        lit_keys = tuple(SKILL_KEYS[n] for n in priority if n in lit)
-        blocked = tuple(sorted((SKILL_KEYS[n], _short_reason(arbitration.get(n)))
+        lit_keys = tuple(ALL_SKILL_KEYS.get(n, n) for n in priority if n in lit)
+        blocked = tuple(sorted((ALL_SKILL_KEYS.get(n, n), _short_reason(arbitration.get(n)))
                                for n in priority if n in lit and n != chosen))
-        chosen_key = SKILL_KEYS.get(chosen) if chosen else None
-        prio_keys = tuple(SKILL_KEYS[n] for n in priority)
-        key = (bool(active), bool(gate), lit_keys, chosen_key, blocked, prio_keys, bool(casting), bool(aoe), reason)
+        chosen_key = ALL_SKILL_KEYS.get(chosen) if chosen else None
+        prio_keys = tuple(ALL_SKILL_KEYS.get(n, n) for n in priority)
+        key = (bool(active), bool(gate), lit_keys, chosen_key, blocked, prio_keys, bool(casting), bool(aoe), reason,
+               bool(moving))
         if key == self._last_frame_key:
             return
         self._last_frame_key = key
         self._put(('frame', t, {
             'active': bool(active), 'gate': bool(gate), 'lit': list(lit_keys), 'chosen': chosen_key,
             'blocked': dict(blocked), 'priority': list(prio_keys), 'cast': bool(casting), 'aoe': bool(aoe),
-            'reason': reason,
+            'reason': reason, 'moving': bool(moving),
         }))
 
     def dispatch(self, t, *, source, key, queued, delay_ms=0, sched_err_ms=0.0):
@@ -103,6 +108,11 @@ class CombatRecorder:
         if not isinstance(reply, dict):
             return
         self._put(('ack', t, {'status': reply.get('status'), 'action': reply.get('action'), 'msg': reply.get('msg')}))
+
+    def damage(self, summary):
+        """插件脫戰後的傷害結算（damage_strip.Collector 收齊後呼叫）。戰鬥檔已關閉就補寫到剛結束的那一場。"""
+        if isinstance(summary, dict):
+            self._put(('damage', self.clock(), dict(summary)))
 
     def close(self, reason='monitor_stop', timeout=2.0):
         self._put(('close', self.clock(), {'reason': reason}))
@@ -134,6 +144,9 @@ class CombatRecorder:
         if kind == 'close':
             self._close_file(data.get('reason', 'monitor_stop'))
             return True
+        if kind == 'damage':
+            self._write_damage(data)
+            return False
         if kind == 'frame':
             if data['active']:
                 self._inactive_since = None
@@ -151,6 +164,15 @@ class CombatRecorder:
         if self._file is not None:
             self._write(kind, t, data)
         return False
+
+    def _write_damage(self, data):
+        rec = {'type': 'damage', **data}
+        line = json.dumps(rec, ensure_ascii=False, separators=(',', ':')) + '\n'
+        if self._file is not None:
+            self._file.write(line)
+        elif self.finished_paths:
+            with Path(self.finished_paths[-1]).open('a', encoding='utf-8') as f:
+                f.write(line)
 
     def _check_idle(self, now):
         if self._file is not None and self._inactive_since is not None and now - self._inactive_since >= self.end_grace_s:
@@ -172,6 +194,11 @@ class CombatRecorder:
         header = {'type': 'meta', 'started_at': datetime.fromtimestamp(self.wall()).isoformat(timespec='seconds'),
                   **self.meta}
         self._file.write(json.dumps(header, ensure_ascii=False, separators=(',', ':')) + '\n')
+        if self.combatlog_tailer is not None:
+            try:
+                self.combatlog_tailer.mark_fight_start()
+            except Exception:
+                pass
 
     def _write(self, kind, t, data):
         rec = {'type': kind, 't': round(t - self._fight_t0, 3), **data}
@@ -182,6 +209,21 @@ class CombatRecorder:
             return
         try:
             end_t = (self._inactive_since if self._inactive_since is not None else (t if t is not None else self.clock()))
+            if self.combatlog_tailer is not None:
+                try:
+                    cl_summary = self.combatlog_tailer.collect_since_start()
+                    if isinstance(cl_summary, dict):
+                        self.last_combatlog = cl_summary
+                        dur = max(0.5, end_t - self._fight_t0)
+                        total_done = float(cl_summary.get('total_done') or 0)
+                        self._pending_lcd_summary = (
+                            {'total': int(round(total_done)), 'dps': total_done / dur, 'duration': dur, 'readable': True},
+                            cl_summary,
+                        )
+                        cl_rec = {'type': 'combatlog', **cl_summary}
+                        self._file.write(json.dumps(cl_rec, ensure_ascii=False, separators=(',', ':')) + '\n')
+                except Exception:
+                    pass
             rec = {'type': 'end', 't': round(max(0.0, end_t - self._fight_t0), 3), 'reason': reason,
                    'dropped': self.dropped - getattr(self, '_dropped_at_start', 0)}
             self._file.write(json.dumps(rec, ensure_ascii=False, separators=(',', ':')) + '\n')
@@ -192,6 +234,12 @@ class CombatRecorder:
             self._path = None
             self._inactive_since = None
             self._prune()
+
+    def pop_pending_lcd_summary(self):
+        """取出待推播至 ESP32 LCD 的戰鬥紀錄結算 (summary_dict, combatlog_dict)。"""
+        item = getattr(self, '_pending_lcd_summary', None)
+        self._pending_lcd_summary = None
+        return item
 
     def _prune(self):
         try:

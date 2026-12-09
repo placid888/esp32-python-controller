@@ -1,0 +1,1406 @@
+"""全職業（13 職業 × 40 專精，含盜賊 Lv.1~9 新手期）WoW 12.1 Midnight 循環邏輯預設與 /eab 色塊規則產生器。
+
+設計原則：
+1. 技能名稱與解鎖等級完全對齊 wow_spellbook.py（已通過 wago.tools DB2 12.1.7.71319 驗證，絕不使用過時技能）。
+2. 每個職業／專精只宣告自己真正用到的控制項（如連擊點、聖能、靈魂碎片、真氣、精華、怒氣、集中值、觸發發光、潛行起手、斬殺血量、防連發），
+   介面依 (class_id, spec_id, level) 動態渲染，完全不混入其他職業或專精的設定。
+3. 產出的規則直接對應遊戲插件 ESP32AssistBlocks_ActionBar.lua 的 specRules 欄位，並可輸出成 ESP32AssistBlocks_Pending.lua
+   供遊戲內 /reload 一鍵同步快捷列與 /eab 色塊條件。
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+import time
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Any
+
+import class_registry
+import eab_sync
+import profile_store as store
+import reflex_guard
+import settings_backup
+import wow_spellbook
+from skill_model import SKILL_PRIORITY, TACTICAL_SKILL_SLOTS, format_skill_priority, skill_command
+
+
+# 各職業在分頁標題顯示的簡潔圖示
+CLASS_ICONS: dict[str, str] = {
+    'rogue': '🗡️',
+    'hunter': '🏹',
+    'warrior': '⚔️',
+    'mage': '❄️',
+    'paladin': '🛡️',
+    'warlock': '🔥',
+    'druid': '🌿',
+    'priest': '✨',
+    'shaman': '⚡',
+    'death_knight': '💀',
+    'monk': '🥋',
+    'demon_hunter': '😈',
+    'evoker': '🐉',
+}
+
+# 盜賊 Lv.1~9 尚未選專精時的 12.1.7 DB2 驗證新手配鍵（鍵 2 伏擊、鍵 3 剔骨、鍵 6 邪惡攻擊）
+ROGUE_STARTER_SLOTS: tuple[dict[str, Any], ...] = (
+    {'key': '2', 'name': '伏擊', 'id': 8676, 'unlock_level': 4, 'role': 'stealth_opener'},
+    {'key': '3', 'name': '剔骨', 'id': 196819, 'unlock_level': 2, 'role': 'finisher'},
+    {'key': '6', 'name': '邪惡攻擊', 'id': 1752, 'unlock_level': 1, 'role': 'builder'},
+)
+
+# 每個專精的預設控制項定義：
+# kind: 'int' (spinbox) | 'bool' (checkbutton) | 'choice' (combobox)
+@dataclass(frozen=True)
+class LogicKnob:
+    """單一專精專屬的循環調整項目（純資料描述）。"""
+    key: str
+    label: str
+    kind: str  # 'int' | 'bool' | 'choice'
+    default: Any
+    min_val: int = 0
+    max_val: int = 100
+    unit: str = ''
+    hint: str = ''
+    choices: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
+class SpecLogicDefinition:
+    """單一專精的循環摘要、可調參數與 1~0 格規則對照。"""
+    summary: str
+    knobs: tuple[LogicKnob, ...] = ()
+    # 每個槽位（1..10）的規則工廠描述：key 為 '1'..'9','0'，value 為規則模板字典
+    # 支援動態參照 knob 值（例如 {'secMin': '@finisher_cp'}）
+    slot_templates: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # 建議排除於一般輸出燈號外的鍵（例如斷法、保命、藥瓶），對應 exclude_utility_keys=True
+    utility_keys: tuple[str, ...] = ()
+    # 是否顯示獵人既有「鋒銳射擊」／「獵人印記」區塊
+    show_hunter_barbed: bool = False
+    show_hunter_mark: bool = False
+    # 預設開戰模式（None 表示維持使用者設定）
+    default_combat_mode: str | None = None
+    # 補師放在 1~6 的治療技能（技能名稱）：單刷時亮燈就按會浪費在滿血自己身上，
+    # 預設不參與一般輸出（knob exclude_heal_keys），小隊補血由「AoE 與小隊補血」頁的 7~0 負責
+    heal_keys: tuple[str, ...] = ()
+
+
+def _cp_knob(default: int = 4, label: str = '終結技最低連擊點') -> LogicKnob:
+    return LogicKnob('finisher_cp', label, 'int', default, 1, 6, '星', '存滿此星數才亮綠燈施放終結技')
+
+
+def _pwr_knob(key: str, label: str, default: int, max_val: int = 100, unit: str = '') -> LogicKnob:
+    return LogicKnob(key, label, 'int', default, 0, max_val, unit)
+
+
+def _sec_knob(key: str, label: str, default: int, max_val: int = 6, unit: str = '') -> LogicKnob:
+    return LogicKnob(key, label, 'int', default, 1, max_val, unit)
+
+
+def _exec_knob(default: int = 20) -> LogicKnob:
+    return LogicKnob('execute_hp', '斬殺目標血量門檻', 'int', default, 10, 35, '%', '目標血量低於此值才亮斬殺燈')
+
+
+def _bool_knob(key: str, label: str, default: bool = True, hint: str = '') -> LogicKnob:
+    return LogicKnob(key, label, 'bool', default, hint=hint)
+
+
+def _choice_knob(
+    key: str,
+    label: str,
+    default: str,
+    choices: tuple[tuple[str, str], ...],
+    hint: str = '',
+) -> LogicKnob:
+    return LogicKnob(key, label, 'choice', default, hint=hint, choices=choices)
+
+
+# ===== 全 13 職業 × 40 專精 12.1 Midnight 邏輯定義表 =====
+SPEC_LOGIC: dict[tuple[str, str], SpecLogicDefinition] = {
+    # ---------------- 盜賊 (Rogue) ----------------
+    ('rogue', 'outlaw'): SpecLogicDefinition(
+        summary='暴徒循環：鍵 6 邪惡攻擊存星 → 滿星打鍵 4 正中眉心／鍵 5 抹殺(剔骨)；鍵 3 手槍射擊只在免費發光時搶按；鍵 1 劍刃亂舞內建防連發。',
+        knobs=(
+            _cp_knob(4),
+            _bool_knob('proc_glow_only', '手槍射擊限「機會」發光才按', True),
+            _bool_knob('dot_lock_enable', '劍刃亂舞啟用 10 秒防連發', True),
+            _bool_knob('exclude_utility_keys', '鍵 7/9/0 保命與斷法不參與一般輸出', True),
+        ),
+        slot_templates={
+            '劍刃亂舞': {'dotLockSec': '@dot_lock_10'},
+            '手槍射擊': {'requireGlow': '@proc_glow_only'},
+            '正中眉心': {'secMin': '@finisher_cp'},
+            '抹殺': {'secMin': '@finisher_cp'},
+        },
+        utility_keys=('7', '9', '0'),
+        default_combat_mode='manual_first_hit',
+    ),
+    ('rogue', 'assassination'): SpecLogicDefinition(
+        summary='刺殺循環：鍵 3 絞喉起手掛流血 → 鍵 4 截肢存星 → 滿星先掛鍵 2 割裂、再打鍵 1 毒化(剔骨)。',
+        knobs=(
+            _cp_knob(4),
+            _bool_knob('dot_lock_enable', '割裂(16秒)與絞喉(12秒)啟用防連發', True),
+            _bool_knob('exclude_utility_keys', '鍵 6 腳踢與鍵 7/9/0 保命不參與一般輸出', True),
+        ),
+        slot_templates={
+            '毒化': {'secMin': '@finisher_cp'},
+            '割裂': {'secMin': '@finisher_cp', 'dotLockSec': '@dot_lock_16'},
+            '絞喉': {'dotLockSec': '@dot_lock_12'},
+        },
+        utility_keys=('腳踢', '7', '9', '0'),
+        default_combat_mode='manual_first_hit',
+    ),
+    ('rogue', 'subtlety'): SpecLogicDefinition(
+        summary='敏銳循環：潛行／鍵 1 暗影之舞期間用鍵 2 暗影打擊高傷集星，平時鍵 5 背刺存星 → 滿星打鍵 4 幻影秘技／鍵 3 剔骨。',
+        knobs=(
+            _cp_knob(4),
+            _bool_knob('stealth_only_opener', '暗影打擊限潛行／暗影之舞才亮燈', True),
+            _bool_knob('exclude_utility_keys', '鍵 7/9/0 保命與斷法不參與一般輸出', True),
+        ),
+        slot_templates={
+            '暗影打擊': {'stealthOnly': '@stealth_only_opener'},
+            '剔骨': {'secMin': '@finisher_cp'},
+            '幻影秘技': {'secMin': '@finisher_cp'},
+        },
+        utility_keys=('7', '9', '0'),
+        default_combat_mode='manual_first_hit',
+    ),
+
+    # ---------------- 獵人 (Hunter) ----------------
+    ('hunter', 'beast_mastery'): SpecLogicDefinition(
+        summary='野獸控制（12.1）：狂野怒火爆發 → 擊殺命令 → 黑蝕箭發光 → 鋒銳射擊維持狂亂 → 眼鏡蛇射擊保留集中值。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '眼鏡蛇射擊最低集中值', 50, 120, '集中'),
+            _bool_knob('proc_glow_only', '黑蝕箭限觸發發光優先按', False),
+        ),
+        slot_templates={
+            '黑蝕箭': {'requireGlow': '@proc_glow_only'},
+            '眼鏡蛇射擊': {'pwrMin': '@spender_pwr_min'},
+        },
+        show_hunter_barbed=True,
+        show_hunter_mark=True,
+    ),
+    ('hunter', 'marksmanship'): SpecLogicDefinition(
+        summary='射擊（12.1）：強擊爆發 → 瞄準射擊主力 → 擊殺射擊／黑蝕箭斬殺 → 急速射擊回能 → 秘法射擊保留集中值。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '秘法射擊最低集中值', 45, 120, '集中'),
+            _exec_knob(20),
+        ),
+        slot_templates={
+            '擊殺射擊': {'tgtHpBelow': '@execute_hp'},
+            '秘法射擊': {'pwrMin': '@spender_pwr_min'},
+        },
+        show_hunter_barbed=False,
+        show_hunter_mark=True,
+    ),
+    ('hunter', 'survival'): SpecLogicDefinition(
+        summary='生存（12.1）：擊倒同步爆發 → 擊殺命令回能 → 火槍／野火炸彈 CD 到就放 → 猛禽一擊保留集中值。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '猛禽一擊最低集中值', 40, 120, '集中'),
+        ),
+        slot_templates={
+            '猛禽一擊': {'pwrMin': '@spender_pwr_min'},
+        },
+        show_hunter_barbed=False,
+        show_hunter_mark=True,
+    ),
+
+    # ---------------- 戰士 (Warrior) ----------------
+    ('warrior', 'arms'): SpecLogicDefinition(
+        summary='武器戰（12.1）：低血量鍵 1 斬殺優先 → 鍵 3 千鈞潰擊破甲 → 鍵 2 致死打擊 → 鍵 4 壓制增傷。',
+        knobs=(
+            _exec_knob(20),
+            _pwr_knob('spender_pwr_min', '旋風斬最低怒氣門檻', 40, 100, '怒氣'),
+        ),
+        slot_templates={
+            '斬殺': {'tgtHpBelow': '@execute_hp'},
+            '旋風斬': {'pwrMin': '@spender_pwr_min'},
+        },
+    ),
+    ('warrior', 'fury'): SpecLogicDefinition(
+        summary='狂怒戰（12.1）：鍵 1 魯莽爆發 → 怒氣滿立刻按鍵 2 暴怒觸發激怒 → 低血量鍵 3 斬殺 → 嗜血／狂怒之擊集怒。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '暴怒最低怒氣門檻', 80, 100, '怒氣'),
+            _exec_knob(20),
+        ),
+        slot_templates={
+            '暴怒': {'pwrMin': '@spender_pwr_min'},
+            '斬殺': {'tgtHpBelow': '@execute_hp'},
+        },
+    ),
+    ('warrior', 'protection'): SpecLogicDefinition(
+        summary='防護戰（12.1）：優先維持鍵 1 盾牌格擋與鍵 6 無視苦痛減傷 → 鍵 3 盾牌猛擊／鍵 4 雷霆一擊拉怪 → 鍵 5 復仇發光免費按。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '無視苦痛最低怒氣', 40, 100, '怒氣'),
+            _bool_knob('proc_glow_only', '復仇限免費發光才按', True),
+        ),
+        slot_templates={
+            '復仇': {'requireGlow': '@proc_glow_only'},
+            '無視苦痛': {'pwrMin': '@spender_pwr_min'},
+        },
+    ),
+
+    # ---------------- 法師 (Mage) ----------------
+    ('mage', 'frost'): SpecLogicDefinition(
+        summary='冰霜法（12.1）：鍵 5 寒冰箭讀條觸發 → 鍵 2 冰霜長矛(冰指)／鍵 3 冰雪紛飛(腦部凍結)限發光立刻搶按。',
+        knobs=(
+            _bool_knob('proc_glow_only', '冰霜長矛與冰雪紛飛限觸發發光才按', True),
+        ),
+        slot_templates={
+            '冰霜長矛': {'requireGlow': '@proc_glow_only'},
+            '冰雪紛飛': {'requireGlow': '@proc_glow_only'},
+        },
+    ),
+    ('mage', 'fire'): SpecLogicDefinition(
+        summary='火焰法（12.1）：鍵 1 燃灼期間傾瀉瞬發 → 鍵 2 炎爆術限「焦炎之痕」發光瞬發，避免硬讀炎爆。',
+        knobs=(
+            _bool_knob('proc_glow_only', '炎爆術限「焦炎之痕」發光才按', True),
+        ),
+        slot_templates={
+            '炎爆術': {'requireGlow': '@proc_glow_only'},
+        },
+    ),
+    ('mage', 'arcane'): SpecLogicDefinition(
+        summary='秘法法（12.1）：鍵 2 秘法飛彈限節能施法發光 → 鍵 3 秘法衝擊疊層 → 鍵 4 秘法彈幕達充能門檻消層。',
+        knobs=(
+            _bool_knob('proc_glow_only', '秘法飛彈限「節能施法」發光才按', True),
+            _sec_knob('arcane_charges', '秘法彈幕最低秘法充能', 4, 4, '層'),
+        ),
+        slot_templates={
+            '秘法飛彈': {'requireGlow': '@proc_glow_only'},
+            '秘法彈幕': {'secMin': '@arcane_charges'},
+        },
+    ),
+
+    # ---------------- 聖騎士 (Paladin) ----------------
+    ('paladin', 'retribution'): SpecLogicDefinition(
+        summary='懲戒騎（12.1）：審判／正義之刃／十字軍聖擊產聖能 → 滿聖能施放鍵 2 聖殿騎士之裁決（AoE 用鍵 6 神性風暴）。',
+        knobs=(
+            _sec_knob('holy_power_min', '終結技最低聖能', 3, 5, '聖能'),
+        ),
+        slot_templates={
+            '聖殿騎士之裁決': {'secMin': '@holy_power_min'},
+            '神性風暴': {'secMin': '@holy_power_min'},
+        },
+    ),
+    ('paladin', 'protection'): SpecLogicDefinition(
+        summary='防護騎（12.1）：復仇之盾／審判／奉獻拉怪產聖能 → 滿聖能常駐鍵 3 公正之盾加護甲，低血量鍵 1 榮耀聖言自補。',
+        knobs=(
+            _sec_knob('holy_power_min', '公正之盾最低聖能', 3, 5, '聖能'),
+            _bool_knob('exclude_utility_keys', '鍵 1 榮耀聖言交給低血量反射層（不搶輸出）', True),
+        ),
+        slot_templates={
+            '公正之盾': {'secMin': '@holy_power_min'},
+        },
+        utility_keys=('榮耀聖言',),
+    ),
+    ('paladin', 'holy'): SpecLogicDefinition(
+        summary='神聖騎（12.1）：神聖震擊／十字軍聖擊產聖能，小隊補血請在「AoE 與小隊補血」頁設定；單刷時鍵 3 榮耀聖言依聖能門檻施放。',
+        knobs=(
+            _sec_knob('holy_power_min', '榮耀聖言最低聖能', 3, 5, '聖能'),
+        ),
+        slot_templates={
+            '榮耀聖言': {'secMin': '@holy_power_min'},
+        },
+        heal_keys=('聖光閃現',),
+    ),
+
+    # ---------------- 術士 (Warlock) ----------------
+    ('warlock', 'affliction'): SpecLogicDefinition(
+        summary='痛苦術（12.1）：維持痛苦／腐蝕術 DoT（自動防連發）→ 碎片夠了再打痛苦動盪／邪惡狂喜，腐蝕種子群怪。',
+        knobs=(
+            _bool_knob('dot_lock_enable', '痛苦(13秒)與腐蝕術(10秒)啟用防連發', True),
+            _sec_knob('shards_min', '碎片消耗技最低靈魂碎片', 2, 5, '碎片'),
+        ),
+        slot_templates={
+            '痛苦': {'dotLockSec': '@dot_lock_13'},
+            '腐蝕術': {'dotLockSec': '@dot_lock_10'},
+            '痛苦動盪': {'secMin': '@shards_min'},
+            '邪惡狂喜': {'secMin': '@shards_min'},
+        },
+    ),
+    ('warlock', 'demonology'): SpecLogicDefinition(
+        summary='惡魔術（12.1）：暗影箭／惡魔箭產碎片 → 碎片夠了施放古爾丹之手召喚小鬼，召喚恐懼潛獵犬需 2 碎片。',
+        knobs=(
+            _sec_knob('shards_min', '古爾丹之手最低靈魂碎片', 3, 5, '碎片'),
+        ),
+        slot_templates={
+            '古爾丹之手': {'secMin': '@shards_min'},
+            '召喚恐懼潛獵犬': {'secMin': 2},
+        },
+    ),
+    ('warlock', 'destruction'): SpecLogicDefinition(
+        summary='毀滅術（12.1）：維持獻祭 DoT（防連發）→ 焚燒／燒盡產碎片 → 碎片夠了施放混沌箭爆發。',
+        knobs=(
+            _sec_knob('shards_min', '混沌箭最低靈魂碎片', 2, 5, '碎片'),
+            _bool_knob('dot_lock_enable', '獻祭啟用 13 秒防連發', True),
+        ),
+        slot_templates={
+            '混沌箭': {'secMin': '@shards_min'},
+            '獻祭': {'dotLockSec': '@dot_lock_13'},
+        },
+    ),
+
+    # ---------------- 德魯伊 (Druid) ----------------
+    ('druid', 'feral'): SpecLogicDefinition(
+        summary='野性德（12.1）：撕碎／掃擊存連擊點（掃擊流血防連發）→ 滿星掛撕扯（防連發）與兇猛撕咬終結。',
+        knobs=(
+            _cp_knob(5),
+            _bool_knob('dot_lock_enable', '撕扯(16秒)與掃擊(12秒)啟用防連發', True),
+        ),
+        slot_templates={
+            '兇猛撕咬': {'secMin': '@finisher_cp'},
+            '撕扯': {'secMin': '@finisher_cp', 'dotLockSec': '@dot_lock_16'},
+            '掃擊': {'dotLockSec': '@dot_lock_12'},
+        },
+    ),
+    ('druid', 'balance'): SpecLogicDefinition(
+        summary='平衡德（12.1）：維持月火術／日炎術 DoT（防連發）→ 憤怒／星火術攢星能 → 達門檻施放星湧術。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '星湧術最低星能', 40, 100, '星能'),
+            _bool_knob('dot_lock_enable', '月火(12秒)與日炎(10秒)啟用防連發', True),
+        ),
+        slot_templates={
+            '星湧術': {'pwrMin': '@spender_pwr_min'},
+            '月火術': {'dotLockSec': '@dot_lock_12'},
+            '日炎術': {'dotLockSec': '@dot_lock_10'},
+        },
+    ),
+    ('druid', 'guardian'): SpecLogicDefinition(
+        summary='守護德（12.1）：割碎／痛擊拉怪產怒氣 → 達怒氣門檻常駐鋼鐵毛皮護甲。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '鋼鐵毛皮最低怒氣', 40, 100, '怒氣'),
+        ),
+        slot_templates={
+            '鋼鐵毛皮': {'pwrMin': '@spender_pwr_min'},
+        },
+    ),
+    ('druid', 'restoration'): SpecLogicDefinition(
+        summary='恢復德（12.1）：小隊預鋪 HoT 請在「AoE 與小隊補血」頁設定；單刷輸出鍵 5 月火術自動啟用防連發。',
+        knobs=(
+            _bool_knob('dot_lock_enable', '月火術啟用 12 秒防連發', True),
+        ),
+        slot_templates={
+            '月火術': {'dotLockSec': '@dot_lock_12'},
+        },
+        heal_keys=('回春術', '迅癒', '癒合', '野性痊癒'),
+    ),
+
+    # ---------------- 牧師 (Priest) ----------------
+    ('priest', 'shadow'): SpecLogicDefinition(
+        summary='暗影牧（12.1）：吸血之觸＋暗言術：痛常駐（防連發）→ 心靈震爆產狂亂值 → 狂亂值夠了打暗言術：瘋，精神鞭笞填充。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '暗言術：瘋最低狂亂值', 50, 100, '狂亂'),
+            _bool_knob('dot_lock_enable', '吸血之觸(16秒)與暗言術：痛(12秒)啟用防連發', True),
+            LogicKnob('swd_execute', '暗言術：死目標血量門檻', 'int', 20, 0, 35, '%', '目標血量低於此值才按（0＝不限，CD 到就按）'),
+        ),
+        slot_templates={
+            '暗言術：瘋': {'pwrMin': '@spender_pwr_min'},
+            '吸血之觸': {'dotLockSec': '@dot_lock_16'},
+            '暗言術：痛': {'dotLockSec': '@dot_lock_12'},
+            '暗言術：死': {'tgtHpBelow': '@swd_execute'},
+        },
+    ),
+    ('priest', 'discipline'): SpecLogicDefinition(
+        summary='戒律牧（12.1）：套盾鋪贖罪後打懺悟／心靈震爆／懲擊轉化治療；鍵 3 暗言術：痛自動啟用防連發。',
+        knobs=(
+            _bool_knob('dot_lock_enable', '暗言術：痛啟用 12 秒防連發', True),
+        ),
+        slot_templates={
+            '暗言術：痛': {'dotLockSec': '@dot_lock_12'},
+        },
+        heal_keys=('快速治療',),
+    ),
+    ('priest', 'holy'): SpecLogicDefinition(
+        summary='神聖牧（12.1）：副本補血請在「AoE 與小隊補血」頁設定；單刷時鍵 1 神聖之火 CD 到就放、鍵 3 神聖新星群怪、鍵 5 懲擊填充。',
+        knobs=(),
+        slot_templates={},
+        heal_keys=('聖言術：寧', '快速治療', '癒合禱言'),
+    ),
+
+    # ---------------- 薩滿 (Shaman) ----------------
+    ('shaman', 'enhancement'): SpecLogicDefinition(
+        summary='增強薩（12.1）：鍵 2 風暴打擊亮燈必按 → 鍵 3 閃電箭限氣漩武器發光瞬發 → 鍵 5 烈焰震擊防連發。',
+        knobs=(
+            _bool_knob('proc_glow_only', '閃電箭限氣漩武器發光才瞬發', True),
+            _bool_knob('dot_lock_enable', '烈焰震擊啟用 12 秒防連發', True),
+        ),
+        slot_templates={
+            '閃電箭': {'requireGlow': '@proc_glow_only'},
+            '烈焰震擊': {'dotLockSec': '@dot_lock_12'},
+        },
+    ),
+    ('shaman', 'elemental'): SpecLogicDefinition(
+        summary='元素薩（12.1）：鍵 4 烈焰震擊掛火（防連發）→ 鍵 2 熔岩爆發 → 滿元能打鍵 3 大地震擊。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '大地震擊最低元能', 60, 100, '元能'),
+            _bool_knob('dot_lock_enable', '烈焰震擊啟用 12 秒防連發', True),
+        ),
+        slot_templates={
+            '大地震擊': {'pwrMin': '@spender_pwr_min'},
+            '烈焰震擊': {'dotLockSec': '@dot_lock_12'},
+        },
+    ),
+    ('shaman', 'restoration'): SpecLogicDefinition(
+        summary='恢復薩（12.1）：副本補血請在「AoE 與小隊補血」頁設定；輔助輸出鍵 4 烈焰震擊自動啟用防連發。',
+        knobs=(
+            _bool_knob('dot_lock_enable', '烈焰震擊啟用 12 秒防連發', True),
+        ),
+        slot_templates={
+            '烈焰震擊': {'dotLockSec': '@dot_lock_12'},
+        },
+        heal_keys=('激流', '洶湧治療', '治療鍊'),
+    ),
+
+    # ---------------- 死亡騎士 (Death Knight) ----------------
+    ('death_knight', 'frost'): SpecLogicDefinition(
+        summary='冰霜死騎（12.1）：鍵 1 冰霜之柱爆發 → 鍵 2 滅寂主力 → 鍵 3 凜風衝擊（白霜發光免費）→ 鍵 4 冰霜打擊洩符能。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '冰霜打擊最低符能', 35, 100, '符能'),
+            _bool_knob('proc_glow_only', '凜風衝擊限「白霜」發光才按', False),
+            _bool_knob('exclude_utility_keys', '鍵 6 死亡打擊留給低血量保命（不搶輸出）', True),
+        ),
+        slot_templates={
+            '凜風衝擊': {'requireGlow': '@proc_glow_only'},
+            '冰霜打擊': {'pwrMin': '@spender_pwr_min'},
+        },
+        utility_keys=('死亡打擊',),
+    ),
+    ('death_knight', 'unholy'): SpecLogicDefinition(
+        summary='穢邪死騎（12.1）：鍵 3 疫病爆發上毒（防連發）→ 鍵 4 膿瘡潰擊上傷口 → 鍵 2 天譴打擊引爆 → 鍵 5 死亡纏繞洩符能。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '死亡纏繞最低符能', 40, 100, '符能'),
+            _bool_knob('dot_lock_enable', '疫病爆發啟用 14 秒防連發', True),
+        ),
+        slot_templates={
+            '疫病爆發': {'dotLockSec': '@dot_lock_14'},
+            '死亡纏繞': {'pwrMin': '@spender_pwr_min'},
+        },
+    ),
+    ('death_knight', 'blood'): SpecLogicDefinition(
+        summary='血魄死騎（12.1）：撕骨裂髓維持骸骨之盾 → 沸血術／碎心打擊產符能 → 保留符能給鍵 4 死亡打擊大口回血。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '死亡打擊最低符能', 45, 100, '符能'),
+        ),
+        slot_templates={
+            '死亡打擊': {'pwrMin': '@spender_pwr_min'},
+        },
+    ),
+
+    # ---------------- 武僧 (Monk) ----------------
+    ('monk', 'windwalker'): SpecLogicDefinition(
+        summary='御風武僧（12.1）：鍵 5 虎掌產真氣 → 鍵 2 翔陽腳／鍵 3 狂拳連打／鍵 4 滅寂腿依真氣門檻施放；低血量鍵 1 幽冥掌秒殺。',
+        knobs=(
+            _sec_knob('chi_min', '狂拳連打最低真氣', 3, 5, '真氣'),
+            _exec_knob(15),
+        ),
+        slot_templates={
+            '幽冥掌': {'tgtHpBelow': '@execute_hp'},
+            '翔陽腳': {'secMin': 2},
+            '狂拳連打': {'secMin': '@chi_min'},
+            '滅寂腿': {'secMin': 1},
+        },
+    ),
+    ('monk', 'brewmaster'): SpecLogicDefinition(
+        summary='釀酒武僧（12.1）：酒罈破／火焰吐息／滅寂腿核心減傷拉怪 → 鍵 5 虎掌保留能量不卡資源。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '虎掌最低能量保留', 55, 100, '能量'),
+        ),
+        slot_templates={
+            '虎掌': {'pwrMin': '@spender_pwr_min'},
+        },
+    ),
+    ('monk', 'mistweaver'): SpecLogicDefinition(
+        summary='織霧武僧（12.1）：近戰虎掌／滅寂腿／翔陽腳觸發轉化治療；小隊補血請在「AoE 與小隊補血」頁設定。',
+        knobs=(),
+        slot_templates={},
+        heal_keys=('回生迷霧', '生氣勃勃'),
+    ),
+
+    # ---------------- 惡魔獵人 (Demon Hunter) ----------------
+    ('demon_hunter', 'havoc'): SpecLogicDefinition(
+        summary='災虐惡魔獵人（12.1）：惡魔化身／魔眼光束大爆發 → 劍刃之舞 CD 到就放 → 混沌之擊依魔怒門檻洩怒。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '混沌之擊最低魔怒', 40, 120, '魔怒'),
+        ),
+        slot_templates={
+            '混沌之擊': {'pwrMin': '@spender_pwr_min'},
+        },
+    ),
+    ('demon_hunter', 'vengeance'): SpecLogicDefinition(
+        summary='復仇惡魔獵人（12.1）：惡魔尖刺常駐減傷 → 獻祭光環／火焰符印拉怪 → 破魂斬依魔怒門檻吃魂回血。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '破魂斬最低魔怒', 35, 120, '魔怒'),
+        ),
+        slot_templates={
+            '破魂斬': {'pwrMin': '@spender_pwr_min'},
+        },
+    ),
+    ('demon_hunter', 'devourer'): SpecLogicDefinition(
+        summary='噬滅惡魔獵人（12.1 新專精）：虛無惡魔化身爆發 → 鍵 5 吞噬／鍵 4 虛無之刃產能 → 鍵 2 收割／鍵 3 虛無射線傾瀉；鍵 6 干擾為斷法不參與輸出。',
+        knobs=(
+            _pwr_knob('spender_pwr_min', '虛無射線最低能量門檻', 40, 100, '能量'),
+            _bool_knob('exclude_utility_keys', '鍵 6 干擾（斷法）不參與一般輸出', True),
+        ),
+        slot_templates={
+            '虛無射線': {'pwrMin': '@spender_pwr_min'},
+        },
+        utility_keys=('干擾',),
+    ),
+
+    # ---------------- 喚能師 (Evoker) ----------------
+    ('evoker', 'devastation'): SpecLogicDefinition(
+        summary='破滅喚能師（12.1）：龍之怒爆發 → 火焰之息／永恆奔騰蓄力 → 鍵 2 崩解達精華門檻施放。',
+        knobs=(
+            _sec_knob('essence_min', '崩解最低精華', 3, 6, '精華'),
+        ),
+        slot_templates={
+            '崩解': {'secMin': '@essence_min'},
+        },
+    ),
+    ('evoker', 'augmentation'): SpecLogicDefinition(
+        summary='強化喚能師（12.1）：鍵 1 黯黑力量維持團隊增傷（防連發）→ 鍵 2 爆發延長覆蓋（依精華門檻）。',
+        knobs=(
+            _sec_knob('essence_min', '爆發最低精華', 2, 6, '精華'),
+            _bool_knob('dot_lock_enable', '黯黑力量啟用 20 秒防連發', True),
+        ),
+        slot_templates={
+            '黯黑力量': {'dotLockSec': '@dot_lock_20'},
+            '爆發': {'secMin': '@essence_min'},
+        },
+    ),
+    ('evoker', 'preservation'): SpecLogicDefinition(
+        summary='護存喚能師（12.1）：小隊補血請在「AoE 與小隊補血」頁設定；翡翠之花依精華門檻施放。',
+        knobs=(
+            _sec_knob('essence_min', '翡翠之花最低精華', 3, 6, '精華'),
+        ),
+        slot_templates={
+            '翡翠之花': {'secMin': '@essence_min'},
+        },
+        heal_keys=('夢境之息', '回音', '翡翠之花', '靈魂綻放'),
+    ),
+}
+
+# 盜賊 Lv.1~9 新手專屬邏輯定義（尚未選專精）
+ROGUE_STARTER_LOGIC = SpecLogicDefinition(
+    summary='盜賊新手期（Lv.1~9 未選專精）：鍵 6 邪惡攻擊存星 → 滿星打鍵 3 剔骨；鍵 2 伏擊只在潛行時亮燈；鍵 7/9/0 不參與一般輸出。',
+    knobs=(
+        _cp_knob(4, '剔骨最低連擊點'),
+        _bool_knob('stealth_only_opener', '伏擊（Lv.4 解鎖）限潛行起手亮燈', True),
+        _bool_knob('exclude_utility_keys', '鍵 7/9/0（含種族技／保命）不參與一般輸出', True),
+    ),
+    slot_templates={
+        '2': {'stealthOnly': '@stealth_only_opener'},
+        '3': {'secMin': '@finisher_cp'},
+    },
+    utility_keys=('7', '9', '0'),
+    default_combat_mode='manual_first_hit',
+)
+
+
+def is_rogue_starter(class_id: str, level: int) -> bool:
+    """盜賊 Lv.1~9 尚未解鎖專精時，切換至新手精簡循環。"""
+    return str(class_id) == 'rogue' and int(level or 1) < 10
+
+
+# 全職業第二行戰術格（S1~S6，邏輯槽位 11..16，對應遊戲 Dominos 第二排 Shift+1~Shift+6）
+# 預設關閉，勾選「啟用智能目標情境切換」後才會啟用第二排色塊與自動情境判定：
+#   - targetMode='control'：敵對玩家（PvP）或野外精英／高血量怪自動控場，一般小怪與副本王不浪費
+#   - targetMode='group_ot'：組隊／團本中仇恨過高（UnitThreatSituation>=2）主動消仇恨，單刷不觸發
+TACTICAL_TARGET_MODE_LABELS: dict[str, str] = {
+    'control': '野外精英/PvP控場',
+    'boss': '限王爆發',
+    'pvp': 'PvP專用',
+    'group_ot': '組隊防OT',
+    'self_lowhp': '低血緊急自補',
+    'self_cc': '被控/暈眩解控',
+    'self_dispel_magic': '驅自身魔法',
+    'self_dispel_poison': '解除中毒',
+    'self_dispel_disease': '解除疾病',
+    'self_dispel_curse': '解除詛咒',
+    'self_dispel_pd': '解毒/解疾病',
+    'self_dispel_pc': '解毒/解詛咒',
+    'self_dispel_pdc': '解毒/病/詛咒',
+    'multi_cc_focus': '多怪專注控場',
+    'multi_cc_auto': '多怪自動控場',
+}
+
+# 術士魅魔「多怪自動魅惑副目標」選項與自動巨集定義（同步後由插件自動建立 EAB_魅惑 巨集並拖到 S2）
+WARLOCK_MULTI_CC_CHOICES: tuple[tuple[str, str], ...] = (
+    ('off', '關閉（不自動控副目標）'),
+    ('focus', '做法 A：專注目標（精準魅惑指定怪，不切主目標）'),
+    ('auto_tab', '做法 B：自動切目標再切回（免設專注，2 隻怪自動魅惑）'),
+    ('hybrid', 'A+B 二合一（有設專注控專注，沒設自動切隔壁）'),
+)
+
+_WARLOCK_SEDUCE_MACROS: dict[str, tuple[str, str, str]] = {
+    'focus': (
+        'multi_cc_focus',
+        '#showtooltip 魅惑\n/cast [@focus,exists,harm,nodead] 魅惑',
+        '2 隻以上怪且有設專注目標時，魅魔自動魅惑專注怪',
+    ),
+    'auto_tab': (
+        'multi_cc_auto',
+        '#showtooltip 魅惑\n/targetenemy\n/cast 魅惑\n/targetlasttarget',
+        '2 隻以上怪時自動切到隔壁人型怪魅惑並立刻切回主目標',
+    ),
+    'hybrid': (
+        'multi_cc_auto',
+        '#showtooltip 魅惑\n/cast [@focus,exists,harm,nodead] 魅惑\n/stopmacro [@focus,exists,harm,nodead]\n/targetenemy\n/cast 魅惑\n/targetlasttarget',
+        '有專注控專注，沒專注自動切隔壁魅惑再切回',
+    ),
+}
+
+
+def warlock_multi_cc_slot(mode: str) -> dict[str, Any] | None:
+    """回傳術士 S2 自動魅惑巨集槽位定義；mode='off' 或無效時回傳 None。"""
+    entry = _WARLOCK_SEDUCE_MACROS.get(str(mode or 'off'))
+    if not entry:
+        return None
+    tmode, body, note = entry
+    return {
+        'key': 'S2',
+        'slot': 12,
+        'name': '魅惑(自動巨集)',
+        'id': 6358,
+        'unlock_level': 10,
+        'macroName': 'EAB_魅惑',
+        'macroBody': body,
+        'rule': {'targetMode': tmode, 'dotLockSec': 20, 'checkRange': False},
+        'note': note,
+    }
+
+TACTICAL_ROW2_PRESETS: dict[str, tuple[dict[str, Any], ...]] = {
+    'rogue': (
+        {'key': 'S1', 'slot': 11, 'name': '偷襲', 'id': 1833, 'unlock_level': 10,
+         'rule': {'targetMode': 'control', 'stealthOnly': True}, 'note': '潛行起手 4 秒昏迷'},
+        {'key': 'S2', 'slot': 12, 'name': '腎擊', 'id': 408, 'unlock_level': 10,
+         'rule': {'targetMode': 'control', 'secMin': 4, 'stunGapSec': 3}, 'note': '滿星接暈（偷襲後隔 3 秒防重疊）'},
+        {'key': 'S3', 'slot': 13, 'name': '偷天換日', 'id': 57934, 'unlock_level': 10,
+         'rule': {'targetMode': 'group_ot'}, 'note': '組隊 OT 轉嫁仇恨'},
+        {'key': 'S4', 'slot': 14, 'name': '佯攻', 'id': 1966, 'unlock_level': 10,
+         'rule': {'targetMode': 'group_ot', 'checkRange': False}, 'note': '組隊 OT 減傷降威脅'},
+        {'key': 'S5', 'slot': 15, 'name': '消失', 'id': 1856, 'unlock_level': 10,
+         'rule': {'targetMode': 'group_ot', 'checkRange': False}, 'note': '組隊嚴重 OT 清仇恨（單刷不觸發）'},
+        {'key': 'S6', 'slot': 16, 'name': '赤紅藥瓶', 'id': 185311, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 50, 'checkRange': False}, 'note': '血量<=50% 自動喝藥回血'},
+        {'key': 'S7', 'slot': 17, 'name': '暗影斗篷', 'id': 31224, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_dispel_magic', 'checkRange': False}, 'note': '身上有魔法負面時自動解魔免疫'},
+        {'key': 'S8', 'slot': 18, 'name': '閃避', 'id': 5277, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 35, 'checkRange': False}, 'note': '血量<=35% 緊急開閃避保命'},
+    ),
+    'hunter': (
+        {'key': 'S1', 'slot': 11, 'name': '脅迫', 'id': 19577, 'unlock_level': 10,
+         'rule': {'targetMode': 'control'}, 'note': '寵物昏迷控場'},
+        {'key': 'S2', 'slot': 12, 'name': '誤導', 'id': 34477, 'unlock_level': 10,
+         'rule': {'targetMode': 'group_ot'}, 'note': '組隊 OT 轉嫁仇恨'},
+        {'key': 'S3', 'slot': 13, 'name': '假死', 'id': 5384, 'unlock_level': 10,
+         'rule': {'targetMode': 'group_ot', 'checkRange': False}, 'note': '組隊 OT 清仇恨（單刷不觸發）'},
+        {'key': 'S6', 'slot': 16, 'name': '意氣風發', 'id': 109304, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 45, 'checkRange': False}, 'note': '血量<=45% 緊急自補'},
+        {'key': 'S7', 'slot': 17, 'name': '靈龜守護', 'id': 186265, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 25, 'checkRange': False}, 'note': '血量<=25% 開龜殼免疫保命'},
+    ),
+    'mage': (
+        {'key': 'S1', 'slot': 11, 'name': '冰霜新星', 'id': 122, 'unlock_level': 10,
+         'rule': {'targetMode': 'control', 'checkRange': False}, 'note': '定身控場拉開距離'},
+        {'key': 'S2', 'slot': 12, 'name': '隱形術', 'id': 66, 'unlock_level': 10,
+         'rule': {'targetMode': 'group_ot', 'checkRange': False}, 'note': '組隊 OT 清仇恨'},
+        {'key': 'S6', 'slot': 16, 'name': '寒冰屏障', 'id': 45438, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 25, 'checkRange': False}, 'note': '血量<=25% 冰箱保命並清負面'},
+        {'key': 'S7', 'slot': 17, 'name': '閃現術', 'id': 1953, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_cc', 'checkRange': False}, 'note': '被暈眩／定身時自動閃現解控'},
+        {'key': 'S8', 'slot': 18, 'name': '解除詛咒', 'id': 475, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_dispel_curse', 'checkRange': False}, 'note': '自動解除自身詛咒'},
+    ),
+    'priest': (
+        {'key': 'S1', 'slot': 11, 'name': '心靈尖嘯', 'id': 8122, 'unlock_level': 10,
+         'rule': {'targetMode': 'control', 'checkRange': False}, 'note': '恐懼控場'},
+        {'key': 'S2', 'slot': 12, 'name': '漸隱術', 'id': 586, 'unlock_level': 10,
+         'rule': {'targetMode': 'group_ot', 'checkRange': False}, 'note': '組隊 OT 降低威脅'},
+        {'key': 'S6', 'slot': 16, 'name': '絕望禱言', 'id': 19236, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 40, 'checkRange': False}, 'note': '血量<=40% 瞬發緊急自補'},
+        {'key': 'S8', 'slot': 18, 'name': '淨化疾病', 'id': 213634, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_dispel_disease', 'checkRange': False}, 'note': '自動解除自身疾病'},
+    ),
+    'paladin': (
+        {'key': 'S1', 'slot': 11, 'name': '制裁之錘', 'id': 853, 'unlock_level': 10,
+         'rule': {'targetMode': 'control'}, 'note': '昏迷控場'},
+        {'key': 'S6', 'slot': 16, 'name': '聖療術', 'id': 633, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 25, 'checkRange': False}, 'note': '血量<=25% 緊急滿血'},
+        {'key': 'S7', 'slot': 17, 'name': '聖盾術', 'id': 642, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_cc', 'checkRange': False}, 'note': '被控失控時開無敵解暈'},
+        {'key': 'S8', 'slot': 18, 'name': '淨化毒素', 'id': 213644, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_dispel_pd', 'checkRange': False}, 'note': '自動解除自身中毒／疾病'},
+    ),
+    'warrior': (
+        {'key': 'S1', 'slot': 11, 'name': '暴風箭', 'id': 107570, 'unlock_level': 10,
+         'rule': {'targetMode': 'control'}, 'note': '遠程昏迷控場'},
+        {'key': 'S6', 'slot': 16, 'name': '勝利在望', 'id': 34428, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 50}, 'note': '血量<=50% 順劈回血'},
+        {'key': 'S7', 'slot': 17, 'name': '狂暴之怒', 'id': 18499, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_cc', 'checkRange': False}, 'note': '被恐懼／癱瘓時自動解控'},
+    ),
+    'monk': (
+        {'key': 'S1', 'slot': 11, 'name': '掃堂腿', 'id': 119381, 'unlock_level': 10,
+         'rule': {'targetMode': 'control', 'checkRange': False}, 'note': '範圍昏迷控場'},
+        {'key': 'S6', 'slot': 16, 'name': '移花接木', 'id': 115072, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 50, 'checkRange': False}, 'note': '血量<=50% 瞬發自補'},
+        {'key': 'S8', 'slot': 18, 'name': '清創生血', 'id': 218164, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_dispel_pd', 'checkRange': False}, 'note': '自動解除自身中毒／疾病'},
+    ),
+    'death_knight': (
+        {'key': 'S1', 'slot': 11, 'name': '窒息', 'id': 221562, 'unlock_level': 10,
+         'rule': {'targetMode': 'control'}, 'note': '昏迷控場'},
+        {'key': 'S6', 'slot': 16, 'name': '死亡打擊', 'id': 49998, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 45}, 'note': '血量<=45% 緊急吸血'},
+        {'key': 'S7', 'slot': 17, 'name': '冰錮堅韌', 'id': 48792, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_cc', 'checkRange': False}, 'note': '被昏迷時自動解暈並減傷'},
+    ),
+    'shaman': (
+        {'key': 'S1', 'slot': 11, 'name': '電容圖騰', 'id': 192058, 'unlock_level': 10,
+         'rule': {'targetMode': 'control', 'checkRange': False}, 'note': '範圍昏迷控場'},
+        {'key': 'S6', 'slot': 16, 'name': '星界轉移', 'id': 108271, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 40, 'checkRange': False}, 'note': '血量<=40% 開減傷保命'},
+        {'key': 'S8', 'slot': 18, 'name': '淨化靈魂', 'id': 51886, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_dispel_curse', 'checkRange': False}, 'note': '自動解除自身詛咒'},
+    ),
+    'warlock': (
+        {'key': 'S1', 'slot': 11, 'name': '暗影之怒', 'id': 30283, 'unlock_level': 10,
+         'rule': {'targetMode': 'control', 'checkRange': False}, 'note': '範圍昏迷控場'},
+        {'key': 'S6', 'slot': 16, 'name': '黑暗契約', 'id': 108416, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 45, 'checkRange': False}, 'note': '血量<=45% 開盾保命'},
+    ),
+    'druid': (
+        {'key': 'S1', 'slot': 11, 'name': '蠻力猛擊', 'id': 5211, 'unlock_level': 10,
+         'rule': {'targetMode': 'control'}, 'note': '昏迷控場'},
+        {'key': 'S6', 'slot': 16, 'name': '新生', 'id': 108238, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 45, 'checkRange': False}, 'note': '血量<=45% 瞬發自補'},
+        {'key': 'S8', 'slot': 18, 'name': '清除腐化', 'id': 2782, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_dispel_pc', 'checkRange': False}, 'note': '自動解除自身中毒／詛咒'},
+    ),
+    'demon_hunter': (
+        {'key': 'S1', 'slot': 11, 'name': '混沌新星', 'id': 179057, 'unlock_level': 10,
+         'rule': {'targetMode': 'control', 'checkRange': False}, 'note': '範圍昏迷控場'},
+        {'key': 'S6', 'slot': 16, 'name': '疾影', 'id': 198589, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 40, 'checkRange': False}, 'note': '血量<=40% 閃避減傷保命'},
+    ),
+    'evoker': (
+        {'key': 'S1', 'slot': 11, 'name': '掃尾', 'id': 368970, 'unlock_level': 10,
+         'rule': {'targetMode': 'control', 'checkRange': False}, 'note': '擊飛斷招控場'},
+        {'key': 'S6', 'slot': 16, 'name': '新生烈焰', 'id': 374348, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_lowhp', 'selfHpBelow': 45, 'checkRange': False}, 'note': '血量<=45% 緊急自補'},
+        {'key': 'S8', 'slot': 18, 'name': '灼燒之焰', 'id': 374251, 'unlock_level': 10,
+         'rule': {'targetMode': 'self_dispel_pdc', 'checkRange': False}, 'note': '自動解除自身中毒／疾病／詛咒'},
+    ),
+}
+
+
+def tactical_row2_slots(class_id: str, spec_id: str = '', level: int = 90) -> list[dict[str, Any]]:
+    """回傳指定職業的第二行戰術格（S1~S6）建議清單；盜賊新手期（Lv.1~9）不啟用。"""
+    if is_rogue_starter(class_id, level):
+        return []
+    raw = TACTICAL_ROW2_PRESETS.get(str(class_id or '').lower(), ())
+    return [copy.deepcopy(item) for item in raw]
+
+
+def get_spec_logic(class_id: str, spec_id: str, level: int = 90) -> SpecLogicDefinition:
+    """取得指定職業＋專精（含盜賊 Lv.1~9）的循環邏輯定義。"""
+    if is_rogue_starter(class_id, level):
+        return ROGUE_STARTER_LOGIC
+    found = SPEC_LOGIC.get((str(class_id), str(spec_id)))
+    if found is None:
+        found = SpecLogicDefinition(summary='此專精使用基礎 1~0 優先順序與遊戲 /eab 同步即可。')
+    extra: list[LogicKnob] = []
+    if found.heal_keys:
+        extra.append(_bool_knob(
+            'exclude_heal_keys', f'治療技能（{"、".join(found.heal_keys)}）不參與單刷輸出', True,
+            '亮燈就按會在滿血時浪費在自己身上；副本補隊友交給「AoE 與小隊補血」頁的 7~0',
+        ))
+    if utility_hotkeys(class_id, spec_id):
+        extra.append(_bool_knob(
+            'include_utility_bar', '鍵 7~0 一起放上快捷列並設定（斷法／爆發／保命，補師為補血鍵）', True,
+            '斷法與保命交給反射守護、補師補血鍵交給小隊補血，都不參與一般輸出燈',
+        ))
+    casters = [n for n, info in cast_kinds(class_id, spec_id).items() if info['kind'] in ('cast', 'channel')]
+    if casters:
+        extra.append(_bool_knob(
+            'no_cast_while_moving', f'移動中不放讀條／引導技（{"、".join(casters[:4])}{"…" if len(casters) > 4 else ""}；觸發瞬發時照放）', True,
+            '移動時讀條會被打斷，按了也是白按；觸發成瞬發（發光）時移動也會放',
+        ))
+    row2 = tactical_row2_slots(class_id, spec_id, level)
+    if row2:
+        preview = '、'.join(f"{r['key']} {r['name']}" for r in row2[:4])
+        extra.append(_bool_knob(
+            'tactical_row2_enable',
+            f'啟用智能目標情境切換（第二行 S1~S0：{preview}{"…" if len(row2) > 4 else ""}）',
+            False,
+            '依目標自動切換：小怪純輸出、野外精英/敵對玩家優先控場、組隊打王 OT 主動消仇恨（共 20 格，含 S1~S0）',
+        ))
+    if str(class_id or '').lower() == 'warlock':
+        extra.append(_choice_knob(
+            'multi_cc_mode',
+            '多怪副目標控場（S2 自動建魅魔「EAB_魅惑」巨集並拖上快捷列）',
+            'off',
+            WARLOCK_MULTI_CC_CHOICES,
+            '1 隻怪魅魔幫忙打，2 隻以上自動魅惑另一隻人型怪；切換後按同步，遊戲會自動更新巨集並放到 S2',
+        ))
+    if not extra:
+        return found
+    return replace(found, knobs=tuple(found.knobs) + tuple(extra))
+
+
+def utility_hotkeys(class_id: str, spec_id: str) -> list[dict[str, Any]]:
+    """天賦頁資料的鍵 7~0（每格含 key／skill／spell_id／unlock_level／utility）。
+
+    utility=True：斷法、保命、驅散激怒（交給反射守護），或補師的補血鍵（交給小隊補血），都不參與一般輸出燈。
+    """
+    data = _talent_data(class_id)
+    spec = (data.get('specs') or {}).get(spec_id) or {}
+    try:
+        healer = class_registry.spec_definition(class_id, spec_id).role == 'healer'
+    except Exception:
+        healer = False
+    out: list[dict[str, Any]] = []
+    for hk in spec.get('hotkeys', []):
+        key = str(hk.get('key', ''))
+        if key not in ('7', '8', '9', '0'):
+            continue
+        block = str(hk.get('required_block') or '')
+        out.append({
+            'key': key,
+            'skill': str(hk.get('skill', '')),
+            'name': _base_name(hk.get('skill', '')),
+            'spell_id': hk.get('spell_id'),
+            'unlock_level': int(hk.get('unlock_level') or 10),
+            'category': str(hk.get('category', '')),
+            'required_block': block,
+            'utility': healer or block in ('interrupt', 'lowhp', 'target_enrage'),
+        })
+    return out
+
+
+def default_knob_values(class_id: str, spec_id: str, level: int = 90) -> dict[str, Any]:
+    """回傳該專精所有控制項的預設值字典。"""
+    defn = get_spec_logic(class_id, spec_id, level)
+    return {k.key: k.default for k in defn.knobs}
+
+
+def validate_knob_values(class_id: str, spec_id: str, raw: dict | None, level: int = 90) -> dict[str, Any]:
+    """驗證並夾限使用者輸入的專精參數，防止非法字串或越界數值。"""
+    defn = get_spec_logic(class_id, spec_id, level)
+    src = raw if isinstance(raw, dict) else {}
+    out: dict[str, Any] = {}
+    for knob in defn.knobs:
+        val = src.get(knob.key, knob.default)
+        if knob.kind == 'bool':
+            out[knob.key] = bool(val)
+        elif knob.kind == 'choice':
+            valid_vals = {c[0] for c in knob.choices}
+            sval = str(val) if val is not None else str(knob.default)
+            out[knob.key] = sval if sval in valid_vals else str(knob.default)
+        else:
+            try:
+                iv = int(val)
+            except (TypeError, ValueError):
+                iv = int(knob.default)
+            out[knob.key] = max(knob.min_val, min(knob.max_val, iv))
+    return out
+
+
+def _resolve_template_value(val: Any, knobs: dict[str, Any]) -> Any:
+    """解析規則模板中的動態參數（如 '@finisher_cp'、'@dot_lock_10'）。"""
+    if not isinstance(val, str) or not val.startswith('@'):
+        return val
+    token = val[1:]
+    if token.startswith('dot_lock_'):
+        if not knobs.get('dot_lock_enable', True):
+            return 0
+        try:
+            return int(token.split('_')[-1])
+        except ValueError:
+            return 0
+    return knobs.get(token)
+
+
+def _base_name(name: Any) -> str:
+    return re.split(r'\s*[/／]\s*', str(name))[0].split('（')[0].strip()
+
+
+def slot_key_map(class_id: str, spec_id: str, level: int = 90, version: str = 'retail') -> dict[str, str]:
+    """技能名稱 → 目前實際鍵位（'1'..'0'）。
+
+    技能頁會依優先度重排鍵位，使用者也能自訂技能書，所以規則模板用技能名稱綁定，套用時才換算成鍵位，
+    避免「門檻掛到別的技能」。完整名稱（如「致死打擊 / 猛擊」）與第一個名稱都能查。
+    """
+    if is_rogue_starter(class_id, level):
+        return {str(s['name']): str(s['key']) for s in ROGUE_STARTER_SLOTS}
+    out: dict[str, str] = {}
+    guide = wow_spellbook.get_spells(version, class_id, spec_id, int(level or 90))
+    for entry in guide.get('all_levels', []):
+        k = str(getattr(entry, 'key', '')).strip()
+        if k and k in '1234567890':
+            out.setdefault(str(entry.name), k)
+            out.setdefault(_base_name(entry.name), k)
+    return out
+
+
+def resolve_slot(token: str, keymap: dict[str, str]) -> int | None:
+    """模板的鍵：'1'..'0' 直接是格號；其他字串當技能名稱查目前鍵位，查不到回傳 None（該條規則略過）。"""
+    t = str(token)
+    key = t if (len(t) == 1 and t in '1234567890') else keymap.get(t) or keymap.get(_base_name(t))
+    if not key:
+        return None
+    return 10 if key == '0' else int(key)
+
+
+def summary_text(class_id: str, spec_id: str, level: int = 90, version: str = 'retail') -> str:
+    """循環說明文字：把「鍵 N 技能名」的 N 換成目前實際鍵位（自訂技能書或優先度改變後文字不會對錯格）。"""
+    defn = get_spec_logic(class_id, spec_id, level)
+    try:
+        keymap = slot_key_map(class_id, spec_id, level, version)
+    except Exception:
+        return defn.summary
+
+    def fix(m: re.Match) -> str:
+        name = m.group(2)
+        for cand in sorted(keymap, key=len, reverse=True):
+            if name.startswith(cand):
+                return f'鍵 {keymap[cand]} {name}'
+        return m.group(0)
+    return re.sub(r'鍵 ?([0-9]) ?([^\s，、→／()（）。：；]+)', fix, defn.summary)
+
+
+def build_slot_rules(class_id: str, spec_id: str, level: int, raw_knobs: dict | None = None,
+                     version: str = 'retail') -> dict[int, dict[str, Any]]:
+    """依職業、專精、等級與使用者參數，產出 1..10 格的 /eab specRules 字典。"""
+    defn = get_spec_logic(class_id, spec_id, level)
+    knobs = validate_knob_values(class_id, spec_id, raw_knobs, level)
+    rules: dict[int, dict[str, Any]] = {}
+    keymap = slot_key_map(class_id, spec_id, level, version)
+
+    for key_str, tpl in defn.slot_templates.items():
+        slot = resolve_slot(key_str, keymap)
+        if slot is None:
+            continue
+        resolved: dict[str, Any] = {}
+        for rk, rv in tpl.items():
+            v = _resolve_template_value(rv, knobs)
+            if isinstance(v, bool):
+                if v:
+                    resolved[rk] = True
+            elif isinstance(v, (int, float)):
+                if v > 0:
+                    resolved[rk] = int(v)
+            elif v is not None:
+                resolved[rk] = v
+        if resolved:
+            rules[slot] = resolved
+
+    if knobs.get('exclude_utility_keys', False):
+        for uk in defn.utility_keys:
+            slot = resolve_slot(uk, keymap)
+            if slot is not None:
+                rules[slot] = {'enabled': False}
+
+    if knobs.get('exclude_heal_keys', False):
+        for name in defn.heal_keys:
+            slot = resolve_slot(name, keymap)
+            if slot is not None:
+                rules[slot] = {'enabled': False}
+
+    if knobs.get('include_utility_bar', False) and not is_rogue_starter(class_id, level):
+        for hk in utility_hotkeys(class_id, spec_id):
+            slot = 10 if hk['key'] == '0' else int(hk['key'])
+            if hk['utility']:
+                rules[slot] = {'enabled': False}
+
+    if knobs.get('no_cast_while_moving', False) and not is_rogue_starter(class_id, level):
+        for name, info in cast_kinds(class_id, spec_id, level, version).items():
+            if info['kind'] not in ('cast', 'channel'):
+                continue
+            slot = resolve_slot(name, keymap)
+            if slot is None:
+                hk = next((h for h in utility_hotkeys(class_id, spec_id) if h['name'] == name), None)
+                slot = (10 if hk['key'] == '0' else int(hk['key'])) if hk else None
+            if slot is None or rules.get(slot, {}).get('enabled') is False:
+                continue
+            rules.setdefault(slot, {})['noMove'] = True
+
+    if knobs.get('tactical_row2_enable', False):
+        for item in tactical_row2_slots(class_id, spec_id, level):
+            slot = int(item['slot'])
+            rule = copy.deepcopy(item.get('rule') or {})
+            if rule:
+                rules[slot] = rule
+
+    if str(class_id or '').lower() == 'warlock':
+        mcc_slot = warlock_multi_cc_slot(knobs.get('multi_cc_mode', 'off'))
+        if mcc_slot:
+            rules[int(mcc_slot['slot'])] = copy.deepcopy(mcc_slot['rule'])
+
+    return rules
+
+
+_SPELL_INFO = None
+
+
+def spell_info_table() -> dict[str, dict]:
+    """data/spell_info_12_1.json：技能 ID → 施法類型、讀條／引導秒數、傷害係數（DB2）。"""
+    global _SPELL_INFO
+    if _SPELL_INFO is None:
+        try:
+            _SPELL_INFO = json.loads((_TALENT_DATA_DIR / 'spell_info_12_1.json').read_text(encoding='utf-8'))['spells']
+        except (OSError, ValueError, KeyError):
+            _SPELL_INFO = {}
+    return _SPELL_INFO
+
+
+def cast_kinds(class_id: str, spec_id: str, level: int = 90, version: str = 'retail') -> dict[str, dict]:
+    """這個專精 1~0 各技能的施法資料：{技能名稱: {'kind','cast','channel','coef','spell_id'}}（查不到的不列）。"""
+    if is_rogue_starter(class_id, level):
+        return {}
+    table = spell_info_table()
+    ids = talent_spell_ids(class_id, spec_id)
+    names = list(slot_key_map(class_id, spec_id, level, version)) + [h['name'] for h in utility_hotkeys(class_id, spec_id)]
+    out = {}
+    for name in names:
+        sid = ids.get(_base_name(name))
+        info = table.get(str(sid)) if sid else None
+        if info and _base_name(name) not in out:
+            out[_base_name(name)] = dict(info, spell_id=sid)
+    return out
+
+
+_TALENT_DATA_DIR = Path(__file__).parent / 'data'
+
+
+def _talent_data(class_id: str) -> dict:
+    path = _TALENT_DATA_DIR / f'{class_id}_talents.json'
+    try:
+        return json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def talent_spell_ids(class_id: str, spec_id: str) -> dict[str, int]:
+    """從天賦頁資料（data/<職業>_talents.json，名稱都經 DB2 驗證）取技能名稱 → spell ID。
+
+    快捷列套用時插件先用 ID 拿技能，ID 拿不到才用台服名稱；沒有資料或沒有 ID 時回傳空字典。
+    """
+    spec = (_talent_data(class_id).get('specs') or {}).get(spec_id) or {}
+    out: dict[str, int] = {}
+    for hk in spec.get('hotkeys', []):
+        sid = hk.get('spell_id')
+        if isinstance(sid, int) and sid > 0:
+            out.setdefault(_base_name(hk.get('skill', '')), sid)
+    # 天賦資料沒有的（例如盜賊舊資料）改查 12.1 技能名稱參考表（同名多個 ID 時取最小的）
+    for sid_txt, name in sorted(_spell_reference_ids(class_id).items(), key=lambda kv: int(kv[0])):
+        out.setdefault(str(name), int(sid_txt))
+    return out
+
+
+def _spell_reference_ids(class_id: str) -> dict[str, str]:
+    try:
+        ref = json.loads((_TALENT_DATA_DIR / 'spell_reference_12_1.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    return ((ref.get('classes') or {}).get(class_id) or {}).get('ids') or {}
+
+
+def spec_wow_id(class_id: str, spec_id: str) -> int:
+    """遊戲的專精 ID（GetSpecializationInfo）；查不到回傳 0（插件端視為不檢查專精）。"""
+    try:
+        return int((_talent_data(class_id).get('spec_ids') or {}).get(spec_id) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def build_spec_slots(class_id: str, spec_id: str, level: int, version: str = 'retail',
+                     include_utility: bool = False) -> list[dict[str, Any]]:
+    """取得指定職業＋專精＋等級應排上主快捷列 1~0 的 12.1 驗證技能清單。"""
+    if is_rogue_starter(class_id, level):
+        return [dict(item) for item in ROGUE_STARTER_SLOTS]
+
+    guide = wow_spellbook.get_spells(version, class_id, spec_id, int(level or 90))
+    ids = talent_spell_ids(class_id, spec_id)
+    seen_keys: set[str] = set()
+    slots: list[dict[str, Any]] = []
+    # 全部等級的技能都列出（原本只取已解鎖＋接下來 3 個，低等級時後面的鍵不會放上快捷列）；
+    # 還沒學會的由遊戲端 BarApply 跳過，Python 端只啟用已解鎖的
+    for entry in list(guide.get('unlocked', [])) + list(guide.get('all_levels', [])):
+        k = str(getattr(entry, 'key', '')).strip()
+        if not k or k not in '1234567890' or k in seen_keys:
+            continue
+        seen_keys.add(k)
+        base_name = _base_name(entry.name)
+        item = {
+            'key': k,
+            'name': base_name,
+            'full_name': str(entry.name),
+            'unlock_level': int(entry.unlock_level),
+            'role': str(entry.role),
+        }
+        if ids.get(base_name):
+            item['id'] = ids[base_name]
+        slots.append(item)
+    if include_utility:
+        for hk in utility_hotkeys(class_id, spec_id):
+            if hk['key'] in seen_keys:
+                continue
+            seen_keys.add(hk['key'])
+            item = {'key': hk['key'], 'name': hk['name'], 'full_name': hk['skill'],
+                    'unlock_level': hk['unlock_level'], 'role': hk['category'], 'utility': hk['utility']}
+            sid = hk.get('spell_id') if isinstance(hk.get('spell_id'), int) else ids.get(hk['name'])
+            if sid:
+                item['id'] = sid
+            slots.append(item)
+    slots.sort(key=lambda s: 10 if s['key'] == '0' else int(s['key']))
+    return slots
+
+
+def _lua_str(text: Any) -> str:
+    return '"' + str(text).replace('\\', '\\\\').replace('"', '\\"').replace('\n', ' ') + '"'
+
+
+def _lua_multiline_str(text: Any) -> str:
+    """保留換行符號（轉為 \\n）的 Lua 字串，供自動建立多行魔獸巨集使用。"""
+    s = str(text).replace('\\', '\\\\').replace('"', '\\"').replace('\r\n', '\n').replace('\r', '\n').replace('\n', '\\n')
+    return '"' + s + '"'
+
+
+def _lua_rule_table(rule: dict[str, Any]) -> str:
+    parts: list[str] = []
+    for k in sorted(rule.keys()):
+        v = rule[k]
+        if isinstance(v, bool):
+            parts.append(f'{k} = {"true" if v else "false"}')
+        elif isinstance(v, (int, float)):
+            parts.append(f'{k} = {int(v)}')
+        else:
+            parts.append(f'{k} = {_lua_str(v)}')
+    return '{ ' + ', '.join(parts) + ' }'
+
+
+def render_pending_bar_lua(
+    class_id: str,
+    spec_id: str,
+    level: int,
+    slots: list[dict[str, Any]],
+    rules: dict[int, dict[str, Any]],
+    title: str,
+    token: str,
+    spec_wow_id: int = 0,
+    row2_enabled: bool = False,
+) -> str:
+    """產生 ESP32AssistBlocks_Pending.lua（同時包含 1~0 與選用 S1~S6 技能擺位與 /eab specRules 色塊規則）。"""
+    wow_class = eab_sync.CLASS_ID_TO_WOW.get(str(class_id), str(class_id).upper())
+    lines = [
+        '-- 由 Python 職業邏輯／天賦頁自動產生，請勿手動修改。',
+        'local _, NS = ...',
+        'NS.PendingBarLayout = {',
+        f'    token = {_lua_str(token)},',
+        f'    class = {_lua_str(wow_class)},',
+        f'    specID = {int(spec_wow_id or 0)},',
+        f'    title = {_lua_str(title)},',
+        f'    row2Enabled = {"true" if row2_enabled else "false"},',
+        '    slots = {',
+    ]
+    for item in slots:
+        key_str = str(item['key'])
+        if 'slot' in item:
+            slot = int(item['slot'])
+        elif key_str.upper().startswith('S') and key_str[1:].isdigit():
+            s_num = int(key_str[1:])
+            slot = 20 if s_num == 0 else (10 + s_num)
+        else:
+            slot = 10 if key_str == '0' else int(key_str)
+        name = re.split(r'\s*[/／]\s*', str(item.get('name', '')))[0].split('（')[0].strip()
+        sid = item.get('id') or item.get('spell_id')
+        id_part = f'id = {int(sid)}, ' if sid else ''
+        macro_part = ''
+        if item.get('macroName') and item.get('macroBody'):
+            macro_part = (
+                f', macroName = {_lua_str(item["macroName"])}, '
+                f'macroBody = {_lua_multiline_str(item["macroBody"])}'
+            )
+        lines.append(f'        [{slot}] = {{ {id_part}name = {_lua_str(name)}{macro_part} }},')
+    lines.append('    },')
+    if rules:
+        lines.append('    rules = {')
+        for slot in sorted(rules.keys()):
+            lines.append(f'        [{int(slot)}] = {_lua_rule_table(rules[slot])},')
+        lines.append('    },')
+    lines += ['}', '']
+    return '\n'.join(lines)
+
+
+def write_pending_lua_file(lua_text: str) -> Path:
+    """寫入 ESP32AssistBlocks_Pending.lua 至魔獸插件資料夾；找不到時拋出清楚錯誤。"""
+    sv = eab_sync.find_saved_variables()
+    if sv is None:
+        raise RuntimeError('找不到魔獸的 SavedVariables，無法定位插件資料夾。')
+    addon = Path(sv).parents[4] / 'Interface' / 'AddOns' / 'ESP32AssistBlocks'
+    if not (addon / 'ESP32AssistBlocks_BarApply.lua').is_file():
+        raise RuntimeError(f'遊戲裡的插件版本太舊（{addon} 沒有快捷列套用功能），請先執行 INSTALL_WOW_ADDON.cmd 更新插件。')
+    target = addon / 'ESP32AssistBlocks_Pending.lua'
+    text = lua_text
+    if 'NS.PendingCombatLog' not in text and target.is_file():
+        for ln in target.read_text(encoding='utf-8', errors='replace').splitlines():
+            if 'NS.PendingCombatLog' in ln:
+                text = text.rstrip() + '\n' + ln.strip() + '\n'
+                break
+    target.write_text(text, encoding='utf-8')
+    return target
+
+
+def apply_class_logic_and_sync(
+    app,
+    class_id: str,
+    spec_id: str,
+    level: int,
+    raw_knobs: dict[str, Any] | None = None,
+    version: str = 'retail',
+) -> dict[str, Any]:
+    """一鍵聯動：更新 Python Profile（只啟用已解鎖輸出鍵＋保存專精參數）並寫入遊戲 ESP32AssistBlocks_Pending.lua。"""
+    if getattr(app, 'is_running', False):
+        raise RuntimeError('請先停止視覺監控，再套用職業循環與 /eab 色塊同步。')
+
+    lv = max(1, min(90, int(level or 1)))
+    defn = get_spec_logic(class_id, spec_id, lv)
+    knobs = validate_knob_values(class_id, spec_id, raw_knobs, lv)
+    include_utility = bool(knobs.get('include_utility_bar', False)) and not is_rogue_starter(class_id, lv)
+    mcc_slot = warlock_multi_cc_slot(knobs.get('multi_cc_mode', 'off')) if str(class_id or '').lower() == 'warlock' else None
+    tactical_row2 = (bool(knobs.get('tactical_row2_enable', False)) or bool(mcc_slot)) and not is_rogue_starter(class_id, lv)
+    slots = build_spec_slots(class_id, spec_id, lv, version=version, include_utility=include_utility)
+    row2_items = tactical_row2_slots(class_id, spec_id, lv) if bool(knobs.get('tactical_row2_enable', False)) else []
+    if mcc_slot:
+        row2_items = [x for x in row2_items if x.get('key') != mcc_slot['key']] + [mcc_slot]
+    if row2_items:
+        slots = list(slots) + row2_items
+    rules = build_slot_rules(class_id, spec_id, lv, knobs, version=version)
+
+    config_path = Path(app.app_config_path)
+    backup_path = settings_backup.create_backup(config_path, config_path.parent / 'backups')
+    active = store.active(config_path)
+    nodes = copy.deepcopy(active['nodes'])
+
+    # 決定哪些 1~0 鍵應在 Python 端啟用：僅啟用「目前等級已解鎖」且未被規則標為 enabled=False 的輸出鍵
+    slot_by_key = {str(s['key']): s for s in slots}
+    enabled_keys: list[str] = []
+    for key_ch in '1234567890':
+        node_name = f'Skill_{key_ch}'
+        if node_name not in nodes:
+            continue
+        slot_num = 10 if key_ch == '0' else int(key_ch)
+        rule = rules.get(slot_num) or {}
+        item = slot_by_key.get(key_ch)
+        if item and lv >= int(item.get('unlock_level', 1)) and rule.get('enabled') is not False:
+            nodes[node_name]['enabled'] = True
+            nodes[node_name]['post_dispatch_cooldown_ms'] = 1200 if rule.get('dotLockSec') else 220
+            nodes[node_name]['draft_skill_name'] = item['name']
+            enabled_keys.append(key_ch)
+        else:
+            nodes[node_name]['enabled'] = False
+
+    # 第二行戰術格（Skill_S1~Skill_S6）：啟用智能目標情境切換時同步建立／開啟，關閉時停用
+    base_s1 = nodes.get('Skill_1') or {}
+    base_s2 = nodes.get('Skill_2') or {}
+    row1_x = int(base_s1.get('x', 24))
+    row1_y = int(base_s1.get('y', 194))
+    step_x = int(base_s2.get('x', row1_x + 28)) - row1_x if base_s2 else 28
+    if step_x <= 0:
+        step_x = 28
+    row2_by_key = {str(item['key']): item for item in row2_items}
+    for idx, node_name in enumerate(TACTICAL_SKILL_SLOTS, start=1):
+        key_label = node_name.removeprefix('Skill_')
+        item = row2_by_key.get(key_label)
+        if tactical_row2 and item and lv >= int(item.get('unlock_level', 10)):
+            existing = copy.deepcopy(nodes.get(node_name) or {})
+            existing.setdefault('mode', 'color')
+            existing.setdefault('r', 0)
+            existing.setdefault('g', 255)
+            existing.setdefault('b', 0)
+            existing.setdefault('tolerance', 25)
+            existing.setdefault('sample_mode', '3x3')
+            existing.setdefault('threshold', 175)
+            existing.setdefault('min_delay', 25)
+            existing.setdefault('max_delay', 60)
+            existing['x'] = row1_x + (idx - 1) * step_x
+            existing['y'] = row1_y + 26
+            existing['enabled'] = True
+            existing['post_dispatch_cooldown_ms'] = 400
+            existing['draft_skill_name'] = item['name']
+            existing['command'] = skill_command(node_name)
+            nodes[node_name] = existing
+            enabled_keys.append(key_label)
+        elif node_name in nodes:
+            nodes[node_name]['enabled'] = False
+
+    # 儲存專精專屬邏輯參數（依 class.spec 分開存，互不污染）；套用專精循環時清除舊的視覺化自訂覆寫
+    logic_store = copy.deepcopy(active.get('class_logic') or {})
+    store_key = f'{class_id}.starter' if is_rogue_starter(class_id, lv) else f'{class_id}.{spec_id}'
+    logic_store[store_key] = knobs
+    if isinstance(logic_store.get('_custom_bars'), dict):
+        logic_store['_custom_bars'].pop(store_key, None)
+
+    update: dict[str, Any] = {
+        'nodes': nodes,
+        'skill_priority': list(SKILL_PRIORITY),
+        'class_logic': logic_store,
+    }
+    if defn.default_combat_mode:
+        update['combat_mode'] = defn.default_combat_mode
+    if not defn.show_hunter_mark:
+        update['hunter_mark_mode'] = 'off'
+
+    # 鍵 7~0 一起放上快捷列時，反射守護的斷法／保命鍵對齊天賦資料建議（非補師：斷法 7、保命 9）
+    reflex_keys: dict[str, str] = {}
+    if include_utility:
+        draft = ((_talent_data(class_id).get('draft') or {}).get(spec_id)) or {}
+        for k in ('lowhp_key', 'interrupt_key'):
+            if draft.get(k):
+                reflex_keys[k] = str(draft[k])
+        if reflex_keys:
+            rg_cfg = reflex_guard.validate(active.get('reflex_guard'))
+            rg_cfg.update(reflex_keys)
+            update['reflex_guard'] = rg_cfg
+
+    store.update_active(config_path, update)
+
+    if hasattr(app, 'load_config_into_entries'):
+        app.load_config_into_entries(show_log=False)
+    if hasattr(app, 'skill_priority_var'):
+        app.skill_priority_var.set(format_skill_priority(SKILL_PRIORITY))
+
+    cdef = class_registry.definition(class_id)
+    sdef = class_registry.spec_definition(class_id, spec_id)
+    spec_label = '新手期' if is_rogue_starter(class_id, lv) else sdef.name
+    title = f'{cdef.name}・{spec_label}（Lv.{lv}）'
+    token = time.strftime('%Y%m%d%H%M%S')
+    # 盜賊新手期還沒有專精，不檢查專精；其他帶專精 ID，插件在專精不同時不套用（避免規則寫進別的專精）
+    wow_spec = 0 if is_rogue_starter(class_id, lv) else spec_wow_id(class_id, spec_id)
+    lua_text = render_pending_bar_lua(
+        class_id, spec_id, lv, slots, rules, title, token,
+        spec_wow_id=wow_spec, row2_enabled=tactical_row2,
+    )
+
+    pending_path = None
+    pending_error = None
+    try:
+        pending_path = write_pending_lua_file(lua_text)
+    except Exception as exc:
+        pending_error = str(exc)
+
+    return {
+        'backup_path': backup_path,
+        'pending_path': pending_path,
+        'pending_error': pending_error,
+        'enabled_keys': enabled_keys,
+        'reflex_keys': reflex_keys,
+        'rule_count': len(rules),
+        'title': title,
+        'knobs': knobs,
+    }

@@ -1,0 +1,7912 @@
+{
+ "schema_version": 2,
+ "game_version": "12.1 (Midnight)",
+ "class_id": "death_knight",
+ "class_name": "死亡騎士",
+ "class_en_name": "Death Knight",
+ "default_spec": "frost",
+ "max_level": 90,
+ "hero_unlock_level": 71,
+ "level_milestones": [
+  10,
+  15,
+  20,
+  30,
+  45,
+  60,
+  70,
+  90
+ ],
+ "spec_ids": {
+  "blood": 250,
+  "frost": 251,
+  "unholy": 252
+ },
+ "starter_spec_ids": [
+  1455
+ ],
+ "class_tree": {
+  "title": "死亡騎士通用職業樹（Class Tree）",
+  "cols": 4,
+  "rows": 5,
+  "nodes": [
+   {
+    "id": "dk_cls_48792",
+    "name": "冰錮堅韌",
+    "en_name": "Icebound Fortitude",
+    "row": 0,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     48792
+    ],
+    "plain_desc": "你的血液凍結後對昏迷效果免疫，且受到的所有傷害降低一定比例，持續一段時間。",
+    "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "dk_cls_49998",
+    "name": "死亡打擊",
+    "en_name": "Death Strike",
+    "row": 0,
+    "col": 1,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     49998
+    ],
+    "plain_desc": "集中黑暗能量打出強力一擊，造成，並且為你恢復最近一定比例的生命力，最少治療生命力上限的.1%。",
+    "hotkey_impact": "放在【鍵 4】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "dk_cls_46585",
+    "name": "死者復生",
+    "en_name": "Raise Dead",
+    "row": 0,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 20,
+    "spell_ids": [
+     46585
+    ],
+    "plain_desc": "復活一隻食屍鬼為你作戰。同一時間內你最多只能擁有一隻食屍鬼。持續一段時間。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "dk_cls_207104",
+    "name": "符能散射",
+    "en_name": "Runic Attenuation",
+    "row": 0,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 14,
+    "spell_ids": [
+     207104
+    ],
+    "plain_desc": "自動攻擊有一定機率產生大量符能。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_374277",
+    "name": "強化死亡打擊",
+    "en_name": "Improved Death Strike",
+    "row": 1,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     374277
+    ],
+    "plain_desc": "死亡打擊耗費的符能降低大量，且治療效果提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_316916",
+    "name": "順劈打擊",
+    "en_name": "Cleaving Strikes",
+    "row": 1,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     316916
+    ],
+    "plain_desc": "順劈打擊（Cleaving Strikes）",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_47528",
+    "name": "心智冰封",
+    "en_name": "Mind Freeze",
+    "row": 1,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 24,
+    "spell_ids": [
+     47528
+    ],
+    "plain_desc": "以寒冰衝擊目標的心智，中斷施法，且使其在。",
+    "hotkey_impact": "放在【鍵 7】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "dk_cls_391571",
+    "name": "幽暗結界",
+    "en_name": "Gloom Ward",
+    "row": 1,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 16,
+    "spell_ids": [
+     391571
+    ],
+    "plain_desc": "你獲得的吸收效果提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_374265",
+    "name": "穢邪之勢",
+    "en_name": "Unholy Momentum",
+    "row": 2,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 14,
+    "spell_ids": [
+     374265
+    ],
+    "plain_desc": "加速提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_207200",
+    "name": "極寒冰霜",
+    "en_name": "Permafrost",
+    "row": 2,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 22,
+    "spell_ids": [
+     207200
+    ],
+    "plain_desc": "你的自動攻擊傷害會賦予你一層相當於傷害量一定比例的吸收護盾。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_48263",
+    "name": "第三次大戰精兵",
+    "en_name": "Veteran of the Third War",
+    "row": 2,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 20,
+    "spell_ids": [
+     48263
+    ],
+    "plain_desc": "耐力提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_374504",
+    "name": "脆弱",
+    "en_name": "Brittle",
+    "row": 2,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 18,
+    "spell_ids": [
+     374504
+    ],
+    "plain_desc": "你的疾病有機率使敵人變得虛弱，使你對其造成的傷害提高一定比例，持續一段時間。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_194878",
+    "name": "冰結之爪",
+    "en_name": "Icy Talons",
+    "row": 3,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 38,
+    "spell_ids": [
+     194878
+    ],
+    "plain_desc": "你消耗符能的技能會使你的近戰攻擊速度提高一定比例，持續一段時間，最多可堆疊。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_374261",
+    "name": "穢邪連結",
+    "en_name": "Unholy Bond",
+    "row": 3,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 34,
+    "spell_ids": [
+     374261
+    ],
+    "plain_desc": "使你符文熔爐的效果提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_205727",
+    "name": "反魔法屏障",
+    "en_name": "Anti-Magic Barrier",
+    "row": 3,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 38,
+    "spell_ids": [
+     205727
+    ],
+    "plain_desc": "反魔法護罩的冷卻時間縮短數秒，且持續時間和吸收量提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_391566",
+    "name": "陰險之寒",
+    "en_name": "Insidious Chill",
+    "row": 3,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 56,
+    "spell_ids": [
+     391566
+    ],
+    "plain_desc": "你的自動攻擊使目標的自動攻擊速度降低一定比例，持續一段時間，最多可堆疊。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_374574",
+    "name": "符文精通",
+    "en_name": "Rune Mastery",
+    "row": 4,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 58,
+    "spell_ids": [
+     374574
+    ],
+    "plain_desc": "吞噬一枚符文有機率使你的力量提高一定比例，持續一段時間。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_206967",
+    "name": "亡城意志",
+    "en_name": "Will of the Necropolis",
+    "row": 4,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 58,
+    "spell_ids": [
+     206967
+    ],
+    "plain_desc": "生命低於一定比例以下時，受到的傷害會降低一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_454842",
+    "name": "空無魔法",
+    "en_name": "Null Magic",
+    "row": 4,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 70,
+    "spell_ids": [
+     454842
+    ],
+    "plain_desc": "受到的魔法傷害降低一定比例，你身上的有害魔法效果的持續時間縮短一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "dk_cls_356367",
+    "name": "死亡回音",
+    "en_name": "Death's Echo",
+    "row": 4,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 64,
+    "spell_ids": [
+     356367
+    ],
+    "plain_desc": "死神逼近、死亡凋零和死亡之握擁有額外。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   }
+  ],
+  "edges": []
+ },
+ "hero_trees": {
+  "san_layn": {
+   "id": "san_layn",
+   "name": "煞婪",
+   "en_name": "San'layn",
+   "specs": [
+    "blood",
+    "unholy"
+   ],
+   "summary": "煞婪精通於鮮血與暗影魔法，藉此弱化敵人和強化自己的能力。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "dk_san__433901",
+     "name": "吸血打擊",
+     "en_name": "Vampiric Strike",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      433901
+     ],
+     "plain_desc": "你的死亡纏繞和死亡打擊有一定比例的機率使你的下一個?s207311變成吸血打擊。吸血打擊會為你治療你生命力上限一定比例的生命力，並賦予你血腥女王精華，使你的加速提高.1%…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__434100",
+     "name": "吸血光環",
+     "en_name": "Vampiric Aura",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      434100
+     ],
+     "plain_desc": "你的汲取提高一定比例。在巫妖之軀作用期間，此效果的汲取加成提高一定比例，並會影響12碼內的。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__1265547",
+     "name": "鮮血快感",
+     "en_name": "Thrill of Blood",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      1265547
+     ],
+     "plain_desc": "每層血腥女王精華都會使你的精通額外提高.1%。血魄瘟疫造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__434143",
+     "name": "悲痛懲罰",
+     "en_name": "Infliction of Sorrow",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      434143
+     ],
+     "plain_desc": "當吸血打擊對受你瘟疫影響的敵人造成傷害時，會使瘟疫的持續時間延長.1秒，並使其爆發，且效果強度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__434075",
+     "name": "狂亂嗜血",
+     "en_name": "Frenzied Bloodthirst",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      434075
+     ],
+     "plain_desc": "血腥女王精華可額外堆疊，每層會使你死亡纏繞和死亡打擊的傷害提高一定比例，疫情蔓延的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__434260",
+     "name": "血液就是生命",
+     "en_name": "The Blood is Life",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      434260
+     ],
+     "plain_desc": "?s275699會召喚一隻血獸來攻擊你的敵人，持續一段時間。每次血獸攻擊，都會儲存所造成傷害的一部分。血獸死亡時會爆炸，對附近敵人造成一定比例累積傷害…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__434157",
+     "name": "臟腑之力",
+     "en_name": "Visceral Strength",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      434157
+     ],
+     "plain_desc": "消耗厄運驟臨時，你的力量提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__1280658",
+     "name": "勢不可擋",
+     "en_name": "Inevitable",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      1280658
+     ],
+     "plain_desc": "你瘟疫造成的傷害最多提高一定比例，取決於目標失去的生命力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__434151",
+     "name": "煽動恐懼",
+     "en_name": "Incite Terror",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      434151
+     ],
+     "plain_desc": "吸血打擊和?s207311會使你目標受到的暗影傷害提高一定比例，最高可達一定比例，持續一段時間。吸血打擊從煽動恐懼獲得的增益效果變為一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__434261",
+     "name": "煞婪之約",
+     "en_name": "Pact of the San'layn",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      434261
+     ],
+     "plain_desc": "你會將你造成所有暗影傷害的一定比例儲存到血獸體內，並會在其死亡時爆炸來造成額外傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__1265574",
+     "name": "注入",
+     "en_name": "Transfusion",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      1265574
+     ],
+     "plain_desc": "吸血打擊使你符文武器幻舞的傷害提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_san__434152",
+     "name": "煞婪贈禮",
+     "en_name": "Gift of the San'layn",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      434152
+     ],
+     "plain_desc": "你在黑暗變身作用期間會獲得煞婪贈禮效果。煞婪贈禮會使你血腥女王精華的效果強度提高一定比例，並會在持續時間內以吸血打擊取代?s207311。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "deathbringer": {
+   "id": "deathbringer",
+   "name": "死亡召喚者",
+   "en_name": "Deathbringer",
+   "specs": [
+    "blood",
+    "frost"
+   ],
+   "summary": "化身成為死亡的使者。利用暗影之境強化的攻擊來打擊敵人的靈魂。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "dk_deat_439843",
+     "name": "奪魂印記",
+     "en_name": "Reaper's Mark",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      439843
+     ],
+     "plain_desc": "深深砍殺敵人的靈魂，造成，並施加奪魂印記。你每次造成暗影或冰霜傷害，都會堆疊一層奪魂印記。在，印記會爆炸，每層造成。若目標死亡，奪魂印記會轉移到附近未被標記的敵人身上。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "dk_deat_439851",
+     "name": "靈魂之波",
+     "en_name": "Wave of Souls",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      439851
+     ],
+     "plain_desc": "奪魂印記會引發暗霜能量的爆發和收回，對來回路徑上的所有敵人造成。靈魂之波造成致命一擊時，會使敵人受到的暗霜傷害提高一定比例，持續一段時間，最多可堆疊2層，且收回時必定造成致命一擊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_deat_437161",
+     "name": "靈魂碎裂",
+     "en_name": "Soul Rupture",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      437161
+     ],
+     "plain_desc": "當奪魂印記爆炸時，會對附近敵人造成相當於該次傷害一定比例的傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_deat_443560",
+     "name": "迅捷痛苦",
+     "en_name": "Swift and Painful",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      443560
+     ],
+     "plain_desc": "如果靈魂碎裂未擊中任何敵人，你的力量提高一定比例，持續一段時間。靈魂之波對你奪魂印記主要目標的效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_deat_441378",
+     "name": "消滅",
+     "en_name": "Exterminate",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      441378
+     ],
+     "plain_desc": "奪魂印記爆炸後，你下，並召喚，攻擊你的敵人。第一把鐮刀會對目標造成，，第二把鐮刀會對目標附近的所有敵人造成?(a441894&)。超過，造成的傷害降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_deat_440031",
+     "name": "黑暗桎梏",
+     "en_name": "Bind in Darkness",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      440031
+     ],
+     "plain_desc": "受凝霜強化的凜風衝擊對其主要目標造成的傷害提高一定比例，且現在造成暗霜傷害。暗霜傷害會施加2層奪魂印記，造成致命一擊時，則施加4層。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_deat_441894",
+     "name": "枯萎凋零",
+     "en_name": "Wither Away",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      441894
+     ],
+     "plain_desc": "冰霜熱疫造成全部傷害的速度提高?a134735%，且消滅的第二把鐮刀會施加冰霜熱疫。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_deat_434905",
+     "name": "恐怖收割者",
+     "en_name": "Grim Reaper",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      434905
+     ],
+     "plain_desc": "奪魂印記的初始攻擊會賦予奪魂印記爆炸時，根據你目標失去的生命力，提高造成的傷害，最多提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_deat_1265932",
+     "name": "致命怒擊",
+     "en_name": "Deathly Blows",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      1265932
+     ],
+     "plain_desc": "若已習得，奪魂印記會賦予。]?c1",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_deat_1265855",
+     "name": "狂怒迴響",
+     "en_name": "Echoing Fury",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      1265855
+     ],
+     "plain_desc": "奪魂印記造成的傷害提高一定比例。施放",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_deat_440282",
+     "name": "紋雕護甲",
+     "en_name": "Rune Carved Plates",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      440282
+     ],
+     "plain_desc": "消耗的每個符文都會使你受到的魔法傷害降低.1%，且產生的每個符文都會使你受到的物理傷害降低.1%，持續一段時間，最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_deat_437122",
+     "name": "死亡信使",
+     "en_name": "Death's Messenger",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      437122
+     ],
+     "plain_desc": "巫妖之軀與死者復生的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "rider_of_the_apocalypse": {
+   "id": "rider_of_the_apocalypse",
+   "name": "天啟騎士",
+   "en_name": "Rider of the Apocalypse",
+   "specs": [
+    "frost",
+    "unholy"
+   ],
+   "summary": "天啟騎士召來傳奇四騎士的力量。他們可以召喚騎士來助戰，同時還能汲取死亡、飢寒與疾病的力量。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "dk_ride_444005",
+     "name": "騎士冠軍",
+     "en_name": "Rider's Champion",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      444005
+     ],
+     "plain_desc": "消耗符文有一定機率召喚一名騎士來助戰，持續一段時間。莫格萊尼|R在其位置施放死亡凋零，並隨著他移動，且每次造成傷害，都會使你疾病的持續時間延長.1秒…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_444033",
+     "name": "懷特邁恩之飢",
+     "en_name": "Whitemane's Famine",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      444033
+     ],
+     "plain_desc": "當?s207311對受不死化影響的敵人造成傷害時，堆疊，並感染附近的另一位敵人。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_444037",
+     "name": "飢渴之噬",
+     "en_name": "Hungering Thirst",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      444037
+     ],
+     "plain_desc": "你的疾病和死亡纏繞的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_444040",
+     "name": "啟示錄",
+     "en_name": "Apocalypse Now",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      444040
+     ],
+     "plain_desc": "亡靈大軍與冰霜巨龍之怒會召喚全部4名騎士來助戰，持續數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_444047",
+     "name": "莫格萊尼的力量",
+     "en_name": "Mograine's Might",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      444047
+     ],
+     "plain_desc": "你的傷害提高一定比例，並且當你在莫格萊尼的死亡凋零範圍內時，?c2。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_444052",
+     "name": "納茲格寧姆之征",
+     "en_name": "Nazgrim's Conquest",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      444052
+     ],
+     "plain_desc": "若一名敵人在納茲格寧姆在場時死亡，天啟征服的強度提高一定比例。此外，你消耗的每個符文都會使此數值提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_1265959",
+     "name": "同生共死！",
+     "en_name": "Ride or Die!",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      1265959
+     ],
+     "plain_desc": "黑暗變身會召出懷特邁恩，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_1265949",
+     "name": "恐懼宰制",
+     "en_name": "Let Terror Reign",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      1265949
+     ],
+     "plain_desc": "施放死亡纏繞或疫情蔓延時，會命令懷特邁恩跟著你一起施放死亡纏繞或疫情蔓延，效果強度變為一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_1265971",
+     "name": "穢邪武裝",
+     "en_name": "Unholy Armaments",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      1265971
+     ],
+     "plain_desc": "騎士施放的技能造成的傷害提高一定比例。。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_444083",
+     "name": "天啟之約",
+     "en_name": "Pact of the Apocalypse",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      444083
+     ],
+     "plain_desc": "當你受到傷害時，會將該傷害的一定比例轉移到啟用的騎士身上。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_444097",
+     "name": "托爾貝恩之冰怒",
+     "en_name": "Trollbane's Icy Fury",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      444097
+     ],
+     "plain_desc": "?s207311命中時，會粉碎托爾貝恩的冰鍊術，對附近敵人造成，並使其緩速一定比例，持續一段時間。超過，造成的傷害降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_ride_444099",
+     "name": "淵誓威脅",
+     "en_name": "Mawsworn Menace",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      444099
+     ],
+     "plain_desc": "?s207311%，且你的?a137006。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  }
+ },
+ "specs": {
+  "frost": {
+   "name": "冰霜（Frost）",
+   "short_name": "冰霜",
+   "recommended": true,
+   "hero_tree_options": [
+    "rider_of_the_apocalypse",
+    "deathbringer"
+   ],
+   "tree_title": "冰霜專精樹（Frost Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "dk_fro_49143",
+     "name": "冰霜打擊",
+     "en_name": "Frost Strike",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      49143
+     ],
+     "plain_desc": "以冰凍之力",
+     "hotkey_impact": "放在【鍵 4】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_fro_49020",
+     "name": "滅寂",
+     "en_name": "Obliterate",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      49020
+     ],
+     "plain_desc": "殘暴地攻擊目標，",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_fro_49184",
+     "name": "凜風衝擊",
+     "en_name": "Howling Blast",
+     "row": 0,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      49184
+     ],
+     "plain_desc": "以寒風衝擊目標，對目標造成大量冰霜傷害，並且對，同時使所有目標染上冰霜熱疫。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_fro_51128",
+     "name": "殺戮酷刑",
+     "en_name": "Killing Machine",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      51128
+     ],
+     "plain_desc": "你的自動攻擊造成致命一擊時，有一定機率使你下一個滅寂造成冰霜傷害和致命一擊，或使你下一個冰霜鐮刀造成致命一擊，且傷害提高為普通傷害的。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_47568",
+     "name": "強力符文武器",
+     "en_name": "Empower Rune Weapon",
+     "row": 1,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      47568
+     ],
+     "plain_desc": "吸取敵人的意志，強化你的符文武器，造成，並降低附近敵人的傷害，獲得大量符能，且賦予你殺戮酷刑。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "dk_fro_207230",
+     "name": "冰霜鐮刀",
+     "en_name": "Frostscythe",
+     "row": 1,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      207230
+     ],
+     "plain_desc": "對你面前的所有敵人施展一次橫掃攻擊，造成。超過，造成的傷害降低。消耗殺戮酷刑，使其致命一擊造成的傷害提高為普通傷害的。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "dk_fro_456230",
+     "name": "酷寒之擊",
+     "en_name": "Arctic Assault",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      456230
+     ],
+     "plain_desc": "消耗殺戮酷刑，朝目標發射冰川突進，但效果強度變為一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_377056",
+     "name": "刺骨之寒",
+     "en_name": "Biting Cold",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      377056
+     ],
+     "plain_desc": "冷酷凜冬造成的傷害提高一定比例。冷酷凜冬對，你獲得凝霜。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_51271",
+     "name": "冰霜之柱",
+     "en_name": "Pillar of Frost",
+     "row": 2,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      51271
+     ],
+     "plain_desc": "冰霜之力使你的力量提高一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_fro_194912",
+     "name": "蓄寒冰暴",
+     "en_name": "Gathering Storm",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 37,
+     "spell_ids": [
+      194912
+     ],
+     "plain_desc": "在冷酷凜冬持續時間每耗費一個符文，就會讓它造成的傷害提高一定比例，並使持續時間延長.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_377076",
+     "name": "冰封勇士的怒火",
+     "en_name": "Rage of the Frozen Champion",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      377076
+     ],
+     "plain_desc": "冰霜打擊和冰川突進觸發凝霜的機率提高一定比例，且在凝霜作用期間，凜風衝擊會產生大量符能。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_377190",
+     "name": "堅毅之力",
+     "en_name": "Enduring Strength",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      377190
+     ],
+     "plain_desc": "冰霜之柱效果結束後，你的力量提高一定比例，持續一段時間。冰霜之柱作用期間，滅寂和冰霜鐮刀每次造成致命一擊可使此效果的持續時間延長數秒，最高可達數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_377226",
+     "name": "凍結統御",
+     "en_name": "Frozen Dominion",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      377226
+     ],
+     "plain_desc": "冰霜之柱現在會召喚冷酷凜冬，且其持續時間延長數秒。冷酷凜冬每對一個敵人造成傷害，都會使你的精通提高一定比例，最多提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_279302",
+     "name": "冰霜巨龍之怒",
+     "en_name": "Frostwyrm's Fury",
+     "row": 3,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      279302
+     ],
+     "plain_desc": "召喚冰霜巨龍，對你面前，造成，使敵人昏迷，且移動速度降低一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_fro_376938",
+     "name": "永恆之霜",
+     "en_name": "Everfrost",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      376938
+     ],
+     "plain_desc": "凜風衝擊受凝霜強化時，對次要目標造成的傷害提高一定比例。冷酷凜冬對被其命中的敵人造成的傷害提高一定比例，最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_377098",
+     "name": "磨骨打擊",
+     "en_name": "Bonegrinder",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 57,
+     "spell_ids": [
+      377098
+     ],
+     "plain_desc": "消耗殺戮酷刑可使致命一擊機率提高一定比例，持續一段時間，最多可堆疊層。達到層時，你的下一個殺戮酷刑會消耗堆疊層數，並使你造成的冰霜傷害提高一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_435005",
+     "name": "窒息攻勢",
+     "en_name": "Smothering Offense",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      435005
+     ],
+     "plain_desc": "你的自動攻擊傷害提高一定比例。你擁有的每層冰結之爪都會提高此數值，最多可額外堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_281238",
+     "name": "抹滅",
+     "en_name": "Obliteration",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 61,
+     "spell_ids": [
+      281238
+     ],
+     "plain_desc": "在冰霜之柱作用期間，冰霜打擊和凜風衝擊一律賦予殺戮酷刑，並有一定比例的機率產生一個符文。此外，在冰霜之柱作用期間，強力符文武器會使你下一個滅寂或冰霜鐮刀不會消耗符文。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_435010",
+     "name": "死亡冰流",
+     "en_name": "Icy Death Torrent",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      435010
+     ],
+     "plain_desc": "你的自動攻擊造成致命一擊時，有一定機率釋放寒冰洪流，對你面前的敵人造成。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_fro_1230153",
+     "name": "連續擊殺",
+     "en_name": "Killing Streak",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 63,
+     "spell_ids": [
+      1230153
+     ],
+     "plain_desc": "滅寂和冰霜鐮刀會消耗所有殺戮酷刑，每消耗一層，都會使造成的致命一擊傷害提高一定比例，並賦予.1%點加速，持續一段時間。多次觸發可以重疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "冰霜之柱",
+     "spell_id": 51271,
+     "category": "核心力量爆發",
+     "unlock_level": 22,
+     "resource_hint": "核心力量爆發",
+     "required_talent": "dk_fro_51271"
+    },
+    {
+     "key": "2",
+     "skill": "滅寂",
+     "spell_id": 49020,
+     "category": "核心高傷",
+     "unlock_level": 8,
+     "resource_hint": "核心高傷（殺戮酷刑亮燈必按）"
+    },
+    {
+     "key": "3",
+     "skill": "凜風衝擊",
+     "spell_id": 49184,
+     "category": "掛冰疫＋白霜亮燈免費按",
+     "unlock_level": 8,
+     "resource_hint": "掛冰疫＋白霜亮燈免費按"
+    },
+    {
+     "key": "4",
+     "skill": "冰霜打擊",
+     "spell_id": 49143,
+     "category": "消耗符能主攻",
+     "unlock_level": 10,
+     "resource_hint": "消耗符能主攻",
+     "required_talent": "dk_fro_49143"
+    },
+    {
+     "key": "5",
+     "skill": "冷酷凜冬",
+     "spell_id": 196770,
+     "category": "自身周圍群傷",
+     "unlock_level": 14,
+     "resource_hint": "自身周圍群傷"
+    },
+    {
+     "key": "6",
+     "skill": "死亡打擊",
+     "spell_id": 49998,
+     "category": "殘血自補保命",
+     "unlock_level": 18,
+     "resource_hint": "殘血自補保命",
+     "required_talent": "dk_cls_49998"
+    },
+    {
+     "key": "7",
+     "skill": "心智冰封",
+     "spell_id": 47528,
+     "category": "近戰斷法",
+     "unlock_level": 24,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt",
+     "required_talent": "dk_cls_47528"
+    },
+    {
+     "key": "8",
+     "skill": "冰霜巨龍之怒",
+     "spell_id": 279302,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 31,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "dk_fro_279302"
+    },
+    {
+     "key": "9",
+     "skill": "反魔法護罩",
+     "spell_id": 48707,
+     "category": "自身回血",
+     "unlock_level": 14,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "冰錮堅韌",
+     "spell_id": 48792,
+     "category": "緊急保命減傷",
+     "unlock_level": 12,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "dk_cls_48792"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・天啟騎士）",
+     "hero_tree": "rider_of_the_apocalypse",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "殺戮酷刑必打滅寂、凝霜必打凜風衝擊。",
+     "beginner_principle": "單體：殺戮酷刑觸發時滅寂 → 冰剃 5 層打冰霜打擊／冰霜之禍 → 凝霜觸發時凜風衝擊 → 冰霜打擊消耗符能 → 強力符文武器（拿殺戮酷刑＋40 符能）→ 沒觸發的滅寂放最後；冰霜之柱與辛德拉苟莎之息對齊開。",
+     "opener_burst": "群怪：殺戮酷刑觸發時滅寂／冰霜鐮刀 → 冰剃 5 層冰霜之禍 → 冷酷凜冬 → 凝霜時凜風衝擊 → 冰川突進 → 強力符文武器 → 沒觸發的滅寂／冰霜鐮刀。",
+     "class_points": [
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 68
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_ride_444005",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_ride_444033",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_ride_444037",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_ride_444040",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_ride_444047",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_ride_444052",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_ride_1265959",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "dk_ride_1265949",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_ride_1265971",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_ride_444083",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_ride_444097",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_ride_444099",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_fro_49143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_fro_49020",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_fro_51128",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_fro_47568",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_fro_456230",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_fro_49184",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_fro_207230",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_fro_51271",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_fro_377190",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_fro_279302",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_fro_377226",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_fro_377056",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_fro_194912",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_fro_376938",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_fro_377076",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_fro_377098",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "dk_fro_281238",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_fro_1230153",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_fro_435005",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_fro_435010",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 滅寂、凜風衝擊",
+       "text": "【鍵 2 滅寂】、【鍵 3 凜風衝擊】可以開始用。滅寂：核心高傷；凜風衝擊：掛冰疫＋白霜亮燈免費按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 冰霜打擊／冰錮堅韌",
+       "text": "【鍵 4 冰霜打擊】可以開始用。冰霜打擊：消耗符能主攻。【鍵 0 冰錮堅韌】可以開始用。冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 冷酷凜冬、反魔法護罩",
+       "text": "【鍵 5 冷酷凜冬】、【鍵 9 反魔法護罩】可以開始用。冷酷凜冬：自身周圍群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 死亡打擊",
+       "text": "【鍵 6 死亡打擊】可以開始用。死亡打擊：殘血自補保命。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 冰霜之柱／心智冰封",
+       "text": "【鍵 1 冰霜之柱】可以開始用。冰霜之柱：核心力量爆發。【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 31,
+       "title": "Lv.31 解鎖 冰霜巨龍之怒",
+       "text": "【鍵 8 冰霜巨龍之怒】可以開始用。冰霜巨龍之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天啟騎士】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-death-knight-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_deathbringer": {
+     "name": "團本流（死亡召喚者）",
+     "hero_tree": "deathbringer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Deathbringer Raid Build），英雄天賦【死亡召喚者】：化身成為死亡的使者。利用暗影之境強化的攻擊來打擊敵人的靈魂。",
+     "one_liner": "殺戮酷刑必打滅寂、凝霜必打凜風衝擊。",
+     "beginner_principle": "單體：殺戮酷刑觸發時滅寂 → 冰剃 5 層打冰霜打擊／冰霜之禍 → 凝霜觸發時凜風衝擊 → 冰霜打擊消耗符能 → 強力符文武器（拿殺戮酷刑＋40 符能）→ 沒觸發的滅寂放最後；冰霜之柱與辛德拉苟莎之息對齊開。",
+     "opener_burst": "群怪：殺戮酷刑觸發時滅寂／冰霜鐮刀 → 冰剃 5 層冰霜之禍 → 冷酷凜冬 → 凝霜時凜風衝擊 → 冰川突進 → 強力符文武器 → 沒觸發的滅寂／冰霜鐮刀。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_deat_439851",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_439843",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_437161",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_deat_443560",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_deat_441378",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_deat_440031",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_deat_441894",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_deat_434905",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "dk_deat_1265932",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_deat_1265855",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_deat_440282",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_deat_437122",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_fro_49143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_fro_49020",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_fro_51128",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_fro_47568",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_fro_456230",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_fro_49184",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_fro_207230",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_fro_51271",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_fro_377190",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_fro_279302",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_fro_377226",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_fro_377056",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_fro_194912",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_fro_376938",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_fro_377076",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_fro_377098",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "dk_fro_281238",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_fro_1230153",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_fro_435005",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_fro_435010",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 滅寂、凜風衝擊",
+       "text": "【鍵 2 滅寂】、【鍵 3 凜風衝擊】可以開始用。滅寂：核心高傷；凜風衝擊：掛冰疫＋白霜亮燈免費按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 冰霜打擊／冰錮堅韌",
+       "text": "【鍵 4 冰霜打擊】可以開始用。冰霜打擊：消耗符能主攻。【鍵 0 冰錮堅韌】可以開始用。冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 冷酷凜冬、反魔法護罩",
+       "text": "【鍵 5 冷酷凜冬】、【鍵 9 反魔法護罩】可以開始用。冷酷凜冬：自身周圍群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 死亡打擊",
+       "text": "【鍵 6 死亡打擊】可以開始用。死亡打擊：殘血自補保命。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 冰霜之柱／心智冰封",
+       "text": "【鍵 1 冰霜之柱】可以開始用。冰霜之柱：核心力量爆發。【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 31,
+       "title": "Lv.31 解鎖 冰霜巨龍之怒",
+       "text": "【鍵 8 冰霜巨龍之怒】可以開始用。冰霜巨龍之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【死亡召喚者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-death-knight-pve-dps-spec-builds-talents",
+      "build": "Deathbringer Raid Build"
+     }
+    },
+    "mplus_deathbringer": {
+     "name": "傳奇鑰石流（死亡召喚者）",
+     "hero_tree": "deathbringer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Deathbringer Mythic+ Build），英雄天賦【死亡召喚者】：化身成為死亡的使者。利用暗影之境強化的攻擊來打擊敵人的靈魂。",
+     "one_liner": "殺戮酷刑必打滅寂、凝霜必打凜風衝擊。",
+     "beginner_principle": "單體：殺戮酷刑觸發時滅寂 → 冰剃 5 層打冰霜打擊／冰霜之禍 → 凝霜觸發時凜風衝擊 → 冰霜打擊消耗符能 → 強力符文武器（拿殺戮酷刑＋40 符能）→ 沒觸發的滅寂放最後；冰霜之柱與辛德拉苟莎之息對齊開。",
+     "opener_burst": "群怪：殺戮酷刑觸發時滅寂／冰霜鐮刀 → 冰剃 5 層冰霜之禍 → 冷酷凜冬 → 凝霜時凜風衝擊 → 冰川突進 → 強力符文武器 → 沒觸發的滅寂／冰霜鐮刀。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_deat_439851",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_439843",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_437161",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_deat_443560",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_deat_441378",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_deat_440031",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_deat_441894",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_deat_434905",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "dk_deat_1265932",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_deat_1265855",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_deat_440282",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_deat_437122",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_fro_49143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_fro_49020",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_fro_51128",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_fro_47568",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_fro_456230",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_fro_49184",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_fro_207230",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_fro_51271",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_fro_377190",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_fro_279302",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_fro_377226",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_fro_377056",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_fro_194912",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_fro_376938",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_fro_377076",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_fro_377098",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "dk_fro_281238",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_fro_1230153",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_fro_435005",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_fro_435010",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 滅寂、凜風衝擊",
+       "text": "【鍵 2 滅寂】、【鍵 3 凜風衝擊】可以開始用。滅寂：核心高傷；凜風衝擊：掛冰疫＋白霜亮燈免費按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 冰霜打擊／冰錮堅韌",
+       "text": "【鍵 4 冰霜打擊】可以開始用。冰霜打擊：消耗符能主攻。【鍵 0 冰錮堅韌】可以開始用。冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 冷酷凜冬、反魔法護罩",
+       "text": "【鍵 5 冷酷凜冬】、【鍵 9 反魔法護罩】可以開始用。冷酷凜冬：自身周圍群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 死亡打擊",
+       "text": "【鍵 6 死亡打擊】可以開始用。死亡打擊：殘血自補保命。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 冰霜之柱／心智冰封",
+       "text": "【鍵 1 冰霜之柱】可以開始用。冰霜之柱：核心力量爆發。【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 31,
+       "title": "Lv.31 解鎖 冰霜巨龍之怒",
+       "text": "【鍵 8 冰霜巨龍之怒】可以開始用。冰霜巨龍之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【死亡召喚者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-death-knight-pve-dps-spec-builds-talents",
+      "build": "Deathbringer Mythic+ Build"
+     }
+    },
+    "delve_deathbringer": {
+     "name": "探究單刷流（死亡召喚者）",
+     "hero_tree": "deathbringer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Deathbringer Delves Build），英雄天賦【死亡召喚者】：化身成為死亡的使者。利用暗影之境強化的攻擊來打擊敵人的靈魂。",
+     "one_liner": "殺戮酷刑必打滅寂、凝霜必打凜風衝擊。",
+     "beginner_principle": "單體：殺戮酷刑觸發時滅寂 → 冰剃 5 層打冰霜打擊／冰霜之禍 → 凝霜觸發時凜風衝擊 → 冰霜打擊消耗符能 → 強力符文武器（拿殺戮酷刑＋40 符能）→ 沒觸發的滅寂放最後；冰霜之柱與辛德拉苟莎之息對齊開。",
+     "opener_burst": "群怪：殺戮酷刑觸發時滅寂／冰霜鐮刀 → 冰剃 5 層冰霜之禍 → 冷酷凜冬 → 凝霜時凜風衝擊 → 冰川突進 → 強力符文武器 → 沒觸發的滅寂／冰霜鐮刀。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_deat_439851",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_439843",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_437161",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_deat_443560",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_deat_441378",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_deat_440031",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_deat_441894",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_deat_434905",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "dk_deat_1265932",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_deat_1265855",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_deat_440282",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_deat_437122",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_fro_49143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_fro_49020",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_fro_51128",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_fro_47568",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_fro_456230",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_fro_49184",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_fro_207230",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_fro_51271",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_fro_377190",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_fro_279302",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_fro_377226",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_fro_377056",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_fro_194912",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_fro_376938",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_fro_377076",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_fro_377098",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "dk_fro_281238",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_fro_1230153",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_fro_435005",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_fro_435010",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 滅寂、凜風衝擊",
+       "text": "【鍵 2 滅寂】、【鍵 3 凜風衝擊】可以開始用。滅寂：核心高傷；凜風衝擊：掛冰疫＋白霜亮燈免費按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 冰霜打擊／冰錮堅韌",
+       "text": "【鍵 4 冰霜打擊】可以開始用。冰霜打擊：消耗符能主攻。【鍵 0 冰錮堅韌】可以開始用。冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 冷酷凜冬、反魔法護罩",
+       "text": "【鍵 5 冷酷凜冬】、【鍵 9 反魔法護罩】可以開始用。冷酷凜冬：自身周圍群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 死亡打擊",
+       "text": "【鍵 6 死亡打擊】可以開始用。死亡打擊：殘血自補保命。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 冰霜之柱／心智冰封",
+       "text": "【鍵 1 冰霜之柱】可以開始用。冰霜之柱：核心力量爆發。【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 31,
+       "title": "Lv.31 解鎖 冰霜巨龍之怒",
+       "text": "【鍵 8 冰霜巨龍之怒】可以開始用。冰霜巨龍之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【死亡召喚者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-death-knight-pve-dps-spec-builds-talents",
+      "build": "Deathbringer Delves Build"
+     }
+    },
+    "raid_rider_of_the_apocalypse": {
+     "name": "團本流（天啟騎士）",
+     "hero_tree": "rider_of_the_apocalypse",
+     "summary": "Icy Veins 12.1.7 滿級配點（Rider of the Apocalypse Raid Build），英雄天賦【天啟騎士】：天啟騎士召來傳奇四騎士的力量。他們可以召喚騎士來助戰，同時還能汲取死亡、飢寒與疾病的力量。",
+     "one_liner": "殺戮酷刑必打滅寂、凝霜必打凜風衝擊。",
+     "beginner_principle": "單體：殺戮酷刑觸發時滅寂 → 冰剃 5 層打冰霜打擊／冰霜之禍 → 凝霜觸發時凜風衝擊 → 冰霜打擊消耗符能 → 強力符文武器（拿殺戮酷刑＋40 符能）→ 沒觸發的滅寂放最後；冰霜之柱與辛德拉苟莎之息對齊開。",
+     "opener_burst": "群怪：殺戮酷刑觸發時滅寂／冰霜鐮刀 → 冰剃 5 層冰霜之禍 → 冷酷凜冬 → 凝霜時凜風衝擊 → 冰川突進 → 強力符文武器 → 沒觸發的滅寂／冰霜鐮刀。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_ride_444005",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_ride_444033",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_ride_444037",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_ride_444040",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_ride_444047",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_ride_444052",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_ride_1265959",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "dk_ride_1265949",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_ride_1265971",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_ride_444083",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_ride_444097",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_ride_444099",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_fro_49143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_fro_49020",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_fro_51128",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_fro_47568",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_fro_456230",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_fro_49184",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_fro_207230",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_fro_51271",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_fro_377190",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_fro_279302",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_fro_377226",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_fro_377056",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_fro_194912",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_fro_376938",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_fro_377076",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_fro_377098",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "dk_fro_281238",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_fro_1230153",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_fro_435005",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_fro_435010",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 滅寂、凜風衝擊",
+       "text": "【鍵 2 滅寂】、【鍵 3 凜風衝擊】可以開始用。滅寂：核心高傷；凜風衝擊：掛冰疫＋白霜亮燈免費按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 冰霜打擊／冰錮堅韌",
+       "text": "【鍵 4 冰霜打擊】可以開始用。冰霜打擊：消耗符能主攻。【鍵 0 冰錮堅韌】可以開始用。冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 冷酷凜冬、反魔法護罩",
+       "text": "【鍵 5 冷酷凜冬】、【鍵 9 反魔法護罩】可以開始用。冷酷凜冬：自身周圍群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 死亡打擊",
+       "text": "【鍵 6 死亡打擊】可以開始用。死亡打擊：殘血自補保命。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 冰霜之柱／心智冰封",
+       "text": "【鍵 1 冰霜之柱】可以開始用。冰霜之柱：核心力量爆發。【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 31,
+       "title": "Lv.31 解鎖 冰霜巨龍之怒",
+       "text": "【鍵 8 冰霜巨龍之怒】可以開始用。冰霜巨龍之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天啟騎士】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-death-knight-pve-dps-spec-builds-talents",
+      "build": "Rider of the Apocalypse Raid Build"
+     }
+    },
+    "mplus_rider_of_the_apocalypse": {
+     "name": "傳奇鑰石流（天啟騎士）",
+     "hero_tree": "rider_of_the_apocalypse",
+     "summary": "Icy Veins 12.1.7 滿級配點（Rider of the Apocalypse Mythic+ Build），英雄天賦【天啟騎士】：天啟騎士召來傳奇四騎士的力量。他們可以召喚騎士來助戰，同時還能汲取死亡、飢寒與疾病的力量。",
+     "one_liner": "殺戮酷刑必打滅寂、凝霜必打凜風衝擊。",
+     "beginner_principle": "單體：殺戮酷刑觸發時滅寂 → 冰剃 5 層打冰霜打擊／冰霜之禍 → 凝霜觸發時凜風衝擊 → 冰霜打擊消耗符能 → 強力符文武器（拿殺戮酷刑＋40 符能）→ 沒觸發的滅寂放最後；冰霜之柱與辛德拉苟莎之息對齊開。",
+     "opener_burst": "群怪：殺戮酷刑觸發時滅寂／冰霜鐮刀 → 冰剃 5 層冰霜之禍 → 冷酷凜冬 → 凝霜時凜風衝擊 → 冰川突進 → 強力符文武器 → 沒觸發的滅寂／冰霜鐮刀。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_ride_444005",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_ride_444033",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_ride_444037",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_ride_444040",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_ride_444047",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_ride_444052",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_ride_1265959",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "dk_ride_1265949",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_ride_1265971",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_ride_444083",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_ride_444097",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_ride_444099",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_fro_49143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_fro_49020",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_fro_51128",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_fro_47568",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_fro_456230",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_fro_49184",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_fro_207230",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_fro_51271",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_fro_377190",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_fro_279302",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_fro_377226",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_fro_377056",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_fro_194912",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_fro_376938",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_fro_377076",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_fro_377098",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "dk_fro_281238",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_fro_1230153",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_fro_435005",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_fro_435010",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 滅寂、凜風衝擊",
+       "text": "【鍵 2 滅寂】、【鍵 3 凜風衝擊】可以開始用。滅寂：核心高傷；凜風衝擊：掛冰疫＋白霜亮燈免費按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 冰霜打擊／冰錮堅韌",
+       "text": "【鍵 4 冰霜打擊】可以開始用。冰霜打擊：消耗符能主攻。【鍵 0 冰錮堅韌】可以開始用。冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 冷酷凜冬、反魔法護罩",
+       "text": "【鍵 5 冷酷凜冬】、【鍵 9 反魔法護罩】可以開始用。冷酷凜冬：自身周圍群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 死亡打擊",
+       "text": "【鍵 6 死亡打擊】可以開始用。死亡打擊：殘血自補保命。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 冰霜之柱／心智冰封",
+       "text": "【鍵 1 冰霜之柱】可以開始用。冰霜之柱：核心力量爆發。【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 31,
+       "title": "Lv.31 解鎖 冰霜巨龍之怒",
+       "text": "【鍵 8 冰霜巨龍之怒】可以開始用。冰霜巨龍之怒：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天啟騎士】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-death-knight-pve-dps-spec-builds-talents",
+      "build": "Rider of the Apocalypse Mythic+ Build"
+     }
+    }
+   }
+  },
+  "unholy": {
+   "name": "穢邪（Unholy）",
+   "short_name": "穢邪",
+   "recommended": false,
+   "hero_tree_options": [
+    "rider_of_the_apocalypse",
+    "san_layn"
+   ],
+   "tree_title": "穢邪專精樹（Unholy Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "dk_unh_77575",
+     "name": "疫病爆發",
+     "en_name": "Outbreak",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      77575
+     ],
+     "plain_desc": "對目標施加恐怖瘟疫和惡性瘟疫。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_unh_55090",
+     "name": "天譴打擊",
+     "en_name": "Scourge Strike",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      55090
+     ],
+     "plain_desc": "一道注入穢邪之力的攻擊，造成，並使你對目標施加的瘟疫爆發，造成額外一次傷害，效果強度變為一定比例。施加惡性瘟疫，或將其傳播至附近敵人。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_unh_49530",
+     "name": "厄運驟臨",
+     "en_name": "Sudden Doom",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      49530
+     ],
+     "plain_desc": "恐怖瘟疫有一定比例的機率讓你振奮起來，使你下一個死亡纏繞或疫情蔓延消耗的符能降低大量，造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_1241567",
+     "name": "暗影爪襲",
+     "en_name": "Clawing Shadows",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      1241567
+     ],
+     "plain_desc": "暗影引導你的攻勢，使天譴打擊的傷害提高一定比例，並使其賦予你暗影爪襲，最多可達。每層暗影爪襲都會使你的天譴打擊連鎖至額外一個敵人。每連鎖一次，造成的傷害降低一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_1247378",
+     "name": "敗壞",
+     "en_name": "Putrefy",
+     "row": 1,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      1247378
+     ],
+     "plain_desc": "召喚低階食屍鬼攻擊敵人，造成，並使其爆炸，對附近敵人造成。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "dk_unh_1233448",
+     "name": "黑暗變身",
+     "en_name": "Dark Transformation",
+     "row": 1,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      1233448
+     ],
+     "plain_desc": "腐化你的食屍鬼，並使其進化成巨怪，大幅強化其能力，持續一段時間。死亡纏繞和疫情蔓延會使此效果的持續時間延長.1秒。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "dk_unh_455396",
+     "name": "腐惡感染",
+     "en_name": "Foul Infections",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      455396
+     ],
+     "plain_desc": "你的疾病造成的傷害提高一定比例，且造成致命一擊的機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_1238900",
+     "name": "墳塚精通",
+     "en_name": "Grave Mastery",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      1238900
+     ],
+     "plain_desc": "你僕從的致命一擊傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_207269",
+     "name": "黯黑熱疫",
+     "en_name": "Ebon Fever",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      207269
+     ],
+     "plain_desc": "在一定比例的持續時間內，瘟疫的持續性傷害效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_455397",
+     "name": "膿瘡鐮刀",
+     "en_name": "Festering Scythe",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      455397
+     ],
+     "plain_desc": "膿瘡潰擊現在會追加施放一次不消耗符文的膿瘡鐮刀。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_343294",
+     "name": "靈魂收割者",
+     "en_name": "Soul Reaper",
+     "row": 2,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      343294
+     ],
+     "plain_desc": "割裂敵人的靈魂，造成，並使你的疾病和僕從對該敵人造成的傷害提高一定比例，持續一段時間。只能對生命力上限低於一定比例的敵人使用。消耗最多。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "dk_unh_390196",
+     "name": "亡靈魔導師",
+     "en_name": "Magus of the Dead",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 37,
+     "spell_ids": [
+      390196
+     ],
+     "plain_desc": "黑暗變身和亡靈大軍會召喚一名亡靈魔導師，朝你的敵人投擲寒冰箭和暗影箭，持續數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_42650",
+     "name": "亡靈大軍",
+     "en_name": "Army of the Dead",
+     "row": 3,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      42650
+     ],
+     "plain_desc": "召喚或強化低階食屍鬼，組成一支，持續數秒。當軍隊存在時，召喚低階食屍鬼會改為根據附近敵人而執行命令。死亡命令低階食屍鬼與你一同發動攻擊，對你的目標造成大量暗影傷害…",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_unh_276023",
+     "name": "厄運預言者",
+     "en_name": "Harbinger of Doom",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      276023
+     ],
+     "plain_desc": "厄運驟臨的觸發機率提高一定比例，最多可累積數次使用次數。以天譴打擊召喚低階食屍鬼會使敗壞的冷卻時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_1242608",
+     "name": "復活憎惡體",
+     "en_name": "Raise Abomination",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      1242608
+     ],
+     "plain_desc": "亡靈大軍現在會復活一隻憎惡體，持續一段時間，它會一邊攻擊敵人，一邊釋放疾病之雲，每。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_1241858",
+     "name": "穢邪獻祈",
+     "en_name": "Unholy Devotion",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      1241858
+     ],
+     "plain_desc": "敗壞會使你的常駐食屍鬼陷入穢邪狂熱，攻擊速度和能量恢復提高一定比例，持續一段時間。多次觸發可以重疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_377580",
+     "name": "腐臭回音",
+     "en_name": "Putrid Echoes",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      377580
+     ],
+     "plain_desc": "敗壞造成的傷害提高一定比例，可額外使用，且消耗最多。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_455386",
+     "name": "厄運邀約",
+     "en_name": "Doomed Bidding",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      455386
+     ],
+     "plain_desc": "消耗厄運驟臨會召出低階食屍鬼來協助你，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_377440",
+     "name": "穢邪光環",
+     "en_name": "Unholy Aura",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 59,
+     "spell_ids": [
+      377440
+     ],
+     "plain_desc": "亡靈魔導師會賦予你.1%加速，持續一段時間。多次觸發可以重疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_unh_390259",
+     "name": "死者指揮官",
+     "en_name": "Commander of the Dead",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 53,
+     "spell_ids": [
+      390259
+     ],
+     "plain_desc": "黑暗變身強化你的石像鬼、憎惡體、魔導師和低階食屍鬼，持續一段時間，使其造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "黑暗變身",
+     "spell_id": 325554,
+     "category": "強化食屍鬼爆發",
+     "unlock_level": 22,
+     "resource_hint": "強化食屍鬼爆發"
+    },
+    {
+     "key": "2",
+     "skill": "天譴打擊",
+     "spell_id": 55090,
+     "category": "引爆傷口高傷",
+     "unlock_level": 8,
+     "resource_hint": "引爆傷口高傷"
+    },
+    {
+     "key": "3",
+     "skill": "疫病爆發",
+     "spell_id": 77575,
+     "category": "群體掛毒疫",
+     "unlock_level": 12,
+     "resource_hint": "群體掛毒疫",
+     "dot_lock_sec": 12,
+     "required_talent": "dk_unh_77575"
+    },
+    {
+     "key": "4",
+     "skill": "膿瘡潰擊",
+     "spell_id": 85948,
+     "category": "上潰瘍傷口",
+     "unlock_level": 8,
+     "resource_hint": "上潰瘍傷口"
+    },
+    {
+     "key": "5",
+     "skill": "死亡纏繞",
+     "spell_id": 47541,
+     "category": "消耗符能遠程技",
+     "unlock_level": 10,
+     "resource_hint": "消耗符能遠程技"
+    },
+    {
+     "key": "6",
+     "skill": "死亡凋零",
+     "spell_id": 43265,
+     "category": "地板群傷＋順劈",
+     "unlock_level": 16,
+     "resource_hint": "地板群傷＋順劈"
+    },
+    {
+     "key": "7",
+     "skill": "心智冰封",
+     "spell_id": 47528,
+     "category": "近戰斷法",
+     "unlock_level": 26,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt",
+     "required_talent": "dk_cls_47528"
+    },
+    {
+     "key": "8",
+     "skill": "亡靈大軍",
+     "spell_id": 42650,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 27,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "dk_unh_42650"
+    },
+    {
+     "key": "9",
+     "skill": "反魔法護罩",
+     "spell_id": 48707,
+     "category": "自身回血",
+     "unlock_level": 14,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "冰錮堅韌",
+     "spell_id": 48792,
+     "category": "緊急保命減傷",
+     "unlock_level": 22,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "dk_cls_48792"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・天啟騎士）",
+     "hero_tree": "rider_of_the_apocalypse",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "亡靈大軍與黑暗變身對齊，敗壞只在黑暗變身期間打。",
+     "beginner_principle": "單體：亡靈大軍、黑暗變身 CD 到就開 → 黑暗變身快結束前荒疫降臨接敗壞 → 疫病爆發維持疾病 → 膿瘡鐮刀增益快掉時補 → 目標 35% 以下靈魂收割者 → 黑暗變身期間敗壞 → 厄運驟臨觸發時死亡纏繞 → 沒有低階食屍鬼層數時膿瘡潰擊 → 有層數時天譴打擊 → 死亡纏繞。",
+     "opener_burst": "群怪：亡靈大軍、黑暗變身 → 黑暗變身結束前荒疫降臨接敗壞 → 疫病爆發 → 3 隻以上死亡凋零 → 膿瘡鐮刀 → 靈魂收割者 → 觸發時疫情蔓延 → 敗壞 → 膿瘡潰擊／天譴打擊 → 疫情蔓延（4 隻以下改死亡纏繞）。",
+     "class_points": [
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 68
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_ride_444005",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_ride_444033",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_ride_444037",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_ride_444040",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_ride_444047",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_ride_444052",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_ride_1265959",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "dk_ride_1265949",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_ride_1265971",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_ride_444083",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_ride_444097",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_ride_444099",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_unh_77575",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_unh_55090",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_unh_49530",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_unh_1241567",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_unh_1247378",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_unh_1233448",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_unh_1238900",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_unh_42650",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_unh_1242608",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_unh_455396",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_unh_207269",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_unh_455397",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_unh_390196",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_unh_276023",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_unh_1241858",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "dk_unh_455386",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "dk_unh_390259",
+       "rank": 2,
+       "at_level": 53
+      },
+      {
+       "id": "dk_unh_377440",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "dk_unh_377580",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_unh_343294",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 天譴打擊、膿瘡潰擊",
+       "text": "【鍵 2 天譴打擊】、【鍵 4 膿瘡潰擊】可以開始用。天譴打擊：引爆傷口高傷；膿瘡潰擊：上潰瘍傷口。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡纏繞／疫病爆發",
+       "text": "【鍵 5 死亡纏繞】可以開始用。死亡纏繞：消耗符能遠程技。【鍵 3 疫病爆發】可以開始用。疫病爆發：群體掛毒疫。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 反魔法護罩",
+       "text": "【鍵 9 反魔法護罩】可以開始用。反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 死亡凋零",
+       "text": "【鍵 6 死亡凋零】可以開始用。死亡凋零：地板群傷＋順劈。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 黑暗變身、冰錮堅韌",
+       "text": "【鍵 1 黑暗變身】、【鍵 0 冰錮堅韌】可以開始用。黑暗變身：強化食屍鬼爆發；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26～27 解鎖 心智冰封／亡靈大軍",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。【鍵 8 亡靈大軍】可以開始用。亡靈大軍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天啟騎士】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/unholy-death-knight-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_san_layn": {
+     "name": "團本流（煞婪）",
+     "hero_tree": "san_layn",
+     "summary": "Icy Veins 12.1.7 滿級配點（Raid Talents），英雄天賦【煞婪】：煞婪精通於鮮血與暗影魔法，藉此弱化敵人和強化自己的能力。",
+     "one_liner": "亡靈大軍與黑暗變身對齊，敗壞只在黑暗變身期間打。",
+     "beginner_principle": "單體：亡靈大軍、黑暗變身 CD 到就開 → 黑暗變身快結束前荒疫降臨接敗壞 → 疫病爆發維持疾病 → 膿瘡鐮刀增益快掉時補 → 目標 35% 以下靈魂收割者 → 黑暗變身期間敗壞 → 厄運驟臨觸發時死亡纏繞 → 沒有低階食屍鬼層數時膿瘡潰擊 → 有層數時天譴打擊 → 死亡纏繞。",
+     "opener_burst": "群怪：亡靈大軍、黑暗變身 → 黑暗變身結束前荒疫降臨接敗壞 → 疫病爆發 → 3 隻以上死亡凋零 → 膿瘡鐮刀 → 靈魂收割者 → 觸發時疫情蔓延 → 敗壞 → 膿瘡潰擊／天譴打擊 → 疫情蔓延（4 隻以下改死亡纏繞）。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_san__433901",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_san__1265547",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_san__434143",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434260",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434075",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434157",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434151",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__1280658",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__434152",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__434261",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__1265574",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_unh_77575",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_unh_55090",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_unh_49530",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_unh_1241567",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_unh_1247378",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_unh_1233448",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_unh_1238900",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_unh_42650",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_unh_1242608",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_unh_455396",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_unh_207269",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_unh_455397",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_unh_390196",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_unh_276023",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_unh_1241858",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "dk_unh_455386",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "dk_unh_390259",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "dk_unh_377440",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "dk_unh_377580",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_unh_343294",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 天譴打擊、膿瘡潰擊",
+       "text": "【鍵 2 天譴打擊】、【鍵 4 膿瘡潰擊】可以開始用。天譴打擊：引爆傷口高傷；膿瘡潰擊：上潰瘍傷口。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡纏繞／疫病爆發",
+       "text": "【鍵 5 死亡纏繞】可以開始用。死亡纏繞：消耗符能遠程技。【鍵 3 疫病爆發】可以開始用。疫病爆發：群體掛毒疫。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 反魔法護罩",
+       "text": "【鍵 9 反魔法護罩】可以開始用。反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 死亡凋零",
+       "text": "【鍵 6 死亡凋零】可以開始用。死亡凋零：地板群傷＋順劈。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 黑暗變身、冰錮堅韌",
+       "text": "【鍵 1 黑暗變身】、【鍵 0 冰錮堅韌】可以開始用。黑暗變身：強化食屍鬼爆發；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26～27 解鎖 心智冰封／亡靈大軍",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。【鍵 8 亡靈大軍】可以開始用。亡靈大軍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【煞婪】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/unholy-death-knight-pve-dps-spec-builds-talents",
+      "build": "Raid Talents"
+     }
+    },
+    "general_blight_san_layn": {
+     "name": "通用・凋零流（煞婪）",
+     "hero_tree": "san_layn",
+     "summary": "Icy Veins 12.1.7 滿級配點（San'layn Blightfall Build），英雄天賦【煞婪】：煞婪精通於鮮血與暗影魔法，藉此弱化敵人和強化自己的能力。",
+     "one_liner": "亡靈大軍與黑暗變身對齊，敗壞只在黑暗變身期間打。",
+     "beginner_principle": "單體：亡靈大軍、黑暗變身 CD 到就開 → 黑暗變身快結束前荒疫降臨接敗壞 → 疫病爆發維持疾病 → 膿瘡鐮刀增益快掉時補 → 目標 35% 以下靈魂收割者 → 黑暗變身期間敗壞 → 厄運驟臨觸發時死亡纏繞 → 沒有低階食屍鬼層數時膿瘡潰擊 → 有層數時天譴打擊 → 死亡纏繞。",
+     "opener_burst": "群怪：亡靈大軍、黑暗變身 → 黑暗變身結束前荒疫降臨接敗壞 → 疫病爆發 → 3 隻以上死亡凋零 → 膿瘡鐮刀 → 靈魂收割者 → 觸發時疫情蔓延 → 敗壞 → 膿瘡潰擊／天譴打擊 → 疫情蔓延（4 隻以下改死亡纏繞）。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_san__433901",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_san__434100",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_san__1265547",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_san__434143",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434260",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434075",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434157",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434151",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__1280658",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__434152",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__434261",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__1265574",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_unh_77575",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_unh_55090",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_unh_49530",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_unh_1241567",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_unh_1247378",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_unh_1233448",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_unh_1238900",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_unh_42650",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_unh_1242608",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_unh_455396",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_unh_207269",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_unh_455397",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_unh_390196",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_unh_276023",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_unh_1241858",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "dk_unh_455386",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "dk_unh_390259",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "dk_unh_377440",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "dk_unh_377580",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_unh_343294",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 天譴打擊、膿瘡潰擊",
+       "text": "【鍵 2 天譴打擊】、【鍵 4 膿瘡潰擊】可以開始用。天譴打擊：引爆傷口高傷；膿瘡潰擊：上潰瘍傷口。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡纏繞／疫病爆發",
+       "text": "【鍵 5 死亡纏繞】可以開始用。死亡纏繞：消耗符能遠程技。【鍵 3 疫病爆發】可以開始用。疫病爆發：群體掛毒疫。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 反魔法護罩",
+       "text": "【鍵 9 反魔法護罩】可以開始用。反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 死亡凋零",
+       "text": "【鍵 6 死亡凋零】可以開始用。死亡凋零：地板群傷＋順劈。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 黑暗變身、冰錮堅韌",
+       "text": "【鍵 1 黑暗變身】、【鍵 0 冰錮堅韌】可以開始用。黑暗變身：強化食屍鬼爆發；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26～27 解鎖 心智冰封／亡靈大軍",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。【鍵 8 亡靈大軍】可以開始用。亡靈大軍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【煞婪】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/unholy-death-knight-pve-dps-spec-builds-talents",
+      "build": "San'layn Blightfall Build"
+     }
+    },
+    "general_pet_san_layn": {
+     "name": "通用・寵物流（煞婪）",
+     "hero_tree": "san_layn",
+     "summary": "Icy Veins 12.1.7 滿級配點（San'layn Pet Build），英雄天賦【煞婪】：煞婪精通於鮮血與暗影魔法，藉此弱化敵人和強化自己的能力。",
+     "one_liner": "亡靈大軍與黑暗變身對齊，敗壞只在黑暗變身期間打。",
+     "beginner_principle": "單體：亡靈大軍、黑暗變身 CD 到就開 → 黑暗變身快結束前荒疫降臨接敗壞 → 疫病爆發維持疾病 → 膿瘡鐮刀增益快掉時補 → 目標 35% 以下靈魂收割者 → 黑暗變身期間敗壞 → 厄運驟臨觸發時死亡纏繞 → 沒有低階食屍鬼層數時膿瘡潰擊 → 有層數時天譴打擊 → 死亡纏繞。",
+     "opener_burst": "群怪：亡靈大軍、黑暗變身 → 黑暗變身結束前荒疫降臨接敗壞 → 疫病爆發 → 3 隻以上死亡凋零 → 膿瘡鐮刀 → 靈魂收割者 → 觸發時疫情蔓延 → 敗壞 → 膿瘡潰擊／天譴打擊 → 疫情蔓延（4 隻以下改死亡纏繞）。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_san__433901",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_san__434100",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_san__1265547",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_san__434143",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434260",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434075",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434157",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434151",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__1280658",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__434152",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__434261",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__1265574",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_unh_77575",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_unh_55090",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_unh_49530",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_unh_1241567",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_unh_1247378",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_unh_1233448",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_unh_1238900",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_unh_42650",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_unh_1242608",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_unh_455396",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_unh_207269",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_unh_455397",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_unh_390196",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_unh_276023",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_unh_1241858",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "dk_unh_455386",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "dk_unh_390259",
+       "rank": 2,
+       "at_level": 53
+      },
+      {
+       "id": "dk_unh_377440",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "dk_unh_377580",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_unh_343294",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 天譴打擊、膿瘡潰擊",
+       "text": "【鍵 2 天譴打擊】、【鍵 4 膿瘡潰擊】可以開始用。天譴打擊：引爆傷口高傷；膿瘡潰擊：上潰瘍傷口。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡纏繞／疫病爆發",
+       "text": "【鍵 5 死亡纏繞】可以開始用。死亡纏繞：消耗符能遠程技。【鍵 3 疫病爆發】可以開始用。疫病爆發：群體掛毒疫。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 反魔法護罩",
+       "text": "【鍵 9 反魔法護罩】可以開始用。反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 死亡凋零",
+       "text": "【鍵 6 死亡凋零】可以開始用。死亡凋零：地板群傷＋順劈。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 黑暗變身、冰錮堅韌",
+       "text": "【鍵 1 黑暗變身】、【鍵 0 冰錮堅韌】可以開始用。黑暗變身：強化食屍鬼爆發；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26～27 解鎖 心智冰封／亡靈大軍",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。【鍵 8 亡靈大軍】可以開始用。亡靈大軍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【煞婪】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/unholy-death-knight-pve-dps-spec-builds-talents",
+      "build": "San'layn Pet Build"
+     }
+    },
+    "raid_rider_of_the_apocalypse": {
+     "name": "團本流（天啟騎士）",
+     "hero_tree": "rider_of_the_apocalypse",
+     "summary": "Icy Veins 12.1.7 滿級配點（Raid Talents），英雄天賦【天啟騎士】：天啟騎士召來傳奇四騎士的力量。他們可以召喚騎士來助戰，同時還能汲取死亡、飢寒與疾病的力量。",
+     "one_liner": "亡靈大軍與黑暗變身對齊，敗壞只在黑暗變身期間打。",
+     "beginner_principle": "單體：亡靈大軍、黑暗變身 CD 到就開 → 黑暗變身快結束前荒疫降臨接敗壞 → 疫病爆發維持疾病 → 膿瘡鐮刀增益快掉時補 → 目標 35% 以下靈魂收割者 → 黑暗變身期間敗壞 → 厄運驟臨觸發時死亡纏繞 → 沒有低階食屍鬼層數時膿瘡潰擊 → 有層數時天譴打擊 → 死亡纏繞。",
+     "opener_burst": "群怪：亡靈大軍、黑暗變身 → 黑暗變身結束前荒疫降臨接敗壞 → 疫病爆發 → 3 隻以上死亡凋零 → 膿瘡鐮刀 → 靈魂收割者 → 觸發時疫情蔓延 → 敗壞 → 膿瘡潰擊／天譴打擊 → 疫情蔓延（4 隻以下改死亡纏繞）。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_ride_444005",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_ride_444033",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_ride_444037",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_ride_444040",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_ride_444047",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_ride_444052",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_ride_1265959",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "dk_ride_1265949",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_ride_1265971",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_ride_444083",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_ride_444097",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_ride_444099",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_unh_77575",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_unh_55090",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_unh_49530",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_unh_1241567",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_unh_1247378",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_unh_1233448",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_unh_1238900",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_unh_42650",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_unh_1242608",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_unh_455396",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_unh_207269",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_unh_455397",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_unh_390196",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_unh_276023",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_unh_1241858",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "dk_unh_455386",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "dk_unh_390259",
+       "rank": 2,
+       "at_level": 53
+      },
+      {
+       "id": "dk_unh_377440",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "dk_unh_377580",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_unh_343294",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 天譴打擊、膿瘡潰擊",
+       "text": "【鍵 2 天譴打擊】、【鍵 4 膿瘡潰擊】可以開始用。天譴打擊：引爆傷口高傷；膿瘡潰擊：上潰瘍傷口。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡纏繞／疫病爆發",
+       "text": "【鍵 5 死亡纏繞】可以開始用。死亡纏繞：消耗符能遠程技。【鍵 3 疫病爆發】可以開始用。疫病爆發：群體掛毒疫。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 反魔法護罩",
+       "text": "【鍵 9 反魔法護罩】可以開始用。反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 死亡凋零",
+       "text": "【鍵 6 死亡凋零】可以開始用。死亡凋零：地板群傷＋順劈。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 黑暗變身、冰錮堅韌",
+       "text": "【鍵 1 黑暗變身】、【鍵 0 冰錮堅韌】可以開始用。黑暗變身：強化食屍鬼爆發；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26～27 解鎖 心智冰封／亡靈大軍",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。【鍵 8 亡靈大軍】可以開始用。亡靈大軍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天啟騎士】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/unholy-death-knight-pve-dps-spec-builds-talents",
+      "build": "Raid Talents"
+     }
+    },
+    "mplus_rider_of_the_apocalypse": {
+     "name": "傳奇鑰石流（天啟騎士）",
+     "hero_tree": "rider_of_the_apocalypse",
+     "summary": "Icy Veins 12.1.7 滿級配點（Mythic+ Talents），英雄天賦【天啟騎士】：天啟騎士召來傳奇四騎士的力量。他們可以召喚騎士來助戰，同時還能汲取死亡、飢寒與疾病的力量。",
+     "one_liner": "亡靈大軍與黑暗變身對齊，敗壞只在黑暗變身期間打。",
+     "beginner_principle": "單體：亡靈大軍、黑暗變身 CD 到就開 → 黑暗變身快結束前荒疫降臨接敗壞 → 疫病爆發維持疾病 → 膿瘡鐮刀增益快掉時補 → 目標 35% 以下靈魂收割者 → 黑暗變身期間敗壞 → 厄運驟臨觸發時死亡纏繞 → 沒有低階食屍鬼層數時膿瘡潰擊 → 有層數時天譴打擊 → 死亡纏繞。",
+     "opener_burst": "群怪：亡靈大軍、黑暗變身 → 黑暗變身結束前荒疫降臨接敗壞 → 疫病爆發 → 3 隻以上死亡凋零 → 膿瘡鐮刀 → 靈魂收割者 → 觸發時疫情蔓延 → 敗壞 → 膿瘡潰擊／天譴打擊 → 疫情蔓延（4 隻以下改死亡纏繞）。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_ride_444005",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_ride_444033",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_ride_444037",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_ride_444040",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_ride_444047",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_ride_444052",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_ride_1265959",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "dk_ride_1265949",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_ride_1265971",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_ride_444083",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_ride_444097",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_ride_444099",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_unh_77575",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_unh_55090",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_unh_49530",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_unh_1241567",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_unh_1247378",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_unh_1233448",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_unh_1238900",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_unh_42650",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_unh_1242608",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_unh_455396",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_unh_207269",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_unh_455397",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_unh_390196",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_unh_276023",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_unh_1241858",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "dk_unh_455386",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "dk_unh_390259",
+       "rank": 2,
+       "at_level": 53
+      },
+      {
+       "id": "dk_unh_377440",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "dk_unh_377580",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_unh_343294",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 天譴打擊、膿瘡潰擊",
+       "text": "【鍵 2 天譴打擊】、【鍵 4 膿瘡潰擊】可以開始用。天譴打擊：引爆傷口高傷；膿瘡潰擊：上潰瘍傷口。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡纏繞／疫病爆發",
+       "text": "【鍵 5 死亡纏繞】可以開始用。死亡纏繞：消耗符能遠程技。【鍵 3 疫病爆發】可以開始用。疫病爆發：群體掛毒疫。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 反魔法護罩",
+       "text": "【鍵 9 反魔法護罩】可以開始用。反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 死亡凋零",
+       "text": "【鍵 6 死亡凋零】可以開始用。死亡凋零：地板群傷＋順劈。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 黑暗變身、冰錮堅韌",
+       "text": "【鍵 1 黑暗變身】、【鍵 0 冰錮堅韌】可以開始用。黑暗變身：強化食屍鬼爆發；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26～27 解鎖 心智冰封／亡靈大軍",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。【鍵 8 亡靈大軍】可以開始用。亡靈大軍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天啟騎士】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/unholy-death-knight-pve-dps-spec-builds-talents",
+      "build": "Mythic+ Talents"
+     }
+    },
+    "delve_rider_of_the_apocalypse": {
+     "name": "探究單刷流（天啟騎士）",
+     "hero_tree": "rider_of_the_apocalypse",
+     "summary": "Icy Veins 12.1.7 滿級配點（Delves Talents），英雄天賦【天啟騎士】：天啟騎士召來傳奇四騎士的力量。他們可以召喚騎士來助戰，同時還能汲取死亡、飢寒與疾病的力量。",
+     "one_liner": "亡靈大軍與黑暗變身對齊，敗壞只在黑暗變身期間打。",
+     "beginner_principle": "單體：亡靈大軍、黑暗變身 CD 到就開 → 黑暗變身快結束前荒疫降臨接敗壞 → 疫病爆發維持疾病 → 膿瘡鐮刀增益快掉時補 → 目標 35% 以下靈魂收割者 → 黑暗變身期間敗壞 → 厄運驟臨觸發時死亡纏繞 → 沒有低階食屍鬼層數時膿瘡潰擊 → 有層數時天譴打擊 → 死亡纏繞。",
+     "opener_burst": "群怪：亡靈大軍、黑暗變身 → 黑暗變身結束前荒疫降臨接敗壞 → 疫病爆發 → 3 隻以上死亡凋零 → 膿瘡鐮刀 → 靈魂收割者 → 觸發時疫情蔓延 → 敗壞 → 膿瘡潰擊／天譴打擊 → 疫情蔓延（4 隻以下改死亡纏繞）。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_ride_444005",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_ride_444033",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_ride_444037",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_ride_444040",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_ride_444047",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_ride_444052",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_ride_1265959",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "dk_ride_1265949",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_ride_1265971",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_ride_444083",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_ride_444097",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_ride_444099",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_unh_77575",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_unh_55090",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_unh_49530",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_unh_1241567",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "dk_unh_1247378",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "dk_unh_1233448",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "dk_unh_1238900",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_unh_42650",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_unh_1242608",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_unh_455396",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_unh_207269",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_unh_455397",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "dk_unh_390196",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_unh_276023",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_unh_1241858",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "dk_unh_455386",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "dk_unh_390259",
+       "rank": 2,
+       "at_level": 53
+      },
+      {
+       "id": "dk_unh_377440",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "dk_unh_377580",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_unh_343294",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 天譴打擊、膿瘡潰擊",
+       "text": "【鍵 2 天譴打擊】、【鍵 4 膿瘡潰擊】可以開始用。天譴打擊：引爆傷口高傷；膿瘡潰擊：上潰瘍傷口。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡纏繞／疫病爆發",
+       "text": "【鍵 5 死亡纏繞】可以開始用。死亡纏繞：消耗符能遠程技。【鍵 3 疫病爆發】可以開始用。疫病爆發：群體掛毒疫。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 反魔法護罩",
+       "text": "【鍵 9 反魔法護罩】可以開始用。反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 16,
+       "title": "Lv.16 解鎖 死亡凋零",
+       "text": "【鍵 6 死亡凋零】可以開始用。死亡凋零：地板群傷＋順劈。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22 解鎖 黑暗變身、冰錮堅韌",
+       "text": "【鍵 1 黑暗變身】、【鍵 0 冰錮堅韌】可以開始用。黑暗變身：強化食屍鬼爆發；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26～27 解鎖 心智冰封／亡靈大軍",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。【鍵 8 亡靈大軍】可以開始用。亡靈大軍：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【天啟騎士】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/unholy-death-knight-pve-dps-spec-builds-talents",
+      "build": "Delves Talents"
+     }
+    }
+   }
+  },
+  "blood": {
+   "name": "血魄（Blood）",
+   "short_name": "血魄",
+   "recommended": false,
+   "hero_tree_options": [
+    "deathbringer",
+    "san_layn"
+   ],
+   "tree_title": "血魄專精樹（Blood Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "dk_blo_206930",
+     "name": "碎心打擊",
+     "en_name": "Heart Strike",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      206930
+     ],
+     "plain_desc": "立即攻擊目標和附近1位敵人，造成，並讓敵人的移動速度降低一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 6】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_blo_195182",
+     "name": "撕骨裂髓",
+     "en_name": "Marrowrend",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      195182
+     ],
+     "plain_desc": "潰擊目標，造成。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_blo_50842",
+     "name": "沸血術",
+     "en_name": "Blood Boil",
+     "row": 0,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      50842
+     ],
+     "plain_desc": "對，並使範圍內所有敵人染上血魄瘟疫。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_blo_55233",
+     "name": "血族之裔",
+     "en_name": "Vampiric Blood",
+     "row": 0,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      55233
+     ],
+     "plain_desc": "擁抱你的不死天命，生命力上限提高一定比例且獲得的所有治療和吸收傷害效果提高一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_blo_374717",
+     "name": "強化碎心打擊",
+     "en_name": "Improved Heart Strike",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 19,
+     "spell_ids": [
+      374717
+     ],
+     "plain_desc": "碎心打擊的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_221536",
+     "name": "碎心者",
+     "en_name": "Heartbreaker",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      221536
+     ],
+     "plain_desc": "碎心打擊每擊中一個目標，就額外產生大量符能。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_49028",
+     "name": "符文武器幻舞",
+     "en_name": "Dancing Rune Weapon",
+     "row": 1,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      49028
+     ],
+     "plain_desc": "召喚一把符文武器，持續一段時間，模仿你的近戰攻擊並使你的防禦更堅強。作用期間，你額外獲得一定比例的招架機率。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "dk_blo_273946",
+     "name": "凝血作用",
+     "en_name": "Hemostasis",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 37,
+     "spell_ids": [
+      273946
+     ],
+     "plain_desc": "每個被沸血術擊中的敵人會使你下一次死亡打擊造成的傷害值與治療量提高一定比例，最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_108199",
+     "name": "血魔之握",
+     "en_name": "Gorefiend's Grasp",
+     "row": 2,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      108199
+     ],
+     "plain_desc": "暗影觸鬚纏繞一名敵方或友方目標身邊，將他們拉向目標所在的位置，並使其沉默。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "dk_blo_377637",
+     "name": "貪婪之刃",
+     "en_name": "Insatiable Blade",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      377637
+     ],
+     "plain_desc": "符文武器幻舞的冷卻時間縮短數秒，且現在賦予。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_194662",
+     "name": "急速腐敗",
+     "en_name": "Rapid Decomposition",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      194662
+     ],
+     "plain_desc": "你的血魄瘟疫和死亡凋零造成傷害的速度加快一定比例。此外，你的血魄瘟疫可額外汲取一定比例的生命力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_1265790",
+     "name": "沸點",
+     "en_name": "Boiling Point",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      1265790
+     ],
+     "plain_desc": "碎心打擊有一定機率使你下一個沸血術受到強化，造成的傷害提高一定比例，並在。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_377668",
+     "name": "不滅羈絆",
+     "en_name": "Everlasting Bond",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      377668
+     ],
+     "plain_desc": "額外召喚，並使其持續時間延長數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_273953",
+     "name": "饑渴",
+     "en_name": "Voracious",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      273953
+     ],
+     "plain_desc": "死亡打擊的治療量提高一定比例，並賦予你一定比例的汲取，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_391477",
+     "name": "血流不止",
+     "en_name": "Coagulopathy",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      391477
+     ],
+     "plain_desc": "你對受到血魄瘟疫影響的敵人造成的傷害提高一定比例，死亡打擊可使血魄瘟疫的傷害提高一定比例，持續一段時間，最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_1263743",
+     "name": "血霧",
+     "en_name": "Blood Mist",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 53,
+     "spell_ids": [
+      1263743
+     ],
+     "plain_desc": "當你施放符文武器幻舞時，你會被一團血霧圍繞，持續一段時間，使你的招架提高一定比例。每。此效果每次造成傷害可獲得大量符能，最多獲得大量符能。超過，造成的傷害降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_391458",
+     "name": "血紅之地",
+     "en_name": "Sanguine Ground",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 59,
+     "spell_ids": [
+      391458
+     ],
+     "plain_desc": "當站在死亡凋零範圍內時，你造成的傷害提高一定比例，受到的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_391398",
+     "name": "血脈賁張",
+     "en_name": "Bloodshot",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 63,
+     "spell_ids": [
+      391398
+     ],
+     "plain_desc": "在血魄護盾作用期間，你造成的傷害提高一定比例，受到的傷害降低一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_205723",
+     "name": "腥紅飢渴",
+     "en_name": "Red Thirst",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      205723
+     ],
+     "plain_desc": "每耗費，血族之裔的冷卻時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "dk_blo_114556",
+     "name": "贖魂",
+     "en_name": "Purgatory",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 61,
+     "spell_ids": [
+      114556
+     ],
+     "plain_desc": "締結穢邪的誓約，守護你免於受到致命傷害，改為吸收後續受到的治療效果，數值相當於使你免於死亡所減免的傷害量，持續一段時間。若效果持續時間結束，仍未將吸收治療值消耗完畢，你將會死亡…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "血族之裔",
+     "spell_id": 55233,
+     "category": "提高血量與治療量",
+     "unlock_level": 20,
+     "resource_hint": "提高血量與治療量",
+     "required_talent": "dk_blo_55233"
+    },
+    {
+     "key": "2",
+     "skill": "撕骨裂髓",
+     "spell_id": 195182,
+     "category": "疊加骸骨之盾減傷",
+     "unlock_level": 8,
+     "resource_hint": "疊加骸骨之盾減傷"
+    },
+    {
+     "key": "3",
+     "skill": "沸血術",
+     "spell_id": 50842,
+     "category": "群拉上病",
+     "unlock_level": 8,
+     "resource_hint": "群拉上病（CD到就按）"
+    },
+    {
+     "key": "4",
+     "skill": "死亡打擊",
+     "spell_id": 49998,
+     "category": "消耗符能大口回血",
+     "unlock_level": 10,
+     "resource_hint": "消耗符能大口回血",
+     "required_talent": "dk_cls_49998"
+    },
+    {
+     "key": "5",
+     "skill": "死亡凋零",
+     "spell_id": 43265,
+     "category": "地板群傷",
+     "unlock_level": 14,
+     "resource_hint": "地板群傷"
+    },
+    {
+     "key": "6",
+     "skill": "碎心打擊",
+     "spell_id": 206930,
+     "category": "順劈攢符能",
+     "unlock_level": 12,
+     "resource_hint": "順劈攢符能",
+     "required_talent": "dk_blo_206930"
+    },
+    {
+     "key": "7",
+     "skill": "心智冰封",
+     "spell_id": 47528,
+     "category": "近戰斷法",
+     "unlock_level": 48,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt",
+     "required_talent": "dk_cls_47528"
+    },
+    {
+     "key": "8",
+     "skill": "符文武器幻舞",
+     "spell_id": 49028,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 27,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "dk_blo_49028"
+    },
+    {
+     "key": "9",
+     "skill": "反魔法護罩",
+     "spell_id": 48707,
+     "category": "自身回血",
+     "unlock_level": 14,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "冰錮堅韌",
+     "spell_id": 48792,
+     "category": "緊急保命減傷",
+     "unlock_level": 12,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "dk_cls_48792"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・死亡召喚者）",
+     "hero_tree": "deathbringer",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "死亡打擊在快死、符能 >70 或血流不止快掉時按。",
+     "beginner_principle": "坦怪：快死、70 符能以上或血流不止快結束時死亡打擊 → 消滅觸發快過期時撕骨裂髓 → 符文武器幻舞沒開時吞噬（強化 1 級）→ 奪魂印記 CD 到就用 → 符文武器幻舞 → 撕骨裂髓維持骸骨之盾 → 沸點觸發時沸血術 → 碎心打擊填充。",
+     "opener_burst": "群怪：與單體相同，但消滅盡量在符文武器幻舞以外使用；沸血術群拉上病。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 28
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 48
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 60
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 66
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_deat_439851",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_439843",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_437161",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_deat_443560",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_deat_441378",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_deat_440031",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_deat_441894",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_deat_434905",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "dk_deat_1265932",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_deat_1265855",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_deat_440282",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_deat_437122",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_blo_206930",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_blo_195182",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_blo_50842",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_blo_374717",
+       "rank": 2,
+       "at_level": 19
+      },
+      {
+       "id": "dk_blo_55233",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_blo_49028",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_blo_377637",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_blo_377668",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_blo_221536",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_blo_273946",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_blo_194662",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_blo_108199",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "dk_blo_1265790",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_blo_273953",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_blo_1263743",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "dk_blo_391458",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "dk_blo_114556",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_blo_391398",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_blo_391477",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_blo_205723",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 撕骨裂髓、沸血術",
+       "text": "【鍵 2 撕骨裂髓】、【鍵 3 沸血術】可以開始用。撕骨裂髓：疊加骸骨之盾減傷；沸血術：群拉上病。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡打擊／碎心打擊、冰錮堅韌",
+       "text": "【鍵 4 死亡打擊】可以開始用。死亡打擊：消耗符能大口回血。【鍵 6 碎心打擊】、【鍵 0 冰錮堅韌】可以開始用。碎心打擊：順劈攢符能；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 死亡凋零、反魔法護罩",
+       "text": "【鍵 5 死亡凋零】、【鍵 9 反魔法護罩】可以開始用。死亡凋零：地板群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 血族之裔",
+       "text": "【鍵 1 血族之裔】可以開始用。血族之裔：提高血量與治療量。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 解鎖 符文武器幻舞",
+       "text": "【鍵 8 符文武器幻舞】可以開始用。符文武器幻舞：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 48,
+       "title": "Lv.48 解鎖 心智冰封",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【死亡召喚者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/blood-death-knight-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_san_layn": {
+     "name": "團本流（煞婪）",
+     "hero_tree": "san_layn",
+     "summary": "Icy Veins 12.1.7 滿級配點（San'layn Raid Build），英雄天賦【煞婪】：煞婪精通於鮮血與暗影魔法，藉此弱化敵人和強化自己的能力。",
+     "one_liner": "死亡打擊在快死、符能 >70 或血流不止快掉時按。",
+     "beginner_principle": "坦怪：快死、70 符能以上或血流不止快結束時死亡打擊 → 消滅觸發快過期時撕骨裂髓 → 符文武器幻舞沒開時吞噬（強化 1 級）→ 奪魂印記 CD 到就用 → 符文武器幻舞 → 撕骨裂髓維持骸骨之盾 → 沸點觸發時沸血術 → 碎心打擊填充。",
+     "opener_burst": "群怪：與單體相同，但消滅盡量在符文武器幻舞以外使用；沸血術群拉上病。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_san__433901",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_san__434100",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_san__1265547",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_san__434143",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434260",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434075",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434157",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434151",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__1280658",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__434152",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__434261",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__1265574",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_blo_206930",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_blo_195182",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_blo_50842",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_blo_374717",
+       "rank": 2,
+       "at_level": 19
+      },
+      {
+       "id": "dk_blo_55233",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_blo_49028",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_blo_377637",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_blo_377668",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_blo_221536",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_blo_273946",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_blo_194662",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_blo_108199",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "dk_blo_1265790",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_blo_273953",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_blo_1263743",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "dk_blo_391458",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "dk_blo_114556",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_blo_391398",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_blo_391477",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_blo_205723",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 撕骨裂髓、沸血術",
+       "text": "【鍵 2 撕骨裂髓】、【鍵 3 沸血術】可以開始用。撕骨裂髓：疊加骸骨之盾減傷；沸血術：群拉上病。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡打擊／碎心打擊、冰錮堅韌",
+       "text": "【鍵 4 死亡打擊】可以開始用。死亡打擊：消耗符能大口回血。【鍵 6 碎心打擊】、【鍵 0 冰錮堅韌】可以開始用。碎心打擊：順劈攢符能；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 死亡凋零、反魔法護罩",
+       "text": "【鍵 5 死亡凋零】、【鍵 9 反魔法護罩】可以開始用。死亡凋零：地板群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 血族之裔",
+       "text": "【鍵 1 血族之裔】可以開始用。血族之裔：提高血量與治療量。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 解鎖 符文武器幻舞",
+       "text": "【鍵 8 符文武器幻舞】可以開始用。符文武器幻舞：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 48,
+       "title": "Lv.48 解鎖 心智冰封",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【煞婪】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/blood-death-knight-pve-tank-spec-builds-talents",
+      "build": "San'layn Raid Build"
+     }
+    },
+    "mplus_san_layn": {
+     "name": "傳奇鑰石流（煞婪）",
+     "hero_tree": "san_layn",
+     "summary": "Icy Veins 12.1.7 滿級配點（San'layn Mythic+ Build），英雄天賦【煞婪】：煞婪精通於鮮血與暗影魔法，藉此弱化敵人和強化自己的能力。",
+     "one_liner": "死亡打擊在快死、符能 >70 或血流不止快掉時按。",
+     "beginner_principle": "坦怪：快死、70 符能以上或血流不止快結束時死亡打擊 → 消滅觸發快過期時撕骨裂髓 → 符文武器幻舞沒開時吞噬（強化 1 級）→ 奪魂印記 CD 到就用 → 符文武器幻舞 → 撕骨裂髓維持骸骨之盾 → 沸點觸發時沸血術 → 碎心打擊填充。",
+     "opener_burst": "群怪：與單體相同，但消滅盡量在符文武器幻舞以外使用；沸血術群拉上病。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_san__433901",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_san__434100",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_san__1265547",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "dk_san__434143",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434260",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434075",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434157",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "dk_san__434151",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__1280658",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__434152",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__434261",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "dk_san__1265574",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_blo_206930",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_blo_195182",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_blo_50842",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_blo_374717",
+       "rank": 2,
+       "at_level": 19
+      },
+      {
+       "id": "dk_blo_55233",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_blo_49028",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_blo_377637",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_blo_377668",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_blo_221536",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_blo_273946",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_blo_194662",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_blo_108199",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "dk_blo_1265790",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_blo_273953",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_blo_1263743",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "dk_blo_391458",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "dk_blo_114556",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_blo_391398",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_blo_391477",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_blo_205723",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 撕骨裂髓、沸血術",
+       "text": "【鍵 2 撕骨裂髓】、【鍵 3 沸血術】可以開始用。撕骨裂髓：疊加骸骨之盾減傷；沸血術：群拉上病。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡打擊／碎心打擊、冰錮堅韌",
+       "text": "【鍵 4 死亡打擊】可以開始用。死亡打擊：消耗符能大口回血。【鍵 6 碎心打擊】、【鍵 0 冰錮堅韌】可以開始用。碎心打擊：順劈攢符能；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 死亡凋零、反魔法護罩",
+       "text": "【鍵 5 死亡凋零】、【鍵 9 反魔法護罩】可以開始用。死亡凋零：地板群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 血族之裔",
+       "text": "【鍵 1 血族之裔】可以開始用。血族之裔：提高血量與治療量。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 解鎖 符文武器幻舞",
+       "text": "【鍵 8 符文武器幻舞】可以開始用。符文武器幻舞：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 48,
+       "title": "Lv.48 解鎖 心智冰封",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【煞婪】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/blood-death-knight-pve-tank-spec-builds-talents",
+      "build": "San'layn Mythic+ Build"
+     }
+    },
+    "beginner_deathbringer": {
+     "name": "新手流（死亡召喚者）",
+     "hero_tree": "deathbringer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Deathbringer Beginner-Friendly Build），英雄天賦【死亡召喚者】：化身成為死亡的使者。利用暗影之境強化的攻擊來打擊敵人的靈魂。",
+     "one_liner": "死亡打擊在快死、符能 >70 或血流不止快掉時按。",
+     "beginner_principle": "坦怪：快死、70 符能以上或血流不止快結束時死亡打擊 → 消滅觸發快過期時撕骨裂髓 → 符文武器幻舞沒開時吞噬（強化 1 級）→ 奪魂印記 CD 到就用 → 符文武器幻舞 → 撕骨裂髓維持骸骨之盾 → 沸點觸發時沸血術 → 碎心打擊填充。",
+     "opener_burst": "群怪：與單體相同，但消滅盡量在符文武器幻舞以外使用；沸血術群拉上病。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_deat_439851",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_439843",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_437161",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_deat_443560",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_deat_441378",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_deat_440031",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_deat_441894",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_deat_434905",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "dk_deat_1265932",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_deat_1265855",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_deat_440282",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_deat_437122",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_blo_206930",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_blo_195182",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_blo_50842",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_blo_374717",
+       "rank": 2,
+       "at_level": 19
+      },
+      {
+       "id": "dk_blo_55233",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_blo_49028",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_blo_377637",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_blo_377668",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_blo_221536",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_blo_273946",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_blo_194662",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_blo_108199",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "dk_blo_1265790",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_blo_273953",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_blo_1263743",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "dk_blo_391458",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "dk_blo_114556",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_blo_391398",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_blo_391477",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_blo_205723",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 撕骨裂髓、沸血術",
+       "text": "【鍵 2 撕骨裂髓】、【鍵 3 沸血術】可以開始用。撕骨裂髓：疊加骸骨之盾減傷；沸血術：群拉上病。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡打擊／碎心打擊、冰錮堅韌",
+       "text": "【鍵 4 死亡打擊】可以開始用。死亡打擊：消耗符能大口回血。【鍵 6 碎心打擊】、【鍵 0 冰錮堅韌】可以開始用。碎心打擊：順劈攢符能；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 死亡凋零、反魔法護罩",
+       "text": "【鍵 5 死亡凋零】、【鍵 9 反魔法護罩】可以開始用。死亡凋零：地板群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 血族之裔",
+       "text": "【鍵 1 血族之裔】可以開始用。血族之裔：提高血量與治療量。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 解鎖 符文武器幻舞",
+       "text": "【鍵 8 符文武器幻舞】可以開始用。符文武器幻舞：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 48,
+       "title": "Lv.48 解鎖 心智冰封",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【死亡召喚者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/blood-death-knight-pve-tank-spec-builds-talents",
+      "build": "Deathbringer Beginner-Friendly Build"
+     }
+    },
+    "delve_deathbringer": {
+     "name": "探究單刷流（死亡召喚者）",
+     "hero_tree": "deathbringer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Deathbringer Delve and Mythic+ Build），英雄天賦【死亡召喚者】：化身成為死亡的使者。利用暗影之境強化的攻擊來打擊敵人的靈魂。",
+     "one_liner": "死亡打擊在快死、符能 >70 或血流不止快掉時按。",
+     "beginner_principle": "坦怪：快死、70 符能以上或血流不止快結束時死亡打擊 → 消滅觸發快過期時撕骨裂髓 → 符文武器幻舞沒開時吞噬（強化 1 級）→ 奪魂印記 CD 到就用 → 符文武器幻舞 → 撕骨裂髓維持骸骨之盾 → 沸點觸發時沸血術 → 碎心打擊填充。",
+     "opener_burst": "群怪：與單體相同，但消滅盡量在符文武器幻舞以外使用；沸血術群拉上病。",
+     "class_points": [
+      {
+       "id": "dk_cls_374277",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_49998",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "dk_cls_316916",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_48792",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "dk_cls_207104",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_374265",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "dk_cls_391571",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "dk_cls_374504",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "dk_cls_48263",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_46585",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "dk_cls_207200",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "dk_cls_47528",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "dk_cls_374261",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "dk_cls_205727",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_194878",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "dk_cls_391566",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "dk_cls_206967",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_374574",
+       "rank": 2,
+       "at_level": 58
+      },
+      {
+       "id": "dk_cls_356367",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "dk_cls_454842",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "dk_deat_439851",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_439843",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "dk_deat_437161",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "dk_deat_443560",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "dk_deat_441378",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "dk_deat_440031",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "dk_deat_441894",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "dk_deat_434905",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "dk_deat_1265932",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "dk_deat_1265855",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "dk_deat_440282",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "dk_deat_437122",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "dk_blo_206930",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "dk_blo_195182",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "dk_blo_50842",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "dk_blo_374717",
+       "rank": 2,
+       "at_level": 19
+      },
+      {
+       "id": "dk_blo_55233",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "dk_blo_49028",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "dk_blo_377637",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "dk_blo_377668",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "dk_blo_221536",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "dk_blo_273946",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "dk_blo_194662",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "dk_blo_108199",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "dk_blo_1265790",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "dk_blo_273953",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "dk_blo_1263743",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "dk_blo_391458",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "dk_blo_114556",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "dk_blo_391398",
+       "rank": 1,
+       "at_level": 63
+      },
+      {
+       "id": "dk_blo_391477",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "dk_blo_205723",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 8,
+       "title": "Lv.8 解鎖 撕骨裂髓、沸血術",
+       "text": "【鍵 2 撕骨裂髓】、【鍵 3 沸血術】可以開始用。撕骨裂髓：疊加骸骨之盾減傷；沸血術：群拉上病。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～12 解鎖 死亡打擊／碎心打擊、冰錮堅韌",
+       "text": "【鍵 4 死亡打擊】可以開始用。死亡打擊：消耗符能大口回血。【鍵 6 碎心打擊】、【鍵 0 冰錮堅韌】可以開始用。碎心打擊：順劈攢符能；冰錮堅韌：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 死亡凋零、反魔法護罩",
+       "text": "【鍵 5 死亡凋零】、【鍵 9 反魔法護罩】可以開始用。死亡凋零：地板群傷；反魔法護罩：自身回血。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 血族之裔",
+       "text": "【鍵 1 血族之裔】可以開始用。血族之裔：提高血量與治療量。"
+      },
+      {
+       "min_level": 27,
+       "title": "Lv.27 解鎖 符文武器幻舞",
+       "text": "【鍵 8 符文武器幻舞】可以開始用。符文武器幻舞：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 48,
+       "title": "Lv.48 解鎖 心智冰封",
+       "text": "【鍵 7 心智冰封】可以開始用。心智冰封：近戰斷法。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【死亡召喚者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/blood-death-knight-pve-tank-spec-builds-talents",
+      "build": "Deathbringer Delve and Mythic+ Build"
+     }
+    }
+   }
+  }
+ },
+ "aoe_priorities": {
+  "blood": [
+   "Skill_1",
+   "Skill_5",
+   "Skill_3",
+   "Skill_4",
+   "Skill_2",
+   "Skill_6",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "frost": [
+   "Skill_1",
+   "Skill_5",
+   "Skill_3",
+   "Skill_2",
+   "Skill_4",
+   "Skill_6",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "unholy": [
+   "Skill_1",
+   "Skill_6",
+   "Skill_3",
+   "Skill_2",
+   "Skill_4",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ]
+ },
+ "draft": {
+  "blood": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "frost": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "unholy": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  }
+ },
+ "sources": [
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/blood-death-knight-pve-tank-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/blood-death-knight-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/frost-death-knight-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/frost-death-knight-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/unholy-death-knight-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/unholy-death-knight-leveling-guide"
+  }
+ ]
+}

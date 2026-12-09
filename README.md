@@ -42,7 +42,7 @@ esp32-python-controller/
 │   ├── ESP32AssistBlocks/             魔獸 12.1 插件（/eab）
 │   └── INSTALL_WOW_ADDON.cmd          一鍵安裝到 World of Warcraft\_retail_\Interface\AddOns
 └── python/                            Windows Python 控制台（65 支 .py、16 個測試檔）
-    ├── data/                          天賦頁資料（盜賊、牧師）與 12.1 技能名稱參考表
+    ├── data/                          天賦頁資料（13 個職業）與 12.1 技能名稱參考表
     ├── tests/                         unittest 測試
     └── tools/                         開發工具（中文點陣字產生器等）
 ```
@@ -60,7 +60,7 @@ esp32-python-controller/
 | ESP32 | Wi-Fi 設定不用重新燒錄 | 帳密存 ESP32 記憶體；連不上 30 秒自動開熱點 `ESP32-WOW-XXXX`，手機連上會跳出設定頁；Python「📶 ESP32 Wi-Fi 設定…」可直接送新帳密；「🔍 自動尋找 ESP32」自動填 IP。 |
 | ESP32 | 中文 LCD | 戰鬥標題顯示「角色名·專精」，停手 3 秒切身分畫面；釣魚即時顯示拾取物品（品質上色，拾取瞬間大字 4 秒）。 |
 | ESP32 | 螢幕保護美化 | 中文職業／招式（12.1 台服名稱）、對話泡泡、粒子特效、畫面震動、殘血「奧義爆發」大招。 |
-| 天賦頁 | 多職業 | 盜賊、牧師三區模擬天賦樹、10～90 級逐級點法、Icy Veins／Wowhead 流派、1~0 配鍵建議與 `/eab` 連動檢查。 |
+| 天賦頁 | 全職業 | 13 個職業、39 個專精的三區模擬天賦樹、10～90 級逐級點法、Icy Veins 流派（團本／傳奇鑰石／探究）、1~0 配鍵建議與 `/eab` 連動檢查；套用流派同時寫入 Python 1~0 與遊戲快捷列。 |
 | 資料 | 12.1 台服名稱 | 全職業技能名稱、打法循環（40 專精＋7 補師）依 wago.tools DB2 與 Icy Veins 12.1.7 校正。 |
 
 ---
@@ -152,7 +152,7 @@ Copy-Item config.example.json config.json
 | `dashboard_layout.py` | 深色主題與分頁版面、頂部狀態徽章與緊急停止。 |
 | `profile_ui.py` | 「技能與採色設定」：基礎輸出與 `/eab` 同步、防打斷與王戰、AoE 與小隊補血、獵人進階、節點採色表格。 |
 | `spec_ui.py` | 版本／等級／職業／專精選擇、技能書建議卡、打法循環與補師 7/8/9/0、天賦頁入口。 |
-| `rogue_talent_guide.py` | 多職業天賦頁（目前盜賊、牧師）：三區模擬天賦樹、10～90 級流派、1~0 配鍵建議、套用草稿、`/eab` 連動檢查。依主視窗職業載入 `data/<職業>_talents.json`。 |
+| `rogue_talent_guide.py` | 多職業天賦頁（13 個職業）：三區模擬天賦樹、10～90 級流派、1~0 配鍵建議、套用草稿、`/eab` 連動檢查。依主視窗職業載入 `data/<職業>_talents.json`。 |
 | `combat_report_ui.py` | 「📊 戰鬥報告」分頁：最近戰鬥列表、時間軸與文字報告。 |
 | `safety_ui.py` | 「💓 心跳與緊急反射」設定分頁。 |
 | `wifi_setup_ui.py` | 「📶 ESP32 Wi-Fi 設定」視窗：尋找 ESP32、套用 IP、送出新 Wi-Fi 帳密、手機設定說明。 |
@@ -255,6 +255,7 @@ Copy-Item config.example.json config.json
 | :--- | :--- |
 | `python/data/rogue_talents.json` | 盜賊三專精天賦樹、英雄天賦、每專精 6 套流派（含 Icy Veins 12.1.7 來源）、1~0 配鍵。 |
 | `python/data/priest_talents.json` | 牧師：職業樹 20 格、三專精各 20 格、英雄樹（神諭者／御靈者／虛織者）各 12 格；Icy Veins 12.1.7 練等逐級點法與團本／傳奇鑰石／探究流派，Wowhead 交叉確認英雄首選。 |
+| `python/data/<職業>_talents.json`（其餘 11 職業） | 戰士、聖騎士、獵人、法師、術士、德魯伊、薩滿、死亡騎士、武僧、惡魔獵人、喚能師：格式同牧師。鍵 1~6 對齊 Python 技能頁 Lv.90 鍵位，補師 7~0 對齊補師配鍵指南，其他專精 7 斷法／8 額外爆發／9 回血／0 大保命；每格都有 DB2 spell ID。 |
 | `python/data/spell_reference_12_1.json` | 12.1.7 台服技能名稱精簡參考表（測試用）。 |
 
 天賦頁資料由 wago.tools 12.1.7.71319 DB2（SpellName zhTW／enUS、Spell 說明、Trait* 位置）與 Icy Veins／Wowhead 頁面整理。

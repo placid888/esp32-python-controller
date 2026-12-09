@@ -1,0 +1,8020 @@
+{
+ "schema_version": 2,
+ "game_version": "12.1 (Midnight)",
+ "class_id": "shaman",
+ "class_name": "薩滿",
+ "class_en_name": "Shaman",
+ "default_spec": "enhancement",
+ "max_level": 90,
+ "hero_unlock_level": 71,
+ "level_milestones": [
+  10,
+  15,
+  20,
+  30,
+  45,
+  60,
+  70,
+  90
+ ],
+ "spec_ids": {
+  "elemental": 262,
+  "enhancement": 263,
+  "restoration": 264
+ },
+ "starter_spec_ids": [
+  1444
+ ],
+ "class_tree": {
+  "title": "薩滿通用職業樹（Class Tree）",
+  "cols": 4,
+  "rows": 5,
+  "nodes": [
+   {
+    "id": "sh_cls_1064",
+    "name": "治療鍊",
+    "en_name": "Chain Heal",
+    "row": 0,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 14,
+    "spell_ids": [
+     1064
+    ],
+    "plain_desc": "為一名友方目標恢復，然後轉而治療。每次彈跳後的治療效果都會降低一定比例。",
+    "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "sh_cls_51505",
+    "name": "熔岩爆發",
+    "en_name": "Lava Burst",
+    "row": 0,
+    "col": 1,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     51505
+    ],
+    "plain_desc": "對目標射出熔岩，造成。如果目標受到烈焰震擊的影響，熔岩爆發必定致命一擊，且其傷害會依照你的致命一擊機率等量提高。",
+    "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "sh_cls_60103",
+    "name": "熔岩暴擊",
+    "en_name": "Lava Lash",
+    "row": 0,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     60103
+    ],
+    "plain_desc": "為副手武器附上熔岩效果並燃燒目標，造成。若你的副手武器灌注了火舌武器，則傷害提高一定比例。",
+    "hotkey_impact": "放在【鍵 4】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "sh_cls_188443",
+    "name": "閃電鏈",
+    "en_name": "Chain Lightning",
+    "row": 0,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     188443
+    ],
+    "plain_desc": "對敵人發出一道閃電箭，造成。共影響。?a187880",
+    "hotkey_impact": "放在【鍵 6】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "sh_cls_974",
+    "name": "大地之盾",
+    "en_name": "Earth Shield",
+    "row": 1,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 16,
+    "spell_ids": [
+     974
+    ],
+    "plain_desc": "以一道大地之盾保護目標，使你對他們的治療量提高一定比例，並且在他們受到傷害時治療大量生命力。此治療每。最多生效。在同一時間內，大地之盾一次只能對一個目標施放…",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "sh_cls_383010",
+    "name": "元素環身",
+    "en_name": "Elemental Orbit",
+    "row": 1,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 18,
+    "spell_ids": [
+     383010
+    ],
+    "plain_desc": "你自己身上可以同時作用的元素之盾種類提高1種。在同一時間，你可以對自己和另一個盟友各施加大地之盾。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "sh_cls_108271",
+    "name": "星界轉移",
+    "en_name": "Astral Shift",
+    "row": 1,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 26,
+    "spell_ids": [
+     108271
+    ],
+    "plain_desc": "轉移部分身體進入元素界域，使受到的傷害降低一定比例，持續一段時間。",
+    "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "sh_cls_30884",
+    "name": "自然守護者",
+    "en_name": "Nature's Guardian",
+    "row": 1,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 22,
+    "spell_ids": [
+     30884
+    ],
+    "plain_desc": "當你的生命力低於一定比例時，你會立即恢復生命力上限的一定比例。每。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "sh_cls_382215",
+    "name": "奧拉基爾之風",
+    "en_name": "Winds of Al'Akir",
+    "row": 2,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 22,
+    "spell_ids": [
+     382215
+    ],
+    "plain_desc": "使你的移動速度提高一定比例，並使鬼魂之狼的移動速度加成額外提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "sh_cls_381647",
+    "name": "界域旅行者",
+    "en_name": "Planes Traveler",
+    "row": 2,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 28,
+    "spell_ids": [
+     381647
+    ],
+    "plain_desc": "使星界轉移的冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "sh_cls_381689",
+    "name": "生機盎然",
+    "en_name": "Brimming with Life",
+    "row": 2,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 30,
+    "spell_ids": [
+     381689
+    ],
+    "plain_desc": "耐力提高一定比例。當你生命力全滿時，復生的冷卻速度提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "sh_cls_57994",
+    "name": "削風術",
+    "en_name": "Wind Shear",
+    "row": 2,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 24,
+    "spell_ids": [
+     57994
+    ],
+    "plain_desc": "以猛烈之風干擾目標的集中力，中斷正在施放的法術，且在。",
+    "hotkey_impact": "放在【鍵 7】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "sh_cls_192058",
+    "name": "電容圖騰",
+    "en_name": "Capacitor Totem",
+    "row": 3,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 38,
+    "spell_ids": [
+     192058
+    ],
+    "plain_desc": "在目標位置召喚一根圖騰，從附近的空氣中匯聚電能，並且在，使。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "sh_cls_1270375",
+    "name": "靈魂覺醒",
+    "en_name": "Spiritual Awakening",
+    "row": 3,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 30,
+    "spell_ids": [
+     1270375
+    ],
+    "plain_desc": "精通提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "sh_cls_462796",
+    "name": "強化灌魔",
+    "en_name": "Enhanced Imbues",
+    "row": 3,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 38,
+    "spell_ids": [
+     462796
+    ],
+    "plain_desc": "你武器和盾牌的灌魔效果提高?c2?c3%。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "sh_cls_192077",
+    "name": "風驟圖騰",
+    "en_name": "Wind Rush Totem",
+    "row": 3,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 40,
+    "spell_ids": [
+     192077
+    ],
+    "plain_desc": "在目標地點召喚一根圖騰，持續一段時間。圖騰會持續為一定比例移動速度，持續一段時間。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "sh_cls_381655",
+    "name": "自然之怒",
+    "en_name": "Nature's Fury",
+    "row": 4,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 46,
+    "spell_ids": [
+     381655
+    ],
+    "plain_desc": "使你自然法術和技能的致命一擊機率提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "sh_cls_381650",
+    "name": "元素結界",
+    "en_name": "Elemental Warding",
+    "row": 4,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 56,
+    "spell_ids": [
+     381650
+    ],
+    "plain_desc": "受到的所有魔法傷害降低一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "sh_cls_1217622",
+    "name": "瑟拉贊恩的韌性",
+    "en_name": "Therazane's Resilience",
+    "row": 4,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 58,
+    "spell_ids": [
+     1217622
+    ],
+    "plain_desc": "大地之盾不再減少使用次數，且其效果強度變為一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "sh_cls_1270350",
+    "name": "直覺灌注",
+    "en_name": "Instinctive Imbuements",
+    "row": 4,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 60,
+    "spell_ids": [
+     1270350
+    ],
+    "plain_desc": "閃電之盾會使你的智力提高一定比例。施放閃電之盾現在會附加你的武器灌魔。若你有點選元素環繞天賦，還會同時附加大地之盾。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   }
+  ],
+  "edges": []
+ },
+ "hero_trees": {
+  "farseer": {
+   "id": "farseer",
+   "name": "先知",
+   "en_name": "Farseer",
+   "specs": [
+    "elemental",
+    "restoration"
+   ],
+   "summary": "你將能夠駕馭靈魂魔法、強化施法能力，並在呼喚先祖的靈魂為你助戰時提升你的力量。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "sh_fars_443450",
+     "name": "先祖呼喚",
+     "en_name": "Call of the Ancestors",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      443450
+     ],
+     "plain_desc": "生命流溢會召喚一名先祖為你助戰，持續一段時間。每當你施放一個治療或傷害法術時，先祖將會施放一個相似的法術。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_443449",
+     "name": "潛藏智慧",
+     "en_name": "Latent Wisdom",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      443449
+     ],
+     "plain_desc": "你先祖法術的效果強度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_443418",
+     "name": "元素殘響",
+     "en_name": "Elemental Reverb",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      443418
+     ],
+     "plain_desc": "熔岩爆發可額外使用一次，且造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_443451",
+     "name": "天降祭禮",
+     "en_name": "Offering from Beyond",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      443451
+     ],
+     "plain_desc": "召喚一名先祖時，會使激流的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_443448",
+     "name": "原初巔峰",
+     "en_name": "Primordial Capacity",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      443448
+     ],
+     "plain_desc": "你的法力上限提高一定比例。治療之潮現在最多可堆疊層。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_443425",
+     "name": "靈行者氣勢",
+     "en_name": "Spiritwalker's Momentum",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      443425
+     ],
+     "plain_desc": "使用帶有施法時間的法術會使靈行者之賜與靈行者之禦的持續時間延長數秒，最多延長數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_443446",
+     "name": "最終意志",
+     "en_name": "Final Calling",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      443446
+     ],
+     "plain_desc": "一名先祖離去時，會對附近一名受傷的盟友施放水之泡泡。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_443447",
+     "name": "元能至尊",
+     "en_name": "Maelstrom Supremacy",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      443447
+     ],
+     "plain_desc": "治療波、湧泉治療和治療鍊造成的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_1270446",
+     "name": "先祖效應",
+     "en_name": "Ancestral Influence",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      1270446
+     ],
+     "plain_desc": "每一名正在作用的先祖，都會使你的智力提高.1%%。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_1270447",
+     "name": "語風者",
+     "en_name": "Windspeaker",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      1270447
+     ],
+     "plain_desc": "治療波、治療鍊和熔岩爆發的施法時間縮短一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_443442",
+     "name": "自然和諧",
+     "en_name": "Natural Harmony",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      443442
+     ],
+     "plain_desc": "使自然守護者的冷卻時間縮短數秒，並額外治療你生命力上限的一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_fars_1270450",
+     "name": "神秘知識",
+     "en_name": "Mystic Knowledge",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      1270450
+     ],
+     "plain_desc": "使熔岩奔騰觸發的機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "stormbringer": {
+   "id": "stormbringer",
+   "name": "風暴使者",
+   "en_name": "Stormbringer",
+   "specs": [
+    "elemental",
+    "enhancement"
+   ],
+   "summary": "風暴使者能夠駕馭風暴的力量，增強自身對閃電的控制力，隨心所欲對其進行塑造。召喚一場猛烈的暴風雨，讓混亂降臨在喚醒風暴的敵人身上，在你的路徑上造成毀滅性的破壞。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "sh_stor_454009",
+     "name": "暴風雨",
+     "en_name": "Tempest",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      454009
+     ],
+     "plain_desc": "每次消耗氣漩武器，都有.2%的機率將你的下一個閃電箭升級成暴風雨。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_454391",
+     "name": "無限能量",
+     "en_name": "Unlimited Power",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      454391
+     ],
+     "plain_desc": "消耗氣漩武器層數會使你的加速提高一定比例，持續一段時間。多次觸發可以重疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_455110",
+     "name": "超級充能",
+     "en_name": "Supercharge",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      455110
+     ],
+     "plain_desc": "閃電箭、暴風雨和閃電鏈有一定比例的機率恢復。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_454919",
+     "name": "電流奔騰",
+     "en_name": "Voltaic Surge",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      454919
+     ],
+     "plain_desc": "閃電轟擊和閃電鏈的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_455129",
+     "name": "復甦風暴",
+     "en_name": "Awakening Storms",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      455129
+     ],
+     "plain_desc": "風暴打擊有很低的機率將你的下一個閃電箭升級成暴風雨。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_454021",
+     "name": "風暴召喚者",
+     "en_name": "Stormcaller",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      454021
+     ],
+     "plain_desc": "你自然傷害法術的致命一擊機率提高一定比例，且自然法術的致命一擊傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_455096",
+     "name": "電弧釋放",
+     "en_name": "Arc Discharge",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      455096
+     ],
+     "plain_desc": "暴風雨會使你的下一個閃電鏈成為瞬發法術，造成的傷害提高一定比例，且可額外施放一次。最多可累積。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_455123",
+     "name": "傳導能量",
+     "en_name": "Conductive Energy",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      455123
+     ],
+     "plain_desc": "獲得聚雷針天賦的效果：",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_1264762",
+     "name": "風暴井",
+     "en_name": "Stormwell",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      1264762
+     ],
+     "plain_desc": "風怒武器的傷害提高一定比例。每當閃電轟擊擊中單一敵人，都會啟動風怒武器。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_1264691",
+     "name": "自然恩惠",
+     "en_name": "Natural Gift",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      1264691
+     ],
+     "plain_desc": "自然傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_1264688",
+     "name": "從天而降",
+     "en_name": "Descending Skies",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      1264688
+     ],
+     "plain_desc": "卓越術會將你的下一個閃電箭升級為暴風雨。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_stor_454026",
+     "name": "轟天雷",
+     "en_name": "Rolling Thunder",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      454026
+     ],
+     "plain_desc": "末日之風會召喚自然野性之魂，持續數秒。元素之靈被自然魔法灌注時，會使召喚者的自然傷害提高一定比例，物理傷害提高一定比例，持續數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "totemic": {
+   "id": "totemic",
+   "name": "圖騰師",
+   "en_name": "Totemic",
+   "specs": [
+    "enhancement",
+    "restoration"
+   ],
+   "summary": "圖騰師薩滿擅長釋放圖騰的全部力量，強化其圖騰並獲得全新的圖騰效果。他們早已磨練出高超的灌注技巧，來進一步強化他們近距離戰鬥的威脅能力。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "sh_tote_445025",
+     "name": "圖騰反彈",
+     "en_name": "Totemic Rebound",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      445025
+     ],
+     "plain_desc": "一旦治療鍊達到最後一個目標後，它現在會彈跳至附近，使該圖騰對，治療。彈跳至附近。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_445029",
+     "name": "增幅核心",
+     "en_name": "Amplification Core",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      445029
+     ],
+     "plain_desc": "在翻湧圖騰作用期間，你造成的傷害和治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_445034",
+     "name": "活力圖騰",
+     "en_name": "Lively Totems",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      445034
+     ],
+     "plain_desc": "當你召喚療癒之潮圖騰、治療之泉圖騰或靈魂連結圖騰時，你會施放一個效果強度為一定比例的瞬發治療鍊，且不需消耗法力。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_1260644",
+     "name": "圖騰之勢",
+     "en_name": "Totemic Momentum",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      1260644
+     ],
+     "plain_desc": "治療之泉圖騰的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_445031",
+     "name": "風之屏障",
+     "en_name": "Wind Barrier",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      445031
+     ],
+     "plain_desc": "如果你有作用中的圖騰，你的圖騰會每，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_445035",
+     "name": "分流",
+     "en_name": "Splitstream",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      445035
+     ],
+     "plain_desc": "你的治療之泉圖騰會額外治療一位盟友，效果強度變為一定比例。療癒之潮圖騰的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_1263288",
+     "name": "元素調諧",
+     "en_name": "Elemental Attunement",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      1263288
+     ],
+     "plain_desc": "精通提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_445028",
+     "name": "灌注精通",
+     "en_name": "Imbuement Mastery",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      445028
+     ],
+     "plain_desc": "使你大地生命效果的持續時間延長數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_445033",
+     "name": "輔助灌注",
+     "en_name": "Supportive Imbuements",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      445033
+     ],
+     "plain_desc": "習得新的武器灌魔：喚潮者之禦。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_455590",
+     "name": "大地奔騰",
+     "en_name": "Earthsurge",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      455590
+     ],
+     "plain_desc": "盟友受你的大地生命效果影響時，你對其造成的治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_1260874",
+     "name": "原初催化",
+     "en_name": "Primal Catalyst",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      1260874
+     ],
+     "plain_desc": "治療之泉圖騰和療癒之潮圖騰的治療效果有一定比例的機率對治療的盟友施加大地生命。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_tote_445024",
+     "name": "元素環繞",
+     "en_name": "Whirling Elements",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      445024
+     ],
+     "plain_desc": "元素微粒會環繞你的翻湧圖騰。你的技能會消耗微粒，獲得強化效果。水：風：土：",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  }
+ },
+ "specs": {
+  "enhancement": {
+   "name": "增強（Enhancement）",
+   "short_name": "增強",
+   "recommended": true,
+   "hero_tree_options": [
+    "stormbringer",
+    "totemic"
+   ],
+   "tree_title": "增強專精樹（Enhancement Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "sh_enh_187880",
+     "name": "氣漩武器",
+     "en_name": "Maelstrom Weapon",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      187880
+     ],
+     "plain_desc": "當你用近戰武器造成傷害時，有一定機率獲得氣漩武器，最多可堆疊。每一層氣漩武器會使你下一個閃電箭或閃電鏈的施法時間縮短一定比例，傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_33757",
+     "name": "風怒武器",
+     "en_name": "Windfury Weapon",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      33757
+     ],
+     "plain_desc": "用風之元素灌注你的主手武器，持續一段時間。每次主手攻擊有一定比例的機率觸發兩次額外的攻擊，每一擊造成。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "sh_enh_318038",
+     "name": "火舌武器",
+     "en_name": "Flametongue Weapon",
+     "row": 0,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      318038
+     ],
+     "plain_desc": "在你的武器上灌注火焰元素，持續?c1。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "sh_enh_262647",
+     "name": "勁襲之風",
+     "en_name": "Forceful Winds",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      262647
+     ],
+     "plain_desc": "風怒的觸發機率提高一定比例，且傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_187874",
+     "name": "閃電轟擊",
+     "en_name": "Crash Lightning",
+     "row": 1,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      187874
+     ],
+     "plain_desc": "電擊你面前的所有敵人，造成。強化你的武器，持續一段時間，使風暴打擊和熔岩暴擊釋放，由你面前最多。",
+     "hotkey_impact": "放在【鍵 6】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "sh_enh_334033",
+     "name": "熔火襲擊",
+     "en_name": "Molten Assault",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      334033
+     ],
+     "plain_desc": "熔岩暴擊的冷卻時間縮短.1秒，並且如果對受你的烈焰震擊影響的目標施放熔岩暴擊，烈焰震擊會擴散至附近最多。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_390288",
+     "name": "狂舞之風",
+     "en_name": "Unruly Winds",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      390288
+     ],
+     "plain_desc": "風怒武器有一定比例機率觸發第三次攻擊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_384143",
+     "name": "元能滿溢",
+     "en_name": "Overflowing Maelstrom",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      384143
+     ],
+     "plain_desc": "氣漩武器現在可額外堆疊。每消耗一層氣漩武器，都會賦予元能滿溢，使你下一個洶湧治療或治療鍊的施法時間縮短一定比例，並使其治療效果提高一定比例，最多生效。此效果最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_319930",
+     "name": "風暴衝擊",
+     "en_name": "Stormblast",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      319930
+     ],
+     "plain_desc": "風暴打擊獲得一次額外的使用次數。雷電奔流現在也會使你的下一個風暴打擊額外造成一定比例自然傷害，最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_384149",
+     "name": "狂怒元能",
+     "en_name": "Raging Maelstrom",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      384149
+     ],
+     "plain_desc": "閃電箭和閃電鏈現在最多能消耗。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_392352",
+     "name": "風暴之怒",
+     "en_name": "Storm's Wrath",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      392352
+     ],
+     "plain_desc": "精通：強化元素觸發風怒和雷電奔流的機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_1250364",
+     "name": "元素節奏",
+     "en_name": "Elemental Tempo",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      1250364
+     ],
+     "plain_desc": "元素傷害提高一定比例。每消耗一層氣漩武器，都會使風暴打擊的冷卻時間縮短.1秒，熔岩暴擊的冷卻時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_470057",
+     "name": "電流燃炎",
+     "en_name": "Voltaic Blaze",
+     "row": 3,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      470057
+     ],
+     "plain_desc": "立即以熾炎閃電電擊目標和附近，施加烈焰震擊並造成。必定造成致命一擊。產生。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "sh_enh_384355",
+     "name": "元素武器",
+     "en_name": "Elemental Weapons",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 37,
+     "spell_ids": [
+      384355
+     ],
+     "plain_desc": "每個作用中的武器灌魔會使造成的所有火焰、冰霜和自然傷害提高.1%。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_289874",
+     "name": "馭電奔馳",
+     "en_name": "Ride the Lightning",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      289874
+     ],
+     "plain_desc": "風暴打擊和熔岩暴擊會釋放效果強度為一定比例的閃電鏈，每次跳躍的傷害會降低一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_384352",
+     "name": "末日之風",
+     "en_name": "Doom Winds",
+     "row": 3,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      384352
+     ],
+     "plain_desc": "在你周圍釋放毀滅性的風暴，每，持續一段時間。使你啟動風怒武器的機率提高一定比例，且風怒武器的傷害提高一定比例。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "sh_enh_210853",
+     "name": "元素之擊",
+     "en_name": "Elemental Assault",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 53,
+     "spell_ids": [
+      210853
+     ],
+     "plain_desc": "風暴打擊造成的傷害提高一定比例，且風暴打擊和熔岩暴擊有一定比例的機率產生。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_384411",
+     "name": "靜電積蓄",
+     "en_name": "Static Accumulation",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 57,
+     "spell_ids": [
+      384411
+     ],
+     "plain_desc": "在末日之風或卓越術作用期間，你每。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_enh_469314",
+     "name": "野性之魂",
+     "en_name": "Feral Spirit",
+     "row": 4,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      469314
+     ],
+     "plain_desc": "施放裂地浩劫會召喚，施放末日之風則會召喚，持續一段時間。元素之靈狼被火焰或自然魔法灌注時，會使召喚者的火焰或自然傷害提高一定比例，物理傷害提高一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "sh_enh_384444",
+     "name": "索林姆的祈願",
+     "en_name": "Thorim's Invocation",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 61,
+     "spell_ids": [
+      384444
+     ],
+     "plain_desc": "末日之風和根深蒂固的元素的持續時間延長數秒，且卓越術的冷卻時間縮短數秒。在末日之風或卓越術作用期間，風暴打擊和閃電轟擊最多消耗，朝你的敵人釋放效果強度為一定比例的閃電箭或閃電鏈…",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "野性之魂",
+     "spell_id": 469314,
+     "category": "召喚幽靈狼大爆發",
+     "unlock_level": 22,
+     "resource_hint": "召喚幽靈狼大爆發",
+     "required_talent": "sh_enh_469314"
+    },
+    {
+     "key": "2",
+     "skill": "風暴打擊",
+     "spell_id": 17364,
+     "category": "核心高傷主攻",
+     "unlock_level": 1,
+     "resource_hint": "核心高傷主攻（亮燈必按）"
+    },
+    {
+     "key": "3",
+     "skill": "閃電箭",
+     "spell_id": 188196,
+     "category": "疊滿 5 層氣漩武器瞬發",
+     "unlock_level": 10,
+     "resource_hint": "疊滿 5 層氣漩武器瞬發"
+    },
+    {
+     "key": "4",
+     "skill": "熔岩暴擊",
+     "spell_id": 60103,
+     "category": "副手火傷高傷技",
+     "unlock_level": 4,
+     "resource_hint": "副手火傷高傷技"
+    },
+    {
+     "key": "5",
+     "skill": "烈焰震擊",
+     "spell_id": 470411,
+     "category": "保持火 DoT",
+     "unlock_level": 12,
+     "resource_hint": "保持火 DoT",
+     "dot_lock_sec": 12
+    },
+    {
+     "key": "6",
+     "skill": "閃電轟擊",
+     "spell_id": 187874,
+     "category": "群怪順劈前置",
+     "unlock_level": 14,
+     "resource_hint": "群怪順劈前置",
+     "required_talent": "sh_enh_187874"
+    },
+    {
+     "key": "7",
+     "skill": "削風術",
+     "spell_id": 57994,
+     "category": "遠程斷法",
+     "unlock_level": 36,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt",
+     "required_talent": "sh_cls_57994"
+    },
+    {
+     "key": "8",
+     "skill": "末日之風",
+     "spell_id": 384352,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 55,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "sh_enh_384352"
+    },
+    {
+     "key": "9",
+     "skill": "洶湧治療",
+     "spell_id": 8004,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "星界轉移",
+     "spell_id": 108271,
+     "category": "緊急保命減傷",
+     "unlock_level": 26,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "sh_cls_108271"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・風暴使者）",
+     "hero_tree": "stormbringer",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "氣漩武器疊到 10 層再花，電流燃炎（本季套裝）盡量 CD 到就放。",
+     "beginner_principle": "單體：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫（每兩次對齊翻湧圖騰）→ 炙手期間熔岩暴擊 → 電流燃炎 → 末日之風 → 10 層氣漩武器打原初風暴／暴風雨（快結束時 5 層也可）→ 閃電轟擊 → 風暴打擊 → 10 層氣漩武器閃電箭；裂地浩劫對齊卓越術。",
+     "opener_burst": "群怪：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫 → 閃電轟擊保持常駐 → 末日之風期間狂按閃電轟擊／風暴打擊 → 10 層氣漩武器打閃電鏈或暴風雨。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_60103",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 52
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 62
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_stor_454391",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_454009",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_455110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_stor_454919",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "sh_stor_455129",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_stor_454021",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "sh_stor_455096",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_stor_455123",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_stor_1264762",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_stor_1264691",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_stor_1264688",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "sh_stor_454026",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_enh_187880",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_enh_318038",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_enh_187874",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_enh_384143",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_enh_33757",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_enh_334033",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_enh_262647",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_enh_390288",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_enh_319930",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "sh_enh_470057",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_enh_1250364",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_enh_384355",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "sh_enh_392352",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_enh_384149",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_enh_289874",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_enh_210853",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_enh_384352",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_enh_384411",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "sh_enh_384444",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "sh_enh_469314",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 風暴打擊",
+       "text": "【鍵 2 風暴打擊】可以開始用。風暴打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 熔岩暴擊",
+       "text": "【鍵 4 熔岩暴擊】可以開始用。熔岩暴擊：副手火傷高傷技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 閃電箭、洶湧治療／烈焰震擊／閃電轟擊",
+       "text": "【鍵 3 閃電箭】、【鍵 9 洶湧治療】可以開始用。閃電箭：疊滿 5 層氣漩武器瞬發；洶湧治療：自身回血。【鍵 5 烈焰震擊】可以開始用。烈焰震擊：保持火 DoT。【鍵 6 閃電轟擊】可以開始用。閃電轟擊：群怪順劈前置。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～26 解鎖 野性之魂／星界轉移",
+       "text": "【鍵 1 野性之魂】可以開始用。野性之魂：召喚幽靈狼大爆發。【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 36,
+       "title": "Lv.36 解鎖 削風術",
+       "text": "【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 末日之風",
+       "text": "【鍵 8 末日之風】可以開始用。末日之風：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【風暴使者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/enhancement-shaman-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_stormbringer": {
+     "name": "團本流（風暴使者）",
+     "hero_tree": "stormbringer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Stormbringer Raid Talents），英雄天賦【風暴使者】：風暴使者能夠駕馭風暴的力量，增強自身對閃電的控制力，隨心所欲對其進行塑造。召喚一場猛烈的暴風雨，讓混亂降臨在喚醒風暴的敵人身上，在你的路徑上造成毀滅性的破壞。",
+     "one_liner": "氣漩武器疊到 10 層再花，電流燃炎（本季套裝）盡量 CD 到就放。",
+     "beginner_principle": "單體：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫（每兩次對齊翻湧圖騰）→ 炙手期間熔岩暴擊 → 電流燃炎 → 末日之風 → 10 層氣漩武器打原初風暴／暴風雨（快結束時 5 層也可）→ 閃電轟擊 → 風暴打擊 → 10 層氣漩武器閃電箭；裂地浩劫對齊卓越術。",
+     "opener_burst": "群怪：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫 → 閃電轟擊保持常駐 → 末日之風期間狂按閃電轟擊／風暴打擊 → 10 層氣漩武器打閃電鏈或暴風雨。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_60103",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_stor_454391",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_454009",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_455110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_stor_454919",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "sh_stor_455129",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_stor_454021",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "sh_stor_455096",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_stor_455123",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_stor_1264762",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_stor_1264691",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_stor_1264688",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "sh_stor_454026",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_enh_187880",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_enh_318038",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_enh_187874",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_enh_384143",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_enh_33757",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_enh_334033",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_enh_262647",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_enh_390288",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_enh_319930",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "sh_enh_470057",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_enh_1250364",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_enh_384355",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "sh_enh_392352",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_enh_384149",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_enh_289874",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_enh_210853",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_enh_384352",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_enh_384411",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "sh_enh_384444",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "sh_enh_469314",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 風暴打擊",
+       "text": "【鍵 2 風暴打擊】可以開始用。風暴打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 熔岩暴擊",
+       "text": "【鍵 4 熔岩暴擊】可以開始用。熔岩暴擊：副手火傷高傷技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 閃電箭、洶湧治療／烈焰震擊／閃電轟擊",
+       "text": "【鍵 3 閃電箭】、【鍵 9 洶湧治療】可以開始用。閃電箭：疊滿 5 層氣漩武器瞬發；洶湧治療：自身回血。【鍵 5 烈焰震擊】可以開始用。烈焰震擊：保持火 DoT。【鍵 6 閃電轟擊】可以開始用。閃電轟擊：群怪順劈前置。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～26 解鎖 野性之魂／星界轉移",
+       "text": "【鍵 1 野性之魂】可以開始用。野性之魂：召喚幽靈狼大爆發。【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 36,
+       "title": "Lv.36 解鎖 削風術",
+       "text": "【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 末日之風",
+       "text": "【鍵 8 末日之風】可以開始用。末日之風：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【風暴使者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/enhancement-shaman-pve-dps-spec-builds-talents",
+      "build": "Stormbringer Raid Talents"
+     }
+    },
+    "mplus_stormbringer": {
+     "name": "傳奇鑰石流（風暴使者）",
+     "hero_tree": "stormbringer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Stormbringer Mythic+ Talents），英雄天賦【風暴使者】：風暴使者能夠駕馭風暴的力量，增強自身對閃電的控制力，隨心所欲對其進行塑造。召喚一場猛烈的暴風雨，讓混亂降臨在喚醒風暴的敵人身上，在你的路徑上造成毀滅性的破壞。",
+     "one_liner": "氣漩武器疊到 10 層再花，電流燃炎（本季套裝）盡量 CD 到就放。",
+     "beginner_principle": "單體：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫（每兩次對齊翻湧圖騰）→ 炙手期間熔岩暴擊 → 電流燃炎 → 末日之風 → 10 層氣漩武器打原初風暴／暴風雨（快結束時 5 層也可）→ 閃電轟擊 → 風暴打擊 → 10 層氣漩武器閃電箭；裂地浩劫對齊卓越術。",
+     "opener_burst": "群怪：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫 → 閃電轟擊保持常駐 → 末日之風期間狂按閃電轟擊／風暴打擊 → 10 層氣漩武器打閃電鏈或暴風雨。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_60103",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_stor_454391",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_454009",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_455110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_stor_454919",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "sh_stor_455129",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_stor_454021",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "sh_stor_455096",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_stor_455123",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_stor_1264762",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_stor_1264691",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_stor_1264688",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "sh_stor_454026",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_enh_187880",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_enh_318038",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_enh_187874",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_enh_384143",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_enh_33757",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_enh_334033",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_enh_262647",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_enh_390288",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_enh_319930",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "sh_enh_470057",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_enh_1250364",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_enh_384355",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "sh_enh_392352",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_enh_384149",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_enh_289874",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_enh_210853",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_enh_384352",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_enh_384411",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "sh_enh_384444",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "sh_enh_469314",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 風暴打擊",
+       "text": "【鍵 2 風暴打擊】可以開始用。風暴打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 熔岩暴擊",
+       "text": "【鍵 4 熔岩暴擊】可以開始用。熔岩暴擊：副手火傷高傷技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 閃電箭、洶湧治療／烈焰震擊／閃電轟擊",
+       "text": "【鍵 3 閃電箭】、【鍵 9 洶湧治療】可以開始用。閃電箭：疊滿 5 層氣漩武器瞬發；洶湧治療：自身回血。【鍵 5 烈焰震擊】可以開始用。烈焰震擊：保持火 DoT。【鍵 6 閃電轟擊】可以開始用。閃電轟擊：群怪順劈前置。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～26 解鎖 野性之魂／星界轉移",
+       "text": "【鍵 1 野性之魂】可以開始用。野性之魂：召喚幽靈狼大爆發。【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 36,
+       "title": "Lv.36 解鎖 削風術",
+       "text": "【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 末日之風",
+       "text": "【鍵 8 末日之風】可以開始用。末日之風：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【風暴使者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/enhancement-shaman-pve-dps-spec-builds-talents",
+      "build": "Stormbringer Mythic+ Talents"
+     }
+    },
+    "delve_stormbringer": {
+     "name": "探究單刷流（風暴使者）",
+     "hero_tree": "stormbringer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Stormbringer Delve Talents），英雄天賦【風暴使者】：風暴使者能夠駕馭風暴的力量，增強自身對閃電的控制力，隨心所欲對其進行塑造。召喚一場猛烈的暴風雨，讓混亂降臨在喚醒風暴的敵人身上，在你的路徑上造成毀滅性的破壞。",
+     "one_liner": "氣漩武器疊到 10 層再花，電流燃炎（本季套裝）盡量 CD 到就放。",
+     "beginner_principle": "單體：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫（每兩次對齊翻湧圖騰）→ 炙手期間熔岩暴擊 → 電流燃炎 → 末日之風 → 10 層氣漩武器打原初風暴／暴風雨（快結束時 5 層也可）→ 閃電轟擊 → 風暴打擊 → 10 層氣漩武器閃電箭；裂地浩劫對齊卓越術。",
+     "opener_burst": "群怪：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫 → 閃電轟擊保持常駐 → 末日之風期間狂按閃電轟擊／風暴打擊 → 10 層氣漩武器打閃電鏈或暴風雨。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_60103",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_stor_454391",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_454009",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_455110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_stor_454919",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "sh_stor_455129",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_stor_454021",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "sh_stor_455096",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_stor_455123",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_stor_1264762",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_stor_1264691",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_stor_1264688",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "sh_stor_454026",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_enh_187880",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_enh_318038",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_enh_187874",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_enh_384143",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_enh_33757",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_enh_334033",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_enh_262647",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_enh_390288",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_enh_319930",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "sh_enh_470057",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_enh_1250364",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_enh_384355",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "sh_enh_392352",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_enh_384149",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_enh_289874",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_enh_210853",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_enh_384352",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_enh_384411",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "sh_enh_384444",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "sh_enh_469314",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 風暴打擊",
+       "text": "【鍵 2 風暴打擊】可以開始用。風暴打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 熔岩暴擊",
+       "text": "【鍵 4 熔岩暴擊】可以開始用。熔岩暴擊：副手火傷高傷技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 閃電箭、洶湧治療／烈焰震擊／閃電轟擊",
+       "text": "【鍵 3 閃電箭】、【鍵 9 洶湧治療】可以開始用。閃電箭：疊滿 5 層氣漩武器瞬發；洶湧治療：自身回血。【鍵 5 烈焰震擊】可以開始用。烈焰震擊：保持火 DoT。【鍵 6 閃電轟擊】可以開始用。閃電轟擊：群怪順劈前置。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～26 解鎖 野性之魂／星界轉移",
+       "text": "【鍵 1 野性之魂】可以開始用。野性之魂：召喚幽靈狼大爆發。【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 36,
+       "title": "Lv.36 解鎖 削風術",
+       "text": "【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 末日之風",
+       "text": "【鍵 8 末日之風】可以開始用。末日之風：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【風暴使者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/enhancement-shaman-pve-dps-spec-builds-talents",
+      "build": "Stormbringer Delve Talents"
+     }
+    },
+    "raid_totemic": {
+     "name": "團本流（圖騰師）",
+     "hero_tree": "totemic",
+     "summary": "Icy Veins 12.1.7 滿級配點（Totemic Raid Talents），英雄天賦【圖騰師】：圖騰師薩滿擅長釋放圖騰的全部力量，強化其圖騰並獲得全新的圖騰效果。他們早已磨練出高超的灌注技巧，來進一步強化他們近距離戰鬥的威脅能力。",
+     "one_liner": "氣漩武器疊到 10 層再花，電流燃炎（本季套裝）盡量 CD 到就放。",
+     "beginner_principle": "單體：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫（每兩次對齊翻湧圖騰）→ 炙手期間熔岩暴擊 → 電流燃炎 → 末日之風 → 10 層氣漩武器打原初風暴／暴風雨（快結束時 5 層也可）→ 閃電轟擊 → 風暴打擊 → 10 層氣漩武器閃電箭；裂地浩劫對齊卓越術。",
+     "opener_burst": "群怪：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫 → 閃電轟擊保持常駐 → 末日之風期間狂按閃電轟擊／風暴打擊 → 10 層氣漩武器打閃電鏈或暴風雨。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_60103",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_tote_445029",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445034",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445025",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_1260644",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445035",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_445031",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_1263288",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_445033",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_445028",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_455590",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_1260874",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_445024",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_enh_187880",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_enh_318038",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_enh_187874",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_enh_384143",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_enh_33757",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_enh_334033",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_enh_262647",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_enh_390288",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_enh_319930",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "sh_enh_470057",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_enh_1250364",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_enh_384355",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "sh_enh_392352",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_enh_384149",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_enh_289874",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_enh_210853",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_enh_384352",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_enh_384411",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "sh_enh_384444",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "sh_enh_469314",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 風暴打擊",
+       "text": "【鍵 2 風暴打擊】可以開始用。風暴打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 熔岩暴擊",
+       "text": "【鍵 4 熔岩暴擊】可以開始用。熔岩暴擊：副手火傷高傷技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 閃電箭、洶湧治療／烈焰震擊／閃電轟擊",
+       "text": "【鍵 3 閃電箭】、【鍵 9 洶湧治療】可以開始用。閃電箭：疊滿 5 層氣漩武器瞬發；洶湧治療：自身回血。【鍵 5 烈焰震擊】可以開始用。烈焰震擊：保持火 DoT。【鍵 6 閃電轟擊】可以開始用。閃電轟擊：群怪順劈前置。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～26 解鎖 野性之魂／星界轉移",
+       "text": "【鍵 1 野性之魂】可以開始用。野性之魂：召喚幽靈狼大爆發。【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 36,
+       "title": "Lv.36 解鎖 削風術",
+       "text": "【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 末日之風",
+       "text": "【鍵 8 末日之風】可以開始用。末日之風：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【圖騰師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/enhancement-shaman-pve-dps-spec-builds-talents",
+      "build": "Totemic Raid Talents"
+     }
+    },
+    "mplus_totemic": {
+     "name": "傳奇鑰石流（圖騰師）",
+     "hero_tree": "totemic",
+     "summary": "Icy Veins 12.1.7 滿級配點（Totemic Mythic+ Talents），英雄天賦【圖騰師】：圖騰師薩滿擅長釋放圖騰的全部力量，強化其圖騰並獲得全新的圖騰效果。他們早已磨練出高超的灌注技巧，來進一步強化他們近距離戰鬥的威脅能力。",
+     "one_liner": "氣漩武器疊到 10 層再花，電流燃炎（本季套裝）盡量 CD 到就放。",
+     "beginner_principle": "單體：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫（每兩次對齊翻湧圖騰）→ 炙手期間熔岩暴擊 → 電流燃炎 → 末日之風 → 10 層氣漩武器打原初風暴／暴風雨（快結束時 5 層也可）→ 閃電轟擊 → 風暴打擊 → 10 層氣漩武器閃電箭；裂地浩劫對齊卓越術。",
+     "opener_burst": "群怪：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫 → 閃電轟擊保持常駐 → 末日之風期間狂按閃電轟擊／風暴打擊 → 10 層氣漩武器打閃電鏈或暴風雨。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_60103",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_tote_445029",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445034",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445025",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_1260644",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445035",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_445031",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_1263288",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_445033",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_445028",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_455590",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_1260874",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_445024",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_enh_187880",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_enh_318038",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_enh_187874",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_enh_384143",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_enh_33757",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_enh_334033",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_enh_262647",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_enh_390288",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_enh_319930",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "sh_enh_470057",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_enh_1250364",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_enh_384355",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "sh_enh_392352",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_enh_384149",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_enh_289874",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_enh_210853",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_enh_384352",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_enh_384411",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "sh_enh_384444",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "sh_enh_469314",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 風暴打擊",
+       "text": "【鍵 2 風暴打擊】可以開始用。風暴打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 熔岩暴擊",
+       "text": "【鍵 4 熔岩暴擊】可以開始用。熔岩暴擊：副手火傷高傷技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 閃電箭、洶湧治療／烈焰震擊／閃電轟擊",
+       "text": "【鍵 3 閃電箭】、【鍵 9 洶湧治療】可以開始用。閃電箭：疊滿 5 層氣漩武器瞬發；洶湧治療：自身回血。【鍵 5 烈焰震擊】可以開始用。烈焰震擊：保持火 DoT。【鍵 6 閃電轟擊】可以開始用。閃電轟擊：群怪順劈前置。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～26 解鎖 野性之魂／星界轉移",
+       "text": "【鍵 1 野性之魂】可以開始用。野性之魂：召喚幽靈狼大爆發。【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 36,
+       "title": "Lv.36 解鎖 削風術",
+       "text": "【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 末日之風",
+       "text": "【鍵 8 末日之風】可以開始用。末日之風：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【圖騰師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/enhancement-shaman-pve-dps-spec-builds-talents",
+      "build": "Totemic Mythic+ Talents"
+     }
+    },
+    "delve_totemic": {
+     "name": "探究單刷流（圖騰師）",
+     "hero_tree": "totemic",
+     "summary": "Icy Veins 12.1.7 滿級配點（Totemic Delve Talents），英雄天賦【圖騰師】：圖騰師薩滿擅長釋放圖騰的全部力量，強化其圖騰並獲得全新的圖騰效果。他們早已磨練出高超的灌注技巧，來進一步強化他們近距離戰鬥的威脅能力。",
+     "one_liner": "氣漩武器疊到 10 層再花，電流燃炎（本季套裝）盡量 CD 到就放。",
+     "beginner_principle": "單體：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫（每兩次對齊翻湧圖騰）→ 炙手期間熔岩暴擊 → 電流燃炎 → 末日之風 → 10 層氣漩武器打原初風暴／暴風雨（快結束時 5 層也可）→ 閃電轟擊 → 風暴打擊 → 10 層氣漩武器閃電箭；裂地浩劫對齊卓越術。",
+     "opener_burst": "群怪：烈焰震擊沒上時電流燃炎 → 翻湧圖騰 → 裂地浩劫 → 閃電轟擊保持常駐 → 末日之風期間狂按閃電轟擊／風暴打擊 → 10 層氣漩武器打閃電鏈或暴風雨。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_60103",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_tote_445029",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445034",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445025",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_1260644",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445035",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_445031",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_1263288",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_445033",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_445028",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_455590",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_1260874",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_445024",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_enh_187880",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_enh_318038",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_enh_187874",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_enh_384143",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_enh_33757",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_enh_334033",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_enh_262647",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_enh_390288",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_enh_319930",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "sh_enh_470057",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_enh_1250364",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_enh_384355",
+       "rank": 1,
+       "at_level": 37
+      },
+      {
+       "id": "sh_enh_392352",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_enh_384149",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_enh_289874",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_enh_210853",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_enh_384352",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_enh_384411",
+       "rank": 2,
+       "at_level": 57
+      },
+      {
+       "id": "sh_enh_384444",
+       "rank": 1,
+       "at_level": 61
+      },
+      {
+       "id": "sh_enh_469314",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 風暴打擊",
+       "text": "【鍵 2 風暴打擊】可以開始用。風暴打擊：核心高傷主攻。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 熔岩暴擊",
+       "text": "【鍵 4 熔岩暴擊】可以開始用。熔岩暴擊：副手火傷高傷技。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 閃電箭、洶湧治療／烈焰震擊／閃電轟擊",
+       "text": "【鍵 3 閃電箭】、【鍵 9 洶湧治療】可以開始用。閃電箭：疊滿 5 層氣漩武器瞬發；洶湧治療：自身回血。【鍵 5 烈焰震擊】可以開始用。烈焰震擊：保持火 DoT。【鍵 6 閃電轟擊】可以開始用。閃電轟擊：群怪順劈前置。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～26 解鎖 野性之魂／星界轉移",
+       "text": "【鍵 1 野性之魂】可以開始用。野性之魂：召喚幽靈狼大爆發。【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 36,
+       "title": "Lv.36 解鎖 削風術",
+       "text": "【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 55,
+       "title": "Lv.55 解鎖 末日之風",
+       "text": "【鍵 8 末日之風】可以開始用。末日之風：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【圖騰師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/enhancement-shaman-pve-dps-spec-builds-talents",
+      "build": "Totemic Delve Talents"
+     }
+    }
+   }
+  },
+  "elemental": {
+   "name": "元素（Elemental）",
+   "short_name": "元素",
+   "recommended": false,
+   "hero_tree_options": [
+    "farseer",
+    "stormbringer"
+   ],
+   "tree_title": "元素專精樹（Elemental Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "sh_ele_8042",
+     "name": "大地震擊",
+     "en_name": "Earth Shock",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      8042
+     ],
+     "plain_desc": "立刻以震盪之力震擊目標，造成。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "sh_ele_60188",
+     "name": "元素之怒",
+     "en_name": "Elemental Fury",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      60188
+     ],
+     "plain_desc": "你的傷害會造成一定比例的致命一擊傷害，而非一般的200%。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_333919",
+     "name": "元素迴響",
+     "en_name": "Echo of the Elements",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      333919
+     ],
+     "plain_desc": "熔岩爆發可額外使用1次。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_381936",
+     "name": "瞬光閃電",
+     "en_name": "Flash of Lightning",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      381936
+     ],
+     "plain_desc": "閃電箭和閃電鏈的致命一擊機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_1258899",
+     "name": "地殼崩陷",
+     "en_name": "Tectonic Collapse",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      1258899
+     ],
+     "plain_desc": "大地震擊、元素衝擊和地震術造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_462862",
+     "name": "電光相容器",
+     "en_name": "Lightning Capacitor",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      462862
+     ],
+     "plain_desc": "閃電之盾生效時，你造成的自然傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_191634",
+     "name": "風暴守護者",
+     "en_name": "Stormkeeper",
+     "row": 1,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      191634
+     ],
+     "plain_desc": "為你自身充滿閃電，使你接下來，且造成的傷害提高一定比例，或使你接下來，並對每一個目標觸發元素超載。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "sh_ele_462440",
+     "name": "第一卓越者",
+     "en_name": "First Ascendant",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 59,
+     "spell_ids": [
+      462440
+     ],
+     "plain_desc": "卓越術的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_462695",
+     "name": "狂暴風暴",
+     "en_name": "Storm Frenzy",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      462695
+     ],
+     "plain_desc": "閃電箭和閃電鏈的施法時間縮短一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_378193",
+     "name": "原初之怒",
+     "en_name": "Primordial Fury",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      378193
+     ],
+     "plain_desc": "元素之怒會使致命一擊傷害額外提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_191717",
+     "name": "閃電狂怒",
+     "en_name": "Fury of the Storms",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      191717
+     ],
+     "plain_desc": "施放風暴守護者會召喚大型風暴元素，對你的敵人投擲疾風，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_1269360",
+     "name": "加快速度",
+     "en_name": "Amped Up",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      1269360
+     ],
+     "plain_desc": "你的加速提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_1269364",
+     "name": "先知之途",
+     "en_name": "Path of the Seer",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      1269364
+     ],
+     "plain_desc": "你的智力提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_468626",
+     "name": "碎地者",
+     "en_name": "Earthshatter",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      468626
+     ],
+     "plain_desc": "使大地震擊和地震術的傷害提高一定比例，且元素衝擊賦予的屬性加成提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_382032",
+     "name": "回音之室",
+     "en_name": "Echo Chamber",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 49,
+     "spell_ids": [
+      382032
+     ],
+     "plain_desc": "你的元素超載造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_114050",
+     "name": "卓越術",
+     "en_name": "Ascendance",
+     "row": 3,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      114050
+     ],
+     "plain_desc": "卓越術（Ascendance）",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "sh_ele_1259047",
+     "name": "煉獄之弧",
+     "en_name": "Inferno Arc",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 57,
+     "spell_ids": [
+      1259047
+     ],
+     "plain_desc": "閃電箭、閃電鏈、大地震擊、元素衝擊和地震術對受烈焰震擊影響的目標造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_381726",
+     "name": "山崩地滅",
+     "en_name": "Mountains Will Fall",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      381726
+     ],
+     "plain_desc": "大地震擊、元素衝擊和地震術可觸發效果強度為一定比例的精通：元素超載。超載的地震術不會擊倒敵人。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_378255",
+     "name": "火焰之聲",
+     "en_name": "Call of Fire",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 53,
+     "spell_ids": [
+      378255
+     ],
+     "plain_desc": "卓越術會召喚一隻大型火元素，對施法者的敵人降下毀滅之雨，持續一段時間。當你的火元素存在時，烈焰震擊造成傷害的速度提高一定比例，且新施加的烈焰震擊持續時間延長一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_ele_117013",
+     "name": "原始元素師",
+     "en_name": "Primal Elementalist",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 61,
+     "spell_ids": [
+      117013
+     ],
+     "plain_desc": "你的土、火和風暴元素將直接召喚強大的原始元素。它們比一般元素強大一定比例，並具備額外能力。除此之外，你將能直接控制原始火元素。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "火元素",
+     "spell_id": 198067,
+     "category": "核心爆發召喚",
+     "unlock_level": 22,
+     "resource_hint": "核心爆發召喚"
+    },
+    {
+     "key": "2",
+     "skill": "熔岩爆發",
+     "spell_id": 51505,
+     "category": "CD到／亮燈立刻按",
+     "unlock_level": 10,
+     "resource_hint": "CD到／亮燈立刻按",
+     "required_talent": "sh_cls_51505"
+    },
+    {
+     "key": "3",
+     "skill": "大地震擊",
+     "spell_id": 8042,
+     "category": "滿元能高傷爆發",
+     "unlock_level": 10,
+     "resource_hint": "滿元能高傷爆發",
+     "required_talent": "sh_ele_8042"
+    },
+    {
+     "key": "4",
+     "skill": "烈焰震擊",
+     "spell_id": 470411,
+     "category": "必上火 DoT",
+     "unlock_level": 4,
+     "resource_hint": "必上火 DoT（讓熔岩必暴）",
+     "dot_lock_sec": 12
+    },
+    {
+     "key": "5",
+     "skill": "閃電箭",
+     "spell_id": 188196,
+     "category": "主力讀條攢元能",
+     "unlock_level": 1,
+     "resource_hint": "主力讀條攢元能"
+    },
+    {
+     "key": "6",
+     "skill": "閃電鏈",
+     "spell_id": 188443,
+     "category": "群怪範圍輸出",
+     "unlock_level": 14,
+     "resource_hint": "群怪範圍輸出",
+     "required_talent": "sh_cls_188443"
+    },
+    {
+     "key": "7",
+     "skill": "削風術",
+     "spell_id": 57994,
+     "category": "遠程斷法",
+     "unlock_level": 24,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt",
+     "required_talent": "sh_cls_57994"
+    },
+    {
+     "key": "8",
+     "skill": "風暴守護者",
+     "spell_id": 191634,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 33,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "sh_ele_191634"
+    },
+    {
+     "key": "9",
+     "skill": "洶湧治療",
+     "spell_id": 8004,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp"
+    },
+    {
+     "key": "0",
+     "skill": "星界轉移",
+     "spell_id": 108271,
+     "category": "緊急保命減傷",
+     "unlock_level": 26,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "sh_cls_108271"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・先知）",
+     "hero_tree": "farseer",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "烈焰震擊讓熔岩爆發必定致命一擊，元素大師觸發後接閃電技。",
+     "beginner_principle": "單體：風暴守護者（卓越術快好時延到它前 1~2 個 GCD）→ 先祖迅捷 → 卓越術（對齊飾品、嗜血術）→ 烈焰震擊剩 6 秒內刷新（或用電流燃炎）→ 有套裝兩個增益時元素衝擊／大地震擊 → 不會溢出元能時熔岩爆發 → 元素大師時暴風雨或強化閃電箭 → 大地震擊／元素衝擊花元能 → 閃電箭填充。",
+     "opener_burst": "群怪：風暴守護者 → 先祖迅捷 → 電流燃炎 → 卓越術 → 暴風雨 ≤1 層時地震術 → 風暴守護者強化閃電鏈 → 5 隻以下元素衝擊 → 地震術 → 暴風雨 → 閃電鏈填充。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 44
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 62
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 68
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 82
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_fars_443449",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443450",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443418",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_fars_443451",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_fars_443448",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_fars_443425",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_fars_443446",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_fars_443447",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_fars_1270446",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "sh_fars_1270447",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "sh_fars_1270450",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_ele_8042",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_ele_381936",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_ele_462862",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_ele_333919",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_ele_60188",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_ele_1258899",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_ele_462695",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "sh_ele_1269360",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_ele_191634",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "sh_ele_468626",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_ele_191717",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_ele_378193",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_ele_1269364",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_ele_382032",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_ele_114050",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_ele_378255",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_ele_381726",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_ele_1259047",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_ele_462440",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_ele_117013",
+       "rank": 1,
+       "at_level": 61
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 閃電箭",
+       "text": "【鍵 5 閃電箭】可以開始用。閃電箭：主力讀條攢元能。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 烈焰震擊",
+       "text": "【鍵 4 烈焰震擊】可以開始用。烈焰震擊：必上火 DoT。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 熔岩爆發、大地震擊、洶湧治療／閃電鏈",
+       "text": "【鍵 2 熔岩爆發】、【鍵 3 大地震擊】、【鍵 9 洶湧治療】可以開始用。熔岩爆發：CD到／亮燈立刻按；大地震擊：滿元能高傷爆發；洶湧治療：自身回血。【鍵 6 閃電鏈】可以開始用。閃電鏈：群怪範圍輸出。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 火元素／削風術",
+       "text": "【鍵 1 火元素】可以開始用。火元素：核心爆發召喚。【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26 解鎖 星界轉移",
+       "text": "【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 33,
+       "title": "Lv.33 解鎖 風暴守護者",
+       "text": "【鍵 8 風暴守護者】可以開始用。風暴守護者：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【先知】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/elemental-shaman-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_farseer": {
+     "name": "團本流（先知）",
+     "hero_tree": "farseer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Raid Farseer Talents），英雄天賦【先知】：你將能夠駕馭靈魂魔法、強化施法能力，並在呼喚先祖的靈魂為你助戰時提升你的力量。",
+     "one_liner": "烈焰震擊讓熔岩爆發必定致命一擊，元素大師觸發後接閃電技。",
+     "beginner_principle": "單體：風暴守護者（卓越術快好時延到它前 1~2 個 GCD）→ 先祖迅捷 → 卓越術（對齊飾品、嗜血術）→ 烈焰震擊剩 6 秒內刷新（或用電流燃炎）→ 有套裝兩個增益時元素衝擊／大地震擊 → 不會溢出元能時熔岩爆發 → 元素大師時暴風雨或強化閃電箭 → 大地震擊／元素衝擊花元能 → 閃電箭填充。",
+     "opener_burst": "群怪：風暴守護者 → 先祖迅捷 → 電流燃炎 → 卓越術 → 暴風雨 ≤1 層時地震術 → 風暴守護者強化閃電鏈 → 5 隻以下元素衝擊 → 地震術 → 暴風雨 → 閃電鏈填充。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_fars_443450",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443418",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_fars_443451",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_fars_443448",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_fars_443425",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_fars_443446",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_fars_443447",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_fars_1270446",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "sh_fars_1270447",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "sh_fars_443442",
+       "rank": 1,
+       "at_level": 89
+      },
+      {
+       "id": "sh_fars_1270450",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_ele_381936",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_ele_462862",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_ele_333919",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_ele_60188",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_ele_1258899",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_ele_462695",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "sh_ele_1269360",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_ele_191634",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "sh_ele_468626",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_ele_191717",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_ele_378193",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_ele_1269364",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_ele_382032",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_ele_114050",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_ele_378255",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_ele_381726",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_ele_1259047",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_ele_462440",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_ele_117013",
+       "rank": 1,
+       "at_level": 61
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 閃電箭",
+       "text": "【鍵 5 閃電箭】可以開始用。閃電箭：主力讀條攢元能。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 烈焰震擊",
+       "text": "【鍵 4 烈焰震擊】可以開始用。烈焰震擊：必上火 DoT。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 熔岩爆發、大地震擊、洶湧治療／閃電鏈",
+       "text": "【鍵 2 熔岩爆發】、【鍵 3 大地震擊】、【鍵 9 洶湧治療】可以開始用。熔岩爆發：CD到／亮燈立刻按；大地震擊：滿元能高傷爆發；洶湧治療：自身回血。【鍵 6 閃電鏈】可以開始用。閃電鏈：群怪範圍輸出。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 火元素／削風術",
+       "text": "【鍵 1 火元素】可以開始用。火元素：核心爆發召喚。【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26 解鎖 星界轉移",
+       "text": "【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 33,
+       "title": "Lv.33 解鎖 風暴守護者",
+       "text": "【鍵 8 風暴守護者】可以開始用。風暴守護者：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【先知】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/elemental-shaman-pve-dps-spec-builds-talents",
+      "build": "Raid Farseer Talents"
+     }
+    },
+    "mplus_farseer": {
+     "name": "傳奇鑰石流（先知）",
+     "hero_tree": "farseer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Mythic+ Farseer Talents），英雄天賦【先知】：你將能夠駕馭靈魂魔法、強化施法能力，並在呼喚先祖的靈魂為你助戰時提升你的力量。",
+     "one_liner": "烈焰震擊讓熔岩爆發必定致命一擊，元素大師觸發後接閃電技。",
+     "beginner_principle": "單體：風暴守護者（卓越術快好時延到它前 1~2 個 GCD）→ 先祖迅捷 → 卓越術（對齊飾品、嗜血術）→ 烈焰震擊剩 6 秒內刷新（或用電流燃炎）→ 有套裝兩個增益時元素衝擊／大地震擊 → 不會溢出元能時熔岩爆發 → 元素大師時暴風雨或強化閃電箭 → 大地震擊／元素衝擊花元能 → 閃電箭填充。",
+     "opener_burst": "群怪：風暴守護者 → 先祖迅捷 → 電流燃炎 → 卓越術 → 暴風雨 ≤1 層時地震術 → 風暴守護者強化閃電鏈 → 5 隻以下元素衝擊 → 地震術 → 暴風雨 → 閃電鏈填充。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_fars_443450",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443418",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_fars_443451",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_fars_443448",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_fars_443425",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_fars_443446",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_fars_443447",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_fars_1270446",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "sh_fars_1270447",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "sh_fars_443442",
+       "rank": 1,
+       "at_level": 89
+      },
+      {
+       "id": "sh_fars_1270450",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_ele_381936",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_ele_462862",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_ele_333919",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_ele_60188",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_ele_1258899",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_ele_462695",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "sh_ele_1269360",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_ele_191634",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "sh_ele_468626",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_ele_191717",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_ele_378193",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_ele_1269364",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_ele_382032",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_ele_114050",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_ele_378255",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_ele_381726",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_ele_1259047",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_ele_462440",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_ele_117013",
+       "rank": 1,
+       "at_level": 61
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 閃電箭",
+       "text": "【鍵 5 閃電箭】可以開始用。閃電箭：主力讀條攢元能。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 烈焰震擊",
+       "text": "【鍵 4 烈焰震擊】可以開始用。烈焰震擊：必上火 DoT。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 熔岩爆發、大地震擊、洶湧治療／閃電鏈",
+       "text": "【鍵 2 熔岩爆發】、【鍵 3 大地震擊】、【鍵 9 洶湧治療】可以開始用。熔岩爆發：CD到／亮燈立刻按；大地震擊：滿元能高傷爆發；洶湧治療：自身回血。【鍵 6 閃電鏈】可以開始用。閃電鏈：群怪範圍輸出。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 火元素／削風術",
+       "text": "【鍵 1 火元素】可以開始用。火元素：核心爆發召喚。【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26 解鎖 星界轉移",
+       "text": "【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 33,
+       "title": "Lv.33 解鎖 風暴守護者",
+       "text": "【鍵 8 風暴守護者】可以開始用。風暴守護者：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【先知】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/elemental-shaman-pve-dps-spec-builds-talents",
+      "build": "Mythic+ Farseer Talents"
+     }
+    },
+    "delve_farseer": {
+     "name": "探究單刷流（先知）",
+     "hero_tree": "farseer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Delve Talent Build），英雄天賦【先知】：你將能夠駕馭靈魂魔法、強化施法能力，並在呼喚先祖的靈魂為你助戰時提升你的力量。",
+     "one_liner": "烈焰震擊讓熔岩爆發必定致命一擊，元素大師觸發後接閃電技。",
+     "beginner_principle": "單體：風暴守護者（卓越術快好時延到它前 1~2 個 GCD）→ 先祖迅捷 → 卓越術（對齊飾品、嗜血術）→ 烈焰震擊剩 6 秒內刷新（或用電流燃炎）→ 有套裝兩個增益時元素衝擊／大地震擊 → 不會溢出元能時熔岩爆發 → 元素大師時暴風雨或強化閃電箭 → 大地震擊／元素衝擊花元能 → 閃電箭填充。",
+     "opener_burst": "群怪：風暴守護者 → 先祖迅捷 → 電流燃炎 → 卓越術 → 暴風雨 ≤1 層時地震術 → 風暴守護者強化閃電鏈 → 5 隻以下元素衝擊 → 地震術 → 暴風雨 → 閃電鏈填充。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_fars_443450",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443418",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_fars_443451",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_fars_443448",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_fars_443425",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_fars_443446",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_fars_443447",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_fars_1270446",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "sh_fars_1270447",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "sh_fars_443442",
+       "rank": 1,
+       "at_level": 89
+      },
+      {
+       "id": "sh_fars_1270450",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_ele_381936",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_ele_462862",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_ele_333919",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_ele_60188",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_ele_1258899",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_ele_462695",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "sh_ele_1269360",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_ele_191634",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "sh_ele_468626",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_ele_191717",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_ele_378193",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_ele_1269364",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_ele_382032",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_ele_114050",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_ele_378255",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_ele_381726",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_ele_1259047",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_ele_462440",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_ele_117013",
+       "rank": 1,
+       "at_level": 61
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 閃電箭",
+       "text": "【鍵 5 閃電箭】可以開始用。閃電箭：主力讀條攢元能。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 烈焰震擊",
+       "text": "【鍵 4 烈焰震擊】可以開始用。烈焰震擊：必上火 DoT。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 熔岩爆發、大地震擊、洶湧治療／閃電鏈",
+       "text": "【鍵 2 熔岩爆發】、【鍵 3 大地震擊】、【鍵 9 洶湧治療】可以開始用。熔岩爆發：CD到／亮燈立刻按；大地震擊：滿元能高傷爆發；洶湧治療：自身回血。【鍵 6 閃電鏈】可以開始用。閃電鏈：群怪範圍輸出。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 火元素／削風術",
+       "text": "【鍵 1 火元素】可以開始用。火元素：核心爆發召喚。【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26 解鎖 星界轉移",
+       "text": "【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 33,
+       "title": "Lv.33 解鎖 風暴守護者",
+       "text": "【鍵 8 風暴守護者】可以開始用。風暴守護者：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【先知】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/elemental-shaman-pve-dps-spec-builds-talents",
+      "build": "Delve Talent Build"
+     }
+    },
+    "raid_stormbringer": {
+     "name": "團本流（風暴使者）",
+     "hero_tree": "stormbringer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Raid Stormbringer Talents），英雄天賦【風暴使者】：風暴使者能夠駕馭風暴的力量，增強自身對閃電的控制力，隨心所欲對其進行塑造。召喚一場猛烈的暴風雨，讓混亂降臨在喚醒風暴的敵人身上，在你的路徑上造成毀滅性的破壞。",
+     "one_liner": "烈焰震擊讓熔岩爆發必定致命一擊，元素大師觸發後接閃電技。",
+     "beginner_principle": "單體：風暴守護者（卓越術快好時延到它前 1~2 個 GCD）→ 先祖迅捷 → 卓越術（對齊飾品、嗜血術）→ 烈焰震擊剩 6 秒內刷新（或用電流燃炎）→ 有套裝兩個增益時元素衝擊／大地震擊 → 不會溢出元能時熔岩爆發 → 元素大師時暴風雨或強化閃電箭 → 大地震擊／元素衝擊花元能 → 閃電箭填充。",
+     "opener_burst": "群怪：風暴守護者 → 先祖迅捷 → 電流燃炎 → 卓越術 → 暴風雨 ≤1 層時地震術 → 風暴守護者強化閃電鏈 → 5 隻以下元素衝擊 → 地震術 → 暴風雨 → 閃電鏈填充。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_stor_454391",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_454009",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_455110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_stor_454919",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "sh_stor_455129",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_stor_454021",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "sh_stor_455096",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_stor_455123",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_stor_1264762",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_stor_1264691",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_stor_1264688",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "sh_stor_454026",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_ele_381936",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_ele_462862",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_ele_333919",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_ele_60188",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_ele_1258899",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_ele_462695",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "sh_ele_1269360",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_ele_191634",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "sh_ele_468626",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_ele_191717",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_ele_378193",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_ele_1269364",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_ele_382032",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_ele_114050",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_ele_378255",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_ele_381726",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_ele_1259047",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_ele_462440",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_ele_117013",
+       "rank": 1,
+       "at_level": 61
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 閃電箭",
+       "text": "【鍵 5 閃電箭】可以開始用。閃電箭：主力讀條攢元能。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 烈焰震擊",
+       "text": "【鍵 4 烈焰震擊】可以開始用。烈焰震擊：必上火 DoT。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 熔岩爆發、大地震擊、洶湧治療／閃電鏈",
+       "text": "【鍵 2 熔岩爆發】、【鍵 3 大地震擊】、【鍵 9 洶湧治療】可以開始用。熔岩爆發：CD到／亮燈立刻按；大地震擊：滿元能高傷爆發；洶湧治療：自身回血。【鍵 6 閃電鏈】可以開始用。閃電鏈：群怪範圍輸出。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 火元素／削風術",
+       "text": "【鍵 1 火元素】可以開始用。火元素：核心爆發召喚。【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26 解鎖 星界轉移",
+       "text": "【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 33,
+       "title": "Lv.33 解鎖 風暴守護者",
+       "text": "【鍵 8 風暴守護者】可以開始用。風暴守護者：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【風暴使者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/elemental-shaman-pve-dps-spec-builds-talents",
+      "build": "Raid Stormbringer Talents"
+     }
+    },
+    "mplus_stormbringer": {
+     "name": "傳奇鑰石流（風暴使者）",
+     "hero_tree": "stormbringer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Mythic+ Stormbringer Talents），英雄天賦【風暴使者】：風暴使者能夠駕馭風暴的力量，增強自身對閃電的控制力，隨心所欲對其進行塑造。召喚一場猛烈的暴風雨，讓混亂降臨在喚醒風暴的敵人身上，在你的路徑上造成毀滅性的破壞。",
+     "one_liner": "烈焰震擊讓熔岩爆發必定致命一擊，元素大師觸發後接閃電技。",
+     "beginner_principle": "單體：風暴守護者（卓越術快好時延到它前 1~2 個 GCD）→ 先祖迅捷 → 卓越術（對齊飾品、嗜血術）→ 烈焰震擊剩 6 秒內刷新（或用電流燃炎）→ 有套裝兩個增益時元素衝擊／大地震擊 → 不會溢出元能時熔岩爆發 → 元素大師時暴風雨或強化閃電箭 → 大地震擊／元素衝擊花元能 → 閃電箭填充。",
+     "opener_burst": "群怪：風暴守護者 → 先祖迅捷 → 電流燃炎 → 卓越術 → 暴風雨 ≤1 層時地震術 → 風暴守護者強化閃電鏈 → 5 隻以下元素衝擊 → 地震術 → 暴風雨 → 閃電鏈填充。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_stor_454391",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_454009",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_stor_455110",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_stor_454919",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "sh_stor_455129",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_stor_454021",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "sh_stor_455096",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_stor_455123",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_stor_1264762",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_stor_1264691",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_stor_1264688",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "sh_stor_454026",
+       "rank": 1,
+       "at_level": 86
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_ele_381936",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "sh_ele_462862",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_ele_333919",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "sh_ele_60188",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_ele_1258899",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_ele_462695",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "sh_ele_1269360",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_ele_191634",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "sh_ele_468626",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_ele_191717",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_ele_378193",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_ele_1269364",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_ele_382032",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_ele_114050",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_ele_378255",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_ele_381726",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_ele_1259047",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_ele_462440",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_ele_117013",
+       "rank": 1,
+       "at_level": 61
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 閃電箭",
+       "text": "【鍵 5 閃電箭】可以開始用。閃電箭：主力讀條攢元能。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 烈焰震擊",
+       "text": "【鍵 4 烈焰震擊】可以開始用。烈焰震擊：必上火 DoT。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 熔岩爆發、大地震擊、洶湧治療／閃電鏈",
+       "text": "【鍵 2 熔岩爆發】、【鍵 3 大地震擊】、【鍵 9 洶湧治療】可以開始用。熔岩爆發：CD到／亮燈立刻按；大地震擊：滿元能高傷爆發；洶湧治療：自身回血。【鍵 6 閃電鏈】可以開始用。閃電鏈：群怪範圍輸出。"
+      },
+      {
+       "min_level": 22,
+       "title": "Lv.22～24 解鎖 火元素／削風術",
+       "text": "【鍵 1 火元素】可以開始用。火元素：核心爆發召喚。【鍵 7 削風術】可以開始用。削風術：遠程斷法。"
+      },
+      {
+       "min_level": 26,
+       "title": "Lv.26 解鎖 星界轉移",
+       "text": "【鍵 0 星界轉移】可以開始用。星界轉移：緊急保命減傷。"
+      },
+      {
+       "min_level": 33,
+       "title": "Lv.33 解鎖 風暴守護者",
+       "text": "【鍵 8 風暴守護者】可以開始用。風暴守護者：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【風暴使者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/elemental-shaman-pve-dps-spec-builds-talents",
+      "build": "Mythic+ Stormbringer Talents"
+     }
+    }
+   }
+  },
+  "restoration": {
+   "name": "恢復（Restoration）",
+   "short_name": "恢復",
+   "recommended": false,
+   "hero_tree_options": [
+    "farseer",
+    "totemic"
+   ],
+   "tree_title": "恢復專精樹（Restoration Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "sh_res_61295",
+     "name": "激流",
+     "en_name": "Riptide",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      61295
+     ],
+     "plain_desc": "以療癒之水洗滌友方目標，為其治療，並在，額外恢復。",
+     "hotkey_impact": "放在【鍵 7】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "sh_res_73920",
+     "name": "治癒之雨",
+     "en_name": "Healing Rain",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      73920
+     ],
+     "plain_desc": "使目標區域降下治癒之雨，在。你同時只能啟動一次治癒之雨。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "sh_res_333919",
+     "name": "元素迴響",
+     "en_name": "Echo of the Elements",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      333919
+     ],
+     "plain_desc": "熔岩爆發可額外使用1次。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_1252874",
+     "name": "療癒之雨",
+     "en_name": "Soothing Rain",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      1252874
+     ],
+     "plain_desc": "治癒之雨造成的治療效果提高一定比例，且其施法時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_114052",
+     "name": "卓越術",
+     "en_name": "Ascendance",
+     "row": 1,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      114052
+     ],
+     "plain_desc": "立刻治療，由，並變形成流水卓越者，持續一段時間。變形期間，治療鍊彈跳至額外，所有彈跳造成的治療效果降低一定比例，治療波必定造成極效治療，並治療額外，效果強度變為一定比例…",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "sh_res_382030",
+     "name": "水之圖騰精通",
+     "en_name": "Water Totem Mastery",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      382030
+     ],
+     "plain_desc": "治療之泉圖騰的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_16196",
+     "name": "復甦",
+     "en_name": "Resurgence",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      16196
+     ],
+     "plain_desc": "你的直接性治療法術造成極效治療時，可恢復法力上限的一定比例：治療波會恢復一定比例、激流會恢復一定比例、治療鍊則會恢復一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_382482",
+     "name": "生命之流",
+     "en_name": "Living Stream",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      382482
+     ],
+     "plain_desc": "治療之泉圖騰進行治療時，治療效果提高一定比例，並在持續時間內遞減。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_462587",
+     "name": "潔白之水",
+     "en_name": "White Water",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      462587
+     ],
+     "plain_desc": "你的極效治療效果從一定比例變成一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_1253099",
+     "name": "迅流",
+     "en_name": "Quickstream",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      1253099
+     ],
+     "plain_desc": "治療之泉圖騰的治療頻率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_73685",
+     "name": "生命流溢",
+     "en_name": "Unleash Life",
+     "row": 2,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 47,
+     "spell_ids": [
+      73685
+     ],
+     "plain_desc": "釋放生命的元素之力，為一名友方目標治療。使你下一個激流、治療鍊或治療波的治療效果提高一定比例，施法時間縮短一定比例。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "sh_res_382021",
+     "name": "大地生命武器",
+     "en_name": "Earthliving Weapon",
+     "row": 2,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      382021
+     ],
+     "plain_desc": "為你的武器注入大地元素，持續一段時間。你的激流、治療波和治療鍊有一定比例的機率對目標觸發大地生命，在。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "sh_res_200076",
+     "name": "洪水",
+     "en_name": "Deluge",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 49,
+     "spell_ids": [
+      200076
+     ],
+     "plain_desc": "治療波和治療鍊對受到治癒之雨或激流影響的目標，造成的治療效果額外提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_51564",
+     "name": "治療之潮",
+     "en_name": "Tidal Waves",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      51564
+     ],
+     "plain_desc": "施放激流會獲得。治療之潮會使你下一個治療波或治療鍊的施法時間縮短一定比例。最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_382732",
+     "name": "先祖之觸",
+     "en_name": "Ancestral Reach",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      382732
+     ],
+     "plain_desc": "治療鍊額外彈跳一次，且治療效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_98008",
+     "name": "靈魂連結圖騰",
+     "en_name": "Spirit Link Totem",
+     "row": 3,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 53,
+     "spell_ids": [
+      98008
+     ],
+     "plain_desc": "在目標位置召喚一個圖騰，持續一段時間。圖騰可以使一定比例。立即且每。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "sh_res_1312843",
+     "name": "湧漲潮汐",
+     "en_name": "Swelling Tides",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      1312843
+     ],
+     "plain_desc": "治療之泉圖騰會使你作用中的激流持續時間延長.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_382045",
+     "name": "原始浪潮核心",
+     "en_name": "Primal Tide Core",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      382045
+     ],
+     "plain_desc": "每施放激流，將同時對激流目標附近的另一個友方目標施加激流。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_470076",
+     "name": "聚能之水",
+     "en_name": "Coalescing Water",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 59,
+     "spell_ids": [
+      470076
+     ],
+     "plain_desc": "治療波和治療鍊會使你下一個激流的初始治療效果提高一定比例，最多可堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "sh_res_378270",
+     "name": "根深蒂固的元素",
+     "en_name": "Deeply Rooted Elements",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 57,
+     "spell_ids": [
+      378270
+     ],
+     "plain_desc": "?a137040有?a137040%的機率啟動卓越術，持續.1秒。?a137040",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "激流",
+     "spell_id": 61295,
+     "category": "瞬發基礎治療",
+     "unlock_level": 1,
+     "resource_hint": "瞬發基礎治療"
+    },
+    {
+     "key": "2",
+     "skill": "洶湧治療",
+     "spell_id": 8004,
+     "category": "快速單補",
+     "unlock_level": 4,
+     "resource_hint": "快速單補"
+    },
+    {
+     "key": "3",
+     "skill": "熔岩爆發",
+     "spell_id": 51505,
+     "category": "亮燈瞬發輸出",
+     "unlock_level": 12,
+     "resource_hint": "亮燈瞬發輸出",
+     "required_talent": "sh_cls_51505"
+    },
+    {
+     "key": "4",
+     "skill": "烈焰震擊",
+     "spell_id": 470411,
+     "category": "輔助輸出",
+     "unlock_level": 10,
+     "resource_hint": "輔助輸出",
+     "dot_lock_sec": 12
+    },
+    {
+     "key": "5",
+     "skill": "治療鍊",
+     "spell_id": 1064,
+     "category": "群體彈跳治療",
+     "unlock_level": 18,
+     "resource_hint": "群體彈跳治療",
+     "required_talent": "sh_cls_1064"
+    },
+    {
+     "key": "6",
+     "skill": "閃電箭",
+     "spell_id": 188196,
+     "category": "空檔填充",
+     "unlock_level": 14,
+     "resource_hint": "空檔填充"
+    },
+    {
+     "key": "7",
+     "skill": "激流",
+     "spell_id": 61295,
+     "category": "HoT／圖騰",
+     "unlock_level": 11,
+     "resource_hint": "CD 到就放，治療鍊先跳有激流的人",
+     "required_talent": "sh_res_61295"
+    },
+    {
+     "key": "8",
+     "skill": "洶湧治療 / 治療之泉圖騰",
+     "spell_id": 8004,
+     "category": "危急大補 (<45%)",
+     "unlock_level": 10,
+     "resource_hint": "可改用 治療之泉圖騰"
+    },
+    {
+     "key": "9",
+     "skill": "治療波",
+     "spell_id": 77472,
+     "category": "常規單補 (<80%)",
+     "unlock_level": 10,
+     "resource_hint": "常規單補 (<80%)"
+    },
+    {
+     "key": "0",
+     "skill": "治療鍊 / 治癒之雨",
+     "spell_id": 1064,
+     "category": "群體補血 (2人+)",
+     "unlock_level": 14,
+     "resource_hint": "可改用 治癒之雨",
+     "required_talent": "sh_cls_1064"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・先知）",
+     "hero_tree": "farseer",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "激流 CD 到就放，治療鍊先跳有激流的人。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（激流、洶湧治療、治療波、治療鍊）；沒人掉血就用 1～6 打怪。補血：治療之泉圖騰（暴風之流圖騰）緊急或充能滿時用 → 生命流溢＋先祖迅捷 → 自然迅捷用在治療鍊 → 多人站一起放治癒之雨 → 翻湧圖騰放在人與怪都打得到的位置 → 激流 CD 到就放 → 治療鍊群補 → 治療波補最危險的人 → 沒人危險就輸出。",
+     "opener_burst": "大型群傷：療癒之潮圖騰／靈魂連結圖騰 → 治癒之雨 → 激流＋治療鍊連發。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 34
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 42
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 44
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_fars_443449",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443450",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443418",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_fars_443451",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_fars_443448",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_fars_443425",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_fars_443446",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_fars_443447",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_fars_1270446",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "sh_fars_1270447",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "sh_fars_443442",
+       "rank": 1,
+       "at_level": 89
+      },
+      {
+       "id": "sh_fars_1270450",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_res_61295",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_res_73920",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_res_114052",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_res_382030",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_res_382482",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_res_1252874",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_res_1253099",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_res_382732",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_res_462587",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_res_382021",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "sh_res_51564",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_res_16196",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_res_73685",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_res_200076",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_res_333919",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_res_98008",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_res_1312843",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_res_378270",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_res_470076",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_res_382045",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 激流",
+       "text": "【鍵 1 激流】可以開始用。激流：瞬發基礎治療。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 洶湧治療",
+       "text": "【鍵 2 洶湧治療】可以開始用。洶湧治療：快速單補。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～11 解鎖 烈焰震擊、洶湧治療、治療波／激流",
+       "text": "【鍵 4 烈焰震擊】、【鍵 8 洶湧治療】、【鍵 9 治療波】可以開始用。烈焰震擊：輔助輸出；洶湧治療：危急大補 (<45%)；治療波：常規單補 (<80%)。【鍵 7 激流】可以開始用。激流：HoT／圖騰。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 熔岩爆發",
+       "text": "【鍵 3 熔岩爆發】可以開始用。熔岩爆發：亮燈瞬發輸出。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 閃電箭、治療鍊",
+       "text": "【鍵 6 閃電箭】、【鍵 0 治療鍊】可以開始用。閃電箭：空檔填充；治療鍊：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 治療鍊",
+       "text": "【鍵 5 治療鍊】可以開始用。治療鍊：群體彈跳治療。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【先知】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/restoration-shaman-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_totemic": {
+     "name": "團本流（圖騰師）",
+     "hero_tree": "totemic",
+     "summary": "Icy Veins 12.1.7 滿級配點（Totemic Raid Talents），英雄天賦【圖騰師】：圖騰師薩滿擅長釋放圖騰的全部力量，強化其圖騰並獲得全新的圖騰效果。他們早已磨練出高超的灌注技巧，來進一步強化他們近距離戰鬥的威脅能力。",
+     "one_liner": "激流 CD 到就放，治療鍊先跳有激流的人。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（激流、洶湧治療、治療波、治療鍊）；沒人掉血就用 1～6 打怪。補血：治療之泉圖騰（暴風之流圖騰）緊急或充能滿時用 → 生命流溢＋先祖迅捷 → 自然迅捷用在治療鍊 → 多人站一起放治癒之雨 → 翻湧圖騰放在人與怪都打得到的位置 → 激流 CD 到就放 → 治療鍊群補 → 治療波補最危險的人 → 沒人危險就輸出。",
+     "opener_burst": "大型群傷：療癒之潮圖騰／靈魂連結圖騰 → 治癒之雨 → 激流＋治療鍊連發。",
+     "class_points": [
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_tote_445029",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445034",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445025",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_1260644",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445035",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_445031",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_1263288",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_445033",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_445028",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_455590",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_1260874",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_445024",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_res_61295",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_res_73920",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_res_114052",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_res_382030",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_res_382482",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_res_1252874",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_res_1253099",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_res_382732",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_res_462587",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_res_382021",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "sh_res_51564",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_res_16196",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_res_200076",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_res_333919",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_res_98008",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_res_1312843",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_res_378270",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_res_470076",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_res_382045",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 激流",
+       "text": "【鍵 1 激流】可以開始用。激流：瞬發基礎治療。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 洶湧治療",
+       "text": "【鍵 2 洶湧治療】可以開始用。洶湧治療：快速單補。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～11 解鎖 烈焰震擊、洶湧治療、治療波／激流",
+       "text": "【鍵 4 烈焰震擊】、【鍵 8 洶湧治療】、【鍵 9 治療波】可以開始用。烈焰震擊：輔助輸出；洶湧治療：危急大補 (<45%)；治療波：常規單補 (<80%)。【鍵 7 激流】可以開始用。激流：HoT／圖騰。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 熔岩爆發",
+       "text": "【鍵 3 熔岩爆發】可以開始用。熔岩爆發：亮燈瞬發輸出。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 閃電箭、治療鍊",
+       "text": "【鍵 6 閃電箭】、【鍵 0 治療鍊】可以開始用。閃電箭：空檔填充；治療鍊：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 治療鍊",
+       "text": "【鍵 5 治療鍊】可以開始用。治療鍊：群體彈跳治療。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【圖騰師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/restoration-shaman-pve-healing-spec-builds-talents",
+      "build": "Totemic Raid Talents"
+     }
+    },
+    "mplus_totemic": {
+     "name": "傳奇鑰石流（圖騰師）",
+     "hero_tree": "totemic",
+     "summary": "Icy Veins 12.1.7 滿級配點（Totemic Mythic+ Talents），英雄天賦【圖騰師】：圖騰師薩滿擅長釋放圖騰的全部力量，強化其圖騰並獲得全新的圖騰效果。他們早已磨練出高超的灌注技巧，來進一步強化他們近距離戰鬥的威脅能力。",
+     "one_liner": "激流 CD 到就放，治療鍊先跳有激流的人。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（激流、洶湧治療、治療波、治療鍊）；沒人掉血就用 1～6 打怪。補血：治療之泉圖騰（暴風之流圖騰）緊急或充能滿時用 → 生命流溢＋先祖迅捷 → 自然迅捷用在治療鍊 → 多人站一起放治癒之雨 → 翻湧圖騰放在人與怪都打得到的位置 → 激流 CD 到就放 → 治療鍊群補 → 治療波補最危險的人 → 沒人危險就輸出。",
+     "opener_burst": "大型群傷：療癒之潮圖騰／靈魂連結圖騰 → 治癒之雨 → 激流＋治療鍊連發。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_tote_445029",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445034",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445025",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_1260644",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_tote_445035",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_445031",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_1263288",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_tote_445033",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_445028",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_455590",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_1260874",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "sh_tote_445024",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_res_61295",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_res_73920",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_res_382030",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_res_382482",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_res_1253099",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_res_382732",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_res_462587",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_res_382021",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "sh_res_51564",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_res_16196",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_res_73685",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_res_200076",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_res_333919",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_res_98008",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_res_1312843",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_res_378270",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_res_470076",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_res_382045",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 激流",
+       "text": "【鍵 1 激流】可以開始用。激流：瞬發基礎治療。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 洶湧治療",
+       "text": "【鍵 2 洶湧治療】可以開始用。洶湧治療：快速單補。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～11 解鎖 烈焰震擊、洶湧治療、治療波／激流",
+       "text": "【鍵 4 烈焰震擊】、【鍵 8 洶湧治療】、【鍵 9 治療波】可以開始用。烈焰震擊：輔助輸出；洶湧治療：危急大補 (<45%)；治療波：常規單補 (<80%)。【鍵 7 激流】可以開始用。激流：HoT／圖騰。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 熔岩爆發",
+       "text": "【鍵 3 熔岩爆發】可以開始用。熔岩爆發：亮燈瞬發輸出。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 閃電箭、治療鍊",
+       "text": "【鍵 6 閃電箭】、【鍵 0 治療鍊】可以開始用。閃電箭：空檔填充；治療鍊：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 治療鍊",
+       "text": "【鍵 5 治療鍊】可以開始用。治療鍊：群體彈跳治療。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【圖騰師】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/restoration-shaman-pve-healing-spec-builds-talents",
+      "build": "Totemic Mythic+ Talents"
+     }
+    },
+    "raid_farseer": {
+     "name": "團本流（先知）",
+     "hero_tree": "farseer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Farseer Raid Talents），英雄天賦【先知】：你將能夠駕馭靈魂魔法、強化施法能力，並在呼喚先祖的靈魂為你助戰時提升你的力量。",
+     "one_liner": "激流 CD 到就放，治療鍊先跳有激流的人。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（激流、洶湧治療、治療波、治療鍊）；沒人掉血就用 1～6 打怪。補血：治療之泉圖騰（暴風之流圖騰）緊急或充能滿時用 → 生命流溢＋先祖迅捷 → 自然迅捷用在治療鍊 → 多人站一起放治癒之雨 → 翻湧圖騰放在人與怪都打得到的位置 → 激流 CD 到就放 → 治療鍊群補 → 治療波補最危險的人 → 沒人危險就輸出。",
+     "opener_burst": "大型群傷：療癒之潮圖騰／靈魂連結圖騰 → 治癒之雨 → 激流＋治療鍊連發。",
+     "class_points": [
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_fars_443450",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443418",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_fars_443451",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_fars_443448",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_fars_443425",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_fars_443446",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_fars_443447",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_fars_1270446",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "sh_fars_1270447",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "sh_fars_443442",
+       "rank": 1,
+       "at_level": 89
+      },
+      {
+       "id": "sh_fars_1270450",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_res_61295",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_res_73920",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_res_114052",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_res_382030",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_res_382482",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_res_1252874",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_res_1253099",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_res_382732",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_res_462587",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_res_382021",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "sh_res_51564",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_res_16196",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_res_73685",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_res_200076",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_res_333919",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_res_98008",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_res_1312843",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_res_378270",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_res_470076",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_res_382045",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 激流",
+       "text": "【鍵 1 激流】可以開始用。激流：瞬發基礎治療。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 洶湧治療",
+       "text": "【鍵 2 洶湧治療】可以開始用。洶湧治療：快速單補。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～11 解鎖 烈焰震擊、洶湧治療、治療波／激流",
+       "text": "【鍵 4 烈焰震擊】、【鍵 8 洶湧治療】、【鍵 9 治療波】可以開始用。烈焰震擊：輔助輸出；洶湧治療：危急大補 (<45%)；治療波：常規單補 (<80%)。【鍵 7 激流】可以開始用。激流：HoT／圖騰。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 熔岩爆發",
+       "text": "【鍵 3 熔岩爆發】可以開始用。熔岩爆發：亮燈瞬發輸出。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 閃電箭、治療鍊",
+       "text": "【鍵 6 閃電箭】、【鍵 0 治療鍊】可以開始用。閃電箭：空檔填充；治療鍊：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 治療鍊",
+       "text": "【鍵 5 治療鍊】可以開始用。治療鍊：群體彈跳治療。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【先知】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/restoration-shaman-pve-healing-spec-builds-talents",
+      "build": "Farseer Raid Talents"
+     }
+    },
+    "mplus_farseer": {
+     "name": "傳奇鑰石流（先知）",
+     "hero_tree": "farseer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Farseer Mythic+ Talents），英雄天賦【先知】：你將能夠駕馭靈魂魔法、強化施法能力，並在呼喚先祖的靈魂為你助戰時提升你的力量。",
+     "one_liner": "激流 CD 到就放，治療鍊先跳有激流的人。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（激流、洶湧治療、治療波、治療鍊）；沒人掉血就用 1～6 打怪。補血：治療之泉圖騰（暴風之流圖騰）緊急或充能滿時用 → 生命流溢＋先祖迅捷 → 自然迅捷用在治療鍊 → 多人站一起放治癒之雨 → 翻湧圖騰放在人與怪都打得到的位置 → 激流 CD 到就放 → 治療鍊群補 → 治療波補最危險的人 → 沒人危險就輸出。",
+     "opener_burst": "大型群傷：療癒之潮圖騰／靈魂連結圖騰 → 治癒之雨 → 激流＋治療鍊連發。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_fars_443449",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443450",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443418",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_fars_443451",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_fars_443448",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_fars_443425",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_fars_443446",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_fars_443447",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_fars_1270446",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "sh_fars_1270447",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "sh_fars_443442",
+       "rank": 1,
+       "at_level": 89
+      },
+      {
+       "id": "sh_fars_1270450",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_res_61295",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_res_73920",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_res_382030",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_res_382482",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_res_1252874",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_res_1253099",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_res_382732",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_res_462587",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_res_382021",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "sh_res_51564",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_res_16196",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_res_73685",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_res_200076",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_res_333919",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_res_98008",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_res_1312843",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_res_378270",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_res_470076",
+       "rank": 1,
+       "at_level": 59
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 激流",
+       "text": "【鍵 1 激流】可以開始用。激流：瞬發基礎治療。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 洶湧治療",
+       "text": "【鍵 2 洶湧治療】可以開始用。洶湧治療：快速單補。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～11 解鎖 烈焰震擊、洶湧治療、治療波／激流",
+       "text": "【鍵 4 烈焰震擊】、【鍵 8 洶湧治療】、【鍵 9 治療波】可以開始用。烈焰震擊：輔助輸出；洶湧治療：危急大補 (<45%)；治療波：常規單補 (<80%)。【鍵 7 激流】可以開始用。激流：HoT／圖騰。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 熔岩爆發",
+       "text": "【鍵 3 熔岩爆發】可以開始用。熔岩爆發：亮燈瞬發輸出。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 閃電箭、治療鍊",
+       "text": "【鍵 6 閃電箭】、【鍵 0 治療鍊】可以開始用。閃電箭：空檔填充；治療鍊：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 治療鍊",
+       "text": "【鍵 5 治療鍊】可以開始用。治療鍊：群體彈跳治療。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【先知】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/restoration-shaman-pve-healing-spec-builds-talents",
+      "build": "Farseer Mythic+ Talents"
+     }
+    },
+    "delve_farseer": {
+     "name": "探究單刷流（先知）",
+     "hero_tree": "farseer",
+     "summary": "Icy Veins 12.1.7 滿級配點（Farseer Delve Soloing Talents），英雄天賦【先知】：你將能夠駕馭靈魂魔法、強化施法能力，並在呼喚先祖的靈魂為你助戰時提升你的力量。",
+     "one_liner": "激流 CD 到就放，治療鍊先跳有激流的人。",
+     "beginner_principle": "【補師先顧血再打怪】隊友掉血時依 7→8→9→0 補（激流、洶湧治療、治療波、治療鍊）；沒人掉血就用 1～6 打怪。補血：治療之泉圖騰（暴風之流圖騰）緊急或充能滿時用 → 生命流溢＋先祖迅捷 → 自然迅捷用在治療鍊 → 多人站一起放治癒之雨 → 翻湧圖騰放在人與怪都打得到的位置 → 激流 CD 到就放 → 治療鍊群補 → 治療波補最危險的人 → 沒人危險就輸出。",
+     "opener_burst": "大型群傷：療癒之潮圖騰／靈魂連結圖騰 → 治癒之雨 → 激流＋治療鍊連發。",
+     "class_points": [
+      {
+       "id": "sh_cls_188443",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "sh_cls_51505",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "sh_cls_1064",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "sh_cls_974",
+       "rank": 1,
+       "at_level": 16
+      },
+      {
+       "id": "sh_cls_383010",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "sh_cls_30884",
+       "rank": 1,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_382215",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "sh_cls_57994",
+       "rank": 1,
+       "at_level": 24
+      },
+      {
+       "id": "sh_cls_108271",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "sh_cls_381647",
+       "rank": 1,
+       "at_level": 28
+      },
+      {
+       "id": "sh_cls_381689",
+       "rank": 2,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_1270375",
+       "rank": 1,
+       "at_level": 30
+      },
+      {
+       "id": "sh_cls_192058",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_462796",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "sh_cls_192077",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "sh_cls_381655",
+       "rank": 2,
+       "at_level": 46
+      },
+      {
+       "id": "sh_cls_381650",
+       "rank": 1,
+       "at_level": 56
+      },
+      {
+       "id": "sh_cls_1217622",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "sh_cls_1270350",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "sh_fars_443449",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443450",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "sh_fars_443418",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "sh_fars_443451",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "sh_fars_443448",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "sh_fars_443425",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "sh_fars_443446",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "sh_fars_443447",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "sh_fars_1270446",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "sh_fars_1270447",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "sh_fars_443442",
+       "rank": 1,
+       "at_level": 89
+      },
+      {
+       "id": "sh_fars_1270450",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "sh_res_61295",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "sh_res_73920",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "sh_res_114052",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "sh_res_382030",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "sh_res_382482",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "sh_res_1252874",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "sh_res_1253099",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "sh_res_382732",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "sh_res_462587",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "sh_res_382021",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "sh_res_51564",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "sh_res_16196",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "sh_res_73685",
+       "rank": 1,
+       "at_level": 47
+      },
+      {
+       "id": "sh_res_200076",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "sh_res_333919",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "sh_res_98008",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "sh_res_1312843",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "sh_res_378270",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "sh_res_470076",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "sh_res_382045",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 激流",
+       "text": "【鍵 1 激流】可以開始用。激流：瞬發基礎治療。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 洶湧治療",
+       "text": "【鍵 2 洶湧治療】可以開始用。洶湧治療：快速單補。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～11 解鎖 烈焰震擊、洶湧治療、治療波／激流",
+       "text": "【鍵 4 烈焰震擊】、【鍵 8 洶湧治療】、【鍵 9 治療波】可以開始用。烈焰震擊：輔助輸出；洶湧治療：危急大補 (<45%)；治療波：常規單補 (<80%)。【鍵 7 激流】可以開始用。激流：HoT／圖騰。"
+      },
+      {
+       "min_level": 12,
+       "title": "Lv.12 解鎖 熔岩爆發",
+       "text": "【鍵 3 熔岩爆發】可以開始用。熔岩爆發：亮燈瞬發輸出。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 閃電箭、治療鍊",
+       "text": "【鍵 6 閃電箭】、【鍵 0 治療鍊】可以開始用。閃電箭：空檔填充；治療鍊：群體補血 (2人+)。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 治療鍊",
+       "text": "【鍵 5 治療鍊】可以開始用。治療鍊：群體彈跳治療。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【先知】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/restoration-shaman-pve-healing-spec-builds-talents",
+      "build": "Farseer Delve Soloing Talents"
+     }
+    }
+   }
+  }
+ },
+ "aoe_priorities": {
+  "elemental": [
+   "Skill_1",
+   "Skill_6",
+   "Skill_3",
+   "Skill_2",
+   "Skill_4",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "enhancement": [
+   "Skill_1",
+   "Skill_6",
+   "Skill_2",
+   "Skill_4",
+   "Skill_3",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "restoration": [
+   "Skill_5",
+   "Skill_1",
+   "Skill_2",
+   "Skill_3",
+   "Skill_4",
+   "Skill_6",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ]
+ },
+ "draft": {
+  "elemental": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "enhancement": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "restoration": {
+   "combat_mode": "auto",
+   "lowhp_key": null,
+   "interrupt_key": null
+  }
+ },
+ "sources": [
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/elemental-shaman-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/elemental-shaman-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/enhancement-shaman-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/enhancement-shaman-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/restoration-shaman-pve-healing-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/restoration-shaman-leveling-guide"
+  }
+ ]
+}

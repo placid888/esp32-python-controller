@@ -81,9 +81,19 @@ class AddonSlotRuleTest(unittest.TestCase):
     def run_lua(self, code):
         return self.lua.execute(code)
 
+    def evaluate(self, slot=1):
+        # evaluateSlot 回傳 (ready, durObj, reason)；reason 給 /eab 診斷畫面顯示熄燈原因
+        ready, _dur, reason = self.ab.evaluateSlot(slot, self.g.DB.actionBar)
+        return bool(ready), reason
+
     def lit(self, slot=1):
-        ready, _ = self.ab.evaluateSlot(slot, self.g.DB.actionBar)
-        return bool(ready)
+        return self.evaluate(slot)[0]
+
+    def test_reason_explains_why_slot_is_dark(self):
+        self.assertEqual(self.evaluate(), (True, '就緒'))
+        self.run_lua('W.usable[1] = false')
+        self.assertEqual(self.evaluate(), (False, '不可用/資源不足'))
+        self.assertEqual(self.evaluate(slot=5), (False, '空格'))
 
     def save(self, slot=1, **rule):
         t = self.lua.table_from(rule)
@@ -193,6 +203,23 @@ class AddonSlotRuleTest(unittest.TestCase):
         self.assertFalse(self.lit())
         self.run_lua('W.stealth = true')
         self.assertTrue(self.lit())
+
+    def test_no_move_for_cast_time_skills(self):
+        """讀條技設「移動中不放」：站著亮、移動時熄（理由顯示移動中）、觸發瞬發（發光）時移動也亮；讀不到速度不擋。"""
+        self.run_lua('W.speed = 0; function GetUnitSpeed() return W.speed end')
+        self.save(noMove=True)
+        self.assertEqual(self.evaluate(), (True, '就緒'))
+        self.run_lua('W.speed = 7')
+        lit, reason = self.evaluate()
+        self.assertFalse(lit)
+        self.assertIn('移動中', reason)
+        self.run_lua('W.overlay[2098] = true')
+        self.assertTrue(self.lit())
+        self.run_lua('W.overlay[2098] = nil; W.speed = SECRET')
+        self.assertTrue(self.lit(), '讀不到移動速度時不擋')
+        self.save()
+        self.run_lua('W.speed = 7')
+        self.assertTrue(self.lit(), '沒設這個條件的格子移動中照常亮')
 
     # ---- 讀不到（秘密值）----
     def test_secret_blocks_by_default_and_ignore_policy(self):

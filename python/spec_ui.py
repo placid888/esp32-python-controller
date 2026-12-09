@@ -5,9 +5,11 @@ import tkinter as tk
 from tkinter import ttk
 import profile_store as store
 import aoe_mode
+import class_logic_ui
 from class_registry import CLASSES, definition, spec_definition
 from skill_model import SKILL_PRIORITY, normalize_skill_priority, format_skill_priority
 import wow_spellbook as spellbook
+import class_logic_presets
 import eab_sync
 
 VERSION_LABELS = {k: v['name'] for k, v in spellbook.GAME_VERSIONS.items()}
@@ -152,6 +154,12 @@ def create_spellbook_card(app, parent):
         text='🌳 模擬天賦樹與流派配鍵引導',
         style='Primary.TButton',
         command=lambda: open_talent_guide_window(app),
+    ).pack(side='left', padx=(0, 8))
+    ttk.Button(
+        action_row,
+        text='🎮 視覺化 20 格技能條與巨集',
+        style='Gold.TButton',
+        command=lambda: __import__('action_bar_designer_ui').open_action_bar_designer(app),
     ).pack(side='left')
 
     app.spellbook_grid = ttk.Frame(card)
@@ -178,6 +186,9 @@ def create_spellbook_card(app, parent):
 
     app.spellbook_healer_frame = ttk.Frame(card)
     app.spellbook_healer_frame.pack(fill='x', pady=(2, 4))
+
+    app.spellbook_tactical_frame = ttk.Frame(card)
+    app.spellbook_tactical_frame.pack(fill='x', pady=(2, 4))
 
     ttk.Label(
         card,
@@ -247,6 +258,48 @@ def refresh_spellbook(app):
                 hcell.grid(row=hr, column=hc, sticky='ew', padx=(0 if hc == 0 else 6, 6 if hc == 0 else 0), pady=2)
                 tk.Label(hcell, text=f'鍵 {hkey}', bg='#064e3b', fg='#6ee7b7', font=('Microsoft JhengHei UI', 8, 'bold'), padx=6, pady=1).pack(side='left', padx=(0, 6))
                 tk.Label(hcell, text=f'{htag}：{hspell}', bg='#0d1a16', fg='#ecfdf5', font=('Microsoft JhengHei UI', 8), anchor='w').pack(side='left', fill='x', expand=True)
+
+    if hasattr(app, 'spellbook_tactical_frame'):
+        for child in app.spellbook_tactical_frame.winfo_children():
+            child.destroy()
+        row2_items = class_logic_presets.tactical_row2_slots(cid, sid, lv)
+        if row2_items:
+            ttk.Label(
+                app.spellbook_tactical_frame,
+                text='🎯 第二行智能目標情境戰術建議（Shift+1~0／Dominos 第二排，合計 20 格；需於上方職業專欄勾選啟用並同步 /eab）：',
+                foreground='#c084fc',
+                font=('Microsoft JhengHei UI', 9, 'bold'),
+                wraplength=840,
+                justify='left',
+            ).pack(anchor='w', pady=(2, 2))
+            tgrid = ttk.Frame(app.spellbook_tactical_frame)
+            tgrid.pack(fill='x')
+            tgrid.columnconfigure(0, weight=1)
+            tgrid.columnconfigure(1, weight=1)
+            for tidx, titem in enumerate(row2_items):
+                tr, tc = divmod(tidx, 2)
+                tcell = tk.Frame(tgrid, bg='#161124', highlightbackground='#7c3aed', highlightthickness=1, padx=8, pady=4)
+                tcell.grid(row=tr, column=tc, sticky='ew', padx=(0 if tc == 0 else 6, 6 if tc == 0 else 0), pady=2)
+                tk.Label(
+                    tcell,
+                    text=f"鍵 {titem['key']}",
+                    bg='#3b1d6b',
+                    fg='#e9d5ff',
+                    font=('Microsoft JhengHei UI', 8, 'bold'),
+                    padx=6,
+                    pady=1,
+                ).pack(side='left', padx=(0, 6))
+                tmode = (titem.get('rule') or {}).get('targetMode', '')
+                mode_label = class_logic_presets.TACTICAL_TARGET_MODE_LABELS.get(tmode, '自動情境')
+                note = titem.get('note', '')
+                tk.Label(
+                    tcell,
+                    text=f"{titem['name']} [{mode_label}] — {note}",
+                    bg='#161124',
+                    fg='#f3e8ff',
+                    font=('Microsoft JhengHei UI', 8),
+                    anchor='w',
+                ).pack(side='left', fill='x', expand=True)
 
     for child in app.spellbook_grid.winfo_children():
         child.destroy()
@@ -378,7 +431,7 @@ WA_SIX_COLOR_PRESET = [
 
 
 def open_talent_guide_window(app):
-    """開啟獨立的模擬天賦樹與配鍵引導視窗（目前有盜賊、牧師資料；其他職業顯示盜賊示範）。"""
+    """開啟獨立的模擬天賦樹與配鍵引導視窗（13 個職業都有資料；找不到資料檔時才顯示盜賊示範）。"""
     import rogue_talent_guide
     rogue_talent_guide.open_rogue_talent_guide(app)
 
@@ -755,6 +808,7 @@ def on_level_change(app):
     _save_guide_state(app, ver, lv)
     _update_active_character_label(app)
     refresh_spellbook(app)
+    class_logic_ui.refresh(app)
 
 
 def on_version_change(app):
@@ -811,6 +865,7 @@ def refresh(app, profile):
         app.spec_buttons[spec.id] = button
 
     refresh_spellbook(app)
+    class_logic_ui.refresh(app)
 
 
 def request_class(app):

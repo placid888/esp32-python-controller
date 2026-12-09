@@ -89,6 +89,15 @@ static char s_combat_mode[8] = "ST";
 static char s_combat_state[12] = "RUN";
 static char s_combat_action[16] = "IDLE";
 static char s_combat_key[16] = "-";
+#define KEY_HIST_CAP 5
+static char s_key_hist[KEY_HIST_CAP][6];
+static uint8_t s_key_hist_len = 0;
+static uint32_t s_last_key_ms = 0;
+static char s_combat_summary[28] = "";
+static char s_summary_lines[4][16] = {{0}};
+static uint8_t s_summary_line_count = 0;
+static bool s_summary_fullscreen = false;
+static uint32_t s_summary_until_ms = 0;
 
 static lcd_style_cfg_t s_lcd_style = {
     .title         = "",
@@ -106,6 +115,10 @@ static lcd_style_cfg_t s_lcd_style = {
     .show_rate     = true,
     .show_counts   = true,
     .show_footer   = true,
+    .key_history   = true,
+    .keep_combat   = true,
+    .key_blink     = true,
+    .show_dps      = true,
 };
 static uint32_t s_combat_key_count = 0;
 static uint32_t s_combat_hid_count = 0;
@@ -295,6 +308,47 @@ static uint32_t compute_hid_rate_locked(uint32_t t_ms)
 
 static uint32_t s_last_cmd_ms = 0;   // 最近一次送鍵／測試指令時間（身分畫面判斷用）
 
+static void format_key_short(const char *kl, char *out, size_t sz)
+{
+    if (!kl || !kl[0]) {
+        snprintf(out, sz, "-");
+        return;
+    }
+    if (strncmp(kl, "SHIFT+", 6) == 0 || strncmp(kl, "shift+", 6) == 0) {
+        snprintf(out, sz, "S%.3s", kl + 6);
+    } else if (strncmp(kl, "CTRL+", 5) == 0 || strncmp(kl, "ctrl+", 5) == 0) {
+        snprintf(out, sz, "C%.3s", kl + 5);
+    } else if (strncmp(kl, "ALT+", 4) == 0 || strncmp(kl, "alt+", 4) == 0) {
+        snprintf(out, sz, "A%.3s", kl + 4);
+    } else {
+        snprintf(out, sz, "%.4s", kl);
+    }
+}
+
+static void push_key_history_locked(const char *kl)
+{
+    char short_k[6];
+    format_key_short(kl, short_k, sizeof(short_k));
+    if (s_key_hist_len < KEY_HIST_CAP) {
+        snprintf(s_key_hist[s_key_hist_len], sizeof(s_key_hist[0]), "%s", short_k);
+        s_key_hist_len++;
+    } else {
+        memmove(s_key_hist[0], s_key_hist[1], (KEY_HIST_CAP - 1) * sizeof(s_key_hist[0]));
+        snprintf(s_key_hist[KEY_HIST_CAP - 1], sizeof(s_key_hist[0]), "%s", short_k);
+    }
+}
+
+static void format_key_history_locked(char *out, size_t sz)
+{
+    out[0] = '\0';
+    size_t pos = 0;
+    for (uint8_t i = 0; i < s_key_hist_len; i++) {
+        int n = snprintf(out + pos, sz - pos, "%s%s", (i > 0) ? ">" : "", s_key_hist[i]);
+        if (n <= 0 || pos + (size_t)n >= sz) break;
+        pos += (size_t)n;
+    }
+}
+
 void lcd_ctrl_note_hid_action(const char *action, const char *key_label, bool count_hid)
 {
     uint32_t t = now_ms();
@@ -313,6 +367,11 @@ void lcd_ctrl_note_hid_action(const char *action, const char *key_label, bool co
 
         if (count_hid) {
             s_combat_hid_count++;
+            s_last_key_ms = t;
+            s_combat_summary[0] = '\0';
+            s_summary_fullscreen = false;
+            s_summary_line_count = 0;
+            push_key_history_locked(kl);
             if (strcmp(s_combat_key, kl) == 0) {
                 s_combat_key_count++;
             } else {
@@ -327,6 +386,51 @@ void lcd_ctrl_note_hid_action(const char *action, const char *key_label, bool co
         }
         xSemaphoreGive(s_engine_mtx);
     }
+}
+
+void lcd_ctrl_set_combat_summary_ex(const char *summary, const char lines[4][16], uint8_t count, bool fullscreen, uint32_t duration_ms)
+{
+    uint32_t t = now_ms();
+    s_last_cmd_ms = t;
+    if (s_engine_mtx && xSemaphoreTake(s_engine_mtx, pdMS_TO_TICKS(50)) == pdTRUE) {
+        s_last_activity_ms = t;
+        s_screensaver_active = false;
+        if (!s_stats.armed) {
+            s_lcd_view = LCD_VIEW_COMBAT;
+        }
+        s_combat_udp_count++;
+        // 戰鬥結束後清零技能歷程與單場按鍵計數，讓下一場戰鬥從頭累計
+        s_key_hist_len = 0;
+        s_combat_key_count = 0;
+        s_combat_hid_count = 0;
+        snprintf(s_combat_key, sizeof(s_combat_key), "-");
+        if (summary && summary[0]) {
+            snprintf(s_combat_summary, sizeof(s_combat_summary), "%.27s", summary);
+        } else {
+            s_combat_summary[0] = '\0';
+        }
+        uint8_t n = (count > 4) ? 4 : count;
+        s_summary_line_count = n;
+        for (uint8_t i = 0; i < 4; i++) {
+            if (i < n && lines && lines[i][0]) {
+                snprintf(s_summary_lines[i], sizeof(s_summary_lines[i]), "%.15s", lines[i]);
+            } else {
+                s_summary_lines[i][0] = '\0';
+            }
+        }
+        s_summary_fullscreen = (fullscreen && n > 0);
+        uint32_t dur = duration_ms;
+        if (dur < 1000U) dur = 6000U;
+        if (dur > 30000U) dur = 30000U;
+        s_summary_until_ms = t + dur;
+        xSemaphoreGive(s_engine_mtx);
+    }
+}
+
+void lcd_ctrl_set_combat_summary(const char *summary)
+{
+    char empty[4][16] = {{0}};
+    lcd_ctrl_set_combat_summary_ex(summary, empty, 0, false, 0);
 }
 
 void lcd_ctrl_set_combat_status(const char *spec, const char *mode, const char *state)
@@ -921,6 +1025,23 @@ void app_main(void)
                     cst.udp_count = s_combat_udp_count;
                     cst.rate_per_sec = compute_hid_rate_locked(t);
                     cst.idle_identity = (t - s_last_cmd_ms) >= 3000U;
+                    format_key_history_locked(cst.key_history, sizeof(cst.key_history));
+                    uint32_t age = (s_last_key_ms > 0 && t >= s_last_key_ms) ? (t - s_last_key_ms) : 9999U;
+                    cst.key_age_ms = (age > 60000U) ? 60000U : (uint16_t)age;
+                    snprintf(cst.dps_summary, sizeof(cst.dps_summary), "%s", s_combat_summary);
+                    if (s_summary_fullscreen && s_summary_line_count > 0) {
+                        int32_t rem = (int32_t)(s_summary_until_ms - t);
+                        if (rem > 0) {
+                            cst.summary_fullscreen = true;
+                            cst.summary_line_count = s_summary_line_count;
+                            for (uint8_t i = 0; i < 4; i++) {
+                                snprintf(cst.summary_lines[i], sizeof(cst.summary_lines[i]), "%s", s_summary_lines[i]);
+                            }
+                            cst.summary_rem_sec = (uint8_t)(((uint32_t)rem + 999U) / 1000U);
+                        } else {
+                            s_summary_fullscreen = false;
+                        }
+                    }
                     cst.style = s_lcd_style;
                 }
                 xSemaphoreGive(s_engine_mtx);

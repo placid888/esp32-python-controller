@@ -1,0 +1,8532 @@
+{
+ "schema_version": 2,
+ "game_version": "12.1 (Midnight)",
+ "class_id": "mage",
+ "class_name": "法師",
+ "class_en_name": "Mage",
+ "default_spec": "frost",
+ "max_level": 90,
+ "hero_unlock_level": 71,
+ "level_milestones": [
+  10,
+  15,
+  20,
+  30,
+  45,
+  60,
+  70,
+  90
+ ],
+ "spec_ids": {
+  "arcane": 62,
+  "fire": 63,
+  "frost": 64
+ },
+ "starter_spec_ids": [
+  1449
+ ],
+ "class_tree": {
+  "title": "法師通用職業樹（Class Tree）",
+  "cols": 4,
+  "rows": 5,
+  "nodes": [
+   {
+    "id": "mg_cls_235450",
+    "name": "稜彩屏障",
+    "en_name": "Prismatic Barrier",
+    "row": 0,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     235450
+    ],
+    "plain_desc": "以秘法力量保護你，吸收，使你受到的魔法傷害降低一定比例，持續一段時間。你受到的有害魔法效果持續時間縮短一定比例。",
+    "hotkey_impact": "放在【鍵 9】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "mg_cls_235313",
+    "name": "熾炎屏障",
+    "en_name": "Blazing Barrier",
+    "row": 0,
+    "col": 1,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     235313
+    ],
+    "plain_desc": "以火焰保護你，吸收，持續一段時間。當你受到近戰攻擊時，攻擊者會受到。",
+    "hotkey_impact": "放在【鍵 9】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "mg_cls_11426",
+    "name": "寒冰護體",
+    "en_name": "Ice Barrier",
+    "row": 0,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     11426
+    ],
+    "plain_desc": "以寒冰為盾，吸收，持續一段時間。對你近戰攻擊時，攻擊者的移動速度會降低一定比例。",
+    "hotkey_impact": "放在【鍵 9】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "mg_cls_342245",
+    "name": "時光倒轉",
+    "en_name": "Alter Time",
+    "row": 0,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     342245
+    ],
+    "plain_desc": "改變時間線，在第二次施放或數秒後，讓你回到目前的位置和生命力狀態。距離太遠或死亡將取消此效果。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "mg_cls_45438",
+    "name": "寒冰屏障",
+    "en_name": "Ice Block",
+    "row": 1,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 10,
+    "spell_ids": [
+     45438
+    ],
+    "plain_desc": "將你包覆在冰塊中，使你免於所有攻擊和傷害，持續一段時間，但你在這段期間內亦無法攻擊、移動或施法。造成體溫過低，使你無法再次施放寒冰屏障，持續一段時間。",
+    "hotkey_impact": "放在【鍵 0】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "mg_cls_1244090",
+    "name": "時光重組",
+    "en_name": "Temporal Realignment",
+    "row": 1,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 12,
+    "spell_ids": [
+     1244090
+    ],
+    "plain_desc": "當你的生命力降低至一定比例以下時，你過去的自我會修正你的時間線，如果時光倒轉不在冷卻時間內，會立刻恢復你一定比例生命力上限，並在一定比例生命力。此效果會使時光倒轉進入冷卻時間…",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_342249",
+    "name": "時光主宰",
+    "en_name": "Master of Time",
+    "row": 1,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 14,
+    "spell_ids": [
+     342249
+    ],
+    "plain_desc": "時光倒轉的冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_382424",
+    "name": "冬之防護",
+    "en_name": "Winter's Protection",
+    "row": 1,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 22,
+    "spell_ids": [
+     382424
+    ],
+    "plain_desc": "寒冰屏障的冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_383092",
+    "name": "秘法結界",
+    "en_name": "Arcane Warding",
+    "row": 2,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 2,
+    "unlock_level": 22,
+    "spell_ids": [
+     383092
+    ],
+    "plain_desc": "受到的魔法傷害降低一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_458437",
+    "name": "啟發智力",
+    "en_name": "Inspired Intellect",
+    "row": 2,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 18,
+    "spell_ids": [
+     458437
+    ],
+    "plain_desc": "秘法智力會額外賦予你一定比例智力。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_55342",
+    "name": "鏡像",
+    "en_name": "Mirror Image",
+    "row": 2,
+    "col": 2,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 32,
+    "spell_ids": [
+     55342
+    ],
+    "plain_desc": "在附近製造你的，持續一段時間，他們會施法並攻擊敵人。在你的鏡像存在期間，你產生的威脅值會大幅降低。受到直接傷害會使其中一個鏡像消散。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   },
+   {
+    "id": "mg_cls_382297",
+    "name": "急中生智",
+    "en_name": "Quick Witted",
+    "row": 2,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 26,
+    "spell_ids": [
+     382297
+    ],
+    "plain_desc": "法術反制的冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_31661",
+    "name": "龍之吐息",
+    "en_name": "Dragon's Breath",
+    "row": 3,
+    "col": 0,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 40,
+    "spell_ids": [
+     31661
+    ],
+    "plain_desc": "在你面前，持續一段時間。傷害會移除此效果。",
+    "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+   },
+   {
+    "id": "mg_cls_382493",
+    "name": "羅甯秘典",
+    "en_name": "Tome of Rhonin",
+    "row": 3,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 32,
+    "spell_ids": [
+     382493
+    ],
+    "plain_desc": "致命一擊機率一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_382490",
+    "name": "安東尼達斯秘典",
+    "en_name": "Tome of Antonidas",
+    "row": 3,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 34,
+    "spell_ids": [
+     382490
+    ],
+    "plain_desc": "加速提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_1244105",
+    "name": "艾格文符咒",
+    "en_name": "Charm of Aegwynn",
+    "row": 3,
+    "col": 3,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 50,
+    "spell_ids": [
+     1244105
+    ],
+    "plain_desc": "你法術的致命一擊傷害提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_382268",
+    "name": "時間異動",
+    "en_name": "Flow of Time",
+    "row": 4,
+    "col": 0,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 50,
+    "spell_ids": [
+     382268
+    ],
+    "plain_desc": "閃現術的冷卻時間縮短數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_1244107",
+    "name": "麥迪文符咒",
+    "en_name": "Charm of Medivh",
+    "row": 4,
+    "col": 1,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 52,
+    "spell_ids": [
+     1244107
+    ],
+    "plain_desc": "精通提高一定比例。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_455428",
+    "name": "屏障擴散",
+    "en_name": "Barrier Diffusion",
+    "row": 4,
+    "col": 2,
+    "type": "passive",
+    "max_rank": 1,
+    "unlock_level": 54,
+    "spell_ids": [
+     455428
+    ],
+    "plain_desc": "當?c2屏障被移除時，其剩餘的冷卻時間降低數秒。",
+    "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+   },
+   {
+    "id": "mg_cls_414658",
+    "name": "冰脈鎮體",
+    "en_name": "Ice Cold",
+    "row": 4,
+    "col": 3,
+    "type": "active",
+    "max_rank": 1,
+    "unlock_level": 60,
+    "spell_ids": [
+     414658
+    ],
+    "plain_desc": "你體內的血液變冷，使你受到的所有傷害降低一定比例，持續一段時間。不會觸發共用冷卻時間。觸發體溫過低，無法在。",
+    "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+   }
+  ],
+  "edges": []
+ },
+ "hero_trees": {
+  "sunfury": {
+   "id": "sunfury",
+   "name": "日怒",
+   "en_name": "Sunfury",
+   "specs": [
+    "arcane",
+    "fire"
+   ],
+   "summary": "透過擁抱秘法烈焰，日怒法師能強化最為致命的法術，甚至還能召喚魔焰鳳凰來助戰。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "mg_sunf_448601",
+     "name": "魔焰球體",
+     "en_name": "Spellfire Spheres",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      448601
+     ],
+     "plain_desc": "消耗焦炎之痕有一定比例的機率召喚一個魔焰球體。在你脫離戰鬥時，你會持續緩慢召喚魔焰球體。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_451035",
+     "name": "力量的重擔",
+     "en_name": "Burden of Power",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      451035
+     ],
+     "plain_desc": "炎爆術的傷害提高一定比例。烈焰風暴的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_448658",
+     "name": "祈願：秘法鳳凰",
+     "en_name": "Invocation: Arcane Phoenix",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      448658
+     ],
+     "plain_desc": "當你施放燃灼時，會召喚秘法鳳凰來協助你作戰。在你的燃灼的持續期間，秘法鳳凰會協助你，隨機施放秘法和火焰法術。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_449382",
+     "name": "逐日者寶典",
+     "en_name": "Codex of the Sunstriders",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      449382
+     ],
+     "plain_desc": "召喚秘法鳳凰時，它會消耗你的所有魔焰球體。每消耗一個球體，都會使你的法術傷害在燃灼作用期間提高一定比例，並使你的秘法鳳凰在其持續期間施放非凡的秘法或火焰法術。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_1260272",
+     "name": "靈感灰燼",
+     "en_name": "Ashes of Inspiration",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      1260272
+     ],
+     "plain_desc": "每當你的鳳凰施放法術時，獲得。非凡法術會額外賦予。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_449619",
+     "name": "歐爾的記憶",
+     "en_name": "Memory of Al'ar",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 75,
+     "spell_ids": [
+      449619
+     ],
+     "plain_desc": "在你的秘法鳳凰效果結束後，它會強化你，賦予高熱，持續.1秒。：",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_1260673",
+     "name": "炎之宇宙",
+     "en_name": "Pyrocosm",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 77,
+     "spell_ids": [
+      1260673
+     ],
+     "plain_desc": "火球術造成傷害時有一定比例的機率召喚隕星。當隕星墜落時，火焰衝擊的冷卻時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_1260616",
+     "name": "魔焰齊射",
+     "en_name": "Spellfire Salvo",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      1260616
+     ],
+     "plain_desc": "火焰衝擊的冷卻時間縮短.1秒。隕星的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_449293",
+     "name": "法力傾瀉",
+     "en_name": "Mana Cascade",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      449293
+     ],
+     "plain_desc": "消耗焦炎之痕會賦予你.1%加速，持續一段時間。多次觸發可以重疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_449330",
+     "name": "愈挫愈勇",
+     "en_name": "Merely a Setback",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      449330
+     ],
+     "plain_desc": "你的屏障法術提供的加成會在屏障被移除後，以一定比例的效果強度額外持續一段時間。此外，燒灼不再對你造成傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_449627",
+     "name": "衰弱訓誨",
+     "en_name": "Lessons in Debilitation",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      449627
+     ],
+     "plain_desc": "你的秘法鳳凰學了一些小手段，會在召喚和失效時施放法術竊取。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_sunf_449596",
+     "name": "球體召喚術",
+     "en_name": "Rondurmancy",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      449596
+     ],
+     "plain_desc": "你產生魔焰球體的機率提高一定比例。魔焰球體賦予額外一定比例法術傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "spellslinger": {
+   "id": "spellslinger",
+   "name": "拋法者",
+   "en_name": "Spellslinger",
+   "specs": [
+    "arcane",
+    "frost"
+   ],
+   "summary": "掌握魔法不穩定的特性讓拋法者能分裂魔法力量，進而創造出強大且不穩定的全新效果。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "mg_spel_443739",
+     "name": "分裂魔法",
+     "en_name": "Splintering Sorcery",
+     "row": 0,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      443739
+     ],
+     "plain_desc": "施放寒冰箭或冰雪紛飛會召喚冰霜裂片。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_1280165",
+     "name": "豐盈占兆",
+     "en_name": "Augury Abounds",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      1280165
+     ],
+     "plain_desc": "召喚一枚以上的冰霜裂片時，有一定比例的機率瞬間召喚。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_444719",
+     "name": "意志之力",
+     "en_name": "Force of Will",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      444719
+     ],
+     "plain_desc": "每粉碎主要目標身上的，冰霜長矛就會召喚一枚冰霜裂片。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_444256",
+     "name": "分裂球體",
+     "en_name": "Splintering Orbs",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      444256
+     ],
+     "plain_desc": "你的冰霜之球對敵人造成傷害時，會召喚，最高可達。冰霜之球的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_444752",
+     "name": "滑溜拋法",
+     "en_name": "Slippery Slinging",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      444752
+     ],
+     "plain_desc": "在時光倒轉期間，你的移動速度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_444483",
+     "name": "掌控本能",
+     "en_name": "Controlled Instincts",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      444483
+     ],
+     "plain_desc": "冰霜裂片造成的直接傷害的一定比例也會施加於鄰近敵人身上。超過，傷害降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_444827",
+     "name": "反應護盾",
+     "en_name": "Reactive Barrier",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 85,
+     "spell_ids": [
+      444827
+     ],
+     "plain_desc": "你的寒冰護體會根據你失去的生命力，最多額外吸收一定比例的傷害。生命力低於一定比例時，效果最大化。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_444968",
+     "name": "大法師之怒",
+     "en_name": "Archmage's Wrath",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      444968
+     ],
+     "plain_desc": "冰霜射線的傷害提高一定比例。你從寒冰箭獲得腦部凍結的機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_470021",
+     "name": "專屬法術",
+     "en_name": "Signature Spell",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      470021
+     ],
+     "plain_desc": "寒冰箭和暴風雪的傷害提高一定比例。冰川長槍會額外召喚。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_444986",
+     "name": "法霜智慧",
+     "en_name": "Spellfrost Teachings",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      444986
+     ],
+     "plain_desc": "冰霜裂片造成直接傷害時，會使冰霜之球的冷卻時間縮短.2秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_1261082",
+     "name": "集中拋光",
+     "en_name": "Polished Focus",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      1261082
+     ],
+     "plain_desc": "冰霜長矛會碎冰額外。碎冰的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_spel_443783",
+     "name": "裂片風暴",
+     "en_name": "Splinterstorm",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 90,
+     "spell_ids": [
+      443783
+     ],
+     "plain_desc": "每次冰霜射線對一個以上的敵人造成傷害時，會召喚。在施放冰霜射線後的，你額外召喚冰霜裂片的機率提高至一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  },
+  "frostfire": {
+   "id": "frostfire",
+   "name": "霜火",
+   "en_name": "Frostfire",
+   "specs": [
+    "fire",
+    "frost"
+   ],
+   "summary": "霜火法師掌控著看似不相容的元素力量。透過掌握相剋力量，他們可以強化元素攻擊，甚至可以將它們結合起來以獲得更多力量。",
+   "cols": 3,
+   "rows": 4,
+   "nodes": [
+    {
+     "id": "mg_fros_431044",
+     "name": "霜火箭",
+     "en_name": "Frostfire Bolt",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      431044
+     ],
+     "plain_desc": "對敵人發射一支霜火箭，造成，使其移動速度降低一定比例，並在。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "mg_fros_431066",
+     "name": "灌魔結界",
+     "en_name": "Imbued Warding",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 71,
+     "spell_ids": [
+      431066
+     ],
+     "plain_desc": "?c3",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fros_1248002",
+     "name": "散熱片",
+     "en_name": "Heat Sink",
+     "row": 1,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 72,
+     "spell_ids": [
+      1248002
+     ],
+     "plain_desc": "?a137019現在造成霜火傷害，且?a137019傷害提高?a137019。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fros_431166",
+     "name": "霜火灌注",
+     "en_name": "Frostfire Infusion",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 73,
+     "spell_ids": [
+      431166
+     ],
+     "plain_desc": "?a137019你冰霜法術和火焰法術的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fros_431176",
+     "name": "霜火強化",
+     "en_name": "Frostfire Empowerment",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 74,
+     "spell_ids": [
+      431176
+     ],
+     "plain_desc": "施放霜火法術有一定比例的機率啟動霜火強化，使你下一個霜火箭成為瞬發法術，造成的傷害提高一定比例，然後引爆，對附近敵人造成一定比例傷害。超過，傷害降低。霜火強化造成傷害時，會施加。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fros_431178",
+     "name": "急速凍灼",
+     "en_name": "Flash Freezeburn",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 76,
+     "spell_ids": [
+      431178
+     ],
+     "plain_desc": "隕石的傷害提高一定比例。隕石現在會賦予霜火強化。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fros_1262844",
+     "name": "熔火之寒",
+     "en_name": "Molten Chill",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 78,
+     "spell_ids": [
+      1262844
+     ],
+     "plain_desc": "你的霜火法術會施加效果強度提高一定比例的點燃。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fros_1262845",
+     "name": "元素傳導",
+     "en_name": "Elemental Conduit",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 79,
+     "spell_ids": [
+      1262845
+     ],
+     "plain_desc": "隕石和炎爆術現在會施加點燃。加速提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fros_431067",
+     "name": "元素親和",
+     "en_name": "Elemental Affinity",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 80,
+     "spell_ids": [
+      431067
+     ],
+     "plain_desc": "?c3",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fros_1248014",
+     "name": "雙重施法",
+     "en_name": "Dualcasting Adept",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 83,
+     "spell_ids": [
+      1248014
+     ],
+     "plain_desc": "你的?a137019法術造成的致命一擊傷害提高?a137019%。?a137019",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fros_1248016",
+     "name": "衝擊半徑",
+     "en_name": "Blast Radius",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 86,
+     "spell_ids": [
+      1248016
+     ],
+     "plain_desc": "?a137019",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fros_431095",
+     "name": "等溫核心",
+     "en_name": "Isothermic Core",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 89,
+     "spell_ids": [
+      431095
+     ],
+     "plain_desc": "?a137020。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": []
+  }
+ },
+ "specs": {
+  "frost": {
+   "name": "冰霜（Frost）",
+   "short_name": "冰霜",
+   "recommended": true,
+   "hero_tree_options": [
+    "frostfire",
+    "spellslinger"
+   ],
+   "tree_title": "冰霜專精樹（Frost Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "mg_fro_30455",
+     "name": "冰霜長矛",
+     "en_name": "Ice Lance",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      30455
+     ],
+     "plain_desc": "對目標快速拋擲一枚寒冰裂片，造成。|CFFffffff粉碎。|R",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_fro_190356",
+     "name": "暴風雪",
+     "en_name": "Blizzard",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      190356
+     ],
+     "plain_desc": "寒冰裂片在指定區域中急速落下，在，並使移動速度降低一定比例，持續一段時間。此法術在選定的位置施放",
+     "hotkey_impact": "放在【鍵 6】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_fro_112965",
+     "name": "冰霜之指",
+     "en_name": "Fingers of Frost",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      112965
+     ],
+     "plain_desc": "寒冰箭有一定比例的機率，賦予你一次冰霜之指使用次數。冰霜之指使你下一個冰霜長矛造成相當於，且不會消耗凍結層數。最多。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_1248825",
+     "name": "冰霜咬噬",
+     "en_name": "Frostbite",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      1248825
+     ],
+     "plain_desc": "當寒冰箭造成致命一擊時，會施加額外。你每碎冰一層凍結，都會對附近敵人造成。超過，造成的傷害降低。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_1246832",
+     "name": "冰柱",
+     "en_name": "Icicles",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      1246832
+     ],
+     "plain_desc": "在戰鬥中，冰霜在你周圍晶化，每.1秒產生一道冰柱。產生，下一次施放的寒冰箭會升級成冰川長槍。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_44614",
+     "name": "冰雪紛飛",
+     "en_name": "Flurry",
+     "row": 1,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      44614
+     ],
+     "plain_desc": "射出連環紛飛的寒冰，攻擊目標，總共造成大量冰霜傷害。|CFFffffff施加層凍結。|R",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_fro_1244110",
+     "name": "冰川壁壘",
+     "en_name": "Glacial Bulwark",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      1244110
+     ],
+     "plain_desc": "寒冰屏障可額外使用一次，且其冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_84714",
+     "name": "冰霜之球",
+     "en_name": "Frozen Orb",
+     "row": 1,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      84714
+     ],
+     "plain_desc": "向你面前射出一枚飛旋的寒冰球體，在。在短暫延遲後，冰霜之球會追擊目標。超過，造成的傷害降低。受到冰霜之球傷害的敵人，移動速度降低一定比例，持續一段時間。",
+     "hotkey_impact": "放在【鍵 4】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_fro_190447",
+     "name": "腦部凍結",
+     "en_name": "Brain Freeze",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      190447
+     ],
+     "plain_desc": "寒冰箭有一定比例的機率重置冰雪紛飛的剩餘冷卻時間，並使你下一個冰雪紛飛的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_205021",
+     "name": "冰霜射線",
+     "en_name": "Ray of Frost",
+     "row": 2,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      205021
+     ],
+     "plain_desc": "對一名敵人引導一道冰凍光束，持續一段時間，每.2秒造成。|CFFffffff在持續時間內會施加層凍結。|R",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_fro_205030",
+     "name": "凍結之觸",
+     "en_name": "Frozen Touch",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      205030
+     ],
+     "plain_desc": "寒冰箭賦予冰霜之指和腦部凍結的機率分別提高一定比例和一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_379993",
+     "name": "急速冷凍",
+     "en_name": "Flash Freeze",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      379993
+     ],
+     "plain_desc": "施放冰川長槍時，有一定比例的機率賦予你冰霜之指。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_417489",
+     "name": "凜冬祝福",
+     "en_name": "Winter's Blessing",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      417489
+     ],
+     "plain_desc": "你的加速提高一定比例。你從所有加速來源獲得的加速提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_1246811",
+     "name": "強化碎冰",
+     "en_name": "Improved Shatter",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 49,
+     "spell_ids": [
+      1246811
+     ],
+     "plain_desc": "碎冰造成致命一擊的機率提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_378406",
+     "name": "寒冬之潮",
+     "en_name": "Wintertide",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      378406
+     ],
+     "plain_desc": "冰霜之球有一定比例的機率賦予腦部凍結。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_1247759",
+     "name": "冰川同調",
+     "en_name": "Glacial Attunement",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 51,
+     "spell_ids": [
+      1247759
+     ],
+     "plain_desc": "冰雪紛飛和暴風雪的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_1247769",
+     "name": "強化冰雪紛飛",
+     "en_name": "Improved Flurry",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      1247769
+     ],
+     "plain_desc": "冰雪紛飛會額外發射。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_205024",
+     "name": "孤寂寒冬",
+     "en_name": "Lonely Winter",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      205024
+     ],
+     "plain_desc": "法術傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_1247729",
+     "name": "熱能虛空",
+     "en_name": "Thermal Void",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 59,
+     "spell_ids": [
+      1247729
+     ],
+     "plain_desc": "消耗腦部凍結時，有一定比例的機率使你下一個冰霜長矛額外粉碎。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fro_1247777",
+     "name": "彗星風暴",
+     "en_name": "Comet Storm",
+     "row": 4,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 69,
+     "spell_ids": [
+      1247777
+     ],
+     "plain_desc": "施放冰霜射線後，會以彗星風暴取代冰霜射線，召喚7顆冰結彗星朝目標位置降下，最高對撞擊點。|CFFffffff每顆冰結彗星都會粉碎。|R",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "冰霜射線",
+     "spell_id": 205021,
+     "category": "引導高傷",
+     "unlock_level": 24,
+     "resource_hint": "引導高傷（CD 到就放；12.1 已無冰寒脈動）",
+     "required_talent": "mg_fro_205021"
+    },
+    {
+     "key": "2",
+     "skill": "冰霜長矛",
+     "spell_id": 30455,
+     "category": "觸發「冰霜之指」亮燈立刻按",
+     "unlock_level": 4,
+     "resource_hint": "觸發「冰霜之指」亮燈立刻按"
+    },
+    {
+     "key": "3",
+     "skill": "冰雪紛飛",
+     "spell_id": 44614,
+     "category": "觸發「腦部凍結」亮燈立刻按",
+     "unlock_level": 10,
+     "resource_hint": "觸發「腦部凍結」亮燈立刻按",
+     "required_talent": "mg_fro_44614"
+    },
+    {
+     "key": "4",
+     "skill": "冰霜之球",
+     "spell_id": 84714,
+     "category": "群怪高傷＋大量冰指",
+     "unlock_level": 14,
+     "resource_hint": "群怪高傷＋大量冰指",
+     "required_talent": "mg_fro_84714"
+    },
+    {
+     "key": "5",
+     "skill": "寒冰箭",
+     "spell_id": 116,
+     "category": "主力讀條＋觸發冰霜之指／腦部",
+     "unlock_level": 1,
+     "resource_hint": "主力讀條＋觸發冰霜之指／腦部凍結"
+    },
+    {
+     "key": "6",
+     "skill": "暴風雪",
+     "spell_id": 190356,
+     "category": "範圍減速群攻",
+     "unlock_level": 18,
+     "resource_hint": "範圍減速群攻",
+     "required_talent": "mg_fro_190356"
+    },
+    {
+     "key": "7",
+     "skill": "法術反制",
+     "spell_id": 2139,
+     "category": "遠程斷法",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt"
+    },
+    {
+     "key": "8",
+     "skill": "彗星風暴",
+     "spell_id": 1247777,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 69,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "mg_fro_1247777"
+    },
+    {
+     "key": "9",
+     "skill": "寒冰護體",
+     "spell_id": 11426,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp",
+     "required_talent": "mg_cls_11426"
+    },
+    {
+     "key": "0",
+     "skill": "寒冰屏障",
+     "spell_id": 45438,
+     "category": "緊急保命減傷",
+     "unlock_level": 20,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "mg_cls_45438"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・霜火）",
+     "hero_tree": "frostfire",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "腦部凍結觸發冰雪紛飛、冰霜之指觸發冰霜長矛，凍結層數夠高也能打冰霜長矛。",
+     "beginner_principle": "單體：冰川長槍（有就放）→ 彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之指 2 層打冰霜長矛 → 冰霜射線（拿到冰霜之指就中斷）→ 冰霜之球 → 冰霜之指或凍結層數高時冰霜長矛 → 沒觸發也用掉冰雪紛飛充能 → 寒冰箭（霜火天賦為霜火箭）填充。",
+     "opener_burst": "群怪：彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之球 → 暴風雪（凍結之雨觸發或 5 隻以上）→ 冰霜之指時冰霜長矛 → 冰川長槍 → 寒冰新星／冰錐術 → 冰雪紛飛 → 寒冰箭填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_11426",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 38
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 64
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 82
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 88
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_fros_431044",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_431066",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_1248002",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_fros_431166",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_fros_431176",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_fros_431178",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mg_fros_1262844",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_fros_1262845",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_fros_431067",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_fros_1248014",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mg_fros_1248016",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_fros_431095",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fro_30455",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fro_112965",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fro_1246832",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fro_1248825",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fro_44614",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fro_84714",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fro_1244110",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fro_190447",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fro_205021",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fro_205030",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fro_417489",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fro_378406",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fro_379993",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fro_1246811",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fro_1247759",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "mg_fro_1247769",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fro_1247729",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mg_fro_205024",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "mg_fro_1247777",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 寒冰箭",
+       "text": "【鍵 5 寒冰箭】可以開始用。寒冰箭：主力讀條＋觸發冰霜之指／腦部。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 冰霜長矛",
+       "text": "【鍵 2 冰霜長矛】可以開始用。冰霜長矛：觸發「冰霜之指」亮燈立刻按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 冰雪紛飛、法術反制、寒冰護體／冰霜之球",
+       "text": "【鍵 3 冰雪紛飛】、【鍵 7 法術反制】、【鍵 9 寒冰護體】可以開始用。冰雪紛飛：觸發「腦部凍結」亮燈立刻按；法術反制：遠程斷法；寒冰護體：自身回血。【鍵 4 冰霜之球】可以開始用。冰霜之球：群怪高傷＋大量冰指。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～20 解鎖 暴風雪／寒冰屏障",
+       "text": "【鍵 6 暴風雪】可以開始用。暴風雪：範圍減速群攻。【鍵 0 寒冰屏障】可以開始用。寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 冰霜射線",
+       "text": "【鍵 1 冰霜射線】可以開始用。冰霜射線：引導高傷。"
+      },
+      {
+       "min_level": 69,
+       "title": "Lv.69 解鎖 彗星風暴",
+       "text": "【鍵 8 彗星風暴】可以開始用。彗星風暴：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【霜火】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-mage-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "general_st_spellslinger": {
+     "name": "通用單體流（拋法者）",
+     "hero_tree": "spellslinger",
+     "summary": "Icy Veins 12.1.7 滿級配點（Single-Target Talents for Spellslinger），英雄天賦【拋法者】：掌握魔法不穩定的特性讓拋法者能分裂魔法力量，進而創造出強大且不穩定的全新效果。",
+     "one_liner": "腦部凍結觸發冰雪紛飛、冰霜之指觸發冰霜長矛，凍結層數夠高也能打冰霜長矛。",
+     "beginner_principle": "單體：冰川長槍（有就放）→ 彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之指 2 層打冰霜長矛 → 冰霜射線（拿到冰霜之指就中斷）→ 冰霜之球 → 冰霜之指或凍結層數高時冰霜長矛 → 沒觸發也用掉冰雪紛飛充能 → 寒冰箭（霜火天賦為霜火箭）填充。",
+     "opener_burst": "群怪：彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之球 → 暴風雪（凍結之雨觸發或 5 隻以上）→ 冰霜之指時冰霜長矛 → 冰川長槍 → 寒冰新星／冰錐術 → 冰雪紛飛 → 寒冰箭填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_11426",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_spel_443739",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_spel_444256",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_1280165",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444719",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444483",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444752",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444827",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_443783",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444986",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_470021",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444968",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_1261082",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fro_30455",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fro_112965",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fro_190356",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fro_1246832",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fro_1248825",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fro_44614",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fro_84714",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fro_1244110",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fro_190447",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fro_205021",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fro_205030",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fro_417489",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fro_378406",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fro_379993",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fro_1246811",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fro_1247759",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "mg_fro_1247769",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fro_1247729",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mg_fro_205024",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 寒冰箭",
+       "text": "【鍵 5 寒冰箭】可以開始用。寒冰箭：主力讀條＋觸發冰霜之指／腦部。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 冰霜長矛",
+       "text": "【鍵 2 冰霜長矛】可以開始用。冰霜長矛：觸發「冰霜之指」亮燈立刻按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 冰雪紛飛、法術反制、寒冰護體／冰霜之球",
+       "text": "【鍵 3 冰雪紛飛】、【鍵 7 法術反制】、【鍵 9 寒冰護體】可以開始用。冰雪紛飛：觸發「腦部凍結」亮燈立刻按；法術反制：遠程斷法；寒冰護體：自身回血。【鍵 4 冰霜之球】可以開始用。冰霜之球：群怪高傷＋大量冰指。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～20 解鎖 暴風雪／寒冰屏障",
+       "text": "【鍵 6 暴風雪】可以開始用。暴風雪：範圍減速群攻。【鍵 0 寒冰屏障】可以開始用。寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 冰霜射線",
+       "text": "【鍵 1 冰霜射線】可以開始用。冰霜射線：引導高傷。"
+      },
+      {
+       "min_level": 69,
+       "title": "Lv.69 解鎖 彗星風暴",
+       "text": "【鍵 8 彗星風暴】可以開始用。彗星風暴：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【拋法者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-mage-pve-dps-spec-builds-talents",
+      "build": "Single-Target Talents for Spellslinger"
+     }
+    },
+    "raid_cleave_spellslinger": {
+     "name": "團本順劈流（拋法者）",
+     "hero_tree": "spellslinger",
+     "summary": "Icy Veins 12.1.7 滿級配點（Light Cleave and Raid Talents for Spellslinger），英雄天賦【拋法者】：掌握魔法不穩定的特性讓拋法者能分裂魔法力量，進而創造出強大且不穩定的全新效果。",
+     "one_liner": "腦部凍結觸發冰雪紛飛、冰霜之指觸發冰霜長矛，凍結層數夠高也能打冰霜長矛。",
+     "beginner_principle": "單體：冰川長槍（有就放）→ 彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之指 2 層打冰霜長矛 → 冰霜射線（拿到冰霜之指就中斷）→ 冰霜之球 → 冰霜之指或凍結層數高時冰霜長矛 → 沒觸發也用掉冰雪紛飛充能 → 寒冰箭（霜火天賦為霜火箭）填充。",
+     "opener_burst": "群怪：彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之球 → 暴風雪（凍結之雨觸發或 5 隻以上）→ 冰霜之指時冰霜長矛 → 冰川長槍 → 寒冰新星／冰錐術 → 冰雪紛飛 → 寒冰箭填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_11426",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_spel_443739",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_spel_444256",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_1280165",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444719",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444483",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444752",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444827",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_443783",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444986",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_470021",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444968",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_1261082",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fro_30455",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fro_112965",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fro_190356",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fro_1246832",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fro_1248825",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fro_44614",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fro_84714",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fro_1244110",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fro_190447",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fro_205021",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fro_205030",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fro_417489",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fro_378406",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fro_379993",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fro_1246811",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fro_1247759",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "mg_fro_1247769",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fro_1247729",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mg_fro_205024",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 寒冰箭",
+       "text": "【鍵 5 寒冰箭】可以開始用。寒冰箭：主力讀條＋觸發冰霜之指／腦部。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 冰霜長矛",
+       "text": "【鍵 2 冰霜長矛】可以開始用。冰霜長矛：觸發「冰霜之指」亮燈立刻按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 冰雪紛飛、法術反制、寒冰護體／冰霜之球",
+       "text": "【鍵 3 冰雪紛飛】、【鍵 7 法術反制】、【鍵 9 寒冰護體】可以開始用。冰雪紛飛：觸發「腦部凍結」亮燈立刻按；法術反制：遠程斷法；寒冰護體：自身回血。【鍵 4 冰霜之球】可以開始用。冰霜之球：群怪高傷＋大量冰指。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～20 解鎖 暴風雪／寒冰屏障",
+       "text": "【鍵 6 暴風雪】可以開始用。暴風雪：範圍減速群攻。【鍵 0 寒冰屏障】可以開始用。寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 冰霜射線",
+       "text": "【鍵 1 冰霜射線】可以開始用。冰霜射線：引導高傷。"
+      },
+      {
+       "min_level": 69,
+       "title": "Lv.69 解鎖 彗星風暴",
+       "text": "【鍵 8 彗星風暴】可以開始用。彗星風暴：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【拋法者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-mage-pve-dps-spec-builds-talents",
+      "build": "Light Cleave and Raid Talents for Spellslinger"
+     }
+    },
+    "delve_aoe_spellslinger": {
+     "name": "探究單刷群怪流（拋法者）",
+     "hero_tree": "spellslinger",
+     "summary": "Icy Veins 12.1.7 滿級配點（AoE/Mythic+/Delve Talents for Spellslinger），英雄天賦【拋法者】：掌握魔法不穩定的特性讓拋法者能分裂魔法力量，進而創造出強大且不穩定的全新效果。",
+     "one_liner": "腦部凍結觸發冰雪紛飛、冰霜之指觸發冰霜長矛，凍結層數夠高也能打冰霜長矛。",
+     "beginner_principle": "單體：冰川長槍（有就放）→ 彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之指 2 層打冰霜長矛 → 冰霜射線（拿到冰霜之指就中斷）→ 冰霜之球 → 冰霜之指或凍結層數高時冰霜長矛 → 沒觸發也用掉冰雪紛飛充能 → 寒冰箭（霜火天賦為霜火箭）填充。",
+     "opener_burst": "群怪：彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之球 → 暴風雪（凍結之雨觸發或 5 隻以上）→ 冰霜之指時冰霜長矛 → 冰川長槍 → 寒冰新星／冰錐術 → 冰雪紛飛 → 寒冰箭填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_11426",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_spel_443739",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_spel_444256",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_1280165",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444719",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444483",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444752",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444827",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_443783",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444986",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_470021",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444968",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_1261082",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fro_30455",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fro_112965",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fro_190356",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fro_1246832",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fro_1248825",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fro_44614",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fro_84714",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fro_1244110",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fro_190447",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fro_205021",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fro_205030",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fro_417489",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fro_378406",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fro_379993",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fro_1246811",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fro_1247759",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "mg_fro_1247769",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fro_1247729",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mg_fro_205024",
+       "rank": 1,
+       "at_level": 65
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 寒冰箭",
+       "text": "【鍵 5 寒冰箭】可以開始用。寒冰箭：主力讀條＋觸發冰霜之指／腦部。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 冰霜長矛",
+       "text": "【鍵 2 冰霜長矛】可以開始用。冰霜長矛：觸發「冰霜之指」亮燈立刻按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 冰雪紛飛、法術反制、寒冰護體／冰霜之球",
+       "text": "【鍵 3 冰雪紛飛】、【鍵 7 法術反制】、【鍵 9 寒冰護體】可以開始用。冰雪紛飛：觸發「腦部凍結」亮燈立刻按；法術反制：遠程斷法；寒冰護體：自身回血。【鍵 4 冰霜之球】可以開始用。冰霜之球：群怪高傷＋大量冰指。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～20 解鎖 暴風雪／寒冰屏障",
+       "text": "【鍵 6 暴風雪】可以開始用。暴風雪：範圍減速群攻。【鍵 0 寒冰屏障】可以開始用。寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 冰霜射線",
+       "text": "【鍵 1 冰霜射線】可以開始用。冰霜射線：引導高傷。"
+      },
+      {
+       "min_level": 69,
+       "title": "Lv.69 解鎖 彗星風暴",
+       "text": "【鍵 8 彗星風暴】可以開始用。彗星風暴：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【拋法者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-mage-pve-dps-spec-builds-talents",
+      "build": "AoE/Mythic+/Delve Talents for Spellslinger"
+     }
+    },
+    "general_st_frostfire": {
+     "name": "通用單體流（霜火）",
+     "hero_tree": "frostfire",
+     "summary": "Icy Veins 12.1.7 滿級配點（Single-Target Talents for Frostfire），英雄天賦【霜火】：霜火法師掌控著看似不相容的元素力量。透過掌握相剋力量，他們可以強化元素攻擊，甚至可以將它們結合起來以獲得更多力量。",
+     "one_liner": "腦部凍結觸發冰雪紛飛、冰霜之指觸發冰霜長矛，凍結層數夠高也能打冰霜長矛。",
+     "beginner_principle": "單體：冰川長槍（有就放）→ 彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之指 2 層打冰霜長矛 → 冰霜射線（拿到冰霜之指就中斷）→ 冰霜之球 → 冰霜之指或凍結層數高時冰霜長矛 → 沒觸發也用掉冰雪紛飛充能 → 寒冰箭（霜火天賦為霜火箭）填充。",
+     "opener_burst": "群怪：彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之球 → 暴風雪（凍結之雨觸發或 5 隻以上）→ 冰霜之指時冰霜長矛 → 冰川長槍 → 寒冰新星／冰錐術 → 冰雪紛飛 → 寒冰箭填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_11426",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_fros_431044",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_431066",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_1248002",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_fros_431166",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_fros_431176",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_fros_431178",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mg_fros_1262844",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_fros_1262845",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_fros_431067",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_fros_1248014",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mg_fros_1248016",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_fros_431095",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fro_30455",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fro_112965",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fro_190356",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fro_1246832",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fro_1248825",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fro_44614",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fro_84714",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fro_1244110",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fro_190447",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fro_205021",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fro_205030",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fro_417489",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fro_378406",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fro_379993",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fro_1246811",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fro_1247759",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "mg_fro_1247769",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fro_1247729",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mg_fro_205024",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "mg_fro_1247777",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 寒冰箭",
+       "text": "【鍵 5 寒冰箭】可以開始用。寒冰箭：主力讀條＋觸發冰霜之指／腦部。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 冰霜長矛",
+       "text": "【鍵 2 冰霜長矛】可以開始用。冰霜長矛：觸發「冰霜之指」亮燈立刻按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 冰雪紛飛、法術反制、寒冰護體／冰霜之球",
+       "text": "【鍵 3 冰雪紛飛】、【鍵 7 法術反制】、【鍵 9 寒冰護體】可以開始用。冰雪紛飛：觸發「腦部凍結」亮燈立刻按；法術反制：遠程斷法；寒冰護體：自身回血。【鍵 4 冰霜之球】可以開始用。冰霜之球：群怪高傷＋大量冰指。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～20 解鎖 暴風雪／寒冰屏障",
+       "text": "【鍵 6 暴風雪】可以開始用。暴風雪：範圍減速群攻。【鍵 0 寒冰屏障】可以開始用。寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 冰霜射線",
+       "text": "【鍵 1 冰霜射線】可以開始用。冰霜射線：引導高傷。"
+      },
+      {
+       "min_level": 69,
+       "title": "Lv.69 解鎖 彗星風暴",
+       "text": "【鍵 8 彗星風暴】可以開始用。彗星風暴：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【霜火】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-mage-pve-dps-spec-builds-talents",
+      "build": "Single-Target Talents for Frostfire"
+     }
+    },
+    "raid_cleave_frostfire": {
+     "name": "團本順劈流（霜火）",
+     "hero_tree": "frostfire",
+     "summary": "Icy Veins 12.1.7 滿級配點（Light Cleave and Raid Talents for Frostfire），英雄天賦【霜火】：霜火法師掌控著看似不相容的元素力量。透過掌握相剋力量，他們可以強化元素攻擊，甚至可以將它們結合起來以獲得更多力量。",
+     "one_liner": "腦部凍結觸發冰雪紛飛、冰霜之指觸發冰霜長矛，凍結層數夠高也能打冰霜長矛。",
+     "beginner_principle": "單體：冰川長槍（有就放）→ 彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之指 2 層打冰霜長矛 → 冰霜射線（拿到冰霜之指就中斷）→ 冰霜之球 → 冰霜之指或凍結層數高時冰霜長矛 → 沒觸發也用掉冰雪紛飛充能 → 寒冰箭（霜火天賦為霜火箭）填充。",
+     "opener_burst": "群怪：彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之球 → 暴風雪（凍結之雨觸發或 5 隻以上）→ 冰霜之指時冰霜長矛 → 冰川長槍 → 寒冰新星／冰錐術 → 冰雪紛飛 → 寒冰箭填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_11426",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_fros_431044",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_431066",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_1248002",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_fros_431166",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_fros_431176",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_fros_431178",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mg_fros_1262844",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_fros_1262845",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_fros_431067",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_fros_1248014",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mg_fros_1248016",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_fros_431095",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fro_30455",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fro_112965",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fro_190356",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fro_1246832",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fro_1248825",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fro_44614",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fro_84714",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fro_1244110",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fro_190447",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fro_205021",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fro_205030",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fro_417489",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fro_378406",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fro_379993",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fro_1246811",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fro_1247759",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "mg_fro_1247769",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fro_1247729",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mg_fro_205024",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "mg_fro_1247777",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 寒冰箭",
+       "text": "【鍵 5 寒冰箭】可以開始用。寒冰箭：主力讀條＋觸發冰霜之指／腦部。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 冰霜長矛",
+       "text": "【鍵 2 冰霜長矛】可以開始用。冰霜長矛：觸發「冰霜之指」亮燈立刻按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 冰雪紛飛、法術反制、寒冰護體／冰霜之球",
+       "text": "【鍵 3 冰雪紛飛】、【鍵 7 法術反制】、【鍵 9 寒冰護體】可以開始用。冰雪紛飛：觸發「腦部凍結」亮燈立刻按；法術反制：遠程斷法；寒冰護體：自身回血。【鍵 4 冰霜之球】可以開始用。冰霜之球：群怪高傷＋大量冰指。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～20 解鎖 暴風雪／寒冰屏障",
+       "text": "【鍵 6 暴風雪】可以開始用。暴風雪：範圍減速群攻。【鍵 0 寒冰屏障】可以開始用。寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 冰霜射線",
+       "text": "【鍵 1 冰霜射線】可以開始用。冰霜射線：引導高傷。"
+      },
+      {
+       "min_level": 69,
+       "title": "Lv.69 解鎖 彗星風暴",
+       "text": "【鍵 8 彗星風暴】可以開始用。彗星風暴：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【霜火】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-mage-pve-dps-spec-builds-talents",
+      "build": "Light Cleave and Raid Talents for Frostfire"
+     }
+    },
+    "delve_aoe_frostfire": {
+     "name": "探究單刷群怪流（霜火）",
+     "hero_tree": "frostfire",
+     "summary": "Icy Veins 12.1.7 滿級配點（AoE/Mythic+/Delve Talents for Frostfire），英雄天賦【霜火】：霜火法師掌控著看似不相容的元素力量。透過掌握相剋力量，他們可以強化元素攻擊，甚至可以將它們結合起來以獲得更多力量。",
+     "one_liner": "腦部凍結觸發冰雪紛飛、冰霜之指觸發冰霜長矛，凍結層數夠高也能打冰霜長矛。",
+     "beginner_principle": "單體：冰川長槍（有就放）→ 彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之指 2 層打冰霜長矛 → 冰霜射線（拿到冰霜之指就中斷）→ 冰霜之球 → 冰霜之指或凍結層數高時冰霜長矛 → 沒觸發也用掉冰雪紛飛充能 → 寒冰箭（霜火天賦為霜火箭）填充。",
+     "opener_burst": "群怪：彗星風暴 → 腦部凍結時冰雪紛飛 → 冰霜之球 → 暴風雪（凍結之雨觸發或 5 隻以上）→ 冰霜之指時冰霜長矛 → 冰川長槍 → 寒冰新星／冰錐術 → 冰雪紛飛 → 寒冰箭填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_11426",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_fros_431044",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_431066",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_1248002",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_fros_431166",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_fros_431176",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_fros_431178",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mg_fros_1262844",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_fros_1262845",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_fros_431067",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_fros_1248014",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mg_fros_1248016",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_fros_431095",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fro_30455",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fro_112965",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fro_190356",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fro_1246832",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fro_1248825",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fro_44614",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fro_84714",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fro_1244110",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fro_190447",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fro_205021",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fro_205030",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fro_417489",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fro_378406",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fro_379993",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fro_1246811",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fro_1247759",
+       "rank": 2,
+       "at_level": 51
+      },
+      {
+       "id": "mg_fro_1247769",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fro_1247729",
+       "rank": 1,
+       "at_level": 59
+      },
+      {
+       "id": "mg_fro_205024",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "mg_fro_1247777",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 寒冰箭",
+       "text": "【鍵 5 寒冰箭】可以開始用。寒冰箭：主力讀條＋觸發冰霜之指／腦部。"
+      },
+      {
+       "min_level": 4,
+       "title": "Lv.4 解鎖 冰霜長矛",
+       "text": "【鍵 2 冰霜長矛】可以開始用。冰霜長矛：觸發「冰霜之指」亮燈立刻按。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10～14 解鎖 冰雪紛飛、法術反制、寒冰護體／冰霜之球",
+       "text": "【鍵 3 冰雪紛飛】、【鍵 7 法術反制】、【鍵 9 寒冰護體】可以開始用。冰雪紛飛：觸發「腦部凍結」亮燈立刻按；法術反制：遠程斷法；寒冰護體：自身回血。【鍵 4 冰霜之球】可以開始用。冰霜之球：群怪高傷＋大量冰指。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18～20 解鎖 暴風雪／寒冰屏障",
+       "text": "【鍵 6 暴風雪】可以開始用。暴風雪：範圍減速群攻。【鍵 0 寒冰屏障】可以開始用。寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 冰霜射線",
+       "text": "【鍵 1 冰霜射線】可以開始用。冰霜射線：引導高傷。"
+      },
+      {
+       "min_level": 69,
+       "title": "Lv.69 解鎖 彗星風暴",
+       "text": "【鍵 8 彗星風暴】可以開始用。彗星風暴：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【霜火】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/frost-mage-pve-dps-spec-builds-talents",
+      "build": "AoE/Mythic+/Delve Talents for Frostfire"
+     }
+    }
+   }
+  },
+  "fire": {
+   "name": "火焰（Fire）",
+   "short_name": "火焰",
+   "recommended": false,
+   "hero_tree_options": [
+    "sunfury",
+    "frostfire"
+   ],
+   "tree_title": "火焰專精樹（Fire Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "mg_fir_11366",
+     "name": "炎爆術",
+     "en_name": "Pyroblast",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      11366
+     ],
+     "plain_desc": "發射一枚巨大的熾炎火球，造成。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_fir_108853",
+     "name": "火焰衝擊",
+     "en_name": "Fire Blast",
+     "row": 0,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      108853
+     ],
+     "plain_desc": "衝擊敵人，觸發致命一擊，造成大量火焰傷害。可在施放其他法術時施放。",
+     "hotkey_impact": "放在【鍵 3】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_fir_205026",
+     "name": "縱火狂",
+     "en_name": "Firestarter",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 17,
+     "spell_ids": [
+      205026
+     ],
+     "plain_desc": "當目標的生命力高於一定比例時，你的火球術和炎爆術必定造成致命一擊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_2120",
+     "name": "烈焰風暴",
+     "en_name": "Flamestrike",
+     "row": 0,
+     "col": 3,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      2120
+     ],
+     "plain_desc": "召喚一根火柱，灼燒區域內的所有敵人，造成。超過，造成的傷害降低。此法術會在選定的位置施放。",
+     "hotkey_impact": "放在【鍵 6】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_fir_1254756",
+     "name": "點燃",
+     "en_name": "Ignition",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      1254756
+     ],
+     "plain_desc": "火焰衝擊現在會使你目標一定比例的點燃效果擴散到。烈焰風暴施加的點燃效果提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_190319",
+     "name": "燃灼",
+     "en_name": "Combustion",
+     "row": 1,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      190319
+     ],
+     "plain_desc": "將你自身包覆在火焰之中，持續一段時間，使你法術的致命一擊機率提高一定比例。?a1254512?449382可在施放其他法術時施放。",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_fir_416094",
+     "name": "火上加油",
+     "en_name": "Fuel the Fire",
+     "row": 1,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 31,
+     "spell_ids": [
+      416094
+     ],
+     "plain_desc": "烈焰風暴有機率累積一道焦炎之痕，此機率相當於你法術致命一擊機率的一定比例。烈焰風暴每命中一個敵人，造成的傷害都會提高一定比例，最多提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_387044",
+     "name": "熾熱閃爍",
+     "en_name": "Fervent Flickering",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      387044
+     ],
+     "plain_desc": "火焰衝擊可額外使用，且其傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_86949",
+     "name": "燒灼",
+     "en_name": "Cauterize",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      86949
+     ],
+     "plain_desc": "當你受到致命的傷害時不會死亡，反而會有一定比例的生命力，然後在一定比例。在焚燒期間你的移動速度提高一定比例，並抑制所有降低移動速度的效果。這個效果每。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_153561",
+     "name": "隕石",
+     "en_name": "Meteor",
+     "row": 2,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 33,
+     "spell_ids": [
+      153561
+     ],
+     "plain_desc": "召喚一顆隕石，在，對所有敵人造成，並灼燒地面，在。超過8個目標時，傷害降低。",
+     "hotkey_impact": "放在【鍵 4】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_fir_205029",
+     "name": "燃燒吧",
+     "en_name": "Flame On",
+     "row": 2,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      205029
+     ],
+     "plain_desc": "火焰衝擊可額外使用，且其冷卻時間縮短.1秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_1254194",
+     "name": "引火",
+     "en_name": "Kindling",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      1254194
+     ],
+     "plain_desc": "燃灼的冷卻時間縮短數秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_1254857",
+     "name": "深度衝擊",
+     "en_name": "Deep Impact",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      1254857
+     ],
+     "plain_desc": "最靠近隕石衝擊中心的敵人受到的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_450746",
+     "name": "滾燙",
+     "en_name": "Scald",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 39,
+     "spell_ids": [
+      450746
+     ],
+     "plain_desc": "敵人生命力低於一定比例時，火球術必定造成致命一擊。火球術或灼燒對生命力低於一定比例的敵人造成傷害時，火球術造成的傷害提高一定比例，灼燒造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_343230",
+     "name": "烈焰微粒",
+     "en_name": "Mote of Flame",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      343230
+     ],
+     "plain_desc": "造成的所有火焰傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_416714",
+     "name": "激化烈焰",
+     "en_name": "Intensifying Flame",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      416714
+     ],
+     "plain_desc": "當點燃在，它會燃得更烈，對受影響的目標額外造成一定比例傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_417467",
+     "name": "引燃",
+     "en_name": "Inflame",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 65,
+     "spell_ids": [
+      417467
+     ],
+     "plain_desc": "焦炎之痕使炎爆術或烈焰風暴的點燃傷害額外提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_383810",
+     "name": "狂熱咒術",
+     "en_name": "Fevered Incantation",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 49,
+     "spell_ids": [
+      383810
+     ],
+     "plain_desc": "你每連續造成一次致命一擊，你致命一擊造成的傷害就提高一定比例，最高可達一定比例，持續一段時間。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_342344",
+     "name": "灰燼之源",
+     "en_name": "From the Ashes",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 67,
+     "spell_ids": [
+      342344
+     ],
+     "plain_desc": "火焰衝擊的傷害提高一定比例。你的直接傷害法術會使火焰衝擊的冷卻時間縮短.2秒。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_fir_1254512",
+     "name": "燃燒殆盡",
+     "en_name": "Burn It All",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 55,
+     "spell_ids": [
+      1254512
+     ],
+     "plain_desc": "燃灼使你的法術傷害提高一定比例，並額外提高相當於你致命一擊機率一定比例的法術傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "燃灼",
+     "spell_id": 190319,
+     "category": "核心 100% 暴擊大爆發",
+     "unlock_level": 24,
+     "resource_hint": "核心 100% 暴擊大爆發",
+     "required_talent": "mg_fir_190319"
+    },
+    {
+     "key": "2",
+     "skill": "炎爆術",
+     "spell_id": 11366,
+     "category": "「焦炎之痕」亮燈立刻瞬發",
+     "unlock_level": 10,
+     "resource_hint": "「焦炎之痕」亮燈立刻瞬發",
+     "required_talent": "mg_fir_11366"
+    },
+    {
+     "key": "3",
+     "skill": "火焰衝擊",
+     "spell_id": 108853,
+     "category": "必暴瞬發",
+     "unlock_level": 10,
+     "resource_hint": "必暴瞬發（補出連擊）",
+     "required_talent": "mg_fir_108853"
+    },
+    {
+     "key": "4",
+     "skill": "隕石",
+     "spell_id": 153561,
+     "category": "群傷爆發",
+     "unlock_level": 14,
+     "resource_hint": "群傷爆發（燃灼期間放；12.1 已無鳳凰之焰）",
+     "required_talent": "mg_fir_153561"
+    },
+    {
+     "key": "5",
+     "skill": "火球術",
+     "spell_id": 133,
+     "category": "主力讀條積累暴擊",
+     "unlock_level": 1,
+     "resource_hint": "主力讀條積累暴擊"
+    },
+    {
+     "key": "6",
+     "skill": "烈焰風暴",
+     "spell_id": 2120,
+     "category": "群怪範圍爆發",
+     "unlock_level": 18,
+     "resource_hint": "群怪範圍爆發",
+     "required_talent": "mg_fir_2120"
+    },
+    {
+     "key": "7",
+     "skill": "法術反制",
+     "spell_id": 2139,
+     "category": "遠程斷法",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt"
+    },
+    {
+     "key": "8",
+     "skill": "龍之吐息",
+     "spell_id": 31661,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 40,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "mg_cls_31661"
+    },
+    {
+     "key": "9",
+     "skill": "熾炎屏障",
+     "spell_id": 235313,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp",
+     "required_talent": "mg_cls_235313"
+    },
+    {
+     "key": "0",
+     "skill": "寒冰屏障",
+     "spell_id": 45438,
+     "category": "緊急保命減傷",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "mg_cls_45438"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・日怒）",
+     "hero_tree": "sunfury",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "火焰衝擊把升溫轉成焦炎之痕，燃灼期間瞬發炎爆術連發。",
+     "beginner_principle": "平時：隕石 CD 到就放（延遲超過 10 秒就留給燃灼）→ 焦炎之痕打炎爆術（接在火球術讀條後同時命中）→ 終極炎爆術觸發時讀條炎爆術 → 搖曳火光時灼燒 → 目標 30% 以下灼燒，否則火球術填充；燃灼在讀條快結束時開。燃灼期間：隕石（確保結束前落地）→ 焦炎之痕炎爆術 → 終極炎爆術讀條炎爆術 → 火焰衝擊把升溫變焦炎之痕 → 火球術／灼燒填充。",
+     "opener_burst": "群怪：節奏完全相同，炎爆術全部換成烈焰風暴；燃灼期間焦炎之痕打烈焰風暴，灼燒當填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_235313",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 36
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 44
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 60
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 68
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 70
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_sunf_451035",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448601",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448658",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_sunf_449382",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_sunf_1260272",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_sunf_449619",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mg_sunf_1260673",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mg_sunf_1260616",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_sunf_449293",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_sunf_449330",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_sunf_449627",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_sunf_449596",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fir_11366",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fir_108853",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fir_190319",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fir_205026",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fir_1254756",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fir_387044",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fir_2120",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fir_86949",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fir_205029",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fir_1254194",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fir_416094",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fir_153561",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mg_fir_1254857",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_fir_450746",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fir_343230",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fir_416714",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fir_383810",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fir_1254512",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fir_417467",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "mg_fir_342344",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 火球術",
+       "text": "【鍵 5 火球術】可以開始用。火球術：主力讀條積累暴擊。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 炎爆術、火焰衝擊、法術反制、熾炎屏障、寒冰屏障",
+       "text": "【鍵 2 炎爆術】、【鍵 3 火焰衝擊】、【鍵 7 法術反制】、【鍵 9 熾炎屏障】、【鍵 0 寒冰屏障】可以開始用。炎爆術：「焦炎之痕」亮燈立刻瞬發；火焰衝擊：必暴瞬發；法術反制：遠程斷法；熾炎屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 隕石",
+       "text": "【鍵 4 隕石】可以開始用。隕石：群傷爆發。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 烈焰風暴",
+       "text": "【鍵 6 烈焰風暴】可以開始用。烈焰風暴：群怪範圍爆發。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 燃灼",
+       "text": "【鍵 1 燃灼】可以開始用。燃灼：核心 100% 暴擊大爆發。"
+      },
+      {
+       "min_level": 40,
+       "title": "Lv.40 解鎖 龍之吐息",
+       "text": "【鍵 8 龍之吐息】可以開始用。龍之吐息：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【日怒】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fire-mage-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "raid_sunfury": {
+     "name": "團本流（日怒）",
+     "hero_tree": "sunfury",
+     "summary": "Icy Veins 12.1.7 滿級配點（Sunfury Raid Talents），英雄天賦【日怒】：透過擁抱秘法烈焰，日怒法師能強化最為致命的法術，甚至還能召喚魔焰鳳凰來助戰。",
+     "one_liner": "火焰衝擊把升溫轉成焦炎之痕，燃灼期間瞬發炎爆術連發。",
+     "beginner_principle": "平時：隕石 CD 到就放（延遲超過 10 秒就留給燃灼）→ 焦炎之痕打炎爆術（接在火球術讀條後同時命中）→ 終極炎爆術觸發時讀條炎爆術 → 搖曳火光時灼燒 → 目標 30% 以下灼燒，否則火球術填充；燃灼在讀條快結束時開。燃灼期間：隕石（確保結束前落地）→ 焦炎之痕炎爆術 → 終極炎爆術讀條炎爆術 → 火焰衝擊把升溫變焦炎之痕 → 火球術／灼燒填充。",
+     "opener_burst": "群怪：節奏完全相同，炎爆術全部換成烈焰風暴；燃灼期間焦炎之痕打烈焰風暴，灼燒當填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235313",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_sunf_451035",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448601",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448658",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_sunf_449382",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_sunf_1260272",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_sunf_449619",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mg_sunf_1260673",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mg_sunf_1260616",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_sunf_449293",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_sunf_449330",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_sunf_449627",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_sunf_449596",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fir_11366",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fir_108853",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fir_190319",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fir_205026",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fir_1254756",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fir_387044",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fir_2120",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fir_86949",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fir_205029",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fir_1254194",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fir_416094",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fir_153561",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mg_fir_1254857",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_fir_450746",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fir_343230",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fir_416714",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fir_383810",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fir_1254512",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fir_417467",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "mg_fir_342344",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 火球術",
+       "text": "【鍵 5 火球術】可以開始用。火球術：主力讀條積累暴擊。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 炎爆術、火焰衝擊、法術反制、熾炎屏障、寒冰屏障",
+       "text": "【鍵 2 炎爆術】、【鍵 3 火焰衝擊】、【鍵 7 法術反制】、【鍵 9 熾炎屏障】、【鍵 0 寒冰屏障】可以開始用。炎爆術：「焦炎之痕」亮燈立刻瞬發；火焰衝擊：必暴瞬發；法術反制：遠程斷法；熾炎屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 隕石",
+       "text": "【鍵 4 隕石】可以開始用。隕石：群傷爆發。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 烈焰風暴",
+       "text": "【鍵 6 烈焰風暴】可以開始用。烈焰風暴：群怪範圍爆發。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 燃灼",
+       "text": "【鍵 1 燃灼】可以開始用。燃灼：核心 100% 暴擊大爆發。"
+      },
+      {
+       "min_level": 40,
+       "title": "Lv.40 解鎖 龍之吐息",
+       "text": "【鍵 8 龍之吐息】可以開始用。龍之吐息：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【日怒】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fire-mage-pve-dps-spec-builds-talents",
+      "build": "Sunfury Raid Talents"
+     }
+    },
+    "mplus_sunfury": {
+     "name": "傳奇鑰石流（日怒）",
+     "hero_tree": "sunfury",
+     "summary": "Icy Veins 12.1.7 滿級配點（Sunfury Mythic+ Talents），英雄天賦【日怒】：透過擁抱秘法烈焰，日怒法師能強化最為致命的法術，甚至還能召喚魔焰鳳凰來助戰。",
+     "one_liner": "火焰衝擊把升溫轉成焦炎之痕，燃灼期間瞬發炎爆術連發。",
+     "beginner_principle": "平時：隕石 CD 到就放（延遲超過 10 秒就留給燃灼）→ 焦炎之痕打炎爆術（接在火球術讀條後同時命中）→ 終極炎爆術觸發時讀條炎爆術 → 搖曳火光時灼燒 → 目標 30% 以下灼燒，否則火球術填充；燃灼在讀條快結束時開。燃灼期間：隕石（確保結束前落地）→ 焦炎之痕炎爆術 → 終極炎爆術讀條炎爆術 → 火焰衝擊把升溫變焦炎之痕 → 火球術／灼燒填充。",
+     "opener_burst": "群怪：節奏完全相同，炎爆術全部換成烈焰風暴；燃灼期間焦炎之痕打烈焰風暴，灼燒當填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235313",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_sunf_451035",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448601",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448658",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_sunf_449382",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_sunf_1260272",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_sunf_449619",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mg_sunf_1260673",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mg_sunf_1260616",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_sunf_449293",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_sunf_449330",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_sunf_449627",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_sunf_449596",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fir_11366",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fir_108853",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fir_190319",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fir_205026",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fir_1254756",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fir_387044",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fir_2120",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fir_86949",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fir_205029",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fir_1254194",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fir_416094",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fir_153561",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mg_fir_1254857",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_fir_450746",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fir_343230",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fir_416714",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fir_383810",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fir_1254512",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fir_417467",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "mg_fir_342344",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 火球術",
+       "text": "【鍵 5 火球術】可以開始用。火球術：主力讀條積累暴擊。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 炎爆術、火焰衝擊、法術反制、熾炎屏障、寒冰屏障",
+       "text": "【鍵 2 炎爆術】、【鍵 3 火焰衝擊】、【鍵 7 法術反制】、【鍵 9 熾炎屏障】、【鍵 0 寒冰屏障】可以開始用。炎爆術：「焦炎之痕」亮燈立刻瞬發；火焰衝擊：必暴瞬發；法術反制：遠程斷法；熾炎屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 隕石",
+       "text": "【鍵 4 隕石】可以開始用。隕石：群傷爆發。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 烈焰風暴",
+       "text": "【鍵 6 烈焰風暴】可以開始用。烈焰風暴：群怪範圍爆發。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 燃灼",
+       "text": "【鍵 1 燃灼】可以開始用。燃灼：核心 100% 暴擊大爆發。"
+      },
+      {
+       "min_level": 40,
+       "title": "Lv.40 解鎖 龍之吐息",
+       "text": "【鍵 8 龍之吐息】可以開始用。龍之吐息：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【日怒】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fire-mage-pve-dps-spec-builds-talents",
+      "build": "Sunfury Mythic+ Talents"
+     }
+    },
+    "raid_frostfire": {
+     "name": "團本流（霜火）",
+     "hero_tree": "frostfire",
+     "summary": "Icy Veins 12.1.7 滿級配點（Frostfire Raid Talents），英雄天賦【霜火】：霜火法師掌控著看似不相容的元素力量。透過掌握相剋力量，他們可以強化元素攻擊，甚至可以將它們結合起來以獲得更多力量。（Icy Veins 此流派頁面的英雄天賦格與標題不一致，英雄點法改用同為【霜火】的「Frostfire Mythic+ Talents」）",
+     "one_liner": "火焰衝擊把升溫轉成焦炎之痕，燃灼期間瞬發炎爆術連發。",
+     "beginner_principle": "平時：隕石 CD 到就放（延遲超過 10 秒就留給燃灼）→ 焦炎之痕打炎爆術（接在火球術讀條後同時命中）→ 終極炎爆術觸發時讀條炎爆術 → 搖曳火光時灼燒 → 目標 30% 以下灼燒，否則火球術填充；燃灼在讀條快結束時開。燃灼期間：隕石（確保結束前落地）→ 焦炎之痕炎爆術 → 終極炎爆術讀條炎爆術 → 火焰衝擊把升溫變焦炎之痕 → 火球術／灼燒填充。",
+     "opener_burst": "群怪：節奏完全相同，炎爆術全部換成烈焰風暴；燃灼期間焦炎之痕打烈焰風暴，灼燒當填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235313",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_31661",
+       "rank": 1,
+       "at_level": 40
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_fros_431066",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_431044",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_1248002",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_fros_431166",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_fros_431176",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_fros_431178",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mg_fros_1262844",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_fros_1262845",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_fros_431067",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_fros_1248014",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mg_fros_1248016",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_fros_431095",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fir_11366",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fir_108853",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fir_190319",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fir_205026",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fir_1254756",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fir_387044",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fir_86949",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fir_205029",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fir_1254194",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fir_416094",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fir_153561",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mg_fir_1254857",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_fir_450746",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fir_343230",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fir_416714",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fir_383810",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fir_1254512",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fir_417467",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "mg_fir_342344",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 火球術",
+       "text": "【鍵 5 火球術】可以開始用。火球術：主力讀條積累暴擊。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 炎爆術、火焰衝擊、法術反制、熾炎屏障、寒冰屏障",
+       "text": "【鍵 2 炎爆術】、【鍵 3 火焰衝擊】、【鍵 7 法術反制】、【鍵 9 熾炎屏障】、【鍵 0 寒冰屏障】可以開始用。炎爆術：「焦炎之痕」亮燈立刻瞬發；火焰衝擊：必暴瞬發；法術反制：遠程斷法；熾炎屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 隕石",
+       "text": "【鍵 4 隕石】可以開始用。隕石：群傷爆發。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 烈焰風暴",
+       "text": "【鍵 6 烈焰風暴】可以開始用。烈焰風暴：群怪範圍爆發。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 燃灼",
+       "text": "【鍵 1 燃灼】可以開始用。燃灼：核心 100% 暴擊大爆發。"
+      },
+      {
+       "min_level": 40,
+       "title": "Lv.40 解鎖 龍之吐息",
+       "text": "【鍵 8 龍之吐息】可以開始用。龍之吐息：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【霜火】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fire-mage-pve-dps-spec-builds-talents",
+      "build": "Frostfire Raid Talents"
+     }
+    },
+    "mplus_frostfire": {
+     "name": "傳奇鑰石流（霜火）",
+     "hero_tree": "frostfire",
+     "summary": "Icy Veins 12.1.7 滿級配點（Frostfire Mythic+ Talents），英雄天賦【霜火】：霜火法師掌控著看似不相容的元素力量。透過掌握相剋力量，他們可以強化元素攻擊，甚至可以將它們結合起來以獲得更多力量。",
+     "one_liner": "火焰衝擊把升溫轉成焦炎之痕，燃灼期間瞬發炎爆術連發。",
+     "beginner_principle": "平時：隕石 CD 到就放（延遲超過 10 秒就留給燃灼）→ 焦炎之痕打炎爆術（接在火球術讀條後同時命中）→ 終極炎爆術觸發時讀條炎爆術 → 搖曳火光時灼燒 → 目標 30% 以下灼燒，否則火球術填充；燃灼在讀條快結束時開。燃灼期間：隕石（確保結束前落地）→ 焦炎之痕炎爆術 → 終極炎爆術讀條炎爆術 → 火焰衝擊把升溫變焦炎之痕 → 火球術／灼燒填充。",
+     "opener_burst": "群怪：節奏完全相同，炎爆術全部換成烈焰風暴；燃灼期間焦炎之痕打烈焰風暴，灼燒當填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235313",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_fros_431066",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_431044",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_1248002",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_fros_431166",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_fros_431176",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_fros_431178",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mg_fros_1262844",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_fros_1262845",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_fros_431067",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_fros_1248014",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mg_fros_1248016",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_fros_431095",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fir_11366",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fir_108853",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fir_190319",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fir_205026",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fir_1254756",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fir_387044",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fir_2120",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fir_86949",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fir_205029",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fir_1254194",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fir_416094",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fir_153561",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mg_fir_1254857",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_fir_450746",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fir_343230",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fir_416714",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fir_383810",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fir_1254512",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fir_417467",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "mg_fir_342344",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 火球術",
+       "text": "【鍵 5 火球術】可以開始用。火球術：主力讀條積累暴擊。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 炎爆術、火焰衝擊、法術反制、熾炎屏障、寒冰屏障",
+       "text": "【鍵 2 炎爆術】、【鍵 3 火焰衝擊】、【鍵 7 法術反制】、【鍵 9 熾炎屏障】、【鍵 0 寒冰屏障】可以開始用。炎爆術：「焦炎之痕」亮燈立刻瞬發；火焰衝擊：必暴瞬發；法術反制：遠程斷法；熾炎屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 隕石",
+       "text": "【鍵 4 隕石】可以開始用。隕石：群傷爆發。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 烈焰風暴",
+       "text": "【鍵 6 烈焰風暴】可以開始用。烈焰風暴：群怪範圍爆發。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 燃灼",
+       "text": "【鍵 1 燃灼】可以開始用。燃灼：核心 100% 暴擊大爆發。"
+      },
+      {
+       "min_level": 40,
+       "title": "Lv.40 解鎖 龍之吐息",
+       "text": "【鍵 8 龍之吐息】可以開始用。龍之吐息：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【霜火】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fire-mage-pve-dps-spec-builds-talents",
+      "build": "Frostfire Mythic+ Talents"
+     }
+    },
+    "general_frostfire": {
+     "name": "通用流（霜火）",
+     "hero_tree": "frostfire",
+     "summary": "Icy Veins 12.1.7 滿級配點（#5），英雄天賦【霜火】：霜火法師掌控著看似不相容的元素力量。透過掌握相剋力量，他們可以強化元素攻擊，甚至可以將它們結合起來以獲得更多力量。",
+     "one_liner": "火焰衝擊把升溫轉成焦炎之痕，燃灼期間瞬發炎爆術連發。",
+     "beginner_principle": "平時：隕石 CD 到就放（延遲超過 10 秒就留給燃灼）→ 焦炎之痕打炎爆術（接在火球術讀條後同時命中）→ 終極炎爆術觸發時讀條炎爆術 → 搖曳火光時灼燒 → 目標 30% 以下灼燒，否則火球術填充；燃灼在讀條快結束時開。燃灼期間：隕石（確保結束前落地）→ 焦炎之痕炎爆術 → 終極炎爆術讀條炎爆術 → 火焰衝擊把升溫變焦炎之痕 → 火球術／灼燒填充。",
+     "opener_burst": "群怪：節奏完全相同，炎爆術全部換成烈焰風暴；燃灼期間焦炎之痕打烈焰風暴，灼燒當填充。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235313",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_fros_431066",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_431044",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_fros_1248002",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_fros_431166",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_fros_431176",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_fros_431178",
+       "rank": 1,
+       "at_level": 76
+      },
+      {
+       "id": "mg_fros_1262844",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_fros_1262845",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_fros_431067",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_fros_1248014",
+       "rank": 1,
+       "at_level": 83
+      },
+      {
+       "id": "mg_fros_1248016",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_fros_431095",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_fir_11366",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_fir_108853",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_fir_190319",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_fir_205026",
+       "rank": 1,
+       "at_level": 17
+      },
+      {
+       "id": "mg_fir_1254756",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_fir_387044",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_fir_2120",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_fir_86949",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_fir_205029",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_fir_1254194",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_fir_416094",
+       "rank": 1,
+       "at_level": 31
+      },
+      {
+       "id": "mg_fir_153561",
+       "rank": 1,
+       "at_level": 33
+      },
+      {
+       "id": "mg_fir_1254857",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_fir_450746",
+       "rank": 1,
+       "at_level": 39
+      },
+      {
+       "id": "mg_fir_343230",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_fir_416714",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_fir_383810",
+       "rank": 2,
+       "at_level": 49
+      },
+      {
+       "id": "mg_fir_1254512",
+       "rank": 1,
+       "at_level": 55
+      },
+      {
+       "id": "mg_fir_417467",
+       "rank": 1,
+       "at_level": 65
+      },
+      {
+       "id": "mg_fir_342344",
+       "rank": 1,
+       "at_level": 67
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 火球術",
+       "text": "【鍵 5 火球術】可以開始用。火球術：主力讀條積累暴擊。"
+      },
+      {
+       "min_level": 10,
+       "title": "Lv.10 解鎖 炎爆術、火焰衝擊、法術反制、熾炎屏障、寒冰屏障",
+       "text": "【鍵 2 炎爆術】、【鍵 3 火焰衝擊】、【鍵 7 法術反制】、【鍵 9 熾炎屏障】、【鍵 0 寒冰屏障】可以開始用。炎爆術：「焦炎之痕」亮燈立刻瞬發；火焰衝擊：必暴瞬發；法術反制：遠程斷法；熾炎屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 隕石",
+       "text": "【鍵 4 隕石】可以開始用。隕石：群傷爆發。"
+      },
+      {
+       "min_level": 18,
+       "title": "Lv.18 解鎖 烈焰風暴",
+       "text": "【鍵 6 烈焰風暴】可以開始用。烈焰風暴：群怪範圍爆發。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 燃灼",
+       "text": "【鍵 1 燃灼】可以開始用。燃灼：核心 100% 暴擊大爆發。"
+      },
+      {
+       "min_level": 40,
+       "title": "Lv.40 解鎖 龍之吐息",
+       "text": "【鍵 8 龍之吐息】可以開始用。龍之吐息：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【霜火】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/fire-mage-pve-dps-spec-builds-talents",
+      "build": "#5"
+     }
+    }
+   }
+  },
+  "arcane": {
+   "name": "秘法（Arcane）",
+   "short_name": "秘法",
+   "recommended": false,
+   "hero_tree_options": [
+    "sunfury",
+    "spellslinger"
+   ],
+   "tree_title": "秘法專精樹（Arcane Spec Tree）",
+   "cols": 4,
+   "rows": 5,
+   "nodes": [
+    {
+     "id": "mg_arc_5143",
+     "name": "秘法飛彈",
+     "en_name": "Arcane Missiles",
+     "row": 0,
+     "col": 0,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 11,
+     "spell_ids": [
+      5143
+     ],
+     "plain_desc": "需要節能施法在，造成共大量秘法傷害。",
+     "hotkey_impact": "放在【鍵 2】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_arc_414379",
+     "name": "集中強化",
+     "en_name": "Concentrated Power",
+     "row": 0,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 23,
+     "spell_ids": [
+      414379
+     ],
+     "plain_desc": "秘法飛彈的引導速度提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_384452",
+     "name": "秘法齊射",
+     "en_name": "Arcane Salvo",
+     "row": 0,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 13,
+     "spell_ids": [
+      384452
+     ],
+     "plain_desc": "每一波秘法飛彈都會使秘法彈幕的傷害提高一定比例，最多提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_321420",
+     "name": "強化節能施法",
+     "en_name": "Improved Clearcasting",
+     "row": 0,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 25,
+     "spell_ids": [
+      321420
+     ],
+     "plain_desc": "節能施法最多可額外堆疊。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_231564",
+     "name": "弧形斬",
+     "en_name": "Arcing Cleave",
+     "row": 1,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 15,
+     "spell_ids": [
+      231564
+     ],
+     "plain_desc": "每一層秘法充能可以讓秘法彈幕命中附近額外，並造成一定比例傷害。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_365350",
+     "name": "秘法奔騰",
+     "en_name": "Arcane Surge",
+     "row": 1,
+     "col": 1,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 19,
+     "spell_ids": [
+      365350
+     ],
+     "plain_desc": "消耗你目前的所有法力消滅敵方目標和附近敵人，根據消耗的法力量造成最多大量秘法傷害。超過，造成的傷害降低。在後續的，你的法力恢復速度提高一定比例，且法術傷害提高一定比例…",
+     "hotkey_impact": "放在【鍵 1】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_arc_153626",
+     "name": "秘法光球",
+     "en_name": "Arcane Orb",
+     "row": 1,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 21,
+     "spell_ids": [
+      153626
+     ],
+     "plain_desc": "從你所在的位置發射一顆秘法光球，移動距離最高40碼，對穿過的敵人造成。施放光球和每次造成傷害時，你會獲得1層秘法充能。",
+     "hotkey_impact": "主動技能：需要時手動施放，或放到 1~0 空出來的格子再設定條件。"
+    },
+    {
+     "id": "mg_arc_236457",
+     "name": "流動魔法",
+     "en_name": "Slipstream",
+     "row": 1,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 27,
+     "spell_ids": [
+      236457
+     ],
+     "plain_desc": "秘法飛彈和喚醒現在可在移動時引導。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_384651",
+     "name": "電能之球",
+     "en_name": "Charged Orb",
+     "row": 2,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 41,
+     "spell_ids": [
+      384651
+     ],
+     "plain_desc": "秘法光球可額外使用。秘法光球的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_1223798",
+     "name": "直覺",
+     "en_name": "Intuition",
+     "row": 2,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 45,
+     "spell_ids": [
+      1223798
+     ],
+     "plain_desc": "秘法齊射達到層數上限時，你的下一個秘法彈幕造成的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_321507",
+     "name": "魔導師之觸",
+     "en_name": "Touch of the Magi",
+     "row": 2,
+     "col": 2,
+     "type": "active",
+     "max_rank": 1,
+     "unlock_level": 29,
+     "spell_ids": [
+      321507
+     ],
+     "plain_desc": "對你的當前目標施加魔導師之觸，累積你對該目標造成傷害的一定比例，持續一段時間。然後對目標造成該傷害量的秘法傷害，並且對附近所有敵人造成較低的傷害。產生。",
+     "hotkey_impact": "放在【鍵 8】，由本程式依燈號與條件自動施放。"
+    },
+    {
+     "id": "mg_arc_1243557",
+     "name": "擴展心智",
+     "en_name": "Expanded Mind",
+     "row": 2,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 43,
+     "spell_ids": [
+      1243557
+     ],
+     "plain_desc": "施放秘法衝擊或秘法脈衝時，獲得。施放秘法光球時，獲得。施放稜光箭時，獲得。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_461260",
+     "name": "聯合團的飾物",
+     "en_name": "Consortium's Bauble",
+     "row": 3,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 49,
+     "spell_ids": [
+      461260
+     ],
+     "plain_desc": "秘法衝擊的法力消耗降低一定比例，傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_1243507",
+     "name": "艾格文秘技",
+     "en_name": "Aegwynn's Technique",
+     "row": 3,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 35,
+     "spell_ids": [
+      1243507
+     ],
+     "plain_desc": "施放魔導師之觸會賦予節能施法。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_321387",
+     "name": "心智開通",
+     "en_name": "Enlightened",
+     "row": 3,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 57,
+     "spell_ids": [
+      321387
+     ],
+     "plain_desc": "根據你當前的法力提高造成的秘法傷害，在法力全滿時最多提高一定比例。根據你當前的法力提高法力恢復速度，在法力耗盡時最多提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_461257",
+     "name": "聚焦水晶",
+     "en_name": "Focusing Crystal",
+     "row": 3,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 51,
+     "spell_ids": [
+      461257
+     ],
+     "plain_desc": "每波秘法飛彈都有一定比例的機率額外賦予。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_384612",
+     "name": "非凡法力學者",
+     "en_name": "Prodigious Savant",
+     "row": 4,
+     "col": 0,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 59,
+     "spell_ids": [
+      384612
+     ],
+     "plain_desc": "秘法充能會使秘法衝擊和秘法彈幕的傷害額外提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_452198",
+     "name": "大發現",
+     "en_name": "Eureka",
+     "row": 4,
+     "col": 1,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 53,
+     "spell_ids": [
+      452198
+     ],
+     "plain_desc": "當法術消耗節能施法時，其傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_1244001",
+     "name": "秘法奇異點",
+     "en_name": "Arcane Singularity",
+     "row": 4,
+     "col": 2,
+     "type": "passive",
+     "max_rank": 2,
+     "unlock_level": 65,
+     "spell_ids": [
+      1244001
+     ],
+     "plain_desc": "秘法齊射的傷害加成提高一定比例。：使你下一個秘法彈幕的傷害提高一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    },
+    {
+     "id": "mg_arc_384858",
+     "name": "光球彈幕",
+     "en_name": "Orb Barrage",
+     "row": 4,
+     "col": 3,
+     "type": "passive",
+     "max_rank": 1,
+     "unlock_level": 69,
+     "spell_ids": [
+      384858
+     ],
+     "plain_desc": "每層秘法齊射都會使秘法彈幕有一定比例機率朝你面前發射秘法光球，但效果強度變為一定比例。",
+     "hotkey_impact": "被動強化：點了就自動生效，不新增按鍵。"
+    }
+   ],
+   "edges": [],
+   "hotkeys": [
+    {
+     "key": "1",
+     "skill": "秘法奔騰",
+     "spell_id": 365350,
+     "category": "核心大爆發",
+     "unlock_level": 24,
+     "resource_hint": "核心大爆發",
+     "required_talent": "mg_arc_365350"
+    },
+    {
+     "key": "2",
+     "skill": "秘法飛彈",
+     "spell_id": 5143,
+     "category": "觸發「節能施法」亮燈優先按",
+     "unlock_level": 8,
+     "resource_hint": "觸發「節能施法」亮燈優先按"
+    },
+    {
+     "key": "3",
+     "skill": "秘法衝擊",
+     "spell_id": 30451,
+     "category": "疊加秘法充能主攻",
+     "unlock_level": 1,
+     "resource_hint": "疊加秘法充能主攻"
+    },
+    {
+     "key": "4",
+     "skill": "秘法彈幕",
+     "spell_id": 44425,
+     "category": "滿 4 層消層／移動瞬發",
+     "unlock_level": 10,
+     "resource_hint": "滿 4 層消層／移動瞬發"
+    },
+    {
+     "key": "5",
+     "skill": "魔爆術",
+     "spell_id": 1449,
+     "category": "近身群怪疊層",
+     "unlock_level": 14,
+     "resource_hint": "近身群怪疊層"
+    },
+    {
+     "key": "6",
+     "skill": "喚醒",
+     "spell_id": 12051,
+     "category": "快速回魔",
+     "unlock_level": 20,
+     "resource_hint": "快速回魔"
+    },
+    {
+     "key": "7",
+     "skill": "法術反制",
+     "spell_id": 2139,
+     "category": "遠程斷法",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 目標可打斷施法燈",
+     "required_block": "interrupt"
+    },
+    {
+     "key": "8",
+     "skill": "魔導師之觸",
+     "spell_id": 321507,
+     "category": "額外爆發／短冷卻",
+     "unlock_level": 29,
+     "resource_hint": "冷卻好就開（王戰／菁英怪效益最高）",
+     "required_talent": "mg_arc_321507"
+    },
+    {
+     "key": "9",
+     "skill": "稜彩屏障",
+     "spell_id": 235450,
+     "category": "自身回血",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身低血量 <60%",
+     "required_block": "lowhp",
+     "required_talent": "mg_cls_235450"
+    },
+    {
+     "key": "0",
+     "skill": "寒冰屏障",
+     "spell_id": 45438,
+     "category": "緊急保命減傷",
+     "unlock_level": 10,
+     "resource_hint": "連動 /eab 自身危急血量 <35%",
+     "required_block": "lowhp",
+     "required_talent": "mg_cls_45438"
+    }
+   ],
+   "builds": {
+    "leveling": {
+     "name": "練等流（Icy Veins 逐級點法・日怒）",
+     "hero_tree": "sunfury",
+     "summary": "Icy Veins 練等指南的逐級點法：每升一級點哪一格都照順序排好。",
+     "one_liner": "秘法飛彈只在節能施法時打，秘法齊射疊夠層數再用秘法彈幕清充能。",
+     "beginner_principle": "單體：稜光箭可用就放 → 4 層秘法充能且秘法齊射 20 層打秘法彈幕 → 節能施法且秘法齊射 <15 層打秘法飛彈 → 秘法靈魂期間秘法彈幕 → 秘法衝擊疊充能填充；爆發時秘法奔騰對齊魔導師之觸。",
+     "opener_burst": "群怪：未滿 4 層充能時用秘法脈衝取代秘法衝擊 → 秘法齊射 12 層以上且秘法光球就緒或有節能施法時秘法彈幕 → 秘法光球 CD 到就放。",
+     "class_points": [
+      {
+       "id": "mg_cls_235450",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 16
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 20
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 28
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 36
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 38
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 44
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 58
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 62
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_sunf_451035",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448601",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448658",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_sunf_449382",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_sunf_1260272",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_sunf_449619",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mg_sunf_1260673",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mg_sunf_1260616",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_sunf_449293",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_sunf_449330",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_sunf_449627",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_sunf_449596",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_arc_5143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_arc_384452",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_arc_231564",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_arc_365350",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_arc_153626",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_arc_414379",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_arc_321420",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_arc_236457",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_arc_321507",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_arc_1243507",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_arc_384651",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_arc_1243557",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mg_arc_1223798",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_arc_461260",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_arc_461257",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mg_arc_452198",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mg_arc_321387",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mg_arc_384612",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "mg_arc_1244001",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "mg_arc_384858",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 秘法衝擊",
+       "text": "【鍵 3 秘法衝擊】可以開始用。秘法衝擊：疊加秘法充能主攻。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 秘法飛彈／秘法彈幕、法術反制、稜彩屏障、寒冰屏障",
+       "text": "【鍵 2 秘法飛彈】可以開始用。秘法飛彈：觸發「節能施法」亮燈優先按。【鍵 4 秘法彈幕】、【鍵 7 法術反制】、【鍵 9 稜彩屏障】、【鍵 0 寒冰屏障】可以開始用。秘法彈幕：滿 4 層消層／移動瞬發；法術反制：遠程斷法；稜彩屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 魔爆術",
+       "text": "【鍵 5 魔爆術】可以開始用。魔爆術：近身群怪疊層。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 喚醒",
+       "text": "【鍵 6 喚醒】可以開始用。喚醒：快速回魔。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 秘法奔騰",
+       "text": "【鍵 1 秘法奔騰】可以開始用。秘法奔騰：核心大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 魔導師之觸",
+       "text": "【鍵 8 魔導師之觸】可以開始用。魔導師之觸：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【日怒】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arcane-mage-leveling-guide",
+      "build": "Leveling Talents（逐級點法）"
+     }
+    },
+    "general_st_sunfury": {
+     "name": "通用單體流（日怒）",
+     "hero_tree": "sunfury",
+     "summary": "Icy Veins 12.1.7 滿級配點（Sunfury Pure Single-Target Build），英雄天賦【日怒】：透過擁抱秘法烈焰，日怒法師能強化最為致命的法術，甚至還能召喚魔焰鳳凰來助戰。",
+     "one_liner": "秘法飛彈只在節能施法時打，秘法齊射疊夠層數再用秘法彈幕清充能。",
+     "beginner_principle": "單體：稜光箭可用就放 → 4 層秘法充能且秘法齊射 20 層打秘法彈幕 → 節能施法且秘法齊射 <15 層打秘法飛彈 → 秘法靈魂期間秘法彈幕 → 秘法衝擊疊充能填充；爆發時秘法奔騰對齊魔導師之觸。",
+     "opener_burst": "群怪：未滿 4 層充能時用秘法脈衝取代秘法衝擊 → 秘法齊射 12 層以上且秘法光球就緒或有節能施法時秘法彈幕 → 秘法光球 CD 到就放。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235450",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_sunf_451035",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448601",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448658",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_sunf_449382",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_sunf_1260272",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_sunf_449619",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mg_sunf_1260673",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mg_sunf_1260616",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_sunf_449293",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_sunf_449330",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_sunf_449627",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_sunf_449596",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_arc_5143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_arc_384452",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_arc_231564",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_arc_365350",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_arc_153626",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_arc_414379",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_arc_321420",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_arc_236457",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_arc_321507",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_arc_1243507",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_arc_384651",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_arc_1243557",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mg_arc_1223798",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_arc_461260",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_arc_461257",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mg_arc_452198",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mg_arc_321387",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mg_arc_384612",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "mg_arc_1244001",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "mg_arc_384858",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 秘法衝擊",
+       "text": "【鍵 3 秘法衝擊】可以開始用。秘法衝擊：疊加秘法充能主攻。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 秘法飛彈／秘法彈幕、法術反制、稜彩屏障、寒冰屏障",
+       "text": "【鍵 2 秘法飛彈】可以開始用。秘法飛彈：觸發「節能施法」亮燈優先按。【鍵 4 秘法彈幕】、【鍵 7 法術反制】、【鍵 9 稜彩屏障】、【鍵 0 寒冰屏障】可以開始用。秘法彈幕：滿 4 層消層／移動瞬發；法術反制：遠程斷法；稜彩屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 魔爆術",
+       "text": "【鍵 5 魔爆術】可以開始用。魔爆術：近身群怪疊層。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 喚醒",
+       "text": "【鍵 6 喚醒】可以開始用。喚醒：快速回魔。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 秘法奔騰",
+       "text": "【鍵 1 秘法奔騰】可以開始用。秘法奔騰：核心大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 魔導師之觸",
+       "text": "【鍵 8 魔導師之觸】可以開始用。魔導師之觸：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【日怒】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arcane-mage-pve-dps-spec-builds-talents",
+      "build": "Sunfury Pure Single-Target Build"
+     }
+    },
+    "raid_sunfury": {
+     "name": "團本流（日怒）",
+     "hero_tree": "sunfury",
+     "summary": "Icy Veins 12.1.7 滿級配點（Sunfury Raid Build），英雄天賦【日怒】：透過擁抱秘法烈焰，日怒法師能強化最為致命的法術，甚至還能召喚魔焰鳳凰來助戰。",
+     "one_liner": "秘法飛彈只在節能施法時打，秘法齊射疊夠層數再用秘法彈幕清充能。",
+     "beginner_principle": "單體：稜光箭可用就放 → 4 層秘法充能且秘法齊射 20 層打秘法彈幕 → 節能施法且秘法齊射 <15 層打秘法飛彈 → 秘法靈魂期間秘法彈幕 → 秘法衝擊疊充能填充；爆發時秘法奔騰對齊魔導師之觸。",
+     "opener_burst": "群怪：未滿 4 層充能時用秘法脈衝取代秘法衝擊 → 秘法齊射 12 層以上且秘法光球就緒或有節能施法時秘法彈幕 → 秘法光球 CD 到就放。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235450",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_sunf_451035",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448601",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448658",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_sunf_449382",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_sunf_1260272",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_sunf_449619",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mg_sunf_1260673",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mg_sunf_1260616",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_sunf_449293",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_sunf_449330",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_sunf_449627",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_sunf_449596",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_arc_5143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_arc_384452",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_arc_231564",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_arc_365350",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_arc_153626",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_arc_414379",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_arc_321420",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_arc_236457",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_arc_321507",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_arc_1243507",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_arc_384651",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_arc_1243557",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mg_arc_1223798",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_arc_461260",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_arc_461257",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mg_arc_452198",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mg_arc_321387",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mg_arc_384612",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "mg_arc_1244001",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "mg_arc_384858",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 秘法衝擊",
+       "text": "【鍵 3 秘法衝擊】可以開始用。秘法衝擊：疊加秘法充能主攻。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 秘法飛彈／秘法彈幕、法術反制、稜彩屏障、寒冰屏障",
+       "text": "【鍵 2 秘法飛彈】可以開始用。秘法飛彈：觸發「節能施法」亮燈優先按。【鍵 4 秘法彈幕】、【鍵 7 法術反制】、【鍵 9 稜彩屏障】、【鍵 0 寒冰屏障】可以開始用。秘法彈幕：滿 4 層消層／移動瞬發；法術反制：遠程斷法；稜彩屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 魔爆術",
+       "text": "【鍵 5 魔爆術】可以開始用。魔爆術：近身群怪疊層。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 喚醒",
+       "text": "【鍵 6 喚醒】可以開始用。喚醒：快速回魔。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 秘法奔騰",
+       "text": "【鍵 1 秘法奔騰】可以開始用。秘法奔騰：核心大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 魔導師之觸",
+       "text": "【鍵 8 魔導師之觸】可以開始用。魔導師之觸：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【日怒】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arcane-mage-pve-dps-spec-builds-talents",
+      "build": "Sunfury Raid Build"
+     }
+    },
+    "mplus_sunfury": {
+     "name": "傳奇鑰石流（日怒）",
+     "hero_tree": "sunfury",
+     "summary": "Icy Veins 12.1.7 滿級配點（Sunfury Mythic+ Build），英雄天賦【日怒】：透過擁抱秘法烈焰，日怒法師能強化最為致命的法術，甚至還能召喚魔焰鳳凰來助戰。",
+     "one_liner": "秘法飛彈只在節能施法時打，秘法齊射疊夠層數再用秘法彈幕清充能。",
+     "beginner_principle": "單體：稜光箭可用就放 → 4 層秘法充能且秘法齊射 20 層打秘法彈幕 → 節能施法且秘法齊射 <15 層打秘法飛彈 → 秘法靈魂期間秘法彈幕 → 秘法衝擊疊充能填充；爆發時秘法奔騰對齊魔導師之觸。",
+     "opener_burst": "群怪：未滿 4 層充能時用秘法脈衝取代秘法衝擊 → 秘法齊射 12 層以上且秘法光球就緒或有節能施法時秘法彈幕 → 秘法光球 CD 到就放。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235450",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_sunf_451035",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448601",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448658",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_sunf_449382",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_sunf_1260272",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_sunf_449619",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mg_sunf_1260673",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mg_sunf_1260616",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_sunf_449293",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_sunf_449330",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_sunf_449627",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_sunf_449596",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_arc_5143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_arc_384452",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_arc_231564",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_arc_365350",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_arc_153626",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_arc_414379",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_arc_321420",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_arc_236457",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_arc_321507",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_arc_1243507",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_arc_384651",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_arc_1243557",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mg_arc_1223798",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_arc_461260",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_arc_461257",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mg_arc_452198",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mg_arc_321387",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mg_arc_384612",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "mg_arc_1244001",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "mg_arc_384858",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 秘法衝擊",
+       "text": "【鍵 3 秘法衝擊】可以開始用。秘法衝擊：疊加秘法充能主攻。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 秘法飛彈／秘法彈幕、法術反制、稜彩屏障、寒冰屏障",
+       "text": "【鍵 2 秘法飛彈】可以開始用。秘法飛彈：觸發「節能施法」亮燈優先按。【鍵 4 秘法彈幕】、【鍵 7 法術反制】、【鍵 9 稜彩屏障】、【鍵 0 寒冰屏障】可以開始用。秘法彈幕：滿 4 層消層／移動瞬發；法術反制：遠程斷法；稜彩屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 魔爆術",
+       "text": "【鍵 5 魔爆術】可以開始用。魔爆術：近身群怪疊層。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 喚醒",
+       "text": "【鍵 6 喚醒】可以開始用。喚醒：快速回魔。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 秘法奔騰",
+       "text": "【鍵 1 秘法奔騰】可以開始用。秘法奔騰：核心大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 魔導師之觸",
+       "text": "【鍵 8 魔導師之觸】可以開始用。魔導師之觸：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【日怒】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arcane-mage-pve-dps-spec-builds-talents",
+      "build": "Sunfury Mythic+ Build"
+     }
+    },
+    "delve_sunfury": {
+     "name": "探究單刷流（日怒）",
+     "hero_tree": "sunfury",
+     "summary": "Icy Veins 12.1.7 滿級配點（Sunfury Delve Build），英雄天賦【日怒】：透過擁抱秘法烈焰，日怒法師能強化最為致命的法術，甚至還能召喚魔焰鳳凰來助戰。",
+     "one_liner": "秘法飛彈只在節能施法時打，秘法齊射疊夠層數再用秘法彈幕清充能。",
+     "beginner_principle": "單體：稜光箭可用就放 → 4 層秘法充能且秘法齊射 20 層打秘法彈幕 → 節能施法且秘法齊射 <15 層打秘法飛彈 → 秘法靈魂期間秘法彈幕 → 秘法衝擊疊充能填充；爆發時秘法奔騰對齊魔導師之觸。",
+     "opener_burst": "群怪：未滿 4 層充能時用秘法脈衝取代秘法衝擊 → 秘法齊射 12 層以上且秘法光球就緒或有節能施法時秘法彈幕 → 秘法光球 CD 到就放。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235450",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_sunf_451035",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448601",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_sunf_448658",
+       "rank": 1,
+       "at_level": 72
+      },
+      {
+       "id": "mg_sunf_449382",
+       "rank": 1,
+       "at_level": 73
+      },
+      {
+       "id": "mg_sunf_1260272",
+       "rank": 1,
+       "at_level": 74
+      },
+      {
+       "id": "mg_sunf_449619",
+       "rank": 1,
+       "at_level": 75
+      },
+      {
+       "id": "mg_sunf_1260673",
+       "rank": 1,
+       "at_level": 77
+      },
+      {
+       "id": "mg_sunf_1260616",
+       "rank": 1,
+       "at_level": 78
+      },
+      {
+       "id": "mg_sunf_449293",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_sunf_449330",
+       "rank": 1,
+       "at_level": 80
+      },
+      {
+       "id": "mg_sunf_449627",
+       "rank": 1,
+       "at_level": 86
+      },
+      {
+       "id": "mg_sunf_449596",
+       "rank": 1,
+       "at_level": 89
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_arc_5143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_arc_384452",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_arc_231564",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_arc_365350",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_arc_153626",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_arc_414379",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_arc_321420",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_arc_236457",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_arc_321507",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_arc_1243507",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_arc_384651",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_arc_1243557",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mg_arc_1223798",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_arc_461260",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_arc_461257",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mg_arc_452198",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mg_arc_321387",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mg_arc_384612",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "mg_arc_1244001",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "mg_arc_384858",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 秘法衝擊",
+       "text": "【鍵 3 秘法衝擊】可以開始用。秘法衝擊：疊加秘法充能主攻。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 秘法飛彈／秘法彈幕、法術反制、稜彩屏障、寒冰屏障",
+       "text": "【鍵 2 秘法飛彈】可以開始用。秘法飛彈：觸發「節能施法」亮燈優先按。【鍵 4 秘法彈幕】、【鍵 7 法術反制】、【鍵 9 稜彩屏障】、【鍵 0 寒冰屏障】可以開始用。秘法彈幕：滿 4 層消層／移動瞬發；法術反制：遠程斷法；稜彩屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 魔爆術",
+       "text": "【鍵 5 魔爆術】可以開始用。魔爆術：近身群怪疊層。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 喚醒",
+       "text": "【鍵 6 喚醒】可以開始用。喚醒：快速回魔。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 秘法奔騰",
+       "text": "【鍵 1 秘法奔騰】可以開始用。秘法奔騰：核心大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 魔導師之觸",
+       "text": "【鍵 8 魔導師之觸】可以開始用。魔導師之觸：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【日怒】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arcane-mage-pve-dps-spec-builds-talents",
+      "build": "Sunfury Delve Build"
+     }
+    },
+    "general_st_spellslinger": {
+     "name": "通用單體流（拋法者）",
+     "hero_tree": "spellslinger",
+     "summary": "Icy Veins 12.1.7 滿級配點（Spellslinger Pure Single-Target Build），英雄天賦【拋法者】：掌握魔法不穩定的特性讓拋法者能分裂魔法力量，進而創造出強大且不穩定的全新效果。",
+     "one_liner": "秘法飛彈只在節能施法時打，秘法齊射疊夠層數再用秘法彈幕清充能。",
+     "beginner_principle": "單體：稜光箭可用就放 → 4 層秘法充能且秘法齊射 20 層打秘法彈幕 → 節能施法且秘法齊射 <15 層打秘法飛彈 → 秘法靈魂期間秘法彈幕 → 秘法衝擊疊充能填充；爆發時秘法奔騰對齊魔導師之觸。",
+     "opener_burst": "群怪：未滿 4 層充能時用秘法脈衝取代秘法衝擊 → 秘法齊射 12 層以上且秘法光球就緒或有節能施法時秘法彈幕 → 秘法光球 CD 到就放。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235450",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_spel_443739",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_spel_444256",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_1280165",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444719",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444483",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444752",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444827",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_443783",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444986",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_470021",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444968",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_1261082",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_arc_5143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_arc_384452",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_arc_231564",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_arc_365350",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_arc_153626",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_arc_414379",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_arc_321420",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_arc_236457",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_arc_321507",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_arc_1243507",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_arc_384651",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_arc_1243557",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mg_arc_1223798",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_arc_461260",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_arc_461257",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mg_arc_452198",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mg_arc_321387",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mg_arc_384612",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "mg_arc_1244001",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "mg_arc_384858",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 秘法衝擊",
+       "text": "【鍵 3 秘法衝擊】可以開始用。秘法衝擊：疊加秘法充能主攻。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 秘法飛彈／秘法彈幕、法術反制、稜彩屏障、寒冰屏障",
+       "text": "【鍵 2 秘法飛彈】可以開始用。秘法飛彈：觸發「節能施法」亮燈優先按。【鍵 4 秘法彈幕】、【鍵 7 法術反制】、【鍵 9 稜彩屏障】、【鍵 0 寒冰屏障】可以開始用。秘法彈幕：滿 4 層消層／移動瞬發；法術反制：遠程斷法；稜彩屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 魔爆術",
+       "text": "【鍵 5 魔爆術】可以開始用。魔爆術：近身群怪疊層。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 喚醒",
+       "text": "【鍵 6 喚醒】可以開始用。喚醒：快速回魔。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 秘法奔騰",
+       "text": "【鍵 1 秘法奔騰】可以開始用。秘法奔騰：核心大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 魔導師之觸",
+       "text": "【鍵 8 魔導師之觸】可以開始用。魔導師之觸：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【拋法者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arcane-mage-pve-dps-spec-builds-talents",
+      "build": "Spellslinger Pure Single-Target Build"
+     }
+    },
+    "raid_spellslinger": {
+     "name": "團本流（拋法者）",
+     "hero_tree": "spellslinger",
+     "summary": "Icy Veins 12.1.7 滿級配點（Spellslinger Raid Build），英雄天賦【拋法者】：掌握魔法不穩定的特性讓拋法者能分裂魔法力量，進而創造出強大且不穩定的全新效果。",
+     "one_liner": "秘法飛彈只在節能施法時打，秘法齊射疊夠層數再用秘法彈幕清充能。",
+     "beginner_principle": "單體：稜光箭可用就放 → 4 層秘法充能且秘法齊射 20 層打秘法彈幕 → 節能施法且秘法齊射 <15 層打秘法飛彈 → 秘法靈魂期間秘法彈幕 → 秘法衝擊疊充能填充；爆發時秘法奔騰對齊魔導師之觸。",
+     "opener_burst": "群怪：未滿 4 層充能時用秘法脈衝取代秘法衝擊 → 秘法齊射 12 層以上且秘法光球就緒或有節能施法時秘法彈幕 → 秘法光球 CD 到就放。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235450",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_spel_443739",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_spel_444256",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_1280165",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444719",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444483",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444752",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444827",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_443783",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444986",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_470021",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444968",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_1261082",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_arc_5143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_arc_384452",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_arc_231564",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_arc_365350",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_arc_153626",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_arc_414379",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_arc_321420",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_arc_236457",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_arc_321507",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_arc_1243507",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_arc_384651",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_arc_1243557",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mg_arc_1223798",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_arc_461260",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_arc_461257",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mg_arc_452198",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mg_arc_321387",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mg_arc_384612",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "mg_arc_1244001",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "mg_arc_384858",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 秘法衝擊",
+       "text": "【鍵 3 秘法衝擊】可以開始用。秘法衝擊：疊加秘法充能主攻。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 秘法飛彈／秘法彈幕、法術反制、稜彩屏障、寒冰屏障",
+       "text": "【鍵 2 秘法飛彈】可以開始用。秘法飛彈：觸發「節能施法」亮燈優先按。【鍵 4 秘法彈幕】、【鍵 7 法術反制】、【鍵 9 稜彩屏障】、【鍵 0 寒冰屏障】可以開始用。秘法彈幕：滿 4 層消層／移動瞬發；法術反制：遠程斷法；稜彩屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 魔爆術",
+       "text": "【鍵 5 魔爆術】可以開始用。魔爆術：近身群怪疊層。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 喚醒",
+       "text": "【鍵 6 喚醒】可以開始用。喚醒：快速回魔。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 秘法奔騰",
+       "text": "【鍵 1 秘法奔騰】可以開始用。秘法奔騰：核心大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 魔導師之觸",
+       "text": "【鍵 8 魔導師之觸】可以開始用。魔導師之觸：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【拋法者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arcane-mage-pve-dps-spec-builds-talents",
+      "build": "Spellslinger Raid Build"
+     }
+    },
+    "mplus_spellslinger": {
+     "name": "傳奇鑰石流（拋法者）",
+     "hero_tree": "spellslinger",
+     "summary": "Icy Veins 12.1.7 滿級配點（Spellslinger Mythic+ Build），英雄天賦【拋法者】：掌握魔法不穩定的特性讓拋法者能分裂魔法力量，進而創造出強大且不穩定的全新效果。",
+     "one_liner": "秘法飛彈只在節能施法時打，秘法齊射疊夠層數再用秘法彈幕清充能。",
+     "beginner_principle": "單體：稜光箭可用就放 → 4 層秘法充能且秘法齊射 20 層打秘法彈幕 → 節能施法且秘法齊射 <15 層打秘法飛彈 → 秘法靈魂期間秘法彈幕 → 秘法衝擊疊充能填充；爆發時秘法奔騰對齊魔導師之觸。",
+     "opener_burst": "群怪：未滿 4 層充能時用秘法脈衝取代秘法衝擊 → 秘法齊射 12 層以上且秘法光球就緒或有節能施法時秘法彈幕 → 秘法光球 CD 到就放。",
+     "class_points": [
+      {
+       "id": "mg_cls_342245",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_235450",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_45438",
+       "rank": 1,
+       "at_level": 10
+      },
+      {
+       "id": "mg_cls_1244090",
+       "rank": 1,
+       "at_level": 12
+      },
+      {
+       "id": "mg_cls_342249",
+       "rank": 2,
+       "at_level": 14
+      },
+      {
+       "id": "mg_cls_458437",
+       "rank": 1,
+       "at_level": 18
+      },
+      {
+       "id": "mg_cls_383092",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382424",
+       "rank": 2,
+       "at_level": 22
+      },
+      {
+       "id": "mg_cls_382297",
+       "rank": 1,
+       "at_level": 26
+      },
+      {
+       "id": "mg_cls_55342",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382493",
+       "rank": 1,
+       "at_level": 32
+      },
+      {
+       "id": "mg_cls_382490",
+       "rank": 1,
+       "at_level": 34
+      },
+      {
+       "id": "mg_cls_382268",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244105",
+       "rank": 1,
+       "at_level": 50
+      },
+      {
+       "id": "mg_cls_1244107",
+       "rank": 1,
+       "at_level": 52
+      },
+      {
+       "id": "mg_cls_455428",
+       "rank": 1,
+       "at_level": 54
+      },
+      {
+       "id": "mg_cls_414658",
+       "rank": 1,
+       "at_level": 60
+      }
+     ],
+     "hero_points": [
+      {
+       "id": "mg_spel_443739",
+       "rank": 1,
+       "at_level": 71
+      },
+      {
+       "id": "mg_spel_444256",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_1280165",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444719",
+       "rank": 1,
+       "at_level": 79
+      },
+      {
+       "id": "mg_spel_444483",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444752",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_444827",
+       "rank": 1,
+       "at_level": 85
+      },
+      {
+       "id": "mg_spel_443783",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444986",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_470021",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_444968",
+       "rank": 1,
+       "at_level": 90
+      },
+      {
+       "id": "mg_spel_1261082",
+       "rank": 1,
+       "at_level": 90
+      }
+     ],
+     "spec_points": [
+      {
+       "id": "mg_arc_5143",
+       "rank": 1,
+       "at_level": 11
+      },
+      {
+       "id": "mg_arc_384452",
+       "rank": 1,
+       "at_level": 13
+      },
+      {
+       "id": "mg_arc_231564",
+       "rank": 1,
+       "at_level": 15
+      },
+      {
+       "id": "mg_arc_365350",
+       "rank": 1,
+       "at_level": 19
+      },
+      {
+       "id": "mg_arc_153626",
+       "rank": 1,
+       "at_level": 21
+      },
+      {
+       "id": "mg_arc_414379",
+       "rank": 1,
+       "at_level": 23
+      },
+      {
+       "id": "mg_arc_321420",
+       "rank": 1,
+       "at_level": 25
+      },
+      {
+       "id": "mg_arc_236457",
+       "rank": 1,
+       "at_level": 27
+      },
+      {
+       "id": "mg_arc_321507",
+       "rank": 1,
+       "at_level": 29
+      },
+      {
+       "id": "mg_arc_1243507",
+       "rank": 1,
+       "at_level": 35
+      },
+      {
+       "id": "mg_arc_384651",
+       "rank": 1,
+       "at_level": 41
+      },
+      {
+       "id": "mg_arc_1243557",
+       "rank": 1,
+       "at_level": 43
+      },
+      {
+       "id": "mg_arc_1223798",
+       "rank": 1,
+       "at_level": 45
+      },
+      {
+       "id": "mg_arc_461260",
+       "rank": 1,
+       "at_level": 49
+      },
+      {
+       "id": "mg_arc_461257",
+       "rank": 1,
+       "at_level": 51
+      },
+      {
+       "id": "mg_arc_452198",
+       "rank": 1,
+       "at_level": 53
+      },
+      {
+       "id": "mg_arc_321387",
+       "rank": 1,
+       "at_level": 57
+      },
+      {
+       "id": "mg_arc_384612",
+       "rank": 2,
+       "at_level": 59
+      },
+      {
+       "id": "mg_arc_1244001",
+       "rank": 2,
+       "at_level": 65
+      },
+      {
+       "id": "mg_arc_384858",
+       "rank": 1,
+       "at_level": 69
+      }
+     ],
+     "stage_guides": [
+      {
+       "min_level": 1,
+       "title": "Lv.1 解鎖 秘法衝擊",
+       "text": "【鍵 3 秘法衝擊】可以開始用。秘法衝擊：疊加秘法充能主攻。"
+      },
+      {
+       "min_level": 8,
+       "title": "Lv.8～10 解鎖 秘法飛彈／秘法彈幕、法術反制、稜彩屏障、寒冰屏障",
+       "text": "【鍵 2 秘法飛彈】可以開始用。秘法飛彈：觸發「節能施法」亮燈優先按。【鍵 4 秘法彈幕】、【鍵 7 法術反制】、【鍵 9 稜彩屏障】、【鍵 0 寒冰屏障】可以開始用。秘法彈幕：滿 4 層消層／移動瞬發；法術反制：遠程斷法；稜彩屏障：自身回血；寒冰屏障：緊急保命減傷。"
+      },
+      {
+       "min_level": 14,
+       "title": "Lv.14 解鎖 魔爆術",
+       "text": "【鍵 5 魔爆術】可以開始用。魔爆術：近身群怪疊層。"
+      },
+      {
+       "min_level": 20,
+       "title": "Lv.20 解鎖 喚醒",
+       "text": "【鍵 6 喚醒】可以開始用。喚醒：快速回魔。"
+      },
+      {
+       "min_level": 24,
+       "title": "Lv.24 解鎖 秘法奔騰",
+       "text": "【鍵 1 秘法奔騰】可以開始用。秘法奔騰：核心大爆發。"
+      },
+      {
+       "min_level": 29,
+       "title": "Lv.29 解鎖 魔導師之觸",
+       "text": "【鍵 8 魔導師之觸】可以開始用。魔導師之觸：額外爆發／短冷卻。"
+      },
+      {
+       "min_level": 71,
+       "title": "Lv.71 英雄天賦",
+       "text": "照流派點【拋法者】英雄天賦（多為被動強化），按鍵不變。"
+      }
+     ],
+     "source": {
+      "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+      "url": "https://www.icy-veins.com/wow/arcane-mage-pve-dps-spec-builds-talents",
+      "build": "Spellslinger Mythic+ Build"
+     }
+    }
+   }
+  }
+ },
+ "aoe_priorities": {
+  "arcane": [
+   "Skill_1",
+   "Skill_5",
+   "Skill_4",
+   "Skill_2",
+   "Skill_3",
+   "Skill_6",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "fire": [
+   "Skill_1",
+   "Skill_6",
+   "Skill_3",
+   "Skill_4",
+   "Skill_2",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ],
+  "frost": [
+   "Skill_1",
+   "Skill_4",
+   "Skill_6",
+   "Skill_2",
+   "Skill_3",
+   "Skill_5",
+   "Skill_7",
+   "Skill_8",
+   "Skill_9",
+   "Skill_0"
+  ]
+ },
+ "draft": {
+  "arcane": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "fire": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  },
+  "frost": {
+   "combat_mode": "auto",
+   "lowhp_key": "9",
+   "interrupt_key": "7"
+  }
+ },
+ "sources": [
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/arcane-mage-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/arcane-mage-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/fire-mage-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/fire-mage-leveling-guide"
+  },
+  {
+   "site": "Icy Veins 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/frost-mage-pve-dps-spec-builds-talents"
+  },
+  {
+   "site": "Icy Veins 練等指南 12.1.7（2026-11-30 更新）",
+   "url": "https://www.icy-veins.com/wow/frost-mage-leveling-guide"
+  }
+ ]
+}

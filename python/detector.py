@@ -1,6 +1,6 @@
 """Deadline worker. No Tk, file writes, ACK waits, or GUI callbacks in hot path."""
 import copy, queue, threading, time
-from aoe_mode import AoeTargetController, validate as validate_aoe_mode
+from aoe_mode import AoeTargetController, sample_auto_block, validate as validate_aoe_mode
 from cast_guard import allow_key_set, sample_cast_guard, validate as validate_cast_guard
 from boss_priority import sample_boss_node, validate as validate_boss_priority
 from party_healer import PartyBarScanner, PartyHealerEngine, validate as validate_party_healer
@@ -22,7 +22,8 @@ from mark_icon import (
     MarkIconDetector,
 )
 from mark_opener import OpenerMark, mark_settings, MARK_SPELL_ID
-from skill_model import SKILL_PRIORITY, skill_command, normalize_skill_priority
+import profession_assist
+from skill_model import SKILL_PRIORITY, ALL_SKILL_SLOTS, skill_command, normalize_skill_priority
 
 def sample_node(vision, node, pixels=None):
     size={'single_pixel':1,'3x3':3,'5x5':5}[node.get('sample_mode','single_pixel')]
@@ -42,7 +43,7 @@ def sample_node(vision, node, pixels=None):
         'total_pixels':len(pixels),'ratio':ratio,'mode':node['mode'],**metadata}
 
 class DetectorWorker:
-    def __init__(self,nodes,sender,vision_factory,interval=.01,clock=time.monotonic,combat_mode='auto',hunter_mark_mode='off',hunter_mark_key='3',hunter_mark_retry_ms=500,hunter_mark_max_attempts=2,hunter_mark_detect_mode='both',hunter_mark_icon_roi=DEFAULT_ICON_ROI,hunter_mark_icon_size=DEFAULT_ICON_SIZE,hunter_mark_icon_threshold=DEFAULT_ICON_THRESHOLD,mark_icon_detector=None,cast_guard=None,mark_trace=None,output_observer=None,skill_priority=None,boss_priority=None,aoe_mode=None,aoe_controller=None,party_healer=None,dispel_guard=None,reflex_guard=None,heartbeat_guard=None,priority_boosts=None,combat_recorder=None,identity_guard=None,expected_identity=None):
+    def __init__(self,nodes,sender,vision_factory,interval=.01,clock=time.monotonic,combat_mode='auto',hunter_mark_mode='off',hunter_mark_key='3',hunter_mark_retry_ms=500,hunter_mark_max_attempts=2,hunter_mark_detect_mode='both',hunter_mark_icon_roi=DEFAULT_ICON_ROI,hunter_mark_icon_size=DEFAULT_ICON_SIZE,hunter_mark_icon_threshold=DEFAULT_ICON_THRESHOLD,mark_icon_detector=None,cast_guard=None,mark_trace=None,output_observer=None,skill_priority=None,boss_priority=None,aoe_mode=None,aoe_controller=None,party_healer=None,dispel_guard=None,reflex_guard=None,heartbeat_guard=None,priority_boosts=None,combat_recorder=None,identity_guard=None,expected_identity=None,profession_assist_cfg=None):
         if combat_mode not in ('auto','manual_first_hit'):raise ValueError('Unknown combat_mode')
         self.cast_guard=validate_cast_guard(cast_guard)
         self.cast_allow_keys=allow_key_set(self.cast_guard)
@@ -112,19 +113,29 @@ class DetectorWorker:
         self.output_observer=output_observer
         # 戰鬥紀錄器（combat_recorder.CombatRecorder）：只排入佇列，寫檔在它自己的背景執行緒
         self.combat_recorder=combat_recorder
+        # 專業輔助（戰後自動拾取／剝皮）：純脫戰排程，進戰立即讓位
+        self.profession_assist=profession_assist.ProfessionAssistController(profession_assist_cfg)
     def _rec(self,method,**kwargs):
         # 紀錄失敗絕不能改變決策或阻擋送鍵
         r=self.combat_recorder
         if r is None:return
         try:getattr(r,method)(self.clock(),**kwargs)
         except Exception:pass
+    def _moving(self):
+        # 只給戰鬥紀錄統計用（鍵盤 WASD／滑鼠左右鍵），不影響決策
+        try:
+            import movement_probe
+            return movement_probe.is_moving()
+        except Exception:
+            return False
     def _rec_frame(self,conditions,active_priority,gate,reason):
         # 這一輪有取樣到戰鬥節點才用它判斷「戰鬥中」；auto 模式通常不取樣戰鬥節點，改用「有目標」
         active=bool(conditions['Node_Combat']) if 'Node_Combat' in conditions and self.nodes.get('Node_Combat',{}).get('enabled',False) else bool(conditions.get('Node_Target'))
-        lit={n for n in SKILL_PRIORITY if conditions.get(n) and self.nodes.get(n,{}).get('enabled',False)}
+        lit={n for n in ALL_SKILL_SLOTS if conditions.get(n) and self.nodes.get(n,{}).get('enabled',False)}
         self._rec('frame',active=active,gate=gate,lit=lit,chosen=self.brain.chosen_skill,
             arbitration=self.brain.arbitration,priority=tuple(active_priority),
-            casting=bool(conditions.get('Node_Casting')),aoe=self.aoe_controller.is_active(),reason=reason)
+            casting=bool(conditions.get('Node_Casting')),aoe=self.aoe_controller.is_active(),reason=reason,
+            moving=self._moving())
     def trace_call(self,method,*args,**kwargs):
         # Evidence failure must never change a decision or block command submission.
         try:
@@ -266,11 +277,11 @@ class DetectorWorker:
             return conditions,details
         enabled={
             name:self.nodes[name]
-            for name in SKILL_PRIORITY
-            if self.nodes[name]['enabled'] and (not casting or skill_command(name)['key'] in self.cast_allow_keys)
+            for name in ALL_SKILL_SLOTS
+            if name in self.nodes and self.nodes[name].get('enabled',False) and (not casting or skill_command(name)['key'] in self.cast_allow_keys)
         }
         batch=vision.capture_nodes(enabled) if hasattr(vision,'capture_nodes') else {}
-        for name in SKILL_PRIORITY:
+        for name in ALL_SKILL_SLOTS:
             if name in enabled:conditions[name],details[name]=sample_node(vision,enabled[name],batch.get(name))
         for index,rule in enumerate(self.priority_boosts):
             # 技能本身沒啟用（或施法中不允許）時不取樣，也不會插隊
@@ -347,6 +358,14 @@ class DetectorWorker:
             if self.output_observer:self.output_observer.unknown(self,exc)
             raise  # Unknown never reaches observe(False), poll, or sender.
         self.trace_call("scan",self,conditions,details)
+        # 自動判別群怪：讀 /eab「附近敵人數」色塊，連續亮就切 AoE 順序、連續熄就切回（只關自動開的）
+        if self.aoe_controller.auto_detect_ready():
+            try:
+                aoe_lit,aoe_detail=sample_auto_block(vision,self.aoe_mode)
+            except Exception:
+                aoe_lit,aoe_detail=False,{'error':True}
+            details['Node_AoE_Auto']=dict(aoe_detail,lit=aoe_lit)
+            self.aoe_controller.observe_auto(aoe_lit,now=self.clock())
         # 先推進 AoE 狀態機並發出切換／警告事件，確保後續技能順位立即反映最新模式
         for aoe_ev in self.aoe_controller.observe(
             node_target=bool(conditions.get('Node_Target')),
@@ -522,6 +541,21 @@ class DetectorWorker:
                 scheduling_error_ms=(actual-deadline)*1000,outcome='queued' if queued else 'queue_rejected')
             # Next loop resamples every enabled skill; no remembered winner bypass.
             self.brain.complete_dispatch(name)
+        # 專業輔助（戰後拾取／剝皮）：僅在脫戰且本輪沒有送出任何戰鬥／補血／反射指令時推進
+        if not heal_sent and not reflex_sent and not dispel_sent and not opener_sent and not aoe_tab_sent and self.brain.chosen_skill is None:
+            prof_act=self.profession_assist.step(
+                in_combat=bool(conditions.get('Node_Combat')),
+                moving=self._moving(),
+                now=self.clock(),
+            )
+            if prof_act is not None:
+                p_cmd, p_src=prof_act
+                with self.lock:
+                    if not self.stop_event.is_set():
+                        actual=self.clock()
+                        queued=bool(self.sender(p_cmd,source_node=p_src,schedule={'deadline':actual,'chosen_delay_ms':0,'first_detected_time':actual}))
+                        self.dispatch_count+=int(queued)
+                        self._rec('dispatch',source=p_src,key=p_cmd.get('key'),queued=queued)
         self.scan_count+=1;self.samples.append((self.clock()-t)*1000)
         self.last_snapshot={'combat_mode':self.combat_mode,'hunter_mark_mode':self.mark_mode,
             'hunter_mark_detect_mode':self.mark_detect_mode,
@@ -542,7 +576,7 @@ class DetectorWorker:
         now=self.clock();pending=self.brain.pending
         return dict(hunter_mark_mode=self.mark_mode,opener_pending_deadline=self.opener.pending,combat_mode=self.combat_mode,scan_count=self.scan_count,scan_hz=self.scan_count/max(now-self.started,1e-9),
             avg_scan_ms=sum(self.samples)/max(len(self.samples),1),max_scan_ms=max(self.samples,default=0),
-            enabled_skill_count=sum(self.nodes[n]['enabled'] for n in SKILL_PRIORITY),
+            enabled_skill_count=sum(1 for n in ALL_SKILL_SLOTS if self.nodes.get(n,{}).get('enabled',False)),
             pending_skill=next(iter(pending),None),
             pending_remaining_ms=max(0,(next(iter(pending.values()))[0]-now)*1000) if pending else 0,
             aoe_active=self.aoe_controller.is_active(),
@@ -551,13 +585,69 @@ class DetectorWorker:
             heartbeat_hold_count=self.heartbeat_hold_count,
             identity_state=self.identity.state if self.identity.enabled else 'disabled',
             identity_hold_count=self.identity_hold_count)
+    def _compute_frame_rect(self):
+        """計算所有啟用色塊的最小外接矩形 (left, top, width, height)，避免每輪全螢幕 BitBlt。"""
+        pts = []
+        for n in (self.nodes or {}).values():
+            if isinstance(n, dict) and n.get('enabled') and n.get('coordinate_mode', 'desktop_absolute') == 'desktop_absolute':
+                if isinstance(n.get('x'), (int, float)) and isinstance(n.get('y'), (int, float)):
+                    pts.append((int(n['x']), int(n['y'])))
+        hb_cfg = getattr(self.heartbeat, 'cfg', None) or {}
+        if self.heartbeat.enabled and isinstance(hb_cfg.get('x'), (int, float)) and isinstance(hb_cfg.get('y'), (int, float)):
+            pts.append((int(hb_cfg['x']), int(hb_cfg['y'])))
+        for k_x, k_y, flag in (('lowhp_x', 'lowhp_y', 'lowhp_enabled'), ('interrupt_x', 'interrupt_y', 'interrupt_enabled')):
+            if self.reflex_guard.get(flag) and isinstance(self.reflex_guard.get(k_x), (int, float)) and isinstance(self.reflex_guard.get(k_y), (int, float)):
+                pts.append((int(self.reflex_guard[k_x]), int(self.reflex_guard[k_y])))
+        aoe_cfg = getattr(self.aoe_controller, 'cfg', {}) or {}
+        if aoe_cfg.get('enabled') and aoe_cfg.get('auto_detect') and aoe_cfg.get('auto_x', -1) >= 0:
+            pts.append((int(aoe_cfg['auto_x']), int(aoe_cfg['auto_y'])))
+        if not pts:
+            return None
+        x0 = min(p[0] for p in pts) - 8
+        y0 = min(p[1] for p in pts) - 8
+        x1 = max(p[0] for p in pts) + 8
+        y1 = max(p[1] for p in pts) + 8
+        w, h = x1 - x0, y1 - y0
+        if w <= 0 or h <= 0 or (w * h) > 600000:
+            return None
+        return (x0, y0, w, h)
+
     def run(self):
         vision=None;self.started=self.clock();next_diag=self.started+.5;next_perf=self.started+1
         self.trace_call("begin",self)
         try:
             vision=self.vision_factory()  # MSS MUST be created and used on this same thread.
+            frame_rect = self._compute_frame_rect()
+            consec_grab_err = 0
             while not self.stop_event.is_set():
-                begin=self.clock();self.step(vision);now=self.clock()
+                begin=self.clock()
+                try:
+                    if hasattr(vision, 'begin_frame') and frame_rect is not None:
+                        vision.begin_frame(frame_rect)
+                    self.step(vision)
+                    consec_grab_err = 0
+                except Exception as exc:
+                    msg = str(exc)
+                    is_transient = ('BitBlt' in msg or 'ScreenShotError' in type(exc).__name__ or 'graphics' in msg.lower())
+                    consec_grab_err += 1
+                    if is_transient and consec_grab_err <= 20:
+                        try:
+                            if vision and hasattr(vision, 'close'):
+                                vision.close()
+                        except Exception:
+                            pass
+                        self.stop_event.wait(0.15)
+                        if not self.stop_event.is_set():
+                            vision = self.vision_factory()
+                        continue
+                    raise
+                finally:
+                    if hasattr(vision, 'end_frame'):
+                        try:
+                            vision.end_frame()
+                        except Exception:
+                            pass
+                now=self.clock()
                 if now>=next_diag:
                     self.emit('VISION_SNAPSHOT',**self.last_snapshot);next_diag=now+.5
                 if now>=next_perf:
@@ -566,7 +656,8 @@ class DetectorWorker:
                 if self.opener.pending is not None:deadline=min(deadline,self.opener.pending)
                 aoe_deadline=self.aoe_controller.next_deadline()
                 if aoe_deadline is not None:deadline=min(deadline,aoe_deadline)
-                self.stop_event.wait(max(0,min(begin+self.interval,deadline)-self.clock()))
+                # 至少讓出 5ms，避免筆電降頻／高負載時緊密迴圈搶佔 GIL 導致 GUI 按鈕卡死
+                self.stop_event.wait(max(0.005,min(begin+self.interval,deadline)-self.clock()))
         except Exception as exc:self.emit('DETECTOR_ERROR',message=str(exc));self.stop_event.set()
         finally:
             if self.opener.pending is not None or self.brain.pending:
@@ -575,6 +666,7 @@ class DetectorWorker:
             if self.opener.reset_target():self.cancel_count+=1
             self.aoe_controller.reset()
             self.party_healer_engine.reset()
+            self.profession_assist.reset()
             self.brain.reset()
             if vision and hasattr(vision,'close'):vision.close()
             self.trace_call('end',reason='monitor_stopped_or_error',scan_count=self.scan_count,dispatch_count=self.dispatch_count)

@@ -36,8 +36,10 @@ from target_diagnostics import TargetDiagnostics
 import firmware_replies
 import combat_recorder
 import combat_report_ui
+import wow_combatlog
 import class_registry
 import wow_spellbook
+import scene_modes
 
 class RedirectText:
     """將 print() 與錯誤訊息寫入 GUI 的文字框。"""
@@ -64,6 +66,12 @@ class MacroDashboard(ProfileMixin):
     def __init__(self, root, config_path=None, output_mode='normal'):
         self.root = root
         self.root.title("WoW 硬體巨集戰術面板 — " + ('Dry Run' if output_mode == 'dry_run' else 'UDP 測試'))
+        try:
+            ico_file = Path(__file__).resolve().parent / 'assets' / 'esp32_console.ico'
+            if ico_file.is_file():
+                self.root.iconbitmap(default=str(ico_file))
+        except Exception:
+            pass
         
         # 實例化三個核心模組
         self.detector = None
@@ -129,6 +137,7 @@ class MacroDashboard(ProfileMixin):
         self.screensaver_seconds_var = tk.IntVar(value=lcd_power["screensaver_seconds"])
         self.lcd_sleep_enabled_var = tk.BooleanVar(value=lcd_power["sleep_enabled"])
         self.lcd_sleep_seconds_var = tk.IntVar(value=lcd_power["sleep_seconds"])
+        self.auto_combatlog_var = tk.BooleanVar(value=self.load_auto_combatlog_config())
         
         # 建立畫面上的所有元件 (UI佈局)
         self.create_widgets()
@@ -142,6 +151,10 @@ class MacroDashboard(ProfileMixin):
         self.report_runtime_source()
         self.calibration_hotkeys = CalibrationHotkeys(self)
         self.calibration_hotkeys.start()
+        self._monitor_hk_stop = threading.Event()
+        self._monitor_hk_tid = None
+        self._monitor_hk_thread = None
+        self._start_monitor_hotkeys()
 
     def report_runtime_source(self):
         nodes = self.runtime_nodes
@@ -238,6 +251,24 @@ class MacroDashboard(ProfileMixin):
         self.identity_warning_label = ttk.Label(frame_hw, textvariable=self.identity_warning_var, foreground="#94a3b8", wraplength=860, justify="left")
         self.identity_warning_label.pack(anchor="w", pady=(2, 0))
 
+        # --- 區塊 1.5：一鍵場景模式切換 ---
+        frame_scene = ttk.LabelFrame(self.dashboard_body, text="一鍵場景模式（自動調整開戰、保命、斷法與脫戰延遲）", padding=8)
+        frame_scene.pack(fill="x", padx=10, pady=(0, 6))
+        scene_btn_row = ttk.Frame(frame_scene)
+        scene_btn_row.pack(fill="x")
+        self.scene_buttons = {}
+        self.active_scene_mode = 'solo'
+        for sc in scene_modes.SCENE_MODES:
+            btn = ttk.Button(
+                scene_btn_row,
+                text=sc.label,
+                command=lambda sid=sc.id: self.apply_scene_mode(sid),
+            )
+            btn.pack(side="left", padx=(0, 8))
+            self.scene_buttons[sc.id] = btn
+        self.scene_status_var = tk.StringVar(value="選擇場景即可一鍵套用對應開戰與保護開關（也可在懸浮小按鈕按右鍵切換）。")
+        ttk.Label(frame_scene, textvariable=self.scene_status_var, foreground="#38bdf8", wraplength=860, justify="left").pack(anchor="w", pady=(6, 0))
+
         # --- 區塊 2：自動戰鬥監控 ---
         frame_vision = ttk.LabelFrame(self.dashboard_body, text="自動戰鬥監控", padding=10)
         frame_vision.pack(fill="x", padx=10, pady=(0, 6))
@@ -245,19 +276,19 @@ class MacroDashboard(ProfileMixin):
         frame_vision_controls.pack(fill="x")
         self.btn_start = ttk.Button(
             frame_vision_controls,
-            text='啟動 Dry Monitor（25 秒）' if self.controller.output_mode == 'dry_run' else '啟動視覺監控',
+            text='啟動 Dry Monitor（25 秒）' if self.controller.output_mode == 'dry_run' else '啟動視覺監控 (Delete)',
             command=self.start_loop,
             style='Primary.TButton',
         )
         self.btn_start.pack(side="left", padx=(0, 6))
-        self.btn_stop = ttk.Button(frame_vision_controls, text="⏹ 停止監控", command=self.stop_all, state="disabled", style='Danger.TButton')
+        self.btn_stop = ttk.Button(frame_vision_controls, text="⏹ 停止監控 (Delete)", command=self.stop_all, state="disabled", style='Danger.TButton')
         self.btn_stop.pack(side="left", padx=4)
         self.lbl_status = ttk.Label(frame_vision_controls, text="狀態：待命中", foreground="#94a3b8", font=('Microsoft JhengHei UI', 9, 'bold'))
         self.lbl_status.pack(side="right", padx=(12, 5))
 
         frame_vision_tools = ttk.Frame(frame_vision)
         frame_vision_tools.pack(fill="x", pady=(6, 0))
-        ttk.Button(frame_vision_tools, text="📌 迷你浮窗", command=self.toggle_mini_hud).pack(side="left", padx=(0, 6))
+        ttk.Button(frame_vision_tools, text="📌 迷你控制列 (Ctrl+Del)", command=self.toggle_mini_hud).pack(side="left", padx=(0, 6))
         ttk.Button(frame_vision_tools, text="🧪 離線 WA 測試", command=self.open_wa_simulator).pack(side="left", padx=(0, 6))
         ttk.Button(frame_vision_tools, text="前往技能設定 →", command=lambda: self.main_tabs.select(2)).pack(side="left", padx=(0, 6))
         ttk.Button(frame_vision_tools, text="前往自動釣魚 →", command=lambda: self.main_tabs.select(1)).pack(side="left")
@@ -316,10 +347,19 @@ class MacroDashboard(ProfileMixin):
         )
         self.uac_fishing_panel.pack(fill="both", expand=True, padx=4, pady=4)
 
+        # ================= 分頁 2.5：生活專業輔助（全專業） =================
+        import profession_ui
+        profession_ui.build(self, self.profession_body)
+
         # ================= 分頁 5：戰鬥報告（第一階段：回放與診斷） =================
         self.combat_recorder = None
         self.combat_logs_dir = self.app_config_path.parent / 'diagnostics' / 'combat_logs'
-        self.combat_report_panel = combat_report_ui.CombatReportPanel(self.reports_body, self.combat_logs_dir)
+        self.combat_report_panel = combat_report_ui.CombatReportPanel(
+            self.reports_body,
+            self.combat_logs_dir,
+            config_path=self.app_config_path,
+            app=self,
+        )
         self.combat_report_panel.pack(fill="both", expand=True, padx=4, pady=4)
 
         # ================= 分頁 3：技能與採色設定 =================
@@ -368,7 +408,51 @@ class MacroDashboard(ProfileMixin):
 
         settings_backup_ui.add_controls(self)
 
+        frame_combatlog = ttk.LabelFrame(self.settings_body, text="遊戲戰鬥紀錄聯動 (/combatlog)", padding=10)
+        frame_combatlog.pack(fill="x", padx=10, pady=(4, 6))
+        ttk.Checkbutton(
+            frame_combatlog,
+            text="連動開啟遊戲戰鬥紀錄 (/combatlog + 進階紀錄，提供暴擊／閃躲／格檔／斷法統計)",
+            variable=self.auto_combatlog_var,
+            command=self.toggle_auto_combatlog,
+        ).pack(anchor="w")
+        ttk.Label(
+            frame_combatlog,
+            text="切換後會同步寫入遊戲 ESP32AssistBlocks 插件設定並提示一次 /reload 生效（也可在遊戲內輸入 /eab combatlog on|off）。",
+            foreground="#94a3b8",
+            wraplength=780,
+        ).pack(anchor="w", pady=(4, 0))
+
         self.log_msg("整合控制台已載入。日常使用請切換「戰鬥主控台」或「自動釣魚」，微調參數請至「技能與採色設定」。")
+        self.refresh_scene_buttons()
+
+    def apply_scene_mode(self, scene_id: str):
+        """套用一鍵場景模式（練等單刷 / 5人副本 / 打木樁 / 自動釣魚）。"""
+        try:
+            sc = scene_modes.apply_scene(self, scene_id)
+            if hasattr(self, 'scene_status_var'):
+                self.scene_status_var.set(f'目前場景：【{sc.label}】— {sc.description}')
+        except Exception as exc:
+            self.log_msg(f'切換場景失敗：{exc}')
+
+    def apply_combat_logic_preset(self, preset_id: str):
+        """熱切換快速技能邏輯（練功升級 / 副本打王 / 戰場機動），支援監控中即時生效。"""
+        try:
+            preset, _ = scene_modes.apply_combat_logic_preset(self, preset_id)
+            if hasattr(self, 'scene_status_var'):
+                self.scene_status_var.set(f'目前邏輯：【{preset.label}】({preset.hotkey_label}) — {preset.description}')
+            self.refresh_dashboard_summary()
+        except Exception as exc:
+            self.log_msg(f'切換技能邏輯失敗：{exc}')
+
+    def refresh_scene_buttons(self):
+        """高亮目前啟用的場景模式按鈕。"""
+        cur = getattr(self, 'active_scene_mode', 'solo')
+        for sid, btn in getattr(self, 'scene_buttons', {}).items():
+            try:
+                btn.configure(style='Primary.TButton' if sid == cur else 'TButton')
+            except Exception:
+                pass
 
     def refresh_dashboard_summary(self):
         if not hasattr(self, 'dashboard_summary_var'):
@@ -694,6 +778,32 @@ class MacroDashboard(ProfileMixin):
         defaults["sleep_enabled"] = bool(defaults["sleep_enabled"])
         return defaults
 
+    def load_auto_combatlog_config(self) -> bool:
+        """從 config.json 讀取是否連動開啟遊戲戰鬥紀錄（預設開啟）。"""
+        try:
+            data = profile_store.active(self.app_config_path)
+            if isinstance(data, dict) and "auto_combatlog" in data:
+                return bool(data["auto_combatlog"])
+        except Exception:
+            pass
+        return True
+
+    def toggle_auto_combatlog(self):
+        """儲存自動戰鬥紀錄設定，並同步寫入魔獸插件 Pending 檔與提示 /reload。"""
+        enabled = bool(self.auto_combatlog_var.get())
+        try:
+            profile_store.update_active(self.app_config_path, {"auto_combatlog": enabled})
+        except Exception as exc:
+            self.log_msg(f"⚠️ 儲存自動戰鬥紀錄設定失敗：{exc}")
+        try:
+            target = wow_combatlog.sync_combatlog_to_wow_addon(enabled)
+            state_txt = "開啟" if enabled else "關閉"
+            self.log_msg(f"📝 已將遊戲自動戰鬥紀錄（{state_txt}）同步寫入：{target}")
+            import game_reload
+            game_reload.request_game_reload(self, f"切換自動戰鬥紀錄（{state_txt}）")
+        except Exception as exc:
+            self.log_msg(f"⚠️ 無法寫入遊戲插件同步檔（不影響 Python 設定）：{exc}")
+
     def apply_lcd_power_settings(self):
         """驗證並保存設定；連線時立即同步至 ESP32。"""
         try:
@@ -846,6 +956,96 @@ class MacroDashboard(ProfileMixin):
             return
         self.mini_hud = mini_hud.MiniHudOverlay(self)
         self.log_msg("📌 已開啟置頂迷你浮窗 HUD（可拖曳至遊戲角落，隨時查看狀態與一鍵急停）。")
+
+    def _toggle_monitor_by_hotkey(self):
+        """全域 Delete 熱鍵回呼（於 Tk 主執行緒執行）：一鍵啟動或停止視覺監控。"""
+        try:
+            if self.is_running:
+                self.stop_all()
+                self.log_msg("⌨️ [Delete] 已停止視覺監控。")
+            else:
+                self.start_loop()
+                if self.is_running:
+                    self.log_msg("⌨️ [Delete] 已啟動視覺監控！")
+        except Exception as exc:
+            self.log_msg(f"⚠️ Delete 熱鍵切換監控失敗：{exc}")
+
+    def _start_monitor_hotkeys(self):
+        """註冊常駐全域熱鍵：Delete（啟動／停止監控）、Ctrl+Delete（開關迷你監視浮窗）。"""
+        if sys.platform != 'win32':
+            return
+        self._monitor_hk_stop.clear()
+
+        def worker():
+            import ctypes
+            from ctypes import wintypes
+            user32 = ctypes.windll.user32
+            kernel32 = ctypes.windll.kernel32
+            self._monitor_hk_tid = kernel32.GetCurrentThreadId()
+            VK_DELETE = 0x2E
+            MOD_ALT = 0x0001
+            MOD_CONTROL = 0x0002
+            MOD_NOREPEAT = 0x4000
+            ID_TOGGLE_MON = 0x7b31
+            ID_TOGGLE_HUD = 0x7b32
+            ID_LOGIC_QUICK = 0x7b33
+            ID_LOGIC_BOSS = 0x7b34
+            ID_LOGIC_MOBILE = 0x7b35
+            WM_HOTKEY = 0x0312
+            ok_mon = bool(user32.RegisterHotKey(None, ID_TOGGLE_MON, MOD_NOREPEAT, VK_DELETE))
+            ok_hud = bool(user32.RegisterHotKey(None, ID_TOGGLE_HUD, MOD_CONTROL | MOD_NOREPEAT, VK_DELETE))
+            logic_hks = (
+                (ID_LOGIC_QUICK, 0x31, 'quick'),   # Ctrl+Alt+1
+                (ID_LOGIC_BOSS, 0x32, 'boss'),     # Ctrl+Alt+2
+                (ID_LOGIC_MOBILE, 0x33, 'mobile'), # Ctrl+Alt+3
+            )
+            ok_logic = {
+                hid: bool(user32.RegisterHotKey(None, hid, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, vk))
+                for hid, vk, _ in logic_hks
+            }
+            if ok_mon:
+                self.root.after(0, lambda: self.log_msg("⌨️ 全域熱鍵就緒：[Delete] 監控、[Ctrl+Delete] 迷你列、[Ctrl+Alt+1/2/3] 練功/打王/戰場。"))
+            else:
+                self.root.after(0, lambda: self.log_msg("⚠️ 無法註冊全域 Delete 熱鍵（可能已被其他程式佔用）。"))
+            msg = wintypes.MSG()
+            try:
+                while not self._monitor_hk_stop.is_set():
+                    ret = user32.GetMessageW(ctypes.byref(msg), None, 0, 0)
+                    if ret <= 0:
+                        break
+                    if msg.message == WM_HOTKEY:
+                        if msg.wParam == ID_TOGGLE_MON:
+                            self.root.after(0, self._toggle_monitor_by_hotkey)
+                        elif msg.wParam == ID_TOGGLE_HUD:
+                            self.root.after(0, self.toggle_mini_hud)
+                        else:
+                            for hid, _, lid in logic_hks:
+                                if msg.wParam == hid:
+                                    self.root.after(0, lambda p=lid: self.apply_combat_logic_preset(p))
+                                    break
+            finally:
+                if ok_mon:
+                    user32.UnregisterHotKey(None, ID_TOGGLE_MON)
+                if ok_hud:
+                    user32.UnregisterHotKey(None, ID_TOGGLE_HUD)
+                for hid, _, _ in logic_hks:
+                    if ok_logic.get(hid):
+                        user32.UnregisterHotKey(None, hid)
+                self._monitor_hk_tid = None
+
+        self._monitor_hk_thread = threading.Thread(target=worker, name="monitor-delete-hotkey", daemon=True)
+        self._monitor_hk_thread.start()
+
+    def _stop_monitor_hotkeys(self):
+        """關閉主控台時安全註銷 Delete／Ctrl+Delete 全域熱鍵。"""
+        self._monitor_hk_stop.set()
+        tid = getattr(self, '_monitor_hk_tid', None)
+        if tid and sys.platform == 'win32':
+            try:
+                import ctypes
+                ctypes.windll.user32.PostThreadMessageW(int(tid), 0x0012, 0, 0)  # WM_QUIT
+            except Exception:
+                pass
 
     def get_aoe_snapshot(self) -> dict:
         """取得目前 AoE 模式狀態快照（未啟動監控時回傳待命設定）。"""
@@ -1284,7 +1484,8 @@ class MacroDashboard(ProfileMixin):
         self.controller.mark_trace.gui_context = {"config_path":str(self.app_config_path.resolve()),"profile":self.active_profile_name,"selected_class":self.selected_class,"selected_spec":self.selected_spec}
         active_prof = self.profile_data.get('profiles', {}).get(self.active_profile_name, {})
         self.combat_recorder = self._new_combat_recorder(dry)
-        self.detector = DetectorWorker(self.runtime_nodes, self.controller.send_command, GameVision, combat_mode=self.runtime_combat_mode, cast_guard=getattr(self,'runtime_cast_guard',None), mark_trace=self.controller.mark_trace, output_observer=self.dry_diagnostics if dry else None, skill_priority=getattr(self,'runtime_skill_priority',SKILL_PRIORITY), boss_priority=getattr(self,'runtime_boss_priority',None), aoe_mode=getattr(self,'runtime_aoe_mode',None), party_healer=getattr(self,'runtime_party_healer',None), dispel_guard=getattr(self,'runtime_dispel_guard',None), reflex_guard=getattr(self,'runtime_reflex_guard',active_prof.get('reflex_guard')), heartbeat_guard=self._heartbeat_guard_config(active_prof), identity_guard=self._identity_guard_config(active_prof), expected_identity={'class':self.selected_class,'spec':self.selected_spec}, priority_boosts=getattr(self,'runtime_priority_boosts',None), combat_recorder=self.combat_recorder, **self.runtime_mark_settings)
+        self._dmg_collector = None   # 傷害結算色塊：每次開始監控重新收（畫面上的舊結算不算）
+        self.detector = DetectorWorker(self.runtime_nodes, self.controller.send_command, GameVision, combat_mode=self.runtime_combat_mode, cast_guard=getattr(self,'runtime_cast_guard',None), mark_trace=self.controller.mark_trace, output_observer=self.dry_diagnostics if dry else None, skill_priority=getattr(self,'runtime_skill_priority',SKILL_PRIORITY), boss_priority=getattr(self,'runtime_boss_priority',None), aoe_mode=self._aoe_mode_config(), party_healer=getattr(self,'runtime_party_healer',None), dispel_guard=getattr(self,'runtime_dispel_guard',None), reflex_guard=getattr(self,'runtime_reflex_guard',active_prof.get('reflex_guard')), heartbeat_guard=self._heartbeat_guard_config(active_prof), identity_guard=self._identity_guard_config(active_prof), expected_identity={'class':self.selected_class,'spec':self.selected_spec}, priority_boosts=getattr(self,'runtime_priority_boosts',None), combat_recorder=self.combat_recorder, profession_assist_cfg=getattr(self,'runtime_profession_assist',active_prof.get('profession_assist')), **self.runtime_mark_settings)
         self.reply_watch = firmware_replies.ReplyWatch()
         self.detector.start()
         self._start_aoe_hotkey()
@@ -1327,10 +1528,42 @@ class MacroDashboard(ProfileMixin):
                 if node_name.startswith('Skill_') and isinstance(node, dict) and node.get('draft_skill_name'):
                     names[node_name.removeprefix('Skill_')] = node['draft_skill_name']
             priority = [str(n).removeprefix('Skill_') for n in getattr(self, 'runtime_skill_priority', SKILL_PRIORITY)]
-            rec = combat_recorder.CombatRecorder(self.combat_logs_dir)
+            keep_files = 0
+            try:
+                raw_cfg = profile_store.load(self.app_config_path)
+                keep_files = max(0, int(raw_cfg.get('combat_log_keep_files', 0)))
+            except Exception:
+                keep_files = 0
+            summary_delay = float((getattr(self, 'lcd_display', {}) or {}).get('summary_delay_s', 1))
+            rec = combat_recorder.CombatRecorder(
+                self.combat_logs_dir,
+                end_grace_s=max(0.5, summary_delay),
+                keep_files=keep_files,
+                combatlog_tailer=wow_combatlog.CombatLogTailer(),
+            )
+            # 設定快照：效率報告比較兩場時，列出設定差在哪（順序、門檻、反應延遲、防連發）
+            settings = {'priority': priority}
+            try:
+                logic = (profile_store.active(self.app_config_path).get('class_logic') or {}).get(f'{cls_id}.{spec_id}')
+                if logic:
+                    settings['class_logic'] = logic
+            except Exception:
+                pass
+            nodes_cfg = {}
+            for node_name, node in (self.runtime_nodes or {}).items():
+                if node_name.startswith('Skill_') and isinstance(node, dict) and node.get('enabled'):
+                    nodes_cfg[node_name.removeprefix('Skill_')] = [node.get('min_delay'), node.get('max_delay'),
+                                                                    node.get('post_dispatch_cooldown_ms')]
+            settings['nodes'] = nodes_cfg
+            try:
+                import combat_efficiency
+                kp = combat_efficiency.key_profile(cls_id, spec_id, names)
+            except Exception:
+                kp = None
             rec.set_meta(class_id=cls_id, spec_id=spec_id, class_name=cls_name, spec_name=spec_name,
                          profile=self.active_profile_name, priority=priority, skill_names=names,
-                         rotation_guide=guide, dry_run=bool(dry), combat_mode=self.runtime_combat_mode)
+                         rotation_guide=guide, dry_run=bool(dry), combat_mode=self.runtime_combat_mode,
+                         settings=settings, key_profile=kp)
             return rec
         except Exception as exc:
             self.log_msg(f'⚠️ 戰鬥紀錄器啟動失敗（不影響監控）：{exc}')
@@ -1485,11 +1718,131 @@ class MacroDashboard(ProfileMixin):
         sys.stdout = self.original_stdout
         sys.stderr = self.original_stderr
 
+    def _poll_damage_strip(self):
+        """讀插件脫戰後的傷害結算色塊；收齊一場就附到戰鬥紀錄（讀不到時戰鬥報告改用戰鬥紀錄檔）。"""
+        rec = getattr(self, 'combat_recorder', None)
+        if rec is None or not self.is_running:
+            return
+        pending_lcd = rec.pop_pending_lcd_summary() if hasattr(rec, 'pop_pending_lcd_summary') else None
+        if pending_lcd is not None:
+            p_sum, p_cl = pending_lcd
+            self._push_lcd_combat_summary(p_sum, cl_stats=p_cl)
+        now_m = time.monotonic()
+        if now_m - getattr(self, '_last_dmg_strip_poll', 0.0) < 1.0:
+            return
+        self._last_dmg_strip_poll = now_m
+        try:
+            import damage_strip
+            import eab_sync
+            if getattr(self, '_dmg_vision', None) is None:
+                from vision import GameVision
+                self._dmg_vision = GameVision()
+            if getattr(self, '_dmg_collector', None) is None:
+                self._dmg_collector = damage_strip.Collector()
+            cfg = eab_sync.identity_strip_config_cached() or None
+            summary = self._dmg_collector.feed(damage_strip.read(self._dmg_vision, cfg))
+        except Exception:
+            return
+
+        if not summary:
+            return
+        rec.damage(summary)
+        if summary.get('readable'):
+            dps = f"、DPS {summary['dps']:,.0f}" if summary.get('dps') else ''
+            self.log_msg(f"💥 本場傷害結算：總傷害 {summary['total']:,}、{summary['duration']:.1f} 秒{dps}（已附到戰鬥報告）")
+            self._push_lcd_combat_summary(summary, cl_stats=getattr(rec, 'last_combatlog', None))
+        else:
+            self.log_msg('💥 本場傷害結算讀不到（遊戲把數值設成秘密值）；之後改用戰鬥紀錄檔。')
+
+    def _push_lcd_combat_summary(self, summary: dict, cl_stats: dict | None = None):
+        """將戰鬥結算（英文＋中文點陣圖）推播至 ESP32-S3 LCD。"""
+        try:
+            lcd_cfg = getattr(self, 'lcd_display', {}) or {}
+            has_slot = any(lcd_cfg.get(f'dps_slot_{i}', 'none' if i > 2 else ('dps' if i == 1 else 'total')) != 'none' for i in range(1, 5))
+            show_summary = lcd_cfg.get('show_dps', True) and has_slot
+            if not (
+                show_summary
+                and getattr(self, 'controller', None) is not None
+                and self.controller.output_mode == 'normal'
+                and self.controller.is_open
+            ):
+                return
+            cmd = lcd_settings.combat_summary_udp_command(summary, lcd_cfg=lcd_cfg, combatlog=cl_stats)
+            if cmd.get('lines') or cmd.get('text'):
+                try:
+                    import lcd_identity
+                    zh_items = lcd_settings.format_combat_summary_zh_lines(summary, lcd_cfg=lcd_cfg, combatlog=cl_stats)
+                    for bcmd in lcd_identity.combat_summary_bitmap_commands(zh_items):
+                        self.controller.send_command(bcmd, source_node="LCD_CombatSummaryBmp")
+                except Exception:
+                    pass
+                self.controller.send_command(cmd, source_node="LCD_CombatSummary")
+                # 排程第 2 頁「技能名稱＋次數」（僅在未開始下一場戰鬥時切換）
+                old_aid = getattr(self, '_skill_summary_after_id', None)
+                if old_aid is not None:
+                    try:
+                        self.root.after_cancel(old_aid)
+                    except Exception:
+                        pass
+                    self._skill_summary_after_id = None
+                if lcd_cfg.get('show_skill_summary', True):
+                    cls_id = getattr(self, 'selected_class', '') or ''
+                    zh_skills = lcd_settings.format_skill_summary_zh_lines(
+                        cl_stats, lcd_cfg=lcd_cfg, summary=summary, class_id=cls_id
+                    )
+                    if zh_skills:
+                        seq = getattr(self.detector, 'dispatch_count', 0) if getattr(self, 'detector', None) else 0
+                        delay_ms = max(2000, int(cmd.get('duration_ms', 6000)))
+                        self._skill_summary_after_id = self.root.after(
+                            delay_ms,
+                            lambda c=cl_stats, lc=dict(lcd_cfg), sq=seq, sm=dict(summary), ci=cls_id: self._push_lcd_skill_summary_page(c, lc, sq, sm, ci),
+                        )
+        except Exception:
+            pass
+
+    def _push_lcd_skill_summary_page(
+        self, cl_stats: dict | None, lcd_cfg: dict, expected_seq: int,
+        summary: dict | None = None, class_id: str = '',
+    ):
+        """戰鬥結算第 2 頁：顯示前 4 招技能名稱＋命中／施放次數＋傷害。"""
+        self._skill_summary_after_id = None
+        try:
+            if not (
+                self.is_running
+                and getattr(self, 'controller', None) is not None
+                and self.controller.output_mode == 'normal'
+                and self.controller.is_open
+            ):
+                return
+            cur_seq = getattr(self.detector, 'dispatch_count', 0) if getattr(self, 'detector', None) else 0
+            if cur_seq != expected_seq:
+                return
+            # 若第 1 頁當下 WoWCombatLog 尚未寫入磁碟，第 2 頁觸發時再向 recorder 補取一次
+            if not (cl_stats and cl_stats.get('spells_done')):
+                rec = getattr(self, 'combat_recorder', None)
+                if rec is not None and getattr(rec, 'last_combatlog', None):
+                    cl_stats = rec.last_combatlog
+            import lcd_identity
+            zh_skills = lcd_settings.format_skill_summary_zh_lines(
+                cl_stats, lcd_cfg=lcd_cfg, summary=summary, class_id=class_id
+            )
+            if not zh_skills:
+                return
+            title_zh = '技能傷害' if lcd_cfg.get('skill_summary_mode') == 'dmg' else '技能統計'
+            for bcmd in lcd_identity.combat_summary_bitmap_commands(zh_skills, title_zh=title_zh):
+                self.controller.send_command(bcmd, source_node="LCD_SkillSummaryBmp")
+            scmd = lcd_settings.skill_summary_udp_command(cl_stats, lcd_cfg=lcd_cfg, summary=summary, class_id=class_id)
+            if scmd.get('lines'):
+                self.controller.send_command(scmd, source_node="LCD_SkillSummary")
+        except Exception:
+            pass
+
     def detector_ui_tick(self):
         # Main thread only; bounded work and low-frequency rendering.
         self.detector_after_id = None
         worker=self.detector
         if worker is None:return
+        self._poll_damage_strip()
         aoe_dirty=False
         for _ in range(32):
             try:record=worker.events.get_nowait()
@@ -1500,12 +1853,16 @@ class MacroDashboard(ProfileMixin):
                 aoe_dirty=True
                 active_flag=bool(record.get('active'))
                 reason=record.get('reason','')
+                reason_txt={'auto_detect':'自動偵測：附近交戰敵人達門檻','auto_detect_exit':'自動偵測：附近敵人變少',
+                            'ooc_auto_exit':'脫戰','hotkey':'熱鍵','ui_button':'按鈕'}.get(reason,reason)
+                if str(reason).startswith('auto_detect') and getattr(self,'runtime_aoe_mode',{}).get('sound_enabled',True):
+                    aoe_mode.play_mode_beep(active_flag)
                 if active_flag:
-                    self.log_msg(f"🔥 已切換至 AoE 群怪模式（觸發：{reason}）")
+                    self.log_msg(f"🔥 已切換至 AoE 群怪模式（觸發：{reason_txt}）")
                 else:
                     if reason=='ooc_auto_exit' and getattr(self,'runtime_aoe_mode',{}).get('sound_enabled',True):
                         aoe_mode.play_mode_beep(False)
-                    self.log_msg(f"🎯 已切回單目標模式（原因：{reason}）")
+                    self.log_msg(f"🎯 已切回單目標模式（原因：{reason_txt}）")
             elif event=='AOE_TAB_BLOCKED':
                 aoe_dirty=True
                 self.log_msg("⚠️ AoE 自動換目標已攔截：請先啟用 Node_Combat 紅塊作為進戰判斷依據。")
@@ -1526,7 +1883,8 @@ class MacroDashboard(ProfileMixin):
             elif event=='HEARTBEAT_OK':
                 self.log_msg("💓 插件心跳正常，恢復送鍵" if record.get('recovered') else "💓 已偵測到插件心跳，開始送鍵")
             elif event=='DETECTOR_ERROR':
-                self.stop_loop();return
+                self.log_msg(f"⛔ 監控發生錯誤已停止：{record.get('message', '未知錯誤')}")
+                self.stop_loop('detector_error');return
         if aoe_dirty or self.is_running:
             self._refresh_aoe_ui()
         if self.is_running:self.detector_after_id=self.root.after(250,self.detector_ui_tick)
@@ -1546,6 +1904,28 @@ class MacroDashboard(ProfileMixin):
             self.log_msg(f"💓 心跳色塊位置依插件設定：({pos[0]}, {pos[1]})")
         merged['x'], merged['y'] = pos
         return merged
+
+    def _aoe_mode_config(self):
+        """自動判別群怪開啟時，色塊位置／顏色以 /eab 存檔為準（第一頁判斷邏輯設為「附近敵人數」的色塊）。"""
+        cfg = dict(getattr(self, 'runtime_aoe_mode', None) or aoe_mode.DEFAULT_AOE_MODE)
+        if not (cfg.get('enabled') and cfg.get('auto_detect')):
+            return cfg
+        try:
+            import eab_sync
+            blk = eab_sync.logic_block(self.selected_class, 'enemy_count')
+        except Exception:
+            blk = None
+        if not blk:
+            cfg['auto_x'] = -1
+            self.log_msg('⚠️ 自動判別群怪：/eab 第一頁還沒有色塊設為「附近敵人數」，本次只能手動切換。'
+                         '請在遊戲 /eab →色塊設定→點一個沒用到的色塊（例如防逃跑）→判斷邏輯選「附近敵人數」→填隻數→啟用→/reload。')
+            return cfg
+        cfg.update({'auto_x': blk['x'], 'auto_y': blk['y'], 'auto_r': blk['r'], 'auto_g': blk['g'], 'auto_b': blk['b']})
+        n = blk.get('param') or 3
+        self.log_msg(f"🔥 自動判別群怪：使用 /eab 色塊「{blk['block']}」({blk['x']}, {blk['y']})，附近交戰敵人 ≥{n} 隻自動切 AoE。")
+        if not cfg.get('skill_priority'):
+            self.log_msg('⚠️ AoE 技能白名單是空的：切到群怪模式時會沿用單體順序。請在「AoE 與小隊補血」頁填白名單。')
+        return cfg
 
     def _identity_guard_config(self, active_prof):
         """Profile 有 identity_guard 就用它；沒有時讀插件 /eab「身分／拾取」分頁存的座標。"""
@@ -1756,6 +2136,7 @@ if __name__ == "__main__":
         if getattr(app, "guided_tour", None) is not None:
             app.guided_tour.close()
         app._stop_aoe_hotkey()
+        app._stop_monitor_hotkeys()
         if app.aoe_overlay:
             app.aoe_overlay.close()
         app.calibration_hotkeys.stop()
