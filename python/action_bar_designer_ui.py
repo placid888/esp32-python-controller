@@ -64,13 +64,11 @@ def build_default_bar_state(
     lv = max(1, min(90, int(level or 1)))
     validated = presets.validate_knob_values(class_id, spec_id, knobs, lv)
     include_utility = bool(validated.get('include_utility_bar', True)) and not presets.is_rogue_starter(class_id, lv)
-    base_slots = presets.build_spec_slots(class_id, spec_id, lv, version=version, include_utility=include_utility)
-    row2_slots = presets.tactical_row2_slots(class_id, spec_id, lv)
-    mcc_slot = presets.warlock_multi_cc_slot(validated.get('multi_cc_mode', 'off')) if str(class_id).lower() == 'warlock' else None
-    if mcc_slot:
-        row2_slots = [x for x in row2_slots if x.get('key') != mcc_slot['key']] + [mcc_slot]
-    if validated.get('rotation_ext_enable', False):
-        row2_slots = list(row2_slots) + presets.rotation_ext_slots(class_id, spec_id, lv)
+    # 統一分區：第一排 1~0、第二排 S1~S3 AoE／S4~S5 核心擴充／S6 驅散／S7 控場／S8 機動／S9~S0 巨集
+    base_slots = presets.build_spec_slots(class_id, spec_id, lv, version=version, include_utility=include_utility,
+                                          knobs=validated)
+    row2_slots = [] if presets.is_rogue_starter(class_id, lv) else \
+        presets.row2_zone_slots(class_id, spec_id, lv, version, validated)
 
     if validated.get('use_eab_macros', True):
         base_slots = presets.attach_library_macros(class_id, base_slots)
@@ -92,6 +90,7 @@ def build_default_bar_state(
             'id': item.get('id') or item.get('spell_id'),
             'unlock_level': int(item.get('unlock_level') or 1),
             'kind': 'macro' if item.get('macroName') else 'spell',
+            'zone': str(item.get('zone') or ''),
         }
         if item.get('macroName') and item.get('macroBody'):
             slot_map[num]['macroName'] = str(item['macroName'])
@@ -106,7 +105,10 @@ def build_default_bar_state(
             'unlock_level': int(item.get('unlock_level') or 10),
             'kind': 'macro' if item.get('macroName') else 'spell',
             'note': str(item.get('note') or ''),
+            'zone': str(item.get('zone') or ''),
         }
+        if item.get('clearIfMissing'):
+            entry['clearIfMissing'] = True
         if item.get('macroName') and item.get('macroBody'):
             entry['macroName'] = str(item['macroName'])
             entry['macroBody'] = str(item['macroBody'])
@@ -174,7 +176,8 @@ def sync_designer_bar_to_game(
             s_entry['slot'] = slot_num
             s_entry['key'] = key_label
             ordered_slots.append(s_entry)
-            if rule.get('enabled') is not False:
+            # S9~S0 是巨集區（手動用），程式不自動按；其他第二排格子照規則啟用（AoE 區 S1~S3 只在群怪模式按）
+            if rule.get('enabled') is not False and key_label not in presets.MACRO_ZONE_KEYS:
                 existing = copy.deepcopy(nodes.get(node_name) or {})
                 existing.setdefault('mode', 'color')
                 existing.setdefault('r', 0)
@@ -208,10 +211,24 @@ def sync_designer_bar_to_game(
     }
     logic_store['_custom_bars'] = custom_bars
 
+    # 群怪模式白名單：AoE 區 S1~S3（排程器裡有放而且有啟用的），再接專精推薦的第一排群怪技能（依名稱找新鍵位）
+    aoe_head = [f'Skill_{k}' for k in presets.AOE_ZONE_KEYS if k in enabled_keys]
+    by_name = {str(v.get('name') or ''): str(v.get('key')) for v in slot_map.values() if str(v.get('key')) in '1234567890'}
+    for name in presets.aoe_zone_priority(class_id, spec_id, lv) :
+        key = name.removeprefix('Skill_')
+        if key in '1234567890' and len(key) == 1:
+            plan_name = next((x['name'] for x in presets.zone_plan(class_id, spec_id, lv) if str(x['key']) == key), '')
+            new_key = by_name.get(plan_name)
+            if new_key and new_key in enabled_keys and f'Skill_{new_key}' not in aoe_head:
+                aoe_head.append(f'Skill_{new_key}')
+    aoe_cfg = copy.deepcopy(active.get('aoe_mode') or {})
+    aoe_cfg['skill_priority'] = aoe_head
+
     store.update_active(config_path, {
         'nodes': nodes,
         'skill_priority': list(SKILL_PRIORITY),
         'class_logic': logic_store,
+        'aoe_mode': aoe_cfg,
     })
 
     if hasattr(app, 'load_config_into_entries'):
@@ -225,10 +242,12 @@ def sync_designer_bar_to_game(
     title = f'{cdef.name}・{spec_label}（Lv.{lv}｜視覺技能條）'
     token = time.strftime('%Y%m%d%H%M%S')
     wow_spec = 0 if presets.is_rogue_starter(class_id, lv) else presets.spec_wow_id(class_id, spec_id)
-    bindings, binding_notes = game_bindings.required_bindings(store.active(config_path))
+    active_profile = store.active(config_path)
+    bindings, binding_notes = game_bindings.required_bindings(active_profile)
+    eab_blocks, block_notes = game_bindings.required_blocks(active_profile, class_id)
     lua_text = presets.render_pending_bar_lua(
         class_id, spec_id, lv, ordered_slots, rules, title, token,
-        spec_wow_id=wow_spec, row2_enabled=row2_has_any, bindings=bindings,
+        spec_wow_id=wow_spec, row2_enabled=row2_has_any, bindings=bindings, eab_blocks=eab_blocks,
     )
 
     pending_path = None
@@ -248,6 +267,8 @@ def sync_designer_bar_to_game(
         'title': title,
         'bindings': bindings,
         'binding_notes': binding_notes,
+        'eab_blocks': eab_blocks,
+        'block_notes': block_notes,
         'addon_sync': dict(presets.LAST_ADDON_SYNC) if pending_path else None,
     }
 

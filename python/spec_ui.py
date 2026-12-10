@@ -754,14 +754,22 @@ def apply_recommended_hotkeys(app, auto=False):
     ver = getattr(app, 'game_version', 'retail')
     lv = getattr(app, 'character_level', 20)
     info = spellbook.get_spells(ver, app.selected_class, app.selected_spec, lv, custom_path=_custom_spellbook_path(app))
-    unlocked_nodes = {'Skill_' + sp.key for sp in info['unlocked']}
+    # 統一快捷列分區（純群怪技能在第二排 S1~S3）：依分區後的第一排鍵位啟用，群怪順序也用分區後的鍵位
+    import class_logic_presets as clp
+    try:
+        row1 = clp.build_spec_slots(app.selected_class, app.selected_spec, lv, version=ver)
+        unlocked_nodes = {'Skill_' + str(x['key']) for x in row1 if lv >= int(x.get('unlock_level', 1))}
+        aoe_priority = clp.aoe_zone_priority(app.selected_class, app.selected_spec, lv, ver)
+    except Exception:
+        unlocked_nodes = {'Skill_' + sp.key for sp in info['unlocked']}
+        aoe_priority = info['recommended_aoe_priority']
 
     if hasattr(app, 'skill_priority_var'):
         # 預設技能順序固定為 1~0 順排，不再依天賦亂跳號，避免切換職業時搞混
         app.skill_priority_var.set(format_skill_priority(SKILL_PRIORITY))
     if hasattr(app, 'aoe_priority_var'):
         # 僅帶入建議的 AoE 嚴格白名單，保留使用者原先的熱鍵切換勾選狀態
-        app.aoe_priority_var.set(aoe_mode.format_aoe_skill_priority(info['recommended_aoe_priority']))
+        app.aoe_priority_var.set(aoe_mode.format_aoe_skill_priority(aoe_priority))
 
     prefilled = []
     for name in SKILL_PRIORITY:

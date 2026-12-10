@@ -22,21 +22,24 @@ except ImportError:
 
 
 class ExtSlotsTest(unittest.TestCase):
-    def test_never_collides_with_tactical_or_bar(self):
+    def test_zone_plan_keys_unique_and_ext_not_duplicated(self):
         for cid, reg in cr.CLASSES.items():
-            tactical = {x['key'] for x in clp.TACTICAL_ROW2_PRESETS.get(cid, ())}
-            if cid == 'warlock':
-                tactical.add('S2')
             for sdef in reg.specs:
-                ext = clp.rotation_ext_slots(cid, sdef.id, 90)
-                keys = [x['key'] for x in ext]
+                plan = clp.zone_plan(cid, sdef.id, 90)
+                keys = [x['key'] for x in plan]
                 self.assertEqual(len(keys), len(set(keys)), (cid, sdef.id))
-                self.assertFalse(set(keys) & tactical, (cid, sdef.id))
-                bar = {clp._base_name(x['name']) for x in clp.build_spec_slots(cid, sdef.id, 90, include_utility=True)}
-                for x in ext:
-                    self.assertNotIn(x['name'], bar, (cid, sdef.id))
-                    self.assertEqual(x['slot'], 20 if x['key'] == 'S0' else 10 + int(x['key'][1:]))
-                    self.assertTrue(x['clearIfMissing'])
+                for x in plan:
+                    self.assertEqual(x['slot'], clp.zone_slot_number(x['key']))
+                    if x['zone'] == 'aoe':
+                        self.assertIn(x['key'], clp.AOE_ZONE_KEYS)
+                    if x['zone'] == 'macro':
+                        self.assertIn(x['key'], clp.MACRO_ZONE_KEYS)
+                ext_names = [x['name'] for x in plan if x.get('rotation_ext')]
+                others = {x['name'] for x in plan if not x.get('rotation_ext') and x['zone'] != 'macro'}
+                self.assertFalse(set(ext_names) & others, (cid, sdef.id))
+                for x in plan:
+                    if x.get('rotation_ext'):
+                        self.assertTrue(x['clearIfMissing'])
 
     def test_presets_are_known_active_spells(self):
         """每個擴充技能都要對得上天賦資料的主動技能與 spell id（避免放上被動或寫錯名字）。"""
@@ -60,7 +63,8 @@ class ExtSlotsTest(unittest.TestCase):
         self.assertEqual(names.count('腳踢'), 1)                 # 只剩鍵 7 斷法
         self.assertIn('死印', names)
         ext = clp.rotation_ext_slots('rogue', 'assassination', 90)
-        self.assertEqual([(x['key'], x['name']) for x in ext], [('S9', '王禍')])
+        # 飛舞刀刃移到 AoE 區後，王禍補進第一排空出的鍵 6
+        self.assertEqual([(x['key'], x['name']) for x in ext], [('6', '王禍')])
 
     def test_duplicates_removed(self):
         for cid, sid, name in (('rogue', 'assassination', '腳踢'), ('priest', 'shadow', '精神鞭笞')):
@@ -71,14 +75,14 @@ class ExtSlotsTest(unittest.TestCase):
         knobs = clp.validate_knob_values('paladin', 'retribution', {}, 90)
         self.assertTrue(knobs['rotation_ext_enable'])
         rules = clp.build_slot_rules('paladin', 'retribution', 90, knobs)
-        self.assertEqual(rules[12], {'targetMode': 'any'})       # S2 神聖鳴響
-        self.assertEqual(rules[13], {'targetMode': 'any'})       # S3 死刑宣判
+        self.assertEqual(rules[6], {'targetMode': 'any'})        # 鍵 6 神聖鳴響（神性風暴移到 AoE 區後補上）
+        self.assertEqual(rules[14], {'targetMode': 'any'})       # S4 死刑宣判
         off = clp.build_slot_rules('paladin', 'retribution', 90, {'rotation_ext_enable': False})
-        self.assertNotIn(12, off)
+        self.assertNotIn(14, off)
         outlaw = clp.build_slot_rules('rogue', 'outlaw', 90, clp.validate_knob_values('rogue', 'outlaw', {}, 90))
-        self.assertEqual(outlaw[19], {'secMin': 6})              # S9 狂舞殘殺
+        self.assertEqual(outlaw[6], {'secMin': 6})               # 鍵 6 狂舞殘殺
         aff = clp.build_slot_rules('warlock', 'affliction', 90, clp.validate_knob_values('warlock', 'affliction', {}, 90))
-        self.assertTrue(aff[13]['noMove'])                       # S3 蝕魂術（讀條）
+        self.assertTrue(aff[6]['noMove'])                        # 鍵 6 蝕魂術（讀條）
 
     def test_specs_without_ext_have_no_knob(self):
         self.assertNotIn('rotation_ext_enable', clp.validate_knob_values('druid', 'balance', {}, 90))
@@ -96,10 +100,13 @@ class ExtSlotsTest(unittest.TestCase):
         with mock.patch.object(clp, 'write_pending_lua_file', side_effect=lambda t: written.setdefault('lua', t)):
             clp.apply_class_logic_and_sync(app, 'paladin', 'retribution', 40)
         active = profile_store.active(cfg)
-        self.assertTrue(active['nodes']['Skill_S2']['enabled'])          # 神聖鳴響 Lv26
-        self.assertFalse(active['nodes'].get('Skill_S3', {}).get('enabled', False))  # 死刑宣判 Lv61 未解鎖
+        self.assertTrue(active['nodes']['Skill_6']['enabled'])           # 鍵 6 神聖鳴響 Lv26
+        self.assertFalse(active['nodes'].get('Skill_S4', {}).get('enabled', False))  # S4 死刑宣判 Lv61 未解鎖
+        self.assertTrue(active['nodes']['Skill_S1']['enabled'])          # S1 神性風暴（AoE 區，只在群怪模式按）
+        self.assertFalse(active['nodes'].get('Skill_S9', {}).get('enabled', False))  # 巨集區不自動按
+        self.assertEqual(active['aoe_mode']['skill_priority'][0], 'Skill_S1')   # 群怪先打 AoE 區
         self.assertIn('row2Enabled = true', written['lua'])
-        self.assertIn('[12] = { id = 375576, name = "神聖鳴響", clearIfMissing = true }', written['lua'])
+        self.assertIn('[6] = { id = 375576, name = "神聖鳴響", clearIfMissing = true }', written['lua'])
 
 
 @unittest.skipUnless(lupa_rt, '需要 lupa 的 LuaJIT 版本')

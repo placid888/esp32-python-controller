@@ -1917,17 +1917,21 @@ class MacroDashboard(ProfileMixin):
             return cfg
         try:
             import eab_sync
-            blk = eab_sync.logic_block(self.selected_class, 'enemy_count')
+            # 已設成「附近敵人數」的色塊優先；沒有的話用 Python 同步時指定的那格（插件套用配置後才會亮）
+            blk = eab_sync.choose_enemy_count_block(self.selected_class)
         except Exception:
             blk = None
         if not blk:
             cfg['auto_x'] = -1
-            self.log_msg('⚠️ 自動判別群怪：/eab 第一頁還沒有色塊設為「附近敵人數」，本次只能手動切換。'
-                         '請在遊戲 /eab →色塊設定→點一個沒用到的色塊（例如防逃跑）→判斷邏輯選「附近敵人數」→填隻數→啟用→/reload。')
+            self.log_msg('⚠️ 自動判別群怪：找不到可用的 /eab 色塊，本次只能手動切換。')
             return cfg
         cfg.update({'auto_x': blk['x'], 'auto_y': blk['y'], 'auto_r': blk['r'], 'auto_g': blk['g'], 'auto_b': blk['b']})
-        n = blk.get('param') or 3
-        self.log_msg(f"🔥 自動判別群怪：使用 /eab 色塊「{blk['block']}」({blk['x']}, {blk['y']})，附近交戰敵人 ≥{n} 隻自動切 AoE。")
+        n = blk.get('param') or cfg.get('auto_min_enemies') or 3
+        if blk.get('configured'):
+            self.log_msg(f"🔥 自動判別群怪：使用 /eab 色塊「{blk['block']}」({blk['x']}, {blk['y']})，附近交戰敵人 ≥{n} 隻自動切 AoE。")
+        else:
+            self.log_msg(f"🔥 自動判別群怪：使用 Python 指定的 /eab 色塊「{blk['block']}」({blk['x']}, {blk['y']})，"
+                         f"附近交戰敵人 ≥{n} 隻自動切 AoE；還沒套用過的話，請在職業頁按「套用」並在遊戲確認一次。")
         if not cfg.get('skill_priority'):
             self.log_msg('⚠️ AoE 技能白名單是空的：切到群怪模式時會沿用單體順序。請在「AoE 與小隊補血」頁填白名單。')
         return cfg

@@ -656,14 +656,14 @@ _WARLOCK_SEDUCE_MACROS: dict[str, tuple[str, str, str]] = {
 
 
 def warlock_multi_cc_slot(mode: str) -> dict[str, Any] | None:
-    """回傳術士 S2 自動魅惑巨集槽位定義；mode='off' 或無效時回傳 None。"""
+    """回傳術士 S7（控場區）自動魅惑巨集槽位定義；mode='off' 或無效時回傳 None。"""
     entry = _WARLOCK_SEDUCE_MACROS.get(str(mode or 'off'))
     if not entry:
         return None
     tmode, body, note = entry
     return {
-        'key': 'S2',
-        'slot': 12,
+        'key': 'S7',
+        'slot': 17,
         'name': '魅惑(自動巨集)',
         'id': 6358,
         'unlock_level': 10,
@@ -800,11 +800,13 @@ TACTICAL_ROW2_PRESETS: dict[str, tuple[dict[str, Any], ...]] = {
 
 
 def tactical_row2_slots(class_id: str, spec_id: str = '', level: int = 90) -> list[dict[str, Any]]:
-    """回傳指定職業的第二行戰術格（S1~S6）建議清單；盜賊新手期（Lv.1~9）不啟用。"""
+    """第二排戰術格（統一分區：S6 驅散、S7 控場、S8 機動／第二保命）；盜賊新手期（Lv.1~9）不啟用。"""
     if is_rogue_starter(class_id, level):
         return []
-    raw = TACTICAL_ROW2_PRESETS.get(str(class_id or '').lower(), ())
-    return [copy.deepcopy(item) for item in raw]
+    if not spec_id:
+        reg = class_registry.CLASSES.get(str(class_id or '').lower())
+        spec_id = reg.specs[0].id if reg and reg.specs else ''
+    return [x for x in row2_zone_slots(class_id, spec_id, level) if x['zone'] == 'tactical']
 
 
 # 第二排「輸出擴充」：1~6 放不下、但 Icy Veins 12.1.7 循環裡的核心主動技能（多為大招／短 CD 核心技）。
@@ -865,43 +867,10 @@ ROTATION_EXT_PRESETS: dict[tuple[str, str], tuple[dict[str, Any], ...]] = {
 
 
 def rotation_ext_slots(class_id: str, spec_id: str, level: int = 90) -> list[dict[str, Any]]:
-    """第二排輸出擴充格：放在該職業戰術格（含術士 S2 魅惑）沒用到的 S 格，已在 1~0 的技能不重複放。"""
+    """核心擴充技能（依統一分區先補 1~6 空格，其餘放 S4~S5），已在 1~0 的技能不重複放。"""
     if is_rogue_starter(class_id, level):
         return []
-    raw = ROTATION_EXT_PRESETS.get((str(class_id or '').lower(), str(spec_id or '')), ())
-    if not raw:
-        return []
-    used = {str(item['key']) for item in TACTICAL_ROW2_PRESETS.get(str(class_id or '').lower(), ())}
-    if str(class_id or '').lower() == 'warlock':
-        used.add('S2')
-    try:
-        on_bar = {_base_name(x['name']) for x in build_spec_slots(class_id, spec_id, level, include_utility=True)}
-    except Exception:
-        on_bar = set()
-    free = [f'S{d}' for d in '1234567890' if f'S{d}' not in used]
-    table = spell_info_table()
-    out: list[dict[str, Any]] = []
-    for item in raw:
-        if _base_name(item['name']) in on_bar or not free:
-            continue
-        key = free.pop(0)
-        rule = copy.deepcopy(item.get('rule') or {})
-        info = table.get(str(item.get('id'))) or {}
-        if info.get('kind') in ('cast', 'channel'):
-            rule['noMove'] = True
-        out.append({
-            'key': key,
-            'slot': 20 if key == 'S0' else 10 + int(key[1:]),
-            'name': item['name'],
-            'id': item['id'],
-            'unlock_level': int(item['unlock_level']),
-            'rule': rule,
-            'note': item.get('note', ''),
-            'rotation_ext': True,
-            # 天賦沒點（例如換了英雄天賦）時清空這格，避免格子裡的舊動作被當成這個技能按出去
-            'clearIfMissing': True,
-        })
-    return out
+    return [x for x in zone_plan(class_id, spec_id, level) if x.get('rotation_ext')]
 
 
 def get_spec_logic(class_id: str, spec_id: str, level: int = 90) -> SpecLogicDefinition:
@@ -933,18 +902,19 @@ def get_spec_logic(class_id: str, spec_id: str, level: int = 90) -> SpecLogicDef
         preview = '、'.join(f"{r['key']} {r['name']}" for r in row2[:4])
         extra.append(_bool_knob(
             'tactical_row2_enable',
-            f'啟用智能目標情境切換（第二行 S1~S0：{preview}{"…" if len(row2) > 4 else ""}）',
+            f'自動按驅散／控場／機動（第二排 S6~S8：{preview}）',
             False,
-            '依目標自動切換：小怪純輸出、野外精英/敵對玩家優先控場、組隊打王 OT 主動消仇恨（共 20 格，含 S1~S0）',
+            '依目標情境自動按：野外精英／敵對玩家優先控場、自身低血量保命、組隊 OT 消仇恨。'
+            '統一分區：S1~S3 群怪區、S4~S5 核心擴充、S6 驅散、S7 控場、S8 機動、S9~S0 巨集（手動用）',
         ))
     ext = rotation_ext_slots(class_id, spec_id, level)
     if ext:
         preview = '、'.join(f"{r['key']} {r['name']}" for r in ext)
         extra.append(_bool_knob(
             'rotation_ext_enable',
-            f'第二排輸出擴充：1~6 放不下的核心技能（{preview}）',
+            f'核心擴充技能（{preview}）：先補 1~6 空格，其餘放第二排 S4~S5',
             True,
-            'CD 好了亮燈就優先放；天賦沒點的技能那格會清空、不會亂按。需要第二排動作條（Shift+1~0）',
+            'CD 好了亮燈就優先放；天賦沒點的技能那格會清空、不會亂按。第二排需要動作條綁 Shift+1~0',
         ))
     if str(class_id or '').lower() == 'warlock':
         extra.append(_choice_knob(
@@ -1038,15 +1008,23 @@ def _base_name(name: Any) -> str:
     return re.split(r'\s*[/／]\s*', str(name))[0].split('（')[0].strip()
 
 
-def slot_key_map(class_id: str, spec_id: str, level: int = 90, version: str = 'retail') -> dict[str, str]:
-    """技能名稱 → 目前實際鍵位（'1'..'0'）。
+def slot_key_map(class_id: str, spec_id: str, level: int = 90, version: str = 'retail',
+                 knobs: dict[str, Any] | None = None) -> dict[str, str]:
+    """技能名稱 → 目前實際鍵位（'1'..'0' 或第二排 'S1'..'S0'，依統一分區）。
 
-    技能頁會依優先度重排鍵位，使用者也能自訂技能書，所以規則模板用技能名稱綁定，套用時才換算成鍵位，
-    避免「門檻掛到別的技能」。完整名稱（如「致死打擊 / 猛擊」）與第一個名稱都能查。
+    規則模板用技能名稱綁定，套用時才換算成鍵位，避免「門檻掛到別的技能」。完整名稱與第一個名稱都能查；
+    沒排上快捷列的技能退回技能頁原始鍵位。
     """
     if is_rogue_starter(class_id, level):
         return {str(s['name']): str(s['key']) for s in ROGUE_STARTER_SLOTS}
     out: dict[str, str] = {}
+    for item in zone_plan(class_id, spec_id, level, version, knobs):
+        if item.get('zone') == 'macro':
+            continue
+        for n in (item.get('full_name'), item.get('name')):
+            if n:
+                out.setdefault(str(n), str(item['key']))
+                out.setdefault(_base_name(str(n)), str(item['key']))
     guide = wow_spellbook.get_spells(version, class_id, spec_id, int(level or 90))
     for entry in guide.get('all_levels', []):
         k = str(getattr(entry, 'key', '')).strip()
@@ -1062,7 +1040,7 @@ def resolve_slot(token: str, keymap: dict[str, str]) -> int | None:
     key = t if (len(t) == 1 and t in '1234567890') else keymap.get(t) or keymap.get(_base_name(t))
     if not key:
         return None
-    return 10 if key == '0' else int(key)
+    return zone_slot_number(key)
 
 
 def summary_text(class_id: str, spec_id: str, level: int = 90, version: str = 'retail') -> str:
@@ -1088,7 +1066,7 @@ def build_slot_rules(class_id: str, spec_id: str, level: int, raw_knobs: dict | 
     defn = get_spec_logic(class_id, spec_id, level)
     knobs = validate_knob_values(class_id, spec_id, raw_knobs, level)
     rules: dict[int, dict[str, Any]] = {}
-    keymap = slot_key_map(class_id, spec_id, level, version)
+    keymap = slot_key_map(class_id, spec_id, level, version, knobs)
 
     for key_str, tpl in defn.slot_templates.items():
         slot = resolve_slot(key_str, keymap)
@@ -1146,7 +1124,7 @@ def build_slot_rules(class_id: str, spec_id: str, level: int, raw_knobs: dict | 
                 rules[slot] = rule
 
     if knobs.get('rotation_ext_enable', False):
-        for item in rotation_ext_slots(class_id, spec_id, level):
+        for item in [x for x in zone_plan(class_id, spec_id, level, version, knobs) if x.get('rotation_ext')]:
             rule = {k: _resolve_template_value(v, knobs) for k, v in (item.get('rule') or {}).items()}
             rules[int(item['slot'])] = rule or {'targetMode': 'any'}
 
@@ -1367,9 +1345,9 @@ def attach_library_macros(class_id: str, slots: list[dict[str, Any]],
     return out
 
 
-def build_spec_slots(class_id: str, spec_id: str, level: int, version: str = 'retail',
-                     include_utility: bool = False) -> list[dict[str, Any]]:
-    """取得指定職業＋專精＋等級應排上主快捷列 1~0 的 12.1 驗證技能清單。"""
+def _raw_spec_slots(class_id: str, spec_id: str, level: int, version: str = 'retail',
+                    include_utility: bool = False) -> list[dict[str, Any]]:
+    """技能頁／天賦資料原始的 1~0 技能清單（分區前）；實際快捷列擺位請用 zone_plan()／build_spec_slots()。"""
     if is_rogue_starter(class_id, level):
         return [dict(item) for item in ROGUE_STARTER_SLOTS]
 
@@ -1410,6 +1388,183 @@ def build_spec_slots(class_id: str, spec_id: str, level: int, version: str = 're
     return slots
 
 
+# ============================================================ 統一快捷列分區
+# 所有職業同一套位置，看格子就知道是什麼技能：
+#   第一排 1~6 單體循環（補師 1~4 輸出、5~6 補血）｜7 斷法｜8 爆發｜9 自我治療｜0 減傷保命（補師 7~0 小隊補血鍵）
+#   第二排 S1~S3 AoE 區（只在群怪模式按）｜S4~S5 核心擴充｜S6 驅散｜S7 控場｜S8 機動／第二保命｜S9~S0 巨集區（手動用）
+AOE_ZONE_KEYS = ('S1', 'S2', 'S3')
+EXT_ZONE_KEYS = ('S4', 'S5')
+DISPEL_ZONE_KEY = 'S6'
+CC_ZONE_KEY = 'S7'
+MOBILITY_ZONE_KEY = 'S8'
+MACRO_ZONE_KEYS = ('S9', 'S0')
+
+# 各專精「只在群怪才有用」的技能（單體時按了是浪費），分區時移到 S1~S3。
+# 單體也會用的範圍技（守護揮擊填充、血魄死亡凋零、防戰雷霆一擊、防騎奉獻、浩劫獻祭光環…）留在 1~6。
+AOE_ONLY_SPELLS: dict[tuple[str, str], tuple[str, ...]] = {
+    ('rogue', 'assassination'): ('飛舞刀刃',),
+    ('rogue', 'outlaw'): ('劍刃亂舞',),
+    ('rogue', 'subtlety'): ('手裏劍風暴',),
+    ('warrior', 'arms'): ('旋風斬',),
+    ('warrior', 'fury'): ('旋風斬',),
+    ('mage', 'frost'): ('暴風雪',),
+    ('mage', 'fire'): ('烈焰風暴',),
+    ('mage', 'arcane'): ('魔爆術',),
+    ('paladin', 'retribution'): ('神性風暴',),
+    ('paladin', 'holy'): ('奉獻',),
+    ('warlock', 'affliction'): ('腐蝕種子',),
+    ('warlock', 'demonology'): ('小鬼爆破',),
+    ('warlock', 'destruction'): ('火焰之雨',),
+    ('druid', 'feral'): ('揮擊',),
+    ('druid', 'balance'): ('星殞術',),
+    ('shaman', 'elemental'): ('閃電鏈',),
+    ('shaman', 'enhancement'): ('閃電轟擊',),
+    ('death_knight', 'unholy'): ('死亡凋零',),
+    ('monk', 'windwalker'): ('鶴旋踢',),
+    ('monk', 'brewmaster'): ('鶴旋踢',),
+    ('monk', 'mistweaver'): ('鶴旋踢',),
+    ('evoker', 'devastation'): ('蒼藍打擊',),
+    ('evoker', 'preservation'): ('蒼藍打擊',),
+}
+DISPEL_SPELLS = frozenset({'解除詛咒', '淨化疾病', '淨化毒素', '清除腐化', '淨化靈魂', '清創生血', '灼燒之焰'})
+
+
+def zone_slot_number(key: str) -> int:
+    """'1'..'9' → 1..9、'0' → 10、'S1'..'S9' → 11..19、'S0' → 20。"""
+    k = str(key)
+    if k.upper().startswith('S'):
+        d = k[1:]
+        return 20 if d == '0' else 10 + int(d)
+    return 10 if k == '0' else int(k)
+
+
+def _is_healer(class_id: str, spec_id: str) -> bool:
+    try:
+        return class_registry.spec_definition(class_id, spec_id).role == 'healer'
+    except Exception:
+        return False
+
+
+def _with_key(item: dict[str, Any], key: str, zone: str) -> dict[str, Any]:
+    out = dict(item)
+    out['key'] = key
+    out['slot'] = zone_slot_number(key)
+    out['zone'] = zone
+    return out
+
+
+def zone_plan(class_id: str, spec_id: str, level: int, version: str = 'retail',
+              knobs: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """依統一分區規則排出 20 格（1~0、S1~S0）的技能／巨集；每格附 zone：
+    single 單體｜dps 補師輸出｜heal 補血｜utility 7~0 功能鍵｜aoe｜ext 核心擴充｜tactical 驅散控場機動｜macro 巨集。
+
+    knobs 只看 rotation_ext_enable（預設開）與 multi_cc_mode（術士 S7 自動魅惑巨集）。
+    """
+    raw = _raw_spec_slots(class_id, spec_id, level, version, include_utility=True)
+    if is_rogue_starter(class_id, level):
+        return [_with_key(x, x['key'], 'single') for x in raw]
+    knobs = knobs or {}
+    cid, sid = str(class_id or '').lower(), str(spec_id or '')
+    healer = _is_healer(cid, sid)
+    rot = [x for x in raw if x['key'] in '123456']
+    util = [x for x in raw if x['key'] in '7890']
+    plan: list[dict[str, Any]] = [_with_key(x, x['key'], 'heal' if healer else 'utility') for x in util]
+
+    aoe_names = AOE_ONLY_SPELLS.get((cid, sid), ())
+    aoe_items = [x for x in rot if x['name'] in aoe_names][:len(AOE_ZONE_KEYS)]
+    rest = [x for x in rot if x not in aoe_items]
+    overflow: list[dict[str, Any]] = []
+    if healer:
+        defn = SPEC_LOGIC.get((cid, sid))
+        # 補血技能：專精邏輯列的治療技能＋補師 7~0 小隊補血鍵用到的技能（例如戒律的真言術：盾）
+        heal_names = (set(defn.heal_keys) if defn else set()) | {x['name'] for x in util}
+        dps = [x for x in rest if x['name'] not in heal_names]
+        # 7~0 已經有的補血技能不在 1~6 重複放（同一招佔兩格沒有意義）
+        util_names = {x['name'] for x in util}
+        heals = [x for x in rest if x['name'] in heal_names and x['name'] not in util_names]
+        first = dps[:4]
+        overflow = dps[4:]
+        while len(first) < 4 and heals:
+            first.append(heals.pop(0))
+        plan += [_with_key(x, str(i), 'dps') for i, x in enumerate(first, start=1)]
+        plan += [_with_key(x, str(i), 'heal') for i, x in enumerate(heals[:2], start=len(first) + 1)]
+        used_row1 = len(first) + len(heals[:2])
+    else:
+        plan += [_with_key(x, str(i), 'single') for i, x in enumerate(rest[:6], start=1)]
+        overflow = rest[6:]
+        used_row1 = len(rest[:6])
+    plan += [_with_key(x, k, 'aoe') for x, k in zip(aoe_items, AOE_ZONE_KEYS)]
+
+    # 核心擴充：先補 1~6 的空格（單體循環優先順序最低），再放 S4~S5
+    on_bar = {x['name'] for x in plan}
+    ext_pool: list[dict[str, Any]] = []
+    if knobs.get('rotation_ext_enable', True):
+        for item in ROTATION_EXT_PRESETS.get((cid, sid), ()):
+            if _base_name(item['name']) in on_bar:
+                continue
+            ext_pool.append({
+                'name': item['name'], 'full_name': item['name'], 'id': item['id'],
+                'unlock_level': int(item['unlock_level']), 'role': item.get('note', ''),
+                'rule': copy.deepcopy(item.get('rule') or {}), 'note': item.get('note', ''),
+                'rotation_ext': True, 'clearIfMissing': True,
+            })
+    ext_pool = overflow + ext_pool
+    if not healer:
+        free_row1 = [str(i) for i in range(used_row1 + 1, 7)]
+        while free_row1 and ext_pool:
+            plan.append(_with_key(ext_pool.pop(0), free_row1.pop(0), 'ext'))
+    plan += [_with_key(x, k, 'ext') for x, k in zip(ext_pool, EXT_ZONE_KEYS)]
+
+    # 驅散／控場／機動：從職業戰術清單挑，和 1~0 重複的不放
+    on_bar = {x['name'] for x in plan}
+    tactical = [x for x in TACTICAL_ROW2_PRESETS.get(cid, ()) if x['name'] not in on_bar]
+    picked: set[str] = set()
+
+    def take(pred):
+        for x in tactical:
+            if x['name'] not in picked and pred(x):
+                picked.add(x['name'])
+                return x
+        return None
+
+    dispel = take(lambda x: x['name'] in DISPEL_SPELLS)
+    mcc = warlock_multi_cc_slot(knobs.get('multi_cc_mode', 'off')) if cid == 'warlock' else None
+    cc = None if mcc else take(lambda x: x['key'] == 'S1')
+    # 機動／第二保命：優先挑職業清單裡原本就是保命／位移的格子（S7、S6），沒有才用其他功能技
+    mobility = take(lambda x: x['key'] in ('S7', 'S6')) or take(lambda x: True)
+    for item, key in ((dispel, DISPEL_ZONE_KEY), (mcc or cc, CC_ZONE_KEY), (mobility, MOBILITY_ZONE_KEY)):
+        if item:
+            plan.append(_with_key(copy.deepcopy(item), key, 'tactical'))
+
+    # 巨集區（手動用，程式不會自動按）：S9 戰鬥安全換怪、S0 本職業斷法巨集（專注／滑鼠指向）
+    macros: list[dict[str, Any]] = [{
+        'name': '戰鬥換怪', 'full_name': '戰鬥換怪', 'unlock_level': 1,
+        'macroName': '戰鬥換怪', 'macroBody': '/targetenemy [combat,noexists][combat,dead][combat,help]',
+    }]
+    kick = next((x for x in util if x['key'] == '7'), None)
+    if kick and not healer:
+        m = find_library_macro(cid, kick['name'], kick.get('id'))
+        if m:
+            macros.append({'name': kick['name'], 'full_name': m['name'], 'unlock_level': int(kick.get('unlock_level') or 1),
+                           'id': kick.get('id'), 'macroName': m['name'], 'macroBody': m['body']})
+    plan += [_with_key(x, k, 'macro') for x, k in zip(macros, MACRO_ZONE_KEYS)]
+    plan.sort(key=lambda x: x['slot'])
+    return plan
+
+
+def build_spec_slots(class_id: str, spec_id: str, level: int, version: str = 'retail',
+                     include_utility: bool = False, knobs: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """快捷列第一排 1~0（依統一分區排好；include_utility=False 時只回傳 1~6）。"""
+    keys = '1234567890' if include_utility else '123456'
+    return [x for x in zone_plan(class_id, spec_id, level, version, knobs) if x['key'] in keys]
+
+
+def row2_zone_slots(class_id: str, spec_id: str, level: int, version: str = 'retail',
+                    knobs: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """快捷列第二排 S1~S0（AoE 區、核心擴充、驅散控場機動、巨集區）。"""
+    return [x for x in zone_plan(class_id, spec_id, level, version, knobs) if str(x['key']).startswith('S')]
+
+
 def _lua_str(text: Any) -> str:
     return '"' + str(text).replace('\\', '\\\\').replace('"', '\\"').replace('\n', ' ') + '"'
 
@@ -1444,6 +1599,7 @@ def render_pending_bar_lua(
     spec_wow_id: int = 0,
     row2_enabled: bool = False,
     bindings: list[dict[str, Any]] | None = None,
+    eab_blocks: list[dict[str, Any]] | None = None,
 ) -> str:
     """產生 ESP32AssistBlocks_Pending.lua（同時包含 1~0 與選用 S1~S6 技能擺位與 /eab specRules 色塊規則）。
 
@@ -1486,6 +1642,17 @@ def render_pending_bar_lua(
         lines.append('    rules = {')
         for slot in sorted(rules.keys()):
             lines.append(f'        [{int(slot)}] = {_lua_rule_table(rules[slot])},')
+        lines.append('    },')
+    if eab_blocks:
+        lines.append('    eabBlocks = {')
+        for b in eab_blocks:
+            parts = [f'key = {_lua_str(b["key"])}', f'logicKey = {_lua_str(b["logicKey"])}',
+                     'enabled = ' + ('true' if b.get('enabled') else 'false')]
+            if b.get('pct') is not None:
+                parts.append(f'pct = {int(b["pct"])}')
+            if b.get('customName'):
+                parts.append(f'customName = {_lua_str(b["customName"])}')
+            lines.append('        { ' + ', '.join(parts) + ' },')
         lines.append('    },')
     if bindings:
         lines.append('    bindings = {')
@@ -1575,6 +1742,38 @@ def write_pending_lua_file(lua_text: str) -> Path:
     return target
 
 
+def aoe_zone_priority(class_id: str, spec_id: str, level: int, version: str = 'retail',
+                      knobs: dict[str, Any] | None = None, enabled_keys=None) -> list[str]:
+    """群怪模式白名單：AoE 區 S1~S3 → 專精推薦 AoE 順序裡的第一排技能（換成分區後的新鍵位）。
+
+    enabled_keys 有給時只列出 Python 有啟用的鍵。白名單外的技能會由 aoe_mode 自動接在後面。
+    """
+    plan = zone_plan(class_id, spec_id, level, version, knobs)
+    allowed = {str(k) for k in enabled_keys} if enabled_keys is not None else None
+    out: list[str] = []
+
+    def add(key: str) -> None:
+        name = f'Skill_{key}'
+        if name not in out and (allowed is None or key in allowed):
+            out.append(name)
+
+    for item in plan:
+        if item.get('zone') == 'aoe':
+            add(str(item['key']))
+    by_name: dict[str, str] = {}
+    for item in plan:          # plan 依格號排序：同名技能優先對應第一排 1~6
+        if str(item['key']) in '1234567890':
+            by_name.setdefault(item['name'], str(item['key']))
+    raw_keys = {str(e.key): _base_name(e.name)
+                for e in wow_spellbook.get_spells(version, class_id, spec_id, int(level or 90)).get('all_levels', [])}
+    rec = wow_spellbook.get_spells(version, class_id, spec_id, int(level or 90)).get('recommended_aoe_priority', '')
+    for k in [t for t in str(rec).split(',') if t]:
+        key = by_name.get(raw_keys.get(k, ''))
+        if key:
+            add(key)
+    return out
+
+
 def apply_class_logic_and_sync(
     app,
     class_id: str,
@@ -1591,15 +1790,10 @@ def apply_class_logic_and_sync(
     defn = get_spec_logic(class_id, spec_id, lv)
     knobs = validate_knob_values(class_id, spec_id, raw_knobs, lv)
     include_utility = bool(knobs.get('include_utility_bar', False)) and not is_rogue_starter(class_id, lv)
-    mcc_slot = warlock_multi_cc_slot(knobs.get('multi_cc_mode', 'off')) if str(class_id or '').lower() == 'warlock' else None
-    ext_items = rotation_ext_slots(class_id, spec_id, lv) if bool(knobs.get('rotation_ext_enable', False)) else []
-    tactical_row2 = (bool(knobs.get('tactical_row2_enable', False)) or bool(mcc_slot) or bool(ext_items)) \
-        and not is_rogue_starter(class_id, lv)
-    slots = build_spec_slots(class_id, spec_id, lv, version=version, include_utility=include_utility)
-    row2_items = tactical_row2_slots(class_id, spec_id, lv) if bool(knobs.get('tactical_row2_enable', False)) else []
-    if mcc_slot:
-        row2_items = [x for x in row2_items if x.get('key') != mcc_slot['key']] + [mcc_slot]
-    row2_items = list(row2_items) + ext_items
+    # 統一分區：第一排 1~0＋第二排 S1~S0（AoE／核心擴充／驅散控場機動／巨集）
+    slots = build_spec_slots(class_id, spec_id, lv, version=version, include_utility=include_utility, knobs=knobs)
+    row2_items = [] if is_rogue_starter(class_id, lv) else row2_zone_slots(class_id, spec_id, lv, version, knobs)
+    tactical_row2 = bool(row2_items)
     if row2_items:
         slots = list(slots) + row2_items
     if knobs.get('use_eab_macros', True):
@@ -1638,10 +1832,24 @@ def apply_class_logic_and_sync(
     if step_x <= 0:
         step_x = 28
     row2_by_key = {str(item['key']): item for item in row2_items}
+
+    def row2_auto(item: dict[str, Any]) -> bool:
+        # 哪些第二排格子由 Python 自動按：AoE 區（只在群怪模式）、核心擴充（開關）、
+        # 驅散控場機動（智能目標情境切換開關；術士自動魅惑巨集一律）；巨集區只給手動用
+        zone = item.get('zone')
+        if zone == 'aoe':
+            return True
+        if zone == 'ext':
+            return bool(knobs.get('rotation_ext_enable', False)) or not item.get('rotation_ext')
+        if zone == 'tactical':
+            return bool(knobs.get('tactical_row2_enable', False)) or bool(item.get('macroName'))
+        return False
+
     for idx, node_name in enumerate(TACTICAL_SKILL_SLOTS, start=1):
         key_label = node_name.removeprefix('Skill_')
         item = row2_by_key.get(key_label)
-        if tactical_row2 and item and lv >= int(item.get('unlock_level', 10)):
+        if tactical_row2 and item and row2_auto(item) and lv >= int(item.get('unlock_level', 10)) \
+                and (rules.get(zone_slot_number(key_label)) or {}).get('enabled') is not False:
             existing = copy.deepcopy(nodes.get(node_name) or {})
             existing.setdefault('mode', 'color')
             existing.setdefault('r', 0)
@@ -1675,6 +1883,12 @@ def apply_class_logic_and_sync(
         'skill_priority': list(SKILL_PRIORITY),
         'class_logic': logic_store,
     }
+    # 群怪模式的優先順序：先 AoE 區（S1~S3），再依專精推薦把第一排的群怪相關技能排前面；
+    # 其他技能由 aoe_mode 自動接在後面（AoE 技能都在冷卻時照單體循環打，不會卡住）
+    if not is_rogue_starter(class_id, lv):
+        aoe_cfg = copy.deepcopy(active.get('aoe_mode') or {})
+        aoe_cfg['skill_priority'] = aoe_zone_priority(class_id, spec_id, lv, version, knobs, enabled_keys)
+        update['aoe_mode'] = aoe_cfg
     if defn.default_combat_mode:
         update['combat_mode'] = defn.default_combat_mode
     if not defn.show_hunter_mark:
@@ -1706,10 +1920,12 @@ def apply_class_logic_and_sync(
     token = time.strftime('%Y%m%d%H%M%S')
     # 盜賊新手期還沒有專精，不檢查專精；其他帶專精 ID，插件在專精不同時不套用（避免規則寫進別的專精）
     wow_spec = 0 if is_rogue_starter(class_id, lv) else spec_wow_id(class_id, spec_id)
-    bindings, binding_notes = game_bindings.required_bindings(store.active(config_path))
+    active_profile = store.active(config_path)
+    bindings, binding_notes = game_bindings.required_bindings(active_profile)
+    eab_blocks, block_notes = game_bindings.required_blocks(active_profile, class_id)
     lua_text = render_pending_bar_lua(
         class_id, spec_id, lv, slots, rules, title, token,
-        spec_wow_id=wow_spec, row2_enabled=tactical_row2, bindings=bindings,
+        spec_wow_id=wow_spec, row2_enabled=tactical_row2, bindings=bindings, eab_blocks=eab_blocks,
     )
 
     pending_path = None
@@ -1730,5 +1946,7 @@ def apply_class_logic_and_sync(
         'knobs': knobs,
         'bindings': bindings,
         'binding_notes': binding_notes,
+        'eab_blocks': eab_blocks,
+        'block_notes': block_notes,
         'addon_sync': dict(LAST_ADDON_SYNC) if pending_path else None,
     }
