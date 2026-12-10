@@ -241,7 +241,11 @@ class ProfileMixin:
 
         aoe_row4=ttk.Frame(tab_aoe_heal);aoe_row4.pack(fill='x',pady=(4,0))
         self.aoe_auto_detect_var=tk.BooleanVar(value=aoe_mode.DEFAULT_AOE_MODE['auto_detect'])
-        ttk.Checkbutton(aoe_row4,text='自動判別群怪（/eab 色塊「附近敵人數」）',variable=self.aoe_auto_detect_var).pack(side='left',padx=(0,8))
+        ttk.Checkbutton(aoe_row4,text='自動判別群怪',variable=self.aoe_auto_detect_var).pack(side='left',padx=(0,4))
+        ttk.Label(aoe_row4,text='交戰敵人≥').pack(side='left',padx=(0,2))
+        self.aoe_auto_min_var=tk.StringVar(value=str(aoe_mode.DEFAULT_AOE_MODE['auto_min_enemies']))
+        ttk.Spinbox(aoe_row4,from_=2,to=10,textvariable=self.aoe_auto_min_var,width=3).pack(side='left',padx=(0,2))
+        ttk.Label(aoe_row4,text='隻（同步時自動設定 /eab 色塊）').pack(side='left',padx=(0,8))
         ttk.Label(aoe_row4,text='亮多久切群怪ms').pack(side='left',padx=(0,3))
         self.aoe_auto_enter_var=tk.StringVar(value=str(aoe_mode.DEFAULT_AOE_MODE['auto_enter_ms']))
         ttk.Entry(aoe_row4,textvariable=self.aoe_auto_enter_var,width=5).pack(side='left',padx=(0,8))
@@ -528,6 +532,7 @@ class ProfileMixin:
             ooc_delay=int(self.aoe_ooc_delay_var.get().strip())
             auto_enter=int(self.aoe_auto_enter_var.get().strip())
             auto_exit=int(self.aoe_auto_exit_var.get().strip())
+            auto_min=int(self.aoe_auto_min_var.get().strip())
         except ValueError as exc:
             raise ValueError('AoE 緩衝、重試、上限、防抖與自動群怪延遲必須填入整數') from exc
         base.update({
@@ -544,6 +549,7 @@ class ProfileMixin:
             'overlay_enabled':bool(self.aoe_overlay_enabled_var.get()),
             'sound_enabled':bool(self.aoe_sound_enabled_var.get()),
             'auto_detect':bool(self.aoe_auto_detect_var.get()),
+            'auto_min_enemies':auto_min,
             'auto_enter_ms':auto_enter,
             'auto_exit_ms':auto_exit,
         })
@@ -1033,6 +1039,7 @@ class ProfileMixin:
             self.aoe_ooc_delay_var.set(str(self.runtime_aoe_mode['ooc_exit_delay_ms']))
             self.aoe_overlay_enabled_var.set(self.runtime_aoe_mode['overlay_enabled'])
             self.aoe_auto_detect_var.set(self.runtime_aoe_mode['auto_detect'])
+            self.aoe_auto_min_var.set(str(self.runtime_aoe_mode.get('auto_min_enemies',3)))
             self.aoe_auto_enter_var.set(str(self.runtime_aoe_mode['auto_enter_ms']))
             self.aoe_auto_exit_var.set(str(self.runtime_aoe_mode['auto_exit_ms']))
             self.aoe_sound_enabled_var.set(self.runtime_aoe_mode['sound_enabled'])

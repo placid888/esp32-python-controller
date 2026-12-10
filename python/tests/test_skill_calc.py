@@ -30,17 +30,19 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(info['589']['kind'], 'instant')       # 暗言術：痛
 
     def test_mobile_keeps_casts_but_drops_very_long_ones(self):
-        r = sc.recommend('mage', 'fire', 'mobile', stand_s=2.0)
+        # 統一分區後火法的烈焰風暴移到 AoE 區，改用毀滅術士的混沌箭（讀條 3 秒）驗證
+        r = sc.recommend('warlock', 'destruction', 'mobile', stand_s=2.0)
         out = [k for k in r['order'] if not r['rows'][k]['utility']]
-        self.assertEqual(out[-1], '6')                          # 烈焰風暴 讀條 3.5 秒 → 最後
-        self.assertLess(out.index('5'), out.index('6'))         # 火球術維持順序（靠移動中不放切換）
-        self.assertEqual(r['factors']['2'], 1.0)                # 炎爆術是觸發瞬發（發光才放），不受影響
-        self.assertTrue(any('烈焰風暴' in c for c in r['changes']))
+        self.assertEqual(r['rows']['3']['name'], '混沌箭')
+        self.assertEqual(out[-1], '3')                          # 混沌箭 讀條 3 秒 → 最後
+        self.assertLess(out.index('4'), out.index('5'))         # 獻祭／燒盡維持順序（靠移動中不放切換）
+        self.assertEqual(r['factors']['2'], 1.0)                # 焚燒不受影響
+        self.assertTrue(any('混沌箭' in c for c in r['changes']))
 
     def test_stationary_and_elite_keep_order(self):
         for scen in ('stationary', 'elite'):
             r = sc.recommend('mage', 'fire', scen)
-            self.assertEqual([k for k in r['order'] if not r['rows'][k]['utility']][:6], list('123456'))
+            self.assertEqual([k for k in r['order'] if not r['rows'][k]['utility']][:5], list('12345'))
 
     def test_quick_kill_moves_dots_back(self):
         r = sc.recommend('priest', 'shadow', 'quick')
@@ -90,20 +92,20 @@ class ApplyRestoreTest(unittest.TestCase):
 
     def test_apply_then_restore(self):
         before = store.active(self.cfg)
-        out = sc.apply_plan(self.app, 'mage', 'fire', 90, 'mobile', 2.0)
+        out = sc.apply_plan(self.app, 'warlock', 'destruction', 90, 'mobile', 2.0)
         after = store.active(self.cfg)
         self.assertTrue(out['reload_asked'])
         self.assertEqual(after['skill_priority'][:6], [f'Skill_{k}' for k in out['normal']['order'][:6]])
-        self.assertEqual(out['normal']['order'].index('6'), 6)      # 烈焰風暴排到輸出鍵最後（7~0 保命鍵前）
-        self.assertEqual(after['boss_priority']['skill_priority'][:6], [f'Skill_{k}' for k in '123456'])
-        self.assertTrue(after['class_logic']['mage.fire']['no_cast_while_moving'])
-        rec = sc.last_record(self.cfg, 'mage', 'fire')
+        self.assertEqual(out['normal']['order'].index('3'), 5)      # 混沌箭排到輸出鍵最後（7~0 保命鍵前）
+        self.assertEqual(after['boss_priority']['skill_priority'][:5], [f'Skill_{k}' for k in '12345'])
+        self.assertTrue(after['class_logic']['warlock.destruction']['no_cast_while_moving'])
+        rec = sc.last_record(self.cfg, 'warlock', 'destruction')
         self.assertEqual((rec['level'], rec['scenario']), (90, 'mobile'))
         self.assertIn('noMove = true', self.written[-1])
-        sc.restore_last(self.app, 'mage', 'fire', 90)
+        sc.restore_last(self.app, 'warlock', 'destruction', 90)
         restored = store.active(self.cfg)
         self.assertEqual(restored['skill_priority'], before['skill_priority'])
-        self.assertIsNone(sc.last_record(self.cfg, 'mage', 'fire'))
+        self.assertIsNone(sc.last_record(self.cfg, 'warlock', 'destruction'))
         self.assertEqual(len(self.written), 2)                  # 還原時遊戲端也重寫
 
 

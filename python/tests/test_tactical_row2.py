@@ -1,4 +1,4 @@
-"""驗證全職業第二行智能目標情境切換（S1~S6 / Shift+1~6）的規則、同步與決策插隊邏輯。"""
+"""驗證全職業第二排（統一分區 S1~S0 / Shift+1~0）的規則、同步與決策插隊邏輯。"""
 import copy
 import sys
 import unittest
@@ -23,28 +23,25 @@ class TacticalRow2Test(unittest.TestCase):
         self.assertEqual(clp.tactical_row2_slots('rogue', 'outlaw', 4), [])
 
     def test_rogue_row2_rules_and_pending_lua(self):
+        # 統一分區：S1 AoE 區（劍刃亂舞）、S7 控場（偷襲）、S8 機動／第二保命（暗影斗篷）；S6 盜賊沒有驅散
         rules = clp.build_slot_rules('rogue', 'outlaw', 60, {'tactical_row2_enable': True})
-        self.assertEqual(rules[11], {'targetMode': 'control', 'stealthOnly': True})
-        self.assertEqual(rules[12], {'targetMode': 'control', 'secMin': 4, 'stunGapSec': 3})
-        self.assertEqual(rules[13], {'targetMode': 'group_ot'})
-        self.assertEqual(rules[14], {'targetMode': 'group_ot', 'checkRange': False})
-        self.assertEqual(rules[15], {'targetMode': 'group_ot', 'checkRange': False})
-        self.assertEqual(rules[16], {'targetMode': 'self_lowhp', 'selfHpBelow': 50, 'checkRange': False})
-        self.assertEqual(rules[17], {'targetMode': 'self_dispel_magic', 'checkRange': False})
-        self.assertEqual(rules[18], {'targetMode': 'self_lowhp', 'selfHpBelow': 35, 'checkRange': False})
+        self.assertEqual(rules[11], {'dotLockSec': 10})
+        self.assertEqual(rules[17], {'targetMode': 'control', 'stealthOnly': True})
+        self.assertEqual(rules[18], {'targetMode': 'self_dispel_magic', 'checkRange': False})
+        self.assertNotIn(16, rules)
 
-        slots = clp.build_spec_slots('rogue', 'outlaw', 60) + clp.tactical_row2_slots('rogue', 'outlaw', 60)
+        slots = clp.build_spec_slots('rogue', 'outlaw', 60) + clp.row2_zone_slots('rogue', 'outlaw', 60)
         lua = clp.render_pending_bar_lua(
             'rogue', 'outlaw', 60, slots, rules, '盜賊・暴徒（Lv.60）', 'tok1',
             spec_wow_id=260, row2_enabled=True,
         )
         self.assertIn('row2Enabled = true,', lua)
-        self.assertIn('[11] = { id = 1833, name = "偷襲" },', lua)
+        self.assertIn('[11] = { id = 13877, name = "劍刃亂舞" },', lua)
+        self.assertIn('[17] = { id = 1833, name = "偷襲" },', lua)
         self.assertIn('targetMode = "control"', lua)
-        self.assertIn('stunGapSec = 3', lua)
-        self.assertIn('selfHpBelow = 50', lua)
         self.assertIn('checkRange = false', lua)
         self.assertIn('targetMode = "self_dispel_magic"', lua)
+        self.assertIn('macroName = "戰鬥換怪"', lua)              # S9 巨集區
 
     def test_all_13_classes_have_row2_tactical_presets(self):
         for cid in (
@@ -71,7 +68,19 @@ class TacticalRow2Test(unittest.TestCase):
             {'Node_Target': True, 'Node_Combat': True, 'Skill_1': True, 'Skill_S1': True, 'Skill_S2': False},
             nodes,
         )
+        # S1 是 AoE 區：單體（優先順序裡沒有它）時不搶按，照第一排輸出
+        self.assertEqual(eng.chosen_skill, 'Skill_1')
+        # 群怪模式把 S1 放進優先順序時才按
+        eng.observe(
+            {'Node_Target': True, 'Node_Combat': True, 'Skill_1': True, 'Skill_S1': True, 'Skill_S2': False},
+            nodes, skill_priority=('Skill_S1',) + skill_model.SKILL_PRIORITY,
+        )
         self.assertEqual(eng.chosen_skill, 'Skill_S1')
+        # 驅散／控場／機動等第二排格子（S6~S8）亮燈時照舊插隊在第一排之前
+        eng2 = decision.DecisionEngine(clock=lambda: 100.0, randint=lambda a, b: a)
+        nodes2 = {**nodes, 'Skill_S7': {'enabled': True}}
+        eng2.observe({'Node_Target': True, 'Node_Combat': True, 'Skill_1': True, 'Skill_S7': True}, nodes2)
+        self.assertEqual(eng2.chosen_skill, 'Skill_S7')
         self.assertEqual(len(skill_model.TACTICAL_SKILL_SLOTS), 10)
         self.assertEqual(len(skill_model.ALL_SKILL_SLOTS), 20)
         self.assertEqual(skill_model.skill_command('Skill_S1'), {'action': 'tap', 'key': 'shift+1'})
@@ -108,9 +117,9 @@ class TacticalRow2Test(unittest.TestCase):
         self.assertEqual(kmap['multi_cc_mode'].kind, 'choice')
         self.assertEqual(kmap['multi_cc_mode'].default, 'off')
 
-        # 關閉時不產出 S2 魅惑規則
+        # 關閉時不產出 S7（控場區）魅惑規則
         rules_off = clp.build_slot_rules('warlock', 'affliction', 60, {'multi_cc_mode': 'off'})
-        self.assertNotIn(12, rules_off)
+        self.assertNotIn(17, rules_off)
 
         # 做法 A / B / 二合一都能產出正確規則與多行巨集
         for mode, expect_tm, expect_snippet in (
@@ -119,9 +128,9 @@ class TacticalRow2Test(unittest.TestCase):
             ('hybrid', 'multi_cc_auto', '/stopmacro [@focus,exists,harm,nodead]'),
         ):
             rules = clp.build_slot_rules('warlock', 'affliction', 60, {'multi_cc_mode': mode})
-            self.assertEqual(rules[12]['targetMode'], expect_tm)
-            self.assertEqual(rules[12]['dotLockSec'], 20)
-            self.assertIs(rules[12]['checkRange'], False)
+            self.assertEqual(rules[17]['targetMode'], expect_tm)
+            self.assertEqual(rules[17]['dotLockSec'], 20)
+            self.assertIs(rules[17]['checkRange'], False)
             mcc = clp.warlock_multi_cc_slot(mode)
             self.assertIsNotNone(mcc)
             lua = clp.render_pending_bar_lua(
@@ -162,14 +171,14 @@ class TacticalRow2Test(unittest.TestCase):
         }
         for i, ch in enumerate('1234567890'):
             nodes[f'Skill_{ch}'] = {**base_node, 'x': 24 + i * 28, 'y': 194, 'enabled': (ch == '1'), 'command': skill_model.skill_command(f'Skill_{ch}')}
-        nodes['Skill_S2'] = {**base_node, 'x': 52, 'y': 220, 'enabled': True, 'command': skill_model.skill_command('Skill_S2')}
+        nodes['Skill_S7'] = {**base_node, 'x': 192, 'y': 220, 'enabled': True, 'command': skill_model.skill_command('Skill_S7')}
 
         now = [100.0]
         vision = FakeVision({
             (80, 166): (255, 255, 255),  # Node_Target
             (24, 166): (255, 0, 0),      # Node_Combat
             (24, 194): (0, 255, 0),      # Skill_1 lit
-            (52, 220): (0, 255, 0),      # Skill_S2 lit -> must preempt Skill_1!
+            (192, 220): (0, 255, 0),     # Skill_S7（控場區）lit -> must preempt Skill_1!
         })
         det = detector.DetectorWorker(
             nodes, fake_sender, lambda: vision,
@@ -180,7 +189,7 @@ class TacticalRow2Test(unittest.TestCase):
         det.step(vision)
         now[0] += 0.05
         det.step(vision)
-        self.assertEqual(sent, [{'action': 'tap', 'key': 'shift+2'}])
+        self.assertEqual(sent, [{'action': 'tap', 'key': 'shift+7'}])
         self.assertEqual(det.performance()['enabled_skill_count'], 2)
 
     def test_profile_store_accepts_and_persists_row2_nodes(self):

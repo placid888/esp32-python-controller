@@ -47,7 +47,8 @@ class AutoStateMachineTest(unittest.TestCase):
         self.assertFalse(ctrl.is_active())                 # 還沒滿 500ms
         self.step(ctrl, clock, True, 150)
         self.assertTrue(ctrl.is_active())
-        self.assertEqual(ctrl.active_skill_priority(['Skill_1']), ('Skill_5', 'Skill_6'))
+        # 先 AoE 白名單，再接單體順序（AoE 技能都在冷卻時不會卡住）
+        self.assertEqual(ctrl.active_skill_priority(['Skill_1']), ('Skill_5', 'Skill_6', 'Skill_1'))
         self.step(ctrl, clock, False, 2500)
         self.assertTrue(ctrl.is_active())                  # 熄不到 3 秒不切回
         self.step(ctrl, clock, False, 600)
@@ -243,13 +244,21 @@ class DetectorIntegrationTest(unittest.TestCase):
                 clock.t = round(clock.t + 0.01, 6)
             return [k for _, k in sent[start:]]
 
-        self.assertIn('1', run(1.0))                        # 單體：照一般順序（1 優先，1 鎖住時補 5）
+        st_keys = run(1.0)
+        self.assertIn('1', st_keys)                         # 單體：照一般順序（1 優先，1 鎖住時補 5）
         state['aoe'] = True
         run(0.6)                                             # 亮滿 0.5 秒切群怪
         self.assertTrue(worker.aoe_controller.is_active())
-        self.assertEqual(set(run(1.0)), {'5'})              # 群怪白名單只有 5
+        keys = run(1.0)
+        # 群怪：白名單的 5 優先，5 鎖住時接單體順序的 1，不會卡住（單體時則是 1 優先）
+        self.assertGreaterEqual(st_keys.count('1'), st_keys.count('5'))
+        self.assertGreaterEqual(keys.count('5'), keys.count('1'))
+        self.assertIn('1', keys)
+        both_ready = [i for i in range(1, len(keys)) if keys[i - 1] != keys[i]]
+        self.assertTrue(both_ready)
         state['aoe'] = False
-        self.assertEqual(set(run(2.5)), {'5'})              # 熄不到 3 秒仍是群怪
+        self.assertIn('5', run(2.5))                        # 熄不到 3 秒仍是群怪（5 仍優先）
+        self.assertTrue(worker.aoe_controller.is_active())
         run(0.7)
         self.assertFalse(worker.aoe_controller.is_active())
         self.assertIn('1', run(1.0))                        # 回到單體

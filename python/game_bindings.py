@@ -129,6 +129,8 @@ def describe_bindings(res: dict) -> str:
     """同步結果（插件自動更新＋遊戲按鍵綁定），整理成一行給日誌／狀態列顯示（沒有就回傳空字串）。"""
     parts = [f"{b['key']}＝{b['label']}" for b in (res.get('bindings') or [])]
     text = describe_addon_sync(res.get('addon_sync'))
+    for note in res.get('block_notes') or []:
+        text += ('；' if text else '') + note
     if parts:
         text += ('；' if text else '') + '遊戲自動綁定：' + '、'.join(parts) + '。'
     notes = res.get('binding_notes') or []
@@ -150,3 +152,28 @@ def describe_addon_sync(sync: dict | None) -> str:
     if sync.get('needs_restart'):
         text += '；有新檔案或 .toc 變更，請完全關閉魔獸再開一次（/reload 不會載入）'
     return text + '。'
+
+
+def required_blocks(profile: dict[str, Any], class_id: str, saved_vars_path=None) -> tuple[list[dict[str, Any]], list[str]]:
+    """Python 要插件幫忙設定的 /eab 色塊（目前只有自動群怪的「附近敵人數」）。
+
+    開啟自動群怪：挑一格色塊（eab_sync.choose_enemy_count_block）設成附近敵人數＋隻數並啟用；
+    關閉時，把之前 Python 指定的那格熄掉。回傳 (blocks, notes)。
+    """
+    import eab_sync
+    blocks: list[dict[str, Any]] = []
+    notes: list[str] = []
+    aoe = profile.get('aoe_mode') or {}
+    if aoe.get('enabled') and aoe.get('auto_detect'):
+        blk = eab_sync.choose_enemy_count_block(class_id, saved_vars_path)
+        n = int(aoe.get('auto_min_enemies') or 3)
+        entry = {'key': blk['block'], 'logicKey': 'enemy_count', 'pct': n, 'enabled': True}
+        if not blk.get('configured') or blk.get('param') != n:
+            entry['customName'] = eab_sync.PYTHON_AOE_BLOCK_NAME
+        blocks.append(entry)
+        notes.append(f"自動群怪：/eab 色塊「{blk['block']}」({blk['x']}, {blk['y']}) 設為附近交戰敵人 ≥{n} 隻（需開啟敵方名條）")
+    else:
+        old = eab_sync.python_aoe_block(class_id, saved_vars_path)
+        if old:
+            blocks.append({'key': old, 'logicKey': 'enemy_count', 'enabled': False})
+    return blocks, notes

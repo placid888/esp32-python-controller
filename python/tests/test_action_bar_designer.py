@@ -38,17 +38,18 @@ class ActionBarDesignerTest(unittest.TestCase):
         self.assertEqual(items[0]['category'], 'WOW_CUSTOM')
 
     def test_build_default_bar_state_includes_row1_and_row2_for_rogue_and_warlock(self):
+        # 統一分區：S1 AoE（劍刃亂舞）、S7 控場（偷襲）、S8 機動（暗影斗篷）、S9 戰鬥換怪巨集
         smap, rules = designer.build_default_bar_state('rogue', 'outlaw', 60)
-        self.assertIn(11, smap)
-        self.assertEqual(smap[11]['name'], '偷襲')
-        self.assertEqual(rules[11]['targetMode'], 'control')
-        self.assertIn(16, smap)
-        self.assertEqual(smap[16]['name'], '赤紅藥瓶')
+        self.assertEqual((smap[11]['name'], smap[11]['zone']), ('劍刃亂舞', 'aoe'))
+        self.assertEqual((smap[17]['name'], smap[17]['zone']), ('偷襲', 'tactical'))
+        self.assertEqual(rules[17]['targetMode'], 'control')
+        self.assertEqual(smap[18]['name'], '暗影斗篷')
+        self.assertEqual((smap[19]['macroName'], smap[19]['zone']), ('戰鬥換怪', 'macro'))
 
         wsmap, wrules = designer.build_default_bar_state('warlock', 'affliction', 60, {'multi_cc_mode': 'hybrid'})
-        self.assertIn(12, wsmap)
-        self.assertEqual(wsmap[12]['macroName'], 'EAB_魅惑')
-        self.assertEqual(wrules[12]['targetMode'], 'multi_cc_auto')
+        self.assertIn(17, wsmap)
+        self.assertEqual(wsmap[17]['macroName'], 'EAB_魅惑')
+        self.assertEqual(wrules[17]['targetMode'], 'multi_cc_auto')
 
         # 驗證可正確轉出含自動巨集的 Pending Lua
         ordered = [wsmap[k] for k in sorted(wsmap.keys())]

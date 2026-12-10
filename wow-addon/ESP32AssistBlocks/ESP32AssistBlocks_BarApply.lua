@@ -502,6 +502,7 @@ function NS.ApplyPendingBarLayout()
     ClearCursor()
     local ruleCount = applyPendingSlotRules(p)
     local bindOk, bindFailed = applyPendingBindings(p)
+    local blocksDone = (NS.ApplyPythonBlocks and NS.ApplyPythonBlocks(p.eabBlocks)) or {}
     if type(ESP32AssistBlocksDB) == "table" then
         ESP32AssistBlocksDB.appliedBarToken = p.token
     end
@@ -511,6 +512,9 @@ function NS.ApplyPendingBarLayout()
     end
     if #missing > 0 then
         print("|cffffaa00ESP32AssistBlocks:|r 還沒學會、沒放的鍵（原本格子不動）：" .. table.concat(missing, "、"))
+    end
+    if #blocksDone > 0 then
+        print("|cff38bdf8ESP32AssistBlocks:|r 已依 Python 設定色塊：" .. table.concat(blocksDone, "、"))
     end
     if bindOk > 0 then
         local names = {}
@@ -532,6 +536,15 @@ local function describe(p)
             lines[#lines + 1] = string.format("%s：%s%s", key, slot.name or "?", formatRuleTag(rules[n]))
         elseif type(rules[n]) == "table" and rules[n].enabled == false then
             lines[#lines + 1] = string.format("%s：（保命／斷法不參與輸出燈）", key)
+        end
+    end
+    if type(p.eabBlocks) == "table" and #p.eabBlocks > 0 then
+        lines[#lines + 1] = "色塊設定（Python 自動群怪）："
+        for _, b in ipairs(p.eabBlocks) do
+            if type(b) == "table" and b.key then
+                lines[#lines + 1] = string.format("  %s：%s", b.key,
+                    b.enabled and ("附近交戰敵人 ≥" .. tostring(b.pct or "?") .. " 隻亮燈") or "關閉")
+            end
         end
     end
     if type(p.bindings) == "table" and #p.bindings > 0 then

@@ -545,6 +545,84 @@ BLOCK_COLORS = {
 }
 
 
+# 插件 DEFAULT_BLOCKS 的預設座標（存檔裡沒有該色塊時使用）
+BLOCK_DEFAULT_POS = {
+    'combat': (24, 166), 'mark': (52, 166), 'target': (80, 166), 'proc1': (108, 166), 'interrupt': (136, 166),
+    'proc2': (164, 166), 'boss': (192, 166), 'cd1': (220, 166), 'lowhp': (248, 166), 'resource': (276, 166),
+    'execute': (304, 166), 'selfbuff': (332, 166), 'snare': (360, 166),
+}
+# Python 指定給自動群怪用的色塊名稱標記（插件 customName），之後關閉功能時才認得出是哪一格
+PYTHON_AOE_BLOCK_NAME = 'Python 自動群怪'
+# 可借用的色塊順序：防逃跑（純藍，舊說明就建議用這格）優先；Python 自己會讀的 combat／target／mark／
+# boss／lowhp／interrupt／heartbeat 一律不借
+AOE_BLOCK_CANDIDATES = ('snare', 'cd1', 'proc2', 'selfbuff', 'resource', 'execute')
+
+
+def _class_blocks(class_id: str, saved_vars_path=None):
+    try:
+        path = Path(saved_vars_path) if saved_vars_path else find_saved_variables()
+        if path is None or not path.is_file():
+            return None
+        db = parse_saved_variables_lua(path.read_text(encoding='utf-8', errors='replace'))
+    except (OSError, ValueError):
+        return None
+    wow_class = CLASS_ID_TO_WOW.get(str(class_id or '').lower())
+    classes = db.get('classes') if isinstance(db, dict) else None
+    cls = classes.get(wow_class) if isinstance(classes, dict) and wow_class else None
+    blocks = cls.get('blocks') if isinstance(cls, dict) else None
+    return blocks if isinstance(blocks, dict) else None
+
+
+def choose_enemy_count_block(class_id: str, saved_vars_path=None) -> dict:
+    """自動群怪要用哪一格色塊（不用進遊戲設定）。
+
+    順序：已經設成「附近敵人數」的色塊 → 之前 Python 指定過的色塊 → 第一個沒啟用、也沒改過判斷邏輯的候選色塊。
+    回傳 {'block', 'x', 'y', 'r', 'g', 'b', 'param', 'configured'}；configured=True 代表插件存檔裡已經設好。
+    """
+    found = logic_block(class_id, 'enemy_count', saved_vars_path)
+    if found:
+        return {**found, 'configured': True}
+    blocks = _class_blocks(class_id, saved_vars_path) or {}
+
+    def pos(key):
+        b = blocks.get(key) if isinstance(blocks.get(key), dict) else {}
+        try:
+            return int(round(float(b['x']))), int(round(float(b['y'])))
+        except (KeyError, TypeError, ValueError):
+            return BLOCK_DEFAULT_POS[key]
+
+    chosen = None
+    for key in AOE_BLOCK_CANDIDATES:
+        b = blocks.get(key)
+        if isinstance(b, dict) and b.get('customName') == PYTHON_AOE_BLOCK_NAME:
+            chosen = key
+            break
+    if chosen is None:
+        for key in AOE_BLOCK_CANDIDATES:
+            b = blocks.get(key)
+            if not isinstance(b, dict):
+                chosen = key
+                break
+            if not b.get('enabled') and b.get('logicKey') in (None, '', key) and not b.get('customName'):
+                chosen = key
+                break
+    if chosen is None:
+        chosen = AOE_BLOCK_CANDIDATES[0]
+    x, y = pos(chosen)
+    r, g, bb = BLOCK_COLORS[chosen]
+    return {'block': chosen, 'x': x, 'y': y, 'r': r, 'g': g, 'b': bb, 'param': None, 'configured': False}
+
+
+def python_aoe_block(class_id: str, saved_vars_path=None) -> str | None:
+    """之前 Python 指定給自動群怪、而且目前還啟用的色塊名稱（關閉自動群怪時用來熄掉它）。"""
+    blocks = _class_blocks(class_id, saved_vars_path) or {}
+    for key in AOE_BLOCK_CANDIDATES:
+        b = blocks.get(key)
+        if isinstance(b, dict) and b.get('customName') == PYTHON_AOE_BLOCK_NAME and b.get('enabled'):
+            return key
+    return None
+
+
 def logic_block(class_id: str, logic_key: str, saved_vars_path=None) -> dict | None:
     """找出 /eab 第一頁「判斷邏輯」設為 logic_key 而且有啟用的色塊（例如自動群怪的 enemy_count）。
 

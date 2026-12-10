@@ -25,7 +25,7 @@ class TemplateBindingTest(unittest.TestCase):
 
     def _rule_for(self, cid, sid, name, level=90):
         key = clp.slot_key_map(cid, sid, level)[name]
-        rule = dict(clp.build_slot_rules(cid, sid, level).get(10 if key == '0' else int(key), {}))
+        rule = dict(clp.build_slot_rules(cid, sid, level).get(clp.zone_slot_number(key), {}))
         rule.pop('noMove', None)        # 讀條技的「移動中不放」另有測試（test_skill_calc）
         return rule
 
@@ -63,8 +63,9 @@ class TemplateBindingTest(unittest.TestCase):
             info = real(version, cid, sid, level, *a, **k)
             swap = {'2': '6', '6': '2'}
             info = dict(info)
-            info['all_levels'] = [wsb.SpellEntry(e.unlock_level, swap.get(e.key, e.key), e.name, e.role, e.priority)
-                                  for e in info['all_levels']]
+            for part in ('all_levels', 'unlocked'):
+                info[part] = [wsb.SpellEntry(e.unlock_level, swap.get(e.key, e.key), e.name, e.role, e.priority)
+                              for e in info[part]]
             return info
 
         with mock.patch.object(clp.wow_spellbook, 'get_spells', swapped):
@@ -73,7 +74,7 @@ class TemplateBindingTest(unittest.TestCase):
         self.assertNotIn('pwrMin', rules.get(2, {}))         # 門檻跟著技能走，不留在原本的鍵 2
         with mock.patch.object(clp.wow_spellbook, 'get_spells', swapped):
             text = clp.summary_text('mage', 'frost', 90)
-        self.assertIn('鍵 6 冰霜長矛', text)            # 說明文字的鍵號也跟著技能走
+        self.assertIn('鍵 5 冰霜長矛', text)            # 說明文字的鍵號也跟著技能走（暴風雪移到 AoE 區後依序排）
 
     def test_summary_key_numbers_match_current_layout(self):
         import re
@@ -91,7 +92,16 @@ class BarLayoutTest(unittest.TestCase):
         for cid, sid in _all_specs():
             with self.subTest(cls=cid, spec=sid):
                 slots = clp.build_spec_slots(cid, sid, 90)
-                self.assertEqual(sorted(s['key'] for s in slots), sorted('123456'))
+                # 統一分區：純群怪技能移到第二排 S1~S3，第一排 1~6 可能少一格
+                keys = [s['key'] for s in slots]
+                self.assertEqual(keys, sorted(keys, key=int))
+                # 補師：7~0 已有的補血技能不在 1~6 重複放，所以第一排可能只剩輸出技
+                healer = cr.spec_definition(cid, sid).role == 'healer'
+                self.assertGreaterEqual(len(keys), 2 if healer else 5)
+                names = [s['name'] for s in clp.build_spec_slots(cid, sid, 90, include_utility=True)]
+                if healer:
+                    self.assertFalse(set(n for n in names[:len(keys)]) & set(names[len(keys):]), names)
+                self.assertTrue(set(keys) <= set('123456'))
                 self.assertTrue(all(isinstance(s.get('id'), int) for s in slots), [s['name'] for s in slots if not s.get('id')])
         # 低等級也列出全部 6 格（還沒學會的由遊戲端跳過），原本只列已解鎖＋接下來 3 個
         self.assertEqual(len(clp.build_spec_slots('death_knight', 'frost', 10)), 6)
@@ -131,12 +141,15 @@ class UtilityAndHealKeysTest(unittest.TestCase):
         knobs = clp.default_knob_values('druid', 'restoration', 90)
         self.assertTrue(knobs['exclude_heal_keys'])
         rules = clp.build_slot_rules('druid', 'restoration', 90, knobs)
-        for slot in (1, 2, 3, 4, 7, 8, 9, 10):              # 1~4 回春／迅癒／癒合／野性痊癒，7~0 交給小隊補血
+        # 統一分區：補師 1~4 輸出（月火術、憤怒），7~0 補血；7~0 已有的補血不在 1~6 重複放
+        for slot in (3, 4, 5, 6):
+            self.assertIn(rules.get(slot, {'enabled': False}), ({'enabled': False},), slot)
+        for slot in (7, 8, 9, 10):
             self.assertEqual(rules[slot], {'enabled': False}, slot)
-        self.assertEqual(rules[5], {'dotLockSec': 12})      # 月火術照常輸出
-        self.assertNotEqual(rules.get(6, {}).get('enabled'), False)   # 憤怒照常輸出（讀條技會多一個移動中不放）
+        self.assertEqual(rules[1], {'dotLockSec': 12})      # 月火術照常輸出
+        self.assertNotEqual(rules.get(2, {}).get('enabled'), False)   # 憤怒照常輸出（讀條技會多一個移動中不放）
         rules_off = clp.build_slot_rules('druid', 'restoration', 90, {'exclude_heal_keys': False, 'include_utility_bar': False})
-        self.assertNotIn(1, rules_off)
+        self.assertNotIn(3, rules_off)
 
     def test_every_healer_spec_has_heal_keys_that_resolve(self):
         for cid, sid in _all_specs():
@@ -196,7 +209,8 @@ class ApplyFlowTest(unittest.TestCase):
         self.assertEqual(res['reflex_keys'], {})
         active = profile_store.active(cfg)
         self.assertEqual(active.get('reflex_guard'), before)
-        for k in '24567890':
-            if k in '2467890':
-                self.assertFalse(active['nodes'][f'Skill_{k}']['enabled'], k)
-        self.assertTrue(active['nodes']['Skill_1']['enabled'])      # 神聖之火
+        # 統一分區：1 神聖之火、2 神聖新星、3 懲擊輸出；4~0 補血（小隊補血負責，不參與輸出）
+        for k in '4567890':
+            self.assertFalse(active['nodes'][f'Skill_{k}']['enabled'], k)
+        for k in '123':
+            self.assertTrue(active['nodes'][f'Skill_{k}']['enabled'], k)

@@ -9,7 +9,7 @@ import time
 from ctypes import wintypes
 
 import hid_keys
-from skill_model import SKILL_KEYS, SKILL_PRIORITY
+from skill_model import ALL_SKILL_KEYS, SKILL_KEYS, SKILL_PRIORITY
 
 # Windows 訊息與熱鍵常數（避開 F8=0x7b12 與 F9/F10=0x7b13,0x7b14）
 AOE_HOTKEY_ID = 0x7b21
@@ -86,6 +86,8 @@ DEFAULT_AOE_MODE = {
     'sound_enabled': True,
     # 自動判別群怪：讀 /eab 設為「附近敵人數」的色塊（插件數交戰中的敵方名條），亮了自動切 AoE 順序
     'auto_detect': False,
+    # 幾隻以上算群怪：Python 同步時寫進 /eab「附近敵人數」色塊（不用進遊戲設定）
+    'auto_min_enemies': 3,
     'auto_enter_ms': 500,     # 色塊連續亮這麼久才切到群怪（避免一閃而過）
     'auto_exit_ms': 3000,     # 色塊連續熄這麼久才切回單體（怪死一隻不會馬上跳回）
     # 色塊位置與顏色：監控開始時自動從 /eab 存檔帶入，x < 0 表示還沒找到
@@ -248,14 +250,16 @@ def normalize_aoe_skill_priority(value) -> list[str]:
         if not isinstance(item, str):
             raise ValueError('AoE 技能順序項目必須是字串或數字鍵')
         token = item.strip()
-        if token in SKILL_KEYS:
+        if token in ALL_SKILL_KEYS:
             name = token
         elif len(token) == 1 and token in '1234567890':
             name = 'Skill_' + token
+        elif len(token) == 2 and token[0] in 'sS' and token[1] in '1234567890':
+            name = 'Skill_S' + token[1]          # 第二排（統一分區的 AoE 區 S1~S3 等）
         else:
-            raise ValueError(f'無效的 AoE 技能順位項目：{token}（僅允許 1-0 或 Skill_1..Skill_0）')
+            raise ValueError(f'無效的 AoE 技能順位項目：{token}（僅允許 1-0、S1-S0 或 Skill_1..Skill_S0）')
         if name in seen:
-            raise ValueError(f'AoE 技能順序重複：{SKILL_KEYS[name]}')
+            raise ValueError(f'AoE 技能順序重複：{name.removeprefix("Skill_")}')
         seen.add(name)
         ordered.append(name)
 
@@ -265,7 +269,7 @@ def normalize_aoe_skill_priority(value) -> list[str]:
 def format_aoe_skill_priority(priority) -> str:
     """將 AoE 白名單格式化為逗號分隔按鍵文字，空名單回傳空字串。"""
     ordered = normalize_aoe_skill_priority(priority)
-    return ','.join(SKILL_KEYS[name] for name in ordered)
+    return ','.join(name.removeprefix('Skill_') for name in ordered)
 
 
 def validate(raw=None) -> dict:
@@ -287,6 +291,7 @@ def validate(raw=None) -> dict:
         'ooc_exit_delay_ms': (200, 60000, '脫戰自動回單體延遲 (ms)'),
         'overlay_x': (-100000, 100000, '浮層 X 座標'),
         'overlay_y': (-100000, 100000, '浮層 Y 座標'),
+        'auto_min_enemies': (2, 10, '自動群怪敵人隻數'),
         'auto_enter_ms': (0, 10000, '自動群怪進入延遲 (ms)'),
         'auto_exit_ms': (200, 60000, '自動群怪退出延遲 (ms)'),
         'auto_x': (-100000, 100000, '群怪色塊 X 座標'),
@@ -414,7 +419,10 @@ class AoeTargetController:
         """依目前模式選擇技能順位：AoE 非空白名單最優先，否則沿用 Boss／一般順位。"""
         with self._lock:
             if self._cfg['enabled'] and self._active and self._cfg['skill_priority']:
-                return tuple(self._cfg['skill_priority'])
+                # 先按 AoE 白名單，其餘技能接在後面：AoE 技能都在冷卻時照單體循環打，不會卡住
+                head = tuple(self._cfg['skill_priority'])
+                base = tuple(boss_priority) if (boss_active and boss_priority) else tuple(default_priority or SKILL_PRIORITY)
+                return head + tuple(name for name in base if name not in head)
         if boss_active and boss_priority:
             return tuple(boss_priority)
         return tuple(default_priority or SKILL_PRIORITY)

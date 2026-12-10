@@ -8,6 +8,8 @@ TACTICAL_SKILL_SLOTS = tuple(f'Skill_S{k}' for k in '1234567890')
 TACTICAL_SKILL_KEYS = {f'Skill_S{k}': f'shift+{k}' for k in '1234567890'}
 ALL_SKILL_SLOTS = SKILL_PRIORITY + TACTICAL_SKILL_SLOTS
 ALL_SKILL_KEYS = {**SKILL_KEYS, **TACTICAL_SKILL_KEYS}
+# 統一快捷列分區的 AoE 區（第二排 S1~S3）：只在群怪模式由 AoE 白名單帶出來，單體時不自動按
+AOE_ZONE_SLOTS = ('Skill_S1', 'Skill_S2', 'Skill_S3')
 GATE_NAMES = ('Node_Target', 'Node_Combat', 'Node_Mark')
 
 # 技能綠燈亮起後到送鍵的隨機反應延遲（毫秒）。

@@ -1868,3 +1868,32 @@ SlashCmdList["ESP32ASSISTBLOCKS"] = function(msg)
         if f:IsShown() then f:Hide() else f:Show() end
     end
 end
+
+-- Python 同步時指定的色塊設定（目前是自動群怪的「附近敵人數」），由 BarApply 套用快捷列配置時呼叫。
+-- 只改清單裡的格子；心跳不改；判斷邏輯必須是插件認得的種類。回傳已套用的說明清單。
+function NS.ApplyPythonBlocks(list)
+    local done = {}
+    if type(list) ~= "table" or not dbClass or type(dbClass.blocks) ~= "table" then return done end
+    for _, b in ipairs(list) do
+        local cfg = type(b) == "table" and type(b.key) == "string" and dbClass.blocks[b.key]
+        local meta = type(b) == "table" and BLOCK_LOGIC_META[b.logicKey or ""]
+        if cfg and meta and b.key ~= "heartbeat" then
+            if b.enabled then
+                cfg.logicKey = (b.logicKey ~= b.key) and b.logicKey or nil
+                if meta.paramKind == "pct" and tonumber(b.pct) then
+                    cfg.pct = math.max(1, math.min(100, math.floor(tonumber(b.pct))))
+                end
+                if type(b.customName) == "string" and b.customName ~= "" then cfg.customName = b.customName end
+                cfg.enabled = true
+                done[#done + 1] = string.format("%s＝%s%s", b.key, meta.label,
+                    cfg.pct and meta.unit and ("≥" .. cfg.pct .. meta.unit) or "")
+            else
+                cfg.enabled = false
+                done[#done + 1] = string.format("%s 已關閉（%s）", b.key, meta.label)
+            end
+            applyBlockGeometry(b.key)
+        end
+    end
+    if #done > 0 then pcall(refreshUIFields) end
+    return done
+end
