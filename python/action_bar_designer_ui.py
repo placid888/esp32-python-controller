@@ -18,6 +18,7 @@ from typing import Any
 import class_logic_presets as presets
 import class_registry
 import eab_macros_parser as macro_parser
+import game_bindings
 import profile_store as store
 import settings_backup
 from skill_model import SKILL_PRIORITY, TACTICAL_SKILL_SLOTS, format_skill_priority, skill_command
@@ -68,6 +69,12 @@ def build_default_bar_state(
     mcc_slot = presets.warlock_multi_cc_slot(validated.get('multi_cc_mode', 'off')) if str(class_id).lower() == 'warlock' else None
     if mcc_slot:
         row2_slots = [x for x in row2_slots if x.get('key') != mcc_slot['key']] + [mcc_slot]
+    if validated.get('rotation_ext_enable', False):
+        row2_slots = list(row2_slots) + presets.rotation_ext_slots(class_id, spec_id, lv)
+
+    if validated.get('use_eab_macros', True):
+        base_slots = presets.attach_library_macros(class_id, base_slots)
+        row2_slots = presets.attach_library_macros(class_id, row2_slots)
 
     # 規則包含第一排＋第二排預覽規則
     rule_knobs = dict(validated)
@@ -84,8 +91,11 @@ def build_default_bar_state(
             'name': str(item.get('name') or ''),
             'id': item.get('id') or item.get('spell_id'),
             'unlock_level': int(item.get('unlock_level') or 1),
-            'kind': 'spell',
+            'kind': 'macro' if item.get('macroName') else 'spell',
         }
+        if item.get('macroName') and item.get('macroBody'):
+            slot_map[num]['macroName'] = str(item['macroName'])
+            slot_map[num]['macroBody'] = str(item['macroBody'])
     for item in row2_slots:
         num = int(item['slot'])
         entry: dict[str, Any] = {
@@ -215,9 +225,10 @@ def sync_designer_bar_to_game(
     title = f'{cdef.name}・{spec_label}（Lv.{lv}｜視覺技能條）'
     token = time.strftime('%Y%m%d%H%M%S')
     wow_spec = 0 if presets.is_rogue_starter(class_id, lv) else presets.spec_wow_id(class_id, spec_id)
+    bindings, binding_notes = game_bindings.required_bindings(store.active(config_path))
     lua_text = presets.render_pending_bar_lua(
         class_id, spec_id, lv, ordered_slots, rules, title, token,
-        spec_wow_id=wow_spec, row2_enabled=row2_has_any,
+        spec_wow_id=wow_spec, row2_enabled=row2_has_any, bindings=bindings,
     )
 
     pending_path = None
@@ -235,6 +246,9 @@ def sync_designer_bar_to_game(
         'rule_count': len(rules),
         'row2_enabled': row2_has_any,
         'title': title,
+        'bindings': bindings,
+        'binding_notes': binding_notes,
+        'addon_sync': dict(presets.LAST_ADDON_SYNC) if pending_path else None,
     }
 
 
@@ -319,6 +333,9 @@ def open_action_bar_designer(app):
                     msg += '\n請切回魔獸輸入 /reload 後點「套用到快捷列」。'
             except Exception:
                 msg += '\n請切回魔獸輸入 /reload 後點「套用到快捷列」。'
+            bind_txt = game_bindings.describe_bindings(res)
+            if bind_txt:
+                msg += '\n' + bind_txt
             status_var.set('✅ ' + msg.replace('\n', ' '))
             if hasattr(app, 'log_msg'):
                 app.log_msg('🎮 ' + msg.replace('\n', ' '))

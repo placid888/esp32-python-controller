@@ -941,7 +941,7 @@ local function buildUI()
     f.title:SetPoint("CENTER", f.TitleBg, "CENTER", 0, 0)
     f.title:SetText("ESP32 全職業整合色塊與巨集助手 v4.4 (/eab)  [" .. preset.label .. "]")
 
-    -- 頂部 5 分頁列：[1] 色塊設定 | [2] 常用巨集庫 | [3] 快捷欄燈號 (1~0) | [4] 介面整理 | [5] 身分／拾取
+    -- 頂部 6 分頁列：[1] 色塊設定 | [2] 常用巨集庫 | [3] 快捷欄燈號 (1~0) | [4] 介面整理 | [5] 身分／拾取 | [6] Python 按鍵
     local blocksPanel = CreateFrame("Frame", nil, f)
     blocksPanel:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -56)
     blocksPanel:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
@@ -952,31 +952,37 @@ local function buildUI()
         f, function() return dbClass end, DEFAULT_BLOCKS, applyBlockGeometry, refreshUIFields
     ) or nil
     local identityPanel = NS and NS.BuildIdentityPanel and NS.BuildIdentityPanel(f) or nil
+    local bindingsPanel = NS and NS.BuildBindingsPanel and NS.BuildBindingsPanel(f) or nil
 
     local tabBlocksBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
-    tabBlocksBtn:SetSize(132, 24)
+    tabBlocksBtn:SetSize(108, 24)
     tabBlocksBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -32)
     tabBlocksBtn:SetText("色塊設定 (13)")
 
     local tabMacroBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
-    tabMacroBtn:SetSize(132, 24)
-    tabMacroBtn:SetPoint("LEFT", tabBlocksBtn, "RIGHT", 8, 0)
+    tabMacroBtn:SetSize(108, 24)
+    tabMacroBtn:SetPoint("LEFT", tabBlocksBtn, "RIGHT", 6, 0)
     tabMacroBtn:SetText("常用巨集庫")
 
     local tabBarBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
-    tabBarBtn:SetSize(132, 24)
-    tabBarBtn:SetPoint("LEFT", tabMacroBtn, "RIGHT", 8, 0)
+    tabBarBtn:SetSize(108, 24)
+    tabBarBtn:SetPoint("LEFT", tabMacroBtn, "RIGHT", 6, 0)
     tabBarBtn:SetText("快捷欄燈號")
 
     local tabLayoutBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
-    tabLayoutBtn:SetSize(132, 24)
-    tabLayoutBtn:SetPoint("LEFT", tabBarBtn, "RIGHT", 8, 0)
+    tabLayoutBtn:SetSize(108, 24)
+    tabLayoutBtn:SetPoint("LEFT", tabBarBtn, "RIGHT", 6, 0)
     tabLayoutBtn:SetText("介面整理")
 
     local tabIdentityBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
-    tabIdentityBtn:SetSize(132, 24)
-    tabIdentityBtn:SetPoint("LEFT", tabLayoutBtn, "RIGHT", 8, 0)
+    tabIdentityBtn:SetSize(108, 24)
+    tabIdentityBtn:SetPoint("LEFT", tabLayoutBtn, "RIGHT", 6, 0)
     tabIdentityBtn:SetText("身分／拾取")
+
+    local tabBindBtn = CreateFrame("Button", nil, f, "GameMenuButtonTemplate")
+    tabBindBtn:SetSize(108, 24)
+    tabBindBtn:SetPoint("LEFT", tabIdentityBtn, "RIGHT", 6, 0)
+    tabBindBtn:SetText("Python 按鍵")
 
     local function selectTab(which)
         blocksPanel:Hide()
@@ -984,7 +990,9 @@ local function buildUI()
         if barPanel then barPanel:Hide() end
         if layoutPanel then layoutPanel:Hide() end
         if identityPanel then identityPanel:Hide() end
+        if bindingsPanel then bindingsPanel:Hide() end
         tabIdentityBtn:Enable()
+        tabBindBtn:Enable()
         tabBlocksBtn:Enable()
         tabMacroBtn:Enable()
         tabBarBtn:Enable()
@@ -1002,6 +1010,9 @@ local function buildUI()
         elseif which == "identity" and identityPanel then
             identityPanel:Show()
             tabIdentityBtn:Disable()
+        elseif which == "bindings" and bindingsPanel then
+            bindingsPanel:Show()
+            tabBindBtn:Disable()
         else
             blocksPanel:Show()
             tabBlocksBtn:Disable()
@@ -1012,6 +1023,7 @@ local function buildUI()
     tabBarBtn:SetScript("OnClick", function() selectTab("actionbar") end)
     tabLayoutBtn:SetScript("OnClick", function() selectTab("layout") end)
     tabIdentityBtn:SetScript("OnClick", function() selectTab("identity") end)
+    tabBindBtn:SetScript("OnClick", function() selectTab("bindings") end)
     f.SelectTab = selectTab
 
     local sub = blocksPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -1823,6 +1835,10 @@ SlashCmdList["ESP32ASSISTBLOCKS"] = function(msg)
         end
     elseif msg == "barapply" then
         if NS.ShowPendingBarLayout then NS.ShowPendingBarLayout(true) end
+    elseif msg == "bind" then
+        -- 列出並重新綁定 Python 需要的按鍵（同 /eab 第 6 分頁「重新建立並綁定」）
+        if NS.ApplyPythonBindings then NS.ApplyPythonBindings(true) end
+        if NS.PrintPythonBindings then NS.PrintPythonBindings() end
     elseif msg == "debug" then
         if NS.ToggleDebugHud then NS.ToggleDebugHud() end
     elseif msg == "fishsound" then

@@ -55,6 +55,9 @@ COMMON = [
     mk('色塊介面', '開啟 /eab 色塊與巨集設定', '/eab', '快速開啟本插件設定視窗。'),
     mk('戰鬥換怪', 'AoE 戰鬥安全換目標（ESP32 專用）', '/targetenemy [combat,noexists][combat,dead][combat,help]',
        '只在戰鬥中、而且沒目標／目標已死／選到友方時，才切換到最近的敵人，脫戰絕不誤引怪。建議綁 F11 搭配 Python AoE 模式。'),
+    mk('補師打怪', '補師補完血回去打怪（ESP32 專用）', '/assist [@focus,help,nodead]\n/targetenemy [combat,noharm][combat,dead]',
+       '先協助專注（建議把專注設在坦克）打的怪，沒有專注就選最近的敵人。Python 小隊補血只在戰鬥中、沒有敵對目標時才按，'
+       '脫戰不會誤開怪。同步時會自動綁到 Python 的「協助目標鍵」。'),
 ]
 
 CLASSES = {}

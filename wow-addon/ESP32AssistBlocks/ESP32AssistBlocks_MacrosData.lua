@@ -1,6 +1,6 @@
 -- ESP32AssistBlocks_MacrosData.lua
 -- 由 python/tools/macro_data/build_macros.py 產生，請改 macros_src.py 後重新產生，不要手改本檔。
--- 內建巨集：通用 20 個＋13 職業 209 個（Midnight 12.1.7，技能名稱取自台服 DB2）
+-- 內建巨集：通用 21 個＋13 職業 209 個（Midnight 12.1.7，技能名稱取自台服 DB2）
 local _, NS = ...
 
 NS.CLASS_LABELS = {
@@ -194,6 +194,14 @@ NS.BUILTIN_MACROS = {
             src = "eab",
             desc = "只在戰鬥中、而且沒目標／目標已死／選到友方時，才切換到最近的敵人，脫戰絕不誤引怪。建議綁 F11 搭配 Python AoE 模式。",
             body = "/targetenemy [combat,noexists][combat,dead][combat,help]",
+        },
+        {
+            name = "補師打怪",
+            title = "補師補完血回去打怪（ESP32 專用）",
+            spec = "全專精",
+            src = "eab",
+            desc = "先協助專注（建議把專注設在坦克）打的怪，沒有專注就選最近的敵人。Python 小隊補血只在戰鬥中、沒有敵對目標時才按，脫戰不會誤開怪。同步時會自動綁到 Python 的「協助目標鍵」。",
+            body = "/assist [@focus,help,nodead]\n/targetenemy [combat,noharm][combat,dead]",
         },
     },
     MAGE = {

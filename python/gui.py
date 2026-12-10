@@ -1342,9 +1342,14 @@ class MacroDashboard(ProfileMixin):
 
     def poll_udp(self):
         """Only the Tk thread renders events; network worker never calls widgets."""
+        inserted=False
         for _ in range(16):
-            try:self.txt_log.insert(tk.END,self.redirect_text.pending.get_nowait())
+            try:self.txt_log.insert(tk.END,self.redirect_text.pending.get_nowait());inserted=True
             except queue.Empty:break
+        if inserted:
+            # 與 log_msg 相同的上限：print() 輸出也不能讓日誌框無限長大
+            if int(self.txt_log.index('end-1c').split('.')[0]) > 1200:self.txt_log.delete('1.0','400.0')
+            self.txt_log.see(tk.END)
         for event in self.controller.poll_events(limit=16):
             if event["kind"] == "ack":
                 self.last_udp_ack_at = event["received_at"]
