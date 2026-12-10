@@ -185,7 +185,7 @@ class ApplyFlowTest(unittest.TestCase):
         self.assertTrue(active['nodes']['Skill_8']['enabled'])      # 劍刃風暴
         self.assertFalse(active['nodes']['Skill_7']['enabled'])     # 拳擊交給反射守護
         self.assertIn('specID = 71,', written['lua'])
-        self.assertIn('[7] = { id = 6552, name = "拳擊" }', written['lua'])
+        self.assertIn('[7] = { id = 6552, name = "拳擊"', written['lua'])   # 斷法鍵可帶 /eab 巨集
 
     def test_healer_apply_leaves_reflex_untouched(self):
         import profile_store

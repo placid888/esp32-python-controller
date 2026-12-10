@@ -329,6 +329,10 @@ def apply_and_sync(app):
             f"Python 已套用【{res['title']}】（啟用鍵：{keys_txt}），"
             f"但尚未同步到魔獸插件：{res['pending_error']}"
         )
+    import game_bindings
+    bind_txt = game_bindings.describe_bindings(res)
+    if bind_txt and res['pending_path']:
+        msg += ' ' + bind_txt
     app.class_logic_status_var.set(msg)
     if hasattr(app, 'log_msg'):
         app.log_msg(msg)

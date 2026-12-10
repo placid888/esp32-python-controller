@@ -20,6 +20,7 @@ from typing import Any
 
 import class_registry
 import eab_sync
+import game_bindings
 import profile_store as store
 import reflex_guard
 import settings_backup
@@ -138,18 +139,18 @@ SPEC_LOGIC: dict[tuple[str, str], SpecLogicDefinition] = {
         default_combat_mode='manual_first_hit',
     ),
     ('rogue', 'assassination'): SpecLogicDefinition(
-        summary='刺殺循環：鍵 3 絞喉起手掛流血 → 鍵 4 截肢存星 → 滿星先掛鍵 2 割裂、再打鍵 1 毒化(剔骨)。',
+        summary='刺殺循環：鍵 3 絞喉起手掛流血 → 鍵 4 截肢存星 → 滿星先掛鍵 2 割裂、再打鍵 1 毒化(剔骨)；鍵 6 死印與第二排王禍 CD 到就開。',
         knobs=(
             _cp_knob(4),
             _bool_knob('dot_lock_enable', '割裂(16秒)與絞喉(12秒)啟用防連發', True),
-            _bool_knob('exclude_utility_keys', '鍵 6 腳踢與鍵 7/9/0 保命不參與一般輸出', True),
+            _bool_knob('exclude_utility_keys', '鍵 7 腳踢與鍵 9/0 保命不參與一般輸出', True),
         ),
         slot_templates={
             '毒化': {'secMin': '@finisher_cp'},
             '割裂': {'secMin': '@finisher_cp', 'dotLockSec': '@dot_lock_16'},
             '絞喉': {'dotLockSec': '@dot_lock_12'},
         },
-        utility_keys=('腳踢', '7', '9', '0'),
+        utility_keys=('7', '9', '0'),
         default_combat_mode='manual_first_hit',
     ),
     ('rogue', 'subtlety'): SpecLogicDefinition(
@@ -806,6 +807,103 @@ def tactical_row2_slots(class_id: str, spec_id: str = '', level: int = 90) -> li
     return [copy.deepcopy(item) for item in raw]
 
 
+# 第二排「輸出擴充」：1~6 放不下、但 Icy Veins 12.1.7 循環裡的核心主動技能（多為大招／短 CD 核心技）。
+# 只收天賦資料確認是主動技能、名稱與 ID 對得上 12.1 台服 DB2 的項目；排除被動／觸發效果、
+# 需要滑鼠點地面的技能（箭雨、毀壞：程式按下去會卡在選位置）、以及需要判斷時機才能按的技能
+# （狂徒命運之骰要看階段、邪惡敗壞要在黑暗變身期間）與補師大型治療冷卻。
+# 自動放在該職業戰術格沒用到的 S 格；第二排有啟用的鍵在決策時排在第一排之前（亮燈＝CD 好了就先放）。
+ROTATION_EXT_PRESETS: dict[tuple[str, str], tuple[dict[str, Any], ...]] = {
+    ('rogue', 'assassination'): (
+        {'name': '死印', 'id': 360194, 'unlock_level': 25, 'note': '複製流血大招'},
+        {'name': '王禍', 'id': 385627, 'unlock_level': 45, 'note': '對齊死印的毒爆大招'},
+    ),
+    ('rogue', 'outlaw'): (
+        {'name': '狂舞殘殺', 'id': 51690, 'unlock_level': 45, 'rule': {'secMin': 6}, 'note': '6 星以上爆發終結'},
+    ),
+    ('rogue', 'subtlety'): (
+        {'name': '暗影之刃', 'id': 121471, 'unlock_level': 35, 'note': '暗影之舞爆發大招'},
+    ),
+    ('paladin', 'retribution'): (
+        {'name': '神聖鳴響', 'id': 375576, 'unlock_level': 26, 'note': '聖能爆發'},
+        {'name': '死刑宣判', 'id': 343527, 'unlock_level': 61, 'note': '延遲爆發傷害'},
+    ),
+    ('paladin', 'protection'): (
+        {'name': '神聖鳴響', 'id': 375576, 'unlock_level': 26, 'note': '群體聖能／傷害'},
+    ),
+    ('death_knight', 'frost'): (
+        {'name': '強力符文武器', 'id': 47568, 'unlock_level': 17, 'note': '符文／符能爆發'},
+    ),
+    ('death_knight', 'blood'): (
+        {'name': '奪魂印記', 'id': 439843, 'unlock_level': 71, 'note': '死亡使者英雄天賦（沒點就不放）'},
+    ),
+    ('monk', 'windwalker'): (
+        {'name': '迴龍升天破', 'id': 152175, 'unlock_level': 33, 'note': '旭日／怒雷 CD 中才可用的高傷技'},
+    ),
+    ('druid', 'feral'): (
+        {'name': '野性狂亂', 'id': 274837, 'unlock_level': 59, 'note': '一次集滿星的短 CD 技'},
+    ),
+    ('druid', 'guardian'): (
+        {'name': '月之光', 'id': 204066, 'unlock_level': 33, 'note': '減傷／增傷光柱'},
+        {'name': '化身：厄索克守護者', 'id': 102558, 'unlock_level': 51, 'note': '坦克大招'},
+    ),
+    ('warrior', 'arms'): (
+        {'name': '巨像化身', 'id': 107574, 'unlock_level': 69, 'note': '爆發大招'},
+    ),
+    ('warrior', 'protection'): (
+        {'name': '盾牌衝鋒', 'id': 385952, 'unlock_level': 55, 'note': '衝鋒傷害＋怒氣'},
+    ),
+    ('warlock', 'affliction'): (
+        {'name': '蝕魂術', 'id': 48181, 'unlock_level': 17, 'rule': {'noMove': True}, 'note': '增傷減益（讀條，CD 到就放）'},
+    ),
+    ('shaman', 'elemental'): (
+        {'name': '卓越術', 'id': 114050, 'unlock_level': 51, 'note': '爆發大招'},
+    ),
+    ('evoker', 'augmentation'): (
+        {'name': '攪亂均勢', 'id': 370553, 'unlock_level': 26, 'note': '蓄力技（程式點按＝1 級）'},
+    ),
+}
+
+
+def rotation_ext_slots(class_id: str, spec_id: str, level: int = 90) -> list[dict[str, Any]]:
+    """第二排輸出擴充格：放在該職業戰術格（含術士 S2 魅惑）沒用到的 S 格，已在 1~0 的技能不重複放。"""
+    if is_rogue_starter(class_id, level):
+        return []
+    raw = ROTATION_EXT_PRESETS.get((str(class_id or '').lower(), str(spec_id or '')), ())
+    if not raw:
+        return []
+    used = {str(item['key']) for item in TACTICAL_ROW2_PRESETS.get(str(class_id or '').lower(), ())}
+    if str(class_id or '').lower() == 'warlock':
+        used.add('S2')
+    try:
+        on_bar = {_base_name(x['name']) for x in build_spec_slots(class_id, spec_id, level, include_utility=True)}
+    except Exception:
+        on_bar = set()
+    free = [f'S{d}' for d in '1234567890' if f'S{d}' not in used]
+    table = spell_info_table()
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if _base_name(item['name']) in on_bar or not free:
+            continue
+        key = free.pop(0)
+        rule = copy.deepcopy(item.get('rule') or {})
+        info = table.get(str(item.get('id'))) or {}
+        if info.get('kind') in ('cast', 'channel'):
+            rule['noMove'] = True
+        out.append({
+            'key': key,
+            'slot': 20 if key == 'S0' else 10 + int(key[1:]),
+            'name': item['name'],
+            'id': item['id'],
+            'unlock_level': int(item['unlock_level']),
+            'rule': rule,
+            'note': item.get('note', ''),
+            'rotation_ext': True,
+            # 天賦沒點（例如換了英雄天賦）時清空這格，避免格子裡的舊動作被當成這個技能按出去
+            'clearIfMissing': True,
+        })
+    return out
+
+
 def get_spec_logic(class_id: str, spec_id: str, level: int = 90) -> SpecLogicDefinition:
     """取得指定職業＋專精（含盜賊 Lv.1~9）的循環邏輯定義。"""
     if is_rogue_starter(class_id, level):
@@ -839,6 +937,15 @@ def get_spec_logic(class_id: str, spec_id: str, level: int = 90) -> SpecLogicDef
             False,
             '依目標自動切換：小怪純輸出、野外精英/敵對玩家優先控場、組隊打王 OT 主動消仇恨（共 20 格，含 S1~S0）',
         ))
+    ext = rotation_ext_slots(class_id, spec_id, level)
+    if ext:
+        preview = '、'.join(f"{r['key']} {r['name']}" for r in ext)
+        extra.append(_bool_knob(
+            'rotation_ext_enable',
+            f'第二排輸出擴充：1~6 放不下的核心技能（{preview}）',
+            True,
+            'CD 好了亮燈就優先放；天賦沒點的技能那格會清空、不會亂按。需要第二排動作條（Shift+1~0）',
+        ))
     if str(class_id or '').lower() == 'warlock':
         extra.append(_choice_knob(
             'multi_cc_mode',
@@ -847,8 +954,10 @@ def get_spec_logic(class_id: str, spec_id: str, level: int = 90) -> SpecLogicDef
             WARLOCK_MULTI_CC_CHOICES,
             '1 隻怪魅魔幫忙打，2 隻以上自動魅惑另一隻人型怪；切換後按同步，遊戲會自動更新巨集並放到 S2',
         ))
-    if not extra:
-        return found
+    extra.append(_bool_knob(
+        'use_eab_macros', '技能推薦優先使用 /eab 內建巨集版本（滑鼠指向／專注／飾品連動等）', True,
+        '巨集裡施放的是同一個技能，亮燈與冷卻照常判斷；同步後遊戲會自動建立巨集並放上快捷列，沒有對應巨集的格子維持原技能',
+    ))
     return replace(found, knobs=tuple(found.knobs) + tuple(extra))
 
 
@@ -1036,6 +1145,11 @@ def build_slot_rules(class_id: str, spec_id: str, level: int, raw_knobs: dict | 
             if rule:
                 rules[slot] = rule
 
+    if knobs.get('rotation_ext_enable', False):
+        for item in rotation_ext_slots(class_id, spec_id, level):
+            rule = {k: _resolve_template_value(v, knobs) for k, v in (item.get('rule') or {}).items()}
+            rules[int(item['slot'])] = rule or {'targetMode': 'any'}
+
     if str(class_id or '').lower() == 'warlock':
         mcc_slot = warlock_multi_cc_slot(knobs.get('multi_cc_mode', 'off'))
         if mcc_slot:
@@ -1118,6 +1232,141 @@ def spec_wow_id(class_id: str, spec_id: str) -> int:
         return 0
 
 
+# ---------------------------------------------------------------- /eab 內建巨集庫自動帶入推薦技能條
+_MACRO_LIB_CACHE: dict[str, Any] = {}
+_TOOLTIP_RE = re.compile(r'#showtooltip[ \t]+([^\n]+)')
+_CAST_RE = re.compile(r'/cast[ \t]+(?:\[[^\]]*\][ \t]*)*([^\n;\[]+)')
+
+
+def _builtin_macro_library() -> dict[str, list[dict[str, Any]]]:
+    """讀取最新的 ESP32AssistBlocks_MacrosData.lua（依檔案修改時間快取，避免每次推薦都重新解析）。"""
+    import eab_macros_parser as mp
+    path = mp.locate_latest_macros_lua()
+    if path is None:
+        return {}
+    try:
+        st = path.stat()
+    except OSError:
+        return {}
+    stamp = (str(path), st.st_mtime_ns, st.st_size)
+    if _MACRO_LIB_CACHE.get('stamp') != stamp:
+        try:
+            lib = mp.parse_builtin_macros_lua(path.read_text(encoding='utf-8', errors='replace'))
+        except Exception:
+            lib = {}
+        _MACRO_LIB_CACHE.update(stamp=stamp, lib=lib)
+    return _MACRO_LIB_CACHE.get('lib') or {}
+
+
+def macro_primary_spell(body: str) -> str:
+    """巨集主要施放的技能名：優先取 #showtooltip，沒有就取第一個 /cast。"""
+    m = _TOOLTIP_RE.search(str(body or '')) or _CAST_RE.search(str(body or ''))
+    return m.group(1).strip() if m else ''
+
+
+def find_library_macro(class_id: str, name: str, spell_id: Any = None,
+                       library: dict[str, list[dict[str, Any]]] | None = None,
+                       slot: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """在本職業（優先）與通用 /eab 內建巨集中，找施放同一個技能的巨集。
+
+    比對順序：本職業 spell_id 相同 → 本職業 #showtooltip 名稱相同 → 通用巨集同樣兩種比對。
+    有 slot 時只考慮適合放在該格的巨集（見 macro_fits_slot）。
+    """
+    lib = _builtin_macro_library() if library is None else library
+    wow_cls = eab_sync.CLASS_ID_TO_WOW.get(str(class_id or '').lower(), str(class_id or '').upper())
+    base = _base_name(name or '')
+    best: tuple[tuple[int, int], dict[str, Any]] | None = None
+    for rank, cat in enumerate((wow_cls, 'COMMON')):
+        for macro in lib.get(cat, []) or []:
+            body = str(macro.get('body') or '')
+            mname = str(macro.get('name') or '')
+            if not body or not mname:
+                continue
+            if slot is not None and not macro_fits_slot(body, slot):
+                continue
+            if spell_id and macro.get('spell_id') == spell_id:
+                score = (rank, 0)
+            elif base and _base_name(macro_primary_spell(body)) == base:
+                score = (rank, 1)
+            else:
+                continue
+            if best is None or score < best[0]:
+                best = (score, macro)
+    return best[1] if best else None
+
+
+_COND_GROUP_RE = re.compile(r'\[([^\]]*)\]')
+_UNIT_RE = re.compile(r'(?:@|\btarget=)([a-z0-9]+)', re.I)
+
+
+def macro_retarget_kind(body: str) -> str | None:
+    """巨集是否把技能放到「目前目標／自己」以外的單位。
+
+    回傳 None（不改對象）、'help'（只改成友方，例如誤導給坦克）或 'harm'（改打其他敵方，如 @focus／@mouseover）。
+    """
+    kind = None
+    for group in _COND_GROUP_RE.findall(str(body or '')):
+        units = [u.lower() for u in _UNIT_RE.findall(group)]
+        if not units or all(u in ('player', 'target') for u in units):
+            continue
+        conds = {c.strip().lower() for c in group.split(',')}
+        if 'help' in conds:
+            kind = kind or 'help'
+        else:
+            return 'harm'
+    return kind
+
+
+def macro_safe_for_auto_press(body: str) -> bool:
+    """程式會重複自動按同一顆鍵，兩種巨集不適合：
+    1. 開關型（/cancelaura 自己施放的技能，例如秒解龜殼）：低血量時再按一次會把無敵取消；
+    2. 施放後馬上 /stopcasting 或 /cqs：會把剛開始的讀條／引導自己打斷。"""
+    text = str(body or '')
+    main = _base_name(macro_primary_spell(text))
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    cast_seen = False
+    for ln in lines:
+        low = ln.lower()
+        if low.startswith('/cancelaura') and main and _base_name(ln.split(None, 1)[1] if ' ' in ln else '') == main:
+            return False
+        if low.startswith(('/cast', '/use', '/castsequence')):
+            cast_seen = True
+        elif cast_seen and (low.startswith('/stopcasting') or low.startswith('/cqs') or low.startswith('/cancelqueuedspell')):
+            return False
+    return True
+
+
+def macro_fits_slot(body: str, item: dict[str, Any]) -> bool:
+    """自動送鍵是依「目前目標」判斷的，巨集不能把技能打到別的敵人身上；
+    改成友方的巨集（誤導、偷天換日給坦克）只放第二排戰術格，補血鍵與輸出鍵都不放。"""
+    if not macro_safe_for_auto_press(body):
+        return False
+    kind = macro_retarget_kind(body)
+    if kind is None:
+        return True
+    return kind == 'help' and str(item.get('key', '')).upper().startswith('S')
+
+
+def attach_library_macros(class_id: str, slots: list[dict[str, Any]],
+                          library: dict[str, list[dict[str, Any]]] | None = None) -> list[dict[str, Any]]:
+    """推薦技能條的每一格：有施放同技能的 /eab 內建巨集就改放巨集（技能名稱與 id 不變，亮燈照常）。
+
+    已經指定巨集的格子（例如術士 EAB_魅惑）不動。回傳新清單，不修改傳入的資料。
+    """
+    out: list[dict[str, Any]] = []
+    for item in slots:
+        entry = dict(item)
+        if not entry.get('macroName'):
+            macro = find_library_macro(class_id, str(entry.get('name') or ''),
+                                       entry.get('id') or entry.get('spell_id'), library, slot=entry)
+            if macro:
+                entry['macroName'] = str(macro['name'])
+                entry['macroBody'] = str(macro['body'])
+                entry['macroTitle'] = str(macro.get('title') or macro['name'])
+        out.append(entry)
+    return out
+
+
 def build_spec_slots(class_id: str, spec_id: str, level: int, version: str = 'retail',
                      include_utility: bool = False) -> list[dict[str, Any]]:
     """取得指定職業＋專精＋等級應排上主快捷列 1~0 的 12.1 驗證技能清單。"""
@@ -1194,8 +1443,12 @@ def render_pending_bar_lua(
     token: str,
     spec_wow_id: int = 0,
     row2_enabled: bool = False,
+    bindings: list[dict[str, Any]] | None = None,
 ) -> str:
-    """產生 ESP32AssistBlocks_Pending.lua（同時包含 1~0 與選用 S1~S6 技能擺位與 /eab specRules 色塊規則）。"""
+    """產生 ESP32AssistBlocks_Pending.lua（同時包含 1~0 與選用 S1~S6 技能擺位與 /eab specRules 色塊規則）。
+
+    bindings：Python 送鍵需要的遊戲按鍵綁定（見 game_bindings.required_bindings），插件套用時一併綁上。
+    """
     wow_class = eab_sync.CLASS_ID_TO_WOW.get(str(class_id), str(class_id).upper())
     lines = [
         '-- 由 Python 職業邏輯／天賦頁自動產生，請勿手動修改。',
@@ -1226,23 +1479,89 @@ def render_pending_bar_lua(
                 f', macroName = {_lua_str(item["macroName"])}, '
                 f'macroBody = {_lua_multiline_str(item["macroBody"])}'
             )
-        lines.append(f'        [{slot}] = {{ {id_part}name = {_lua_str(name)}{macro_part} }},')
+        clear_part = ', clearIfMissing = true' if item.get('clearIfMissing') else ''
+        lines.append(f'        [{slot}] = {{ {id_part}name = {_lua_str(name)}{macro_part}{clear_part} }},')
     lines.append('    },')
     if rules:
         lines.append('    rules = {')
         for slot in sorted(rules.keys()):
             lines.append(f'        [{int(slot)}] = {_lua_rule_table(rules[slot])},')
         lines.append('    },')
+    if bindings:
+        lines.append('    bindings = {')
+        for b in bindings:
+            parts = [f'key = {_lua_str(b["key"])}', f'label = {_lua_str(b.get("label", ""))}']
+            if b.get('command'):
+                parts.append(f'command = {_lua_str(b["command"])}')
+            else:
+                parts.append(f'macroName = {_lua_str(b["macroName"])}')
+                parts.append(f'macroBody = {_lua_multiline_str(b["macroBody"])}')
+            lines.append('        { ' + ', '.join(parts) + ' },')
+        lines.append('    },')
     lines += ['}', '']
     return '\n'.join(lines)
 
 
+# 專案內最新版插件（INSTALL_WOW_ADDON.cmd 的來源）；同步到遊戲時自動把有變更的檔案複製過去
+PROJECT_ADDON_DIR = Path(__file__).resolve().parents[1] / 'wow-addon' / 'ESP32AssistBlocks'
+_ADDON_SYNC_SUFFIXES = ('.lua', '.toc', '.xml')
+_ADDON_SYNC_SKIP = {'ESP32AssistBlocks_Pending.lua'}   # Python 每次同步自己寫的配置，不從專案複製
+LAST_ADDON_SYNC: dict[str, Any] = {'updated': [], 'backup': None, 'needs_restart': False, 'error': None}
+
+
+def sync_addon_files(game_addon_dir: Path, source_dir: Path | None = None,
+                     backup_root: Path | None = None) -> dict[str, Any]:
+    """把專案版插件中「和遊戲裡不同」的檔案複製到遊戲插件資料夾（先備份被覆蓋的舊檔）。
+
+    只處理 .lua／.toc／.xml，不刪除遊戲裡多出來的檔案，也不動 Pending.lua 與 SavedVariables。
+    回傳 {'updated': [檔名], 'backup': 備份資料夾或 None, 'needs_restart': .toc 或新檔案（/reload 不會讀，要重開遊戲）}。
+    """
+    import shutil
+    src = Path(source_dir) if source_dir is not None else PROJECT_ADDON_DIR
+    dst = Path(game_addon_dir)
+    result: dict[str, Any] = {'updated': [], 'backup': None, 'needs_restart': False, 'error': None}
+    if not src.is_dir() or not dst.is_dir():
+        return result
+    changed: list[Path] = []
+    for f in sorted(src.iterdir()):
+        if not f.is_file() or f.suffix.lower() not in _ADDON_SYNC_SUFFIXES or f.name in _ADDON_SYNC_SKIP:
+            continue
+        target = dst / f.name
+        if not target.is_file() or target.read_bytes() != f.read_bytes():
+            changed.append(f)
+    if not changed:
+        return result
+    root = Path(backup_root) if backup_root is not None else src.parent / 'backups'
+    backup = root / ('ESP32AssistBlocks_' + time.strftime('%Y%m%d_%H%M%S') + '_auto')
+    for f in changed:
+        target = dst / f.name
+        if target.is_file():
+            backup.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(target, backup / f.name)
+            result['backup'] = backup
+        else:
+            result['needs_restart'] = True        # 新檔案：遊戲要重開才會依 .toc 載入
+        if f.suffix.lower() == '.toc':
+            result['needs_restart'] = True
+        shutil.copy2(f, target)
+        result['updated'].append(f.name)
+    return result
+
+
 def write_pending_lua_file(lua_text: str) -> Path:
-    """寫入 ESP32AssistBlocks_Pending.lua 至魔獸插件資料夾；找不到時拋出清楚錯誤。"""
+    """寫入 ESP32AssistBlocks_Pending.lua 至魔獸插件資料夾；找不到時拋出清楚錯誤。
+
+    寫入前先把專案裡較新的插件檔案同步進遊戲（結果記在 LAST_ADDON_SYNC），不用另外執行 INSTALL_WOW_ADDON.cmd。
+    """
     sv = eab_sync.find_saved_variables()
     if sv is None:
         raise RuntimeError('找不到魔獸的 SavedVariables，無法定位插件資料夾。')
     addon = Path(sv).parents[4] / 'Interface' / 'AddOns' / 'ESP32AssistBlocks'
+    LAST_ADDON_SYNC.update({'updated': [], 'backup': None, 'needs_restart': False, 'error': None})
+    try:
+        LAST_ADDON_SYNC.update(sync_addon_files(addon))
+    except OSError as exc:
+        LAST_ADDON_SYNC['error'] = f'自動更新插件失敗：{exc}（可改用 INSTALL_WOW_ADDON.cmd）'
     if not (addon / 'ESP32AssistBlocks_BarApply.lua').is_file():
         raise RuntimeError(f'遊戲裡的插件版本太舊（{addon} 沒有快捷列套用功能），請先執行 INSTALL_WOW_ADDON.cmd 更新插件。')
     target = addon / 'ESP32AssistBlocks_Pending.lua'
@@ -1273,13 +1592,18 @@ def apply_class_logic_and_sync(
     knobs = validate_knob_values(class_id, spec_id, raw_knobs, lv)
     include_utility = bool(knobs.get('include_utility_bar', False)) and not is_rogue_starter(class_id, lv)
     mcc_slot = warlock_multi_cc_slot(knobs.get('multi_cc_mode', 'off')) if str(class_id or '').lower() == 'warlock' else None
-    tactical_row2 = (bool(knobs.get('tactical_row2_enable', False)) or bool(mcc_slot)) and not is_rogue_starter(class_id, lv)
+    ext_items = rotation_ext_slots(class_id, spec_id, lv) if bool(knobs.get('rotation_ext_enable', False)) else []
+    tactical_row2 = (bool(knobs.get('tactical_row2_enable', False)) or bool(mcc_slot) or bool(ext_items)) \
+        and not is_rogue_starter(class_id, lv)
     slots = build_spec_slots(class_id, spec_id, lv, version=version, include_utility=include_utility)
     row2_items = tactical_row2_slots(class_id, spec_id, lv) if bool(knobs.get('tactical_row2_enable', False)) else []
     if mcc_slot:
         row2_items = [x for x in row2_items if x.get('key') != mcc_slot['key']] + [mcc_slot]
+    row2_items = list(row2_items) + ext_items
     if row2_items:
         slots = list(slots) + row2_items
+    if knobs.get('use_eab_macros', True):
+        slots = attach_library_macros(class_id, slots)
     rules = build_slot_rules(class_id, spec_id, lv, knobs, version=version)
 
     config_path = Path(app.app_config_path)
@@ -1382,9 +1706,10 @@ def apply_class_logic_and_sync(
     token = time.strftime('%Y%m%d%H%M%S')
     # 盜賊新手期還沒有專精，不檢查專精；其他帶專精 ID，插件在專精不同時不套用（避免規則寫進別的專精）
     wow_spec = 0 if is_rogue_starter(class_id, lv) else spec_wow_id(class_id, spec_id)
+    bindings, binding_notes = game_bindings.required_bindings(store.active(config_path))
     lua_text = render_pending_bar_lua(
         class_id, spec_id, lv, slots, rules, title, token,
-        spec_wow_id=wow_spec, row2_enabled=tactical_row2,
+        spec_wow_id=wow_spec, row2_enabled=tactical_row2, bindings=bindings,
     )
 
     pending_path = None
@@ -1403,4 +1728,7 @@ def apply_class_logic_and_sync(
         'rule_count': len(rules),
         'title': title,
         'knobs': knobs,
+        'bindings': bindings,
+        'binding_notes': binding_notes,
+        'addon_sync': dict(LAST_ADDON_SYNC) if pending_path else None,
     }

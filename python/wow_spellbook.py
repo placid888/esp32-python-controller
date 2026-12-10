@@ -77,7 +77,8 @@ SPELLBOOK: dict[str, dict[str, dict[str, list[SpellEntry]]]] = {
                 SpellEntry(10, '2', '絞喉', '流血起手＋沉默（保持流血）', 2),
                 SpellEntry(12, '4', '割裂', '滿星流血終結技（保持不斷）', 1),
                 SpellEntry(16, '5', '飛舞刀刃', '群怪範圍攢星＋上毒', 4),
-                SpellEntry(22, '6', '腳踢', '打斷敵人施法', 5),
+                # 腳踢交給鍵 7（保命守護自動斷法），這格改放複製流血大招（與天賦頁鍵位資料一致）
+                SpellEntry(25, '6', '死印', '複製流血大招（CD 到就開，對齊王禍）', 0),
             ],
             'outlaw': [
                 SpellEntry(1, '1', '邪惡攻擊', '核心攢連擊點', 3),
@@ -240,7 +241,8 @@ SPELLBOOK: dict[str, dict[str, dict[str, list[SpellEntry]]]] = {
                 SpellEntry(4, '2', '心靈震爆', '高傷產狂亂值（CD 到就打）', 1),
                 SpellEntry(10, '3', '吸血之觸', '核心 DoT＋回血（點【悲慘】會同時上痛）', 2),
                 SpellEntry(10, '4', '暗言術：瘋', '滿狂亂值主力爆發（舊稱噬靈瘟疫）', 1),
-                SpellEntry(12, '5', '精神鞭笞', '無冷卻引導填充技（放最後）', 3),
+                # 精神鞭笞已固定在鍵 0 當最後的填充技（天賦頁鍵位資料），這格改放觸手猛擊避免重複佔格
+                SpellEntry(15, '5', '觸手猛擊', '上 DoT／群怪擴散（CD 到就放）', 3),
                 SpellEntry(22, '6', '暗言術：死', '低血量斬殺技', 1),
             ],
             'discipline': [

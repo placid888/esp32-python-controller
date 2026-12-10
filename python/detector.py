@@ -43,7 +43,7 @@ def sample_node(vision, node, pixels=None):
         'total_pixels':len(pixels),'ratio':ratio,'mode':node['mode'],**metadata}
 
 class DetectorWorker:
-    def __init__(self,nodes,sender,vision_factory,interval=.01,clock=time.monotonic,combat_mode='auto',hunter_mark_mode='off',hunter_mark_key='3',hunter_mark_retry_ms=500,hunter_mark_max_attempts=2,hunter_mark_detect_mode='both',hunter_mark_icon_roi=DEFAULT_ICON_ROI,hunter_mark_icon_size=DEFAULT_ICON_SIZE,hunter_mark_icon_threshold=DEFAULT_ICON_THRESHOLD,mark_icon_detector=None,cast_guard=None,mark_trace=None,output_observer=None,skill_priority=None,boss_priority=None,aoe_mode=None,aoe_controller=None,party_healer=None,dispel_guard=None,reflex_guard=None,heartbeat_guard=None,priority_boosts=None,combat_recorder=None,identity_guard=None,expected_identity=None,profession_assist_cfg=None):
+    def __init__(self,nodes,sender,vision_factory,interval=.025,clock=time.monotonic,combat_mode='auto',hunter_mark_mode='off',hunter_mark_key='3',hunter_mark_retry_ms=500,hunter_mark_max_attempts=2,hunter_mark_detect_mode='both',hunter_mark_icon_roi=DEFAULT_ICON_ROI,hunter_mark_icon_size=DEFAULT_ICON_SIZE,hunter_mark_icon_threshold=DEFAULT_ICON_THRESHOLD,mark_icon_detector=None,cast_guard=None,mark_trace=None,output_observer=None,skill_priority=None,boss_priority=None,aoe_mode=None,aoe_controller=None,party_healer=None,dispel_guard=None,reflex_guard=None,heartbeat_guard=None,priority_boosts=None,combat_recorder=None,identity_guard=None,expected_identity=None,profession_assist_cfg=None):
         if combat_mode not in ('auto','manual_first_hit'):raise ValueError('Unknown combat_mode')
         self.cast_guard=validate_cast_guard(cast_guard)
         self.cast_allow_keys=allow_key_set(self.cast_guard)
@@ -108,7 +108,7 @@ class DetectorWorker:
         self.sender=sender;self.vision_factory=vision_factory;self.interval=interval;self.clock=clock
         self.brain=DecisionEngine(clock=clock);self.stop_event=threading.Event()
         self.events=queue.Queue(maxsize=256);self.thread=None;self.lock=threading.Lock()
-        self.scan_count=0;self.dispatch_count=0;self.cancel_count=0;self.samples=[]
+        self.scan_count=0;self.dispatch_count=0;self.cancel_count=0;self.samples=[];self.grab_samples=[]
         self.started=None;self.last_snapshot=None
         self.output_observer=output_observer
         # 戰鬥紀錄器（combat_recorder.CombatRecorder）：只排入佇列，寫檔在它自己的背景執行緒
@@ -576,6 +576,8 @@ class DetectorWorker:
         now=self.clock();pending=self.brain.pending
         return dict(hunter_mark_mode=self.mark_mode,opener_pending_deadline=self.opener.pending,combat_mode=self.combat_mode,scan_count=self.scan_count,scan_hz=self.scan_count/max(now-self.started,1e-9),
             avg_scan_ms=sum(self.samples)/max(len(self.samples),1),max_scan_ms=max(self.samples,default=0),
+            avg_grab_ms=sum(self.grab_samples)/max(len(self.grab_samples),1),max_grab_ms=max(self.grab_samples,default=0),
+            frame_rect=list(self._compute_frame_rect() or ()),
             enabled_skill_count=sum(1 for n in ALL_SKILL_SLOTS if self.nodes.get(n,{}).get('enabled',False)),
             pending_skill=next(iter(pending),None),
             pending_remaining_ms=max(0,(next(iter(pending.values()))[0]-now)*1000) if pending else 0,
@@ -623,7 +625,10 @@ class DetectorWorker:
                 begin=self.clock()
                 try:
                     if hasattr(vision, 'begin_frame') and frame_rect is not None:
+                        # 整塊截圖在 step() 之外，單獨計時，PERFORMANCE 才看得到真正的每輪成本
+                        grab_t = self.clock()
                         vision.begin_frame(frame_rect)
+                        self.grab_samples.append((self.clock() - grab_t) * 1000)
                     self.step(vision)
                     consec_grab_err = 0
                 except Exception as exc:
@@ -651,7 +656,7 @@ class DetectorWorker:
                 if now>=next_diag:
                     self.emit('VISION_SNAPSHOT',**self.last_snapshot);next_diag=now+.5
                 if now>=next_perf:
-                    self.emit('PERFORMANCE',**self.performance());self.samples.clear();next_perf=now+1
+                    self.emit('PERFORMANCE',**self.performance());self.samples.clear();self.grab_samples.clear();next_perf=now+1
                 deadline=next(iter(self.brain.pending.values()))[0] if self.brain.pending else now+self.interval
                 if self.opener.pending is not None:deadline=min(deadline,self.opener.pending)
                 aoe_deadline=self.aoe_controller.next_deadline()

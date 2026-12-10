@@ -152,7 +152,9 @@ def write(path,data):
     fd,tmp=tempfile.mkstemp(prefix=path.name+'.',suffix='.tmp',dir=path.parent)
     try:
         with os.fdopen(fd,'w',encoding='utf-8') as f:
-            json.dump(disk_document(data),f,ensure_ascii=False,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
+            # 用 json.dumps（C 加速）一次產生文字；json.dump 會走純 Python 編碼器，1.9MB 要約 0.5 秒。
+            # 緊湊格式讓檔案小約 60%；資料剛 migrate 過且只讀，不需要再深度複製。
+            f.write(json.dumps(_disk_view(data),ensure_ascii=False,separators=(',',':')));f.write('\n');f.flush();os.fsync(f.fileno())
         os.replace(tmp,path)
         _read_cache.pop(_cache_key(path),None)
     finally:
@@ -183,6 +185,12 @@ def delete(path):
     data=read(path)
     if len(data['profiles'])<=1:raise ValueError('不能刪除最後一個 Profile')
     del data['profiles'][data['last_used']];data['last_used']=next(iter(data['profiles']));write(path,data)
+
+def _disk_view(data):
+    """disk_document() 的唯讀版本（不複製），只給 write() 序列化用。"""
+    view={k:v for k,v in data.items() if k!='profiles'}
+    view['profiles']={name:{k:p[k] for k in spec_data.CANONICAL} for name,p in data['profiles'].items()}
+    return view
 
 def disk_document(data):
     result=copy.deepcopy(data)
