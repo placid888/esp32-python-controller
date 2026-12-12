@@ -1,17 +1,20 @@
-//! ESP32 Controller — Rust 原生商業風主控台進入點（Phase 0 骨架）。
+//! ESP32 Controller — Rust 原生商業風主控台進入點（Phase 1）。
 //!
 //! 目標：
-//! - 驗證純 Rust (`eframe/egui`) 在 Windows 上的 GPU 渲染流暢度與繁體中文顯示。
-//! - 建立與 Python 版 `dashboard_layout.py` 一致的 7 分頁左側導覽、頂部狀態列與底部狀態列。
+//! - Phase 0：商業深色主題、繁體中文字型與 7 分頁左側導覽骨架。
+//! - Phase 1：唯讀解析既有 `python/config.json`（Profile / UDP / 節點預覽）與完整「版本資訊」分頁。
 
+mod config;
 mod theme;
+mod version_info;
 
+use config::{load_default_config, LoadedConfig, ProfileSummary};
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 use theme::{apply_dark_visuals, card_frame, install_cjk_fonts, Palette};
-
-/// Rust 版自身版本號（對齊 Python 基準版本 v4.4.0）
-const RUST_APP_VERSION: &str = env!("CARGO_PKG_VERSION");
-const PYTHON_BASELINE: &str = "v4.4.0 (58d4200)";
+use version_info::{
+    collect_all_versions, format_version_summary, VersionSnapshot, PYTHON_BASELINE,
+    RUST_APP_VERSION,
+};
 
 /// 七個主分頁列舉，與 Python 版側欄順序一致
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,7 +41,7 @@ impl Page {
 
     fn meta(self) -> (&'static str, &'static str, &'static str) {
         match self {
-            Page::Dashboard => ("[戰]", "戰鬥主控台", "連線狀態、視覺監控與即時戰鬥決策"),
+            Page::Dashboard => ("[戰]", "戰鬥主控台", "連線狀態、設定檔預覽與即時戰鬥決策"),
             Page::Fishing => ("[釣]", "自動釣魚", "釣魚流程、音訊偵測與 UAC 監控"),
             Page::Profession => ("[工]", "生活專業", "採集、製作與專業輔助"),
             Page::Skills => ("[技]", "技能與採色", "職業專精、技能節點與螢幕採色校準"),
@@ -63,8 +66,10 @@ struct ControllerApp {
     conn_state: ConnState,
     dry_run: bool,
     font_notice: String,
-    demo_ip: String,
-    demo_auto_log: bool,
+    loaded_config: LoadedConfig,
+    selected_profile: String,
+    versions: VersionSnapshot,
+    version_hint: String,
     last_frame_ms: f32,
 }
 
@@ -75,15 +80,42 @@ impl ControllerApp {
             Ok(path) => format!("字型已載入：{}", path),
             Err(err) => format!("字型警告：{}", err),
         };
+        let loaded_config = load_default_config();
+        let selected_profile = loaded_config
+            .doc
+            .as_ref()
+            .and_then(|d| d.summarize_profile(""))
+            .map(|s| s.profile_name)
+            .unwrap_or_default();
+        let versions = collect_all_versions();
+
         Self {
             active_page: Page::Dashboard,
             conn_state: ConnState::Idle,
             dry_run: true,
             font_notice,
-            demo_ip: "192.168.1.50".to_owned(),
-            demo_auto_log: true,
+            loaded_config,
+            selected_profile,
+            versions,
+            version_hint: String::new(),
             last_frame_ms: 0.0,
         }
+    }
+
+    fn reload_config(&mut self) {
+        self.loaded_config = load_default_config();
+        if let Some(doc) = &self.loaded_config.doc {
+            if let Some(summary) = doc.summarize_profile(&self.selected_profile) {
+                self.selected_profile = summary.profile_name;
+            }
+        }
+    }
+
+    fn active_profile_summary(&self) -> Option<ProfileSummary> {
+        self.loaded_config
+            .doc
+            .as_ref()
+            .and_then(|doc| doc.summarize_profile(&self.selected_profile))
     }
 
     fn render_sidebar(&mut self, ctx: &egui::Context) {
@@ -261,76 +293,323 @@ impl ControllerApp {
         ui.add_space(10.0);
     }
 
-    fn render_page_body(&mut self, ui: &mut egui::Ui) {
-        match self.active_page {
-            Page::Dashboard => {
-                card_frame().show(ui, |ui| {
-                    ui.label(
-                        RichText::new("ESP32 UDP 連線與輸出模式（Phase 0 介面預覽）")
-                            .size(14.0)
-                            .strong()
-                            .color(Palette::FG),
+    fn render_kv_row(ui: &mut egui::Ui, label: &str, value: &str, color: Color32, large: bool) {
+        ui.horizontal(|ui| {
+            ui.add_sized(
+                [170.0, 20.0],
+                egui::Label::new(RichText::new(format!("{}：", label)).color(Palette::FG_MUTED)),
+            );
+            let mut rt = RichText::new(value).color(color);
+            if large {
+                rt = rt.size(15.0).strong();
+            }
+            ui.label(rt);
+        });
+    }
+
+    fn render_dashboard(&mut self, ui: &mut egui::Ui) {
+        let profile_names: Vec<String> = self
+            .loaded_config
+            .doc
+            .as_ref()
+            .map(|d| d.profile_names())
+            .unwrap_or_default();
+        let summary = self.active_profile_summary();
+
+        // 卡片 1：既有 config.json 唯讀相容狀態與角色切換
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("既有設定檔相容（唯讀載入 python/config.json）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("重新讀取設定檔").clicked() {
+                        self.reload_config();
+                    }
+                });
+            });
+            ui.add_space(8.0);
+
+            if let Some(path) = &self.loaded_config.source_path {
+                Self::render_kv_row(
+                    ui,
+                    "設定檔來源",
+                    &path.display().to_string(),
+                    Palette::CYAN,
+                    false,
+                );
+            }
+            if let Some(err) = &self.loaded_config.error {
+                Self::render_kv_row(ui, "讀取錯誤", err, Palette::GOLD, false);
+            }
+
+            if let Some(sum) = &summary {
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    ui.add_sized(
+                        [170.0, 20.0],
+                        egui::Label::new(RichText::new("角色設定檔：").color(Palette::FG_MUTED)),
                     );
-                    ui.add_space(8.0);
-                    ui.horizontal(|ui| {
-                        ui.label("ESP32 IP：");
-                        ui.add(egui::TextEdit::singleline(&mut self.demo_ip).desired_width(150.0));
-                        let init_btn = egui::Button::new(
-                            RichText::new("模擬連線").strong().color(Color32::WHITE),
-                        )
-                        .fill(Palette::ACCENT);
-                        if ui.add(init_btn).clicked() {
-                            self.conn_state = ConnState::Connected;
+                    egui::ComboBox::from_id_salt("profile_selector")
+                        .selected_text(&self.selected_profile)
+                        .show_ui(ui, |ui| {
+                            for name in &profile_names {
+                                ui.selectable_value(&mut self.selected_profile, name.clone(), name);
+                            }
+                        });
+                });
+                ui.add_space(4.0);
+                Self::render_kv_row(
+                    ui,
+                    "職業 / 專精",
+                    &format!("{}  /  {}", sum.selected_class, sum.selected_spec),
+                    Palette::FG,
+                    false,
+                );
+                Self::render_kv_row(ui, "戰鬥模式", &sum.combat_mode, Palette::FG, false);
+                Self::render_kv_row(
+                    ui,
+                    "ESP32 UDP 端點",
+                    &format!("{}:{}", sum.udp_host, sum.udp_port),
+                    Palette::GREEN,
+                    false,
+                );
+                Self::render_kv_row(
+                    ui,
+                    "已啟用節點數",
+                    &format!(
+                        "共用狀態 {} 個 ＋ 技能 {} 個",
+                        sum.enabled_shared_nodes, sum.enabled_skill_nodes
+                    ),
+                    Palette::ACCENT,
+                    false,
+                );
+                if !sum.skill_priority.is_empty() {
+                    Self::render_kv_row(
+                        ui,
+                        "技能優先序",
+                        &sum.skill_priority.join(" → "),
+                        Palette::FG_MUTED,
+                        false,
+                    );
+                }
+            }
+        });
+
+        // 卡片 2：已啟用節點與色塊預覽
+        if let Some(sum) = &summary {
+            ui.add_space(10.0);
+            card_frame().show(ui, |ui| {
+                ui.label(
+                    RichText::new("目前啟用之採色節點預覽（唯讀）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.add_space(8.0);
+                egui::Grid::new("nodes_preview_grid")
+                    .num_columns(5)
+                    .spacing([16.0, 6.0])
+                    .striped(true)
+                    .show(ui, |ui| {
+                        for h in ["節點名稱", "座標 (X, Y)", "目標色 RGB", "容差", "觸發按鍵"] {
+                            ui.label(RichText::new(h).strong().color(Palette::FG_MUTED));
                         }
-                        if ui.button("中斷連線").clicked() {
-                            self.conn_state = ConnState::Idle;
+                        ui.end_row();
+
+                        for (name, node) in &sum.active_nodes {
+                            ui.label(RichText::new(name).color(Palette::FG));
+                            ui.label(format!("({}, {})", node.x, node.y));
+                            ui.horizontal(|ui| {
+                                let swatch = Color32::from_rgb(node.r, node.g, node.b);
+                                let (rect, _) =
+                                    ui.allocate_exact_size(Vec2::new(14.0, 14.0), egui::Sense::hover());
+                                ui.painter().rect_filled(rect, CornerRadius::same(3), swatch);
+                                ui.label(format!("({}, {}, {})", node.r, node.g, node.b));
+                            });
+                            ui.label(format!("±{}", node.tolerance));
+                            let cmd_text = match &node.command {
+                                Some(c) if !c.key.is_empty() => format!("{} [{}]", c.action, c.key),
+                                _ => "狀態偵測".to_owned(),
+                            };
+                            ui.label(RichText::new(cmd_text).color(Palette::CYAN));
+                            ui.end_row();
                         }
                     });
-                    ui.add_space(6.0);
-                    ui.checkbox(&mut self.demo_auto_log, "啟動時自動開啟戰鬥紀錄（預留控制項）");
-                });
+            });
+        }
 
-                ui.add_space(10.0);
-                card_frame().show(ui, |ui| {
-                    ui.label(
-                        RichText::new("流暢度驗證區（可測試快速捲動與拖拉視窗縮放）")
-                            .size(14.0)
-                            .strong()
-                            .color(Palette::FG),
-                    );
-                    ui.add_space(6.0);
-                    ui.label(
-                        RichText::new(
-                            "本畫面由純 Rust + GPU 硬體加速渲染，不建立大量 Win32 HWND 子視窗。\n\
-                             你可以任意拖拉視窗邊框或捲動頁面，觀察右下角每幀耗時（ms/frame）。",
-                        )
-                        .color(Palette::FG_MUTED),
-                    );
-                    ui.add_space(6.0);
-                    ui.label(RichText::new(&self.font_notice).size(11.5).color(Palette::CYAN));
-                });
+        ui.add_space(10.0);
+        ui.label(RichText::new(&self.font_notice).size(11.0).color(Palette::FG_DISABLED));
+    }
+
+    fn render_versions(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        // 頂部工具列
+        ui.horizontal(|ui| {
+            let refresh_btn = egui::Button::new(
+                RichText::new("重新檢查版本").strong().color(Color32::WHITE),
+            )
+            .fill(Palette::ACCENT);
+            if ui.add(refresh_btn).clicked() {
+                self.versions = collect_all_versions();
+                self.version_hint = "已重新讀取最新三方版本狀態".to_owned();
             }
-            Page::Versions => {
-                card_frame().show(ui, |ui| {
-                    ui.label(
-                        RichText::new("Rust 重構版 — 版本與遷移狀態")
-                            .size(14.0)
-                            .strong()
-                            .color(Palette::FG),
-                    );
-                    ui.add_space(8.0);
-                    ui.label(format!("Rust 主控台版本：v{}", RUST_APP_VERSION));
-                    ui.label(format!("對齊 Python 基準版本：{}", PYTHON_BASELINE));
-                    ui.label("目前階段：Phase 0（商業深色骨架已完成）");
-                    ui.add_space(6.0);
-                    ui.label(
-                        RichText::new(
-                            "下一階段（Phase 1）將直接解析既有 python/config.json、ESP32 韌體建置版本與魔獸插件 .toc 版本。",
-                        )
-                        .color(Palette::FG_MUTED),
-                    );
-                });
+            if ui.button("複製版本摘要").clicked() {
+                let text = format_version_summary(&self.versions);
+                ctx.copy_text(text);
+                self.version_hint = "已複製版本摘要至剪貼簿".to_owned();
             }
+            if !self.version_hint.is_empty() {
+                ui.label(RichText::new(&self.version_hint).color(Palette::GREEN));
+            }
+        });
+        ui.add_space(10.0);
+
+        let app = &self.versions.app;
+        let esp = &self.versions.esp32;
+        let addon = &self.versions.addon;
+
+        // 卡片 1：Rust 主控台版本
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("Rust 主控台程式版本")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            Self::render_kv_row(
+                ui,
+                "Rust 主程式版本",
+                &format!("v{}", app.rust_version),
+                Palette::ACCENT,
+                true,
+            );
+            Self::render_kv_row(ui, "對齊 Python 基準", &app.python_baseline, Palette::FG, false);
+            let dirty = match app.git_dirty {
+                Some(true) => "（工作區有未提交修改）",
+                Some(false) => "（工作區乾淨）",
+                None => "",
+            };
+            Self::render_kv_row(
+                ui,
+                "Git 分支 / Commit",
+                &format!("{}  @  {}  {}", app.git_branch, app.git_commit, dirty),
+                Palette::FG,
+                false,
+            );
+            Self::render_kv_row(ui, "最近提交時間", &app.git_commit_date, Palette::FG_MUTED, false);
+            if let Some(err) = &app.error {
+                Self::render_kv_row(ui, "狀態提醒", err, Palette::GOLD, false);
+            }
+        });
+        ui.add_space(10.0);
+
+        // 卡片 2：ESP32 韌體版本
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("ESP32 韌體版本（專案建置資訊）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            Self::render_kv_row(
+                ui,
+                "韌體版本",
+                &esp.firmware_version,
+                if esp.built { Palette::GREEN } else { Palette::GOLD },
+                true,
+            );
+            Self::render_kv_row(
+                ui,
+                "目標晶片 / ESP-IDF",
+                &format!("{}  /  {}", esp.target, esp.idf_version),
+                Palette::FG,
+                false,
+            );
+            let lcd_str = esp
+                .lcd_version
+                .map(|v| format!("v{}", v))
+                .unwrap_or_else(|| "未偵測".to_owned());
+            Self::render_kv_row(ui, "LCD 顯示協定版本", &lcd_str, Palette::FG, false);
+            Self::render_kv_row(ui, "韌體編譯時間", &esp.bin_built_at, Palette::FG_MUTED, false);
+            if let Some(err) = &esp.error {
+                Self::render_kv_row(ui, "狀態提醒", err, Palette::GOLD, false);
+            }
+        });
+        ui.add_space(10.0);
+
+        // 卡片 3：遊戲 UI 插件版本
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new(format!("遊戲 UI 插件版本（{}）", addon.addon_name))
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            Self::render_kv_row(
+                ui,
+                "專案內插件版本",
+                &format!("v{}", addon.repo_version),
+                Palette::ACCENT,
+                true,
+            );
+            Self::render_kv_row(
+                ui,
+                "支援遊戲介面 (Interface)",
+                &addon.repo_interface,
+                Palette::FG,
+                false,
+            );
+            let (sync_text, sync_color) = if addon.installed.is_empty() {
+                (
+                    "未自動偵測到魔獸遊戲目錄中的插件".to_owned(),
+                    Palette::FG_MUTED,
+                )
+            } else if addon.all_synced == Some(true) {
+                (
+                    format!("全部一致（已偵測 {} 個遊戲目錄）", addon.installed.len()),
+                    Palette::GREEN,
+                )
+            } else {
+                (
+                    "偵測到遊戲目錄內版本與專案不一致，建議同步".to_owned(),
+                    Palette::GOLD,
+                )
+            };
+            Self::render_kv_row(ui, "遊戲目錄安裝比對", &sync_text, sync_color, false);
+
+            for item in &addon.installed {
+                let c = if item.matched {
+                    Palette::GREEN
+                } else {
+                    Palette::GOLD
+                };
+                let state = if item.matched { "一致" } else { "需同步" };
+                ui.label(
+                    RichText::new(format!(
+                        "  • [{}] v{}（{}） — {}",
+                        item.flavor, item.version, state, item.path
+                    ))
+                    .size(11.5)
+                    .color(c),
+                );
+            }
+            if let Some(err) = &addon.error {
+                Self::render_kv_row(ui, "狀態提醒", err, Palette::GOLD, false);
+            }
+        });
+    }
+
+    fn render_page_body(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        match self.active_page {
+            Page::Dashboard => self.render_dashboard(ui),
+            Page::Versions => self.render_versions(ctx, ui),
             other => {
                 let (_, title, subtitle) = other.meta();
                 card_frame().show(ui, |ui| {
@@ -365,7 +644,7 @@ impl eframe::App for ControllerApp {
             .show(ctx, |ui| {
                 self.render_header(ui);
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    self.render_page_body(ui);
+                    self.render_page_body(ctx, ui);
                 });
             });
     }
@@ -374,7 +653,7 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 0)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 1)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()

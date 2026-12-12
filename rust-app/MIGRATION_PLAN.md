@@ -17,9 +17,9 @@
 - [x] 完成 `cargo build --release` 與 `cargo test` 驗證並推送至 `origin/rust`
 
 ### Phase 1：設定檔相容與「版本資訊」分頁
-- [ ] 唯讀解析既有 `python/config.json`（Profile、UDP 端點、節點結構）
-- [ ] 移植「版本資訊」分頁（Rust 程式版本、ESP32 `project_description.json` / `lcd_version`、魔獸插件 `.toc` 與遊戲目錄比對）
-- [ ] 支援一鍵複製版本摘要與單元測試
+- [x] 唯讀解析既有 `python/config.json`（Profile、UDP 端點、節點結構與色塊預覽）
+- [x] 移植「版本資訊」分頁（Rust 程式版本、ESP32 `project_description.json` / `lcd_version`、魔獸插件 `.toc` 與遊戲目錄比對）
+- [x] 支援一鍵複製版本摘要與單元測試
 
 ### Phase 2：ESP32 UDP 通訊層與「戰鬥主控台」基本控制
 - [ ] 移植 `transport.py`（獨立 UDP 執行緒、佇列、Dry Run 安全鎖、JSONL 紀錄）
