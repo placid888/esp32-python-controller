@@ -3,8 +3,11 @@
 //! 職責單一：只負責安全尋找、讀取與驗證設定檔，不修改原檔，避免干擾運作中的 Python 主控台。
 
 use serde::Deserialize;
+use serde_json::{json, Value};
 use std::collections::BTreeMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// `config.json` 頂層結構
 #[derive(Debug, Clone, Deserialize)]
@@ -417,6 +420,163 @@ impl AppConfigDoc {
     }
 }
 
+/// 單一節點的局部無損修補規格（僅更新指定欄位，保留 Python 專屬欄位）
+#[derive(Debug, Clone)]
+pub struct NodePatch {
+    pub name: String,
+    pub x: i32,
+    pub y: i32,
+    pub rgb: Option<(u8, u8, u8)>,
+    pub enabled: Option<bool>,
+}
+
+/// 原子替換目標檔案（Windows 採用 `MoveFileExW(REPLACE_EXISTING | WRITE_THROUGH)`）
+fn atomic_replace_file(src_tmp: &Path, dst: &Path) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows::core::PCWSTR;
+        use windows::Win32::Storage::FileSystem::{
+            MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+        };
+        let mut src_w: Vec<u16> = src_tmp.as_os_str().encode_wide().collect();
+        src_w.push(0);
+        let mut dst_w: Vec<u16> = dst.as_os_str().encode_wide().collect();
+        dst_w.push(0);
+        unsafe {
+            MoveFileExW(
+                PCWSTR(src_w.as_ptr()),
+                PCWSTR(dst_w.as_ptr()),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+            )
+            .map_err(|e| format!("原子替換檔案失敗：{}", e))
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::rename(src_tmp, dst).map_err(|e| format!("原子替換檔案失敗：{}", e))
+    }
+}
+
+/// 無損修補並安全儲存 `python/config.json`：
+/// 1. 讀取完整 JSON DOM（100% 保留所有未知／Python 專屬欄位）
+/// 2. 強制先建立備份至 `backup_dir`（備份失敗立即中止）
+/// 3. 精準更新指定 Profile 對應節點的座標／RGB／啟用狀態
+/// 4. 寫入暫存檔並 `sync_all()` 後原子替換
+pub fn save_node_patches_safely(
+    config_path: &Path,
+    backup_dir: &Path,
+    profile_name: &str,
+    patches: &[NodePatch],
+) -> Result<(PathBuf, usize), String> {
+    if patches.is_empty() {
+        return Err("沒有任何需要寫入的節點變更".to_owned());
+    }
+    let raw = std::fs::read_to_string(config_path)
+        .map_err(|e| format!("讀取設定檔失敗：{}", e))?;
+    let mut root: Value =
+        serde_json::from_str(&raw).map_err(|e| format!("解析設定檔 JSON 失敗：{}", e))?;
+
+    if root.get("schema_version").and_then(|v| v.as_u64()) != Some(4) {
+        return Err("僅支援安全寫入 schema_version = 4 的設定檔".to_owned());
+    }
+
+    // 寫入前強制先建立備份；若備份失敗絕不修改原檔
+    let backup_path = crate::hardware::create_safe_config_backup(config_path, backup_dir)?;
+
+    let prof_obj = root
+        .get_mut("profiles")
+        .and_then(|v| v.as_object_mut())
+        .and_then(|m| m.get_mut(profile_name))
+        .and_then(|v| v.as_object_mut())
+        .ok_or_else(|| format!("設定檔中找不到角色「{}」", profile_name))?;
+
+    let selected_class = prof_obj
+        .get("selected_class")
+        .and_then(|v| v.as_str())
+        .ok_or("角色設定缺少 selected_class")?
+        .to_owned();
+    let selected_spec = prof_obj
+        .get("selected_spec")
+        .and_then(|v| v.as_str())
+        .ok_or("角色設定缺少 selected_spec")?
+        .to_owned();
+
+    let cls_obj = prof_obj
+        .get_mut("classes")
+        .and_then(|v| v.as_object_mut())
+        .and_then(|m| m.get_mut(&selected_class))
+        .and_then(|v| v.as_object_mut())
+        .ok_or_else(|| format!("找不到職業設定「{}」", selected_class))?;
+
+    let mut updated = 0usize;
+    for p in patches {
+        let is_shared = matches!(p.name.as_str(), "Node_Target" | "Node_Combat" | "Node_Mark");
+        let target_nodes = if is_shared {
+            cls_obj
+                .get_mut("shared")
+                .and_then(|v| v.as_object_mut())
+                .and_then(|m| m.get_mut("nodes"))
+                .and_then(|v| v.as_object_mut())
+        } else {
+            cls_obj
+                .get_mut("specs")
+                .and_then(|v| v.as_object_mut())
+                .and_then(|m| m.get_mut(&selected_spec))
+                .and_then(|v| v.as_object_mut())
+                .and_then(|m| m.get_mut("nodes"))
+                .and_then(|v| v.as_object_mut())
+        };
+
+        let Some(nodes_map) = target_nodes else {
+            continue;
+        };
+
+        if let Some(node_val) = nodes_map.get_mut(&p.name).and_then(|v| v.as_object_mut()) {
+            node_val.insert("x".to_owned(), json!(p.x));
+            node_val.insert("y".to_owned(), json!(p.y));
+            if let Some((r, g, b)) = p.rgb {
+                node_val.insert("r".to_owned(), json!(r));
+                node_val.insert("g".to_owned(), json!(g));
+                node_val.insert("b".to_owned(), json!(b));
+            }
+            if let Some(en) = p.enabled {
+                node_val.insert("enabled".to_owned(), json!(en));
+            }
+            updated += 1;
+        }
+    }
+
+    if updated == 0 {
+        return Err("目標角色中找不到對應的節點名稱，未修改設定檔".to_owned());
+    }
+
+    let formatted = serde_json::to_string_pretty(&root)
+        .map_err(|e| format!("序列化更新後 JSON 失敗：{}", e))?;
+
+    let parent = config_path.parent().ok_or("無效的設定檔路徑")?;
+    let ts = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_path = parent.join(format!("config.rust-save-{}.tmp", ts));
+
+    {
+        let mut f = std::fs::File::create(&tmp_path)
+            .map_err(|e| format!("建立暫存檔失敗：{}", e))?;
+        f.write_all(formatted.as_bytes())
+            .and_then(|_| f.sync_all())
+            .map_err(|e| format!("寫入暫存檔失敗：{}", e))?;
+    }
+
+    if let Err(err) = atomic_replace_file(&tmp_path, config_path) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(err);
+    }
+
+    Ok((backup_path, updated))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -473,5 +633,75 @@ mod tests {
         let res = load_from_path(&tmp);
         let _ = std::fs::remove_file(&tmp);
         assert!(res.is_err());
+    }
+
+    #[test]
+    fn save_node_patches_preserves_unknown_python_fields_and_creates_backup() {
+        let dir = std::env::temp_dir().join("esp32_rust_lossless_save_test");
+        let _ = std::fs::remove_dir_all(&dir);
+        let backup_dir = dir.join("backups");
+        std::fs::create_dir_all(&dir).unwrap();
+        let cfg = dir.join("config.json");
+        let sample = r#"{
+            "schema_version": 4,
+            "last_used": "Test",
+            "profiles": {
+                "Test": {
+                    "selected_class": "hunter",
+                    "selected_spec": "beast_mastery",
+                    "python_only_flag": 12345,
+                    "classes": {
+                        "hunter": {
+                            "shared": {
+                                "nodes": {
+                                    "Node_Target": { "enabled": true, "x": 10, "y": 20, "r": 255, "g": 255, "b": 255 }
+                                }
+                            },
+                            "specs": {
+                                "beast_mastery": {
+                                    "metadata": { "focus_advisory_v1": { "keep_me": true } },
+                                    "nodes": {
+                                        "Skill_1": { "enabled": true, "x": 30, "y": 40, "r": 0, "g": 255, "b": 0, "min_delay": 25 }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }"#;
+        std::fs::write(&cfg, sample).unwrap();
+
+        let patches = vec![NodePatch {
+            name: "Skill_1".to_owned(),
+            x: 88,
+            y: 99,
+            rgb: Some((10, 200, 30)),
+            enabled: None,
+        }];
+        let (backup_path, count) =
+            save_node_patches_safely(&cfg, &backup_dir, "Test", &patches).expect("無損存檔應成功");
+        assert_eq!(count, 1);
+        assert!(backup_path.is_file());
+
+        let reloaded: Value =
+            serde_json::from_str(&std::fs::read_to_string(&cfg).unwrap()).unwrap();
+        assert_eq!(reloaded["profiles"]["Test"]["python_only_flag"], 12345);
+        assert_eq!(
+            reloaded["profiles"]["Test"]["classes"]["hunter"]["specs"]["beast_mastery"]["metadata"]
+                ["focus_advisory_v1"]["keep_me"],
+            true
+        );
+        assert_eq!(
+            reloaded["profiles"]["Test"]["classes"]["hunter"]["specs"]["beast_mastery"]["nodes"]
+                ["Skill_1"]["x"],
+            88
+        );
+        assert_eq!(
+            reloaded["profiles"]["Test"]["classes"]["hunter"]["specs"]["beast_mastery"]["nodes"]
+                ["Skill_1"]["min_delay"],
+            25
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

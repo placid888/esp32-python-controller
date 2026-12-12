@@ -8,6 +8,7 @@
 //! - Phase 4：無 GIL 25ms 戰鬥決策核心、全域熱鍵（Delete / AoE）與 `/eab` SavedVariables 唯讀解析。
 //! - Phase 5：自動釣魚（UAC）、硬體與進階（LCD/Wi-Fi/備份）、戰鬥報告（fight_*.jsonl）與生活專業全面補齊。
 
+mod combat_recorder;
 mod combat_report;
 mod config;
 mod decision;
@@ -23,8 +24,12 @@ mod transport;
 mod version_info;
 mod vision;
 
+use combat_recorder::CombatRecorder;
 use combat_report::{analyze_fight_file, format_report_text, list_fight_files, CombatReportSummary};
-use config::{load_default_config, ColorNode, LoadedConfig, ProfileSummary};
+use config::{
+    load_default_config, save_node_patches_safely, ColorNode, LoadedConfig, NodePatch,
+    ProfileSummary,
+};
 use eab_sync::{load_default_eab_summary, EabSyncSummary};
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 use firmware_replies::ReplyWatch;
@@ -103,6 +108,7 @@ struct ControllerApp {
     transport: UdpTransport,
     reply_watch: ReplyWatch,
     vision: VisionMonitor,
+    recorder: CombatRecorder,
     hotkeys: GlobalHotkeyManager,
     eab_summary: EabSyncSummary,
     f8_listener: F8HotkeyListener,
@@ -203,6 +209,7 @@ impl ControllerApp {
             transport: UdpTransport::new(OutputMode::DryRun),
             reply_watch: ReplyWatch::new(15.0, 8),
             vision: VisionMonitor::new(),
+            recorder: CombatRecorder::new(),
             hotkeys,
             eab_summary,
             f8_listener: F8HotkeyListener::new(),
@@ -319,9 +326,19 @@ impl ControllerApp {
         }
     }
 
+    fn finish_combat_recording(&mut self) {
+        if let Some(path) = self.recorder.finish() {
+            self.push_log(format!("[戰鬥紀錄] 已儲存：{}", path.display()));
+            self.fight_files = list_fight_files();
+            self.selected_fight_idx = 0;
+            self.current_report = self.fight_files.first().map(|p| analyze_fight_file(p));
+        }
+    }
+
     fn toggle_combat_loop(&mut self) {
         if self.vision.is_combat_running() {
             self.vision.stop();
+            self.finish_combat_recording();
             self.push_log("[戰鬥循環] 已停止戰鬥決策監控。");
             return;
         }
@@ -338,6 +355,8 @@ impl ControllerApp {
             self.push_log("[戰鬥錯誤] 目前角色沒有已啟用的採色節點。");
             return;
         }
+        let class_for_rec = sum.selected_class.clone();
+        let spec_for_rec = sum.selected_spec.clone();
         let combat_cfg = CombatConfig {
             combat_mode: sum.combat_mode,
             skill_priority: sum.skill_priority,
@@ -345,7 +364,19 @@ impl ControllerApp {
         };
         match self.vision.start_combat(nodes, 25, combat_cfg) {
             Ok(()) => {
-                let mode_tag = if self.transport.output_mode() == OutputMode::DryRun {
+                let is_dry = self.transport.output_mode() == OutputMode::DryRun;
+                match self
+                    .recorder
+                    .start_default(&class_for_rec, &spec_for_rec, is_dry)
+                {
+                    Ok(rec_path) => {
+                        self.push_log(format!("[戰鬥紀錄] 開始寫入：{}", rec_path.display()));
+                    }
+                    Err(e) => {
+                        self.push_log(format!("[戰鬥紀錄警告] 無法建立紀錄檔（不影響戰鬥）：{}", e));
+                    }
+                }
+                let mode_tag = if is_dry {
                     "Dry Run 模擬（安全攔截）"
                 } else {
                     "UDP 實機輸出"
@@ -396,14 +427,21 @@ impl ControllerApp {
         for line in self.vision.poll_logs(32) {
             self.push_log(line);
         }
+        if self.vision.is_combat_running() {
+            self.recorder.record_frame_throttled();
+        }
         for cmd in self.vision.poll_dispatches(16) {
             let payload = json!({
                 "action": cmd.action,
                 "key": cmd.key,
             });
             let src = format!("{} ({}ms)", cmd.node_name, cmd.delay_ms);
-            if let Err(err) = self.transport.send_command(&payload, &src) {
-                self.push_log(format!("[送鍵失敗 {}] {}", cmd.node_name, err));
+            match self.transport.send_command(&payload, &src) {
+                Ok(_) => self.recorder.record_dispatch(&cmd.node_name, &cmd.key, true),
+                Err(err) => {
+                    self.recorder.record_dispatch(&cmd.node_name, &cmd.key, false);
+                    self.push_log(format!("[送鍵失敗 {}] {}", cmd.node_name, err));
+                }
             }
         }
         for ev in self.hotkeys.poll_events(16) {
@@ -482,6 +520,7 @@ impl ControllerApp {
 
     fn stop_all(&mut self) {
         self.stop_vision_monitor();
+        self.finish_combat_recording();
         self.vision.set_aoe_active(false);
         self.prof_runner.stop();
         if self.f8_listener.is_running() {
@@ -536,6 +575,14 @@ impl ControllerApp {
                     self.conn_state = ConnState::Connected;
                     let _ = self.fishing_telemetry.observe_reply(&reply);
                     let obs = self.reply_watch.observe(&reply, received_at);
+                    self.recorder.record_ack(
+                        !obs.is_error,
+                        if obs.is_error {
+                            Some(obs.text.as_str())
+                        } else {
+                            None
+                        },
+                    );
                     if obs.is_error {
                         self.push_log(format!("[ESP32 錯誤] {}", obs.text));
                         if obs.stop {
@@ -1535,6 +1582,75 @@ impl ControllerApp {
                         self.f8_status_hint = "已複製座標與 RGB 至剪貼簿。".to_owned();
                     }
 
+                    let save_btn = egui::Button::new(
+                        RichText::new("寫入儲存至 config.json（自動備份）")
+                            .strong()
+                            .color(Color32::WHITE),
+                    )
+                    .fill(Palette::GREEN);
+                    if ui
+                        .add_enabled(!self.f8_selected_node.is_empty(), save_btn)
+                        .clicked()
+                    {
+                        if let (Some(cfg_path), Some(bdir)) =
+                            (self.loaded_config.source_path.clone(), backup_directory())
+                        {
+                            let mut patches: Vec<NodePatch> = self
+                                .session_node_overrides
+                                .iter()
+                                .map(|(n, node)| NodePatch {
+                                    name: n.clone(),
+                                    x: node.x,
+                                    y: node.y,
+                                    rgb: Some((node.r, node.g, node.b)),
+                                    enabled: None,
+                                })
+                                .collect();
+                            if !patches.iter().any(|p| p.name == self.f8_selected_node) {
+                                patches.push(NodePatch {
+                                    name: self.f8_selected_node.clone(),
+                                    x: sx,
+                                    y: sy,
+                                    rgb: Some((sr, sg, sb)),
+                                    enabled: None,
+                                });
+                            }
+                            match save_node_patches_safely(
+                                &cfg_path,
+                                &bdir,
+                                &self.selected_profile,
+                                &patches,
+                            ) {
+                                Ok((bak, cnt)) => {
+                                    self.session_node_overrides.clear();
+                                    self.reload_config();
+                                    self.backup_files = list_backups();
+                                    self.f8_status_hint = format!(
+                                        "已安全寫入 {} 個節點！（自動備份：{}）",
+                                        cnt,
+                                        bak.file_name()
+                                            .and_then(|n| n.to_str())
+                                            .unwrap_or("backup")
+                                    );
+                                    self.push_log(format!(
+                                        "[設定存檔] 已無損更新 {} 個節點；自動備份於 {}",
+                                        cnt,
+                                        bak.display()
+                                    ));
+                                    if self.vision.is_running() && !self.vision.is_combat_running() {
+                                        self.start_vision_monitor();
+                                    }
+                                }
+                                Err(e) => {
+                                    self.f8_status_hint = format!("存檔失敗：{}", e);
+                                    self.push_log(format!("[設定存檔失敗] {}", e));
+                                }
+                            }
+                        } else {
+                            self.f8_status_hint = "找不到 python/config.json 無法存檔。".to_owned();
+                        }
+                    }
+
                     if !self.session_node_overrides.is_empty()
                         && ui.button("還原全部試測覆寫").clicked()
                     {
@@ -1669,6 +1785,59 @@ impl ControllerApp {
                     if ui.button("重新掃描 /eab 存檔").clicked() {
                         self.refresh_eab_summary();
                         self.push_log("[/eab 同步] 已重新掃描本機魔獸 SavedVariables。");
+                    }
+                    let sync_btn = egui::Button::new(
+                        RichText::new("一鍵同步 /eab 座標至 config.json（自動備份）")
+                            .strong()
+                            .color(Color32::WHITE),
+                    )
+                    .fill(Palette::ACCENT);
+                    if ui
+                        .add_enabled(
+                            self.eab_summary.error.is_none() && !self.eab_summary.nodes.is_empty(),
+                            sync_btn,
+                        )
+                        .clicked()
+                    {
+                        if let (Some(cfg_path), Some(bdir)) =
+                            (self.loaded_config.source_path.clone(), backup_directory())
+                        {
+                            let patches: Vec<NodePatch> = self
+                                .eab_summary
+                                .nodes
+                                .iter()
+                                .map(|n| NodePatch {
+                                    name: n.name.clone(),
+                                    x: n.x,
+                                    y: n.y,
+                                    rgb: None,
+                                    enabled: Some(n.enabled),
+                                })
+                                .collect();
+                            match save_node_patches_safely(
+                                &cfg_path,
+                                &bdir,
+                                &self.selected_profile,
+                                &patches,
+                            ) {
+                                Ok((bak, cnt)) => {
+                                    self.session_node_overrides.clear();
+                                    self.reload_config();
+                                    self.backup_files = list_backups();
+                                    self.push_log(format!(
+                                        "[/eab 同步完成] 已無損更新 {} 個節點座標；自動備份於 {}",
+                                        cnt,
+                                        bak.display()
+                                    ));
+                                    if self.vision.is_running() && !self.vision.is_combat_running() {
+                                        self.start_vision_monitor();
+                                    }
+                                }
+                                Err(e) => {
+                                    self.push_log(format!("[/eab 同步失敗] {}", e));
+                                }
+                            }
+                        }
                     }
                 });
             });
@@ -2359,7 +2528,7 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 5 全功能)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 6 完整版)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()

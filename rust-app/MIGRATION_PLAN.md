@@ -42,6 +42,11 @@
 - [x] 戰鬥報告（`/combatlog` / `fight_*.jsonl` 分析）
 - [x] 生活專業
 
+### Phase 6：無損安全存檔與實戰戰鬥紀錄器
+- [x] JSON DOM 局部無損修補存檔（強制先自動備份＋Windows 原子替換，100% 保留 Python 專屬欄位）
+- [x] 支援 F8 採色寫入儲存與一鍵同步 `/eab` SavedVariables 座標至 `python/config.json`
+- [x] 非阻塞背景寫檔戰鬥紀錄器（`fight_rust_*.jsonl`），戰鬥結束自動刷新戰報分頁
+
 ---
 
 ## Python `main` 差異待補清單（收尾階段再統一對齊）
