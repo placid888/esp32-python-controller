@@ -70,6 +70,10 @@
 - [x] 移植 `PartyHealerEngine`（5 大策略：`holy` / `direct_heal` / `discipline` / `preventive_heal` / `ally_utility`，兩段式選目標＋施法、護盾／耀鎖定與戰鬥中自動 `assist_key`）
 - [x] 串接至戰鬥迴圈最高戰術層並於「戰鬥主控台」即時顯示 5 格小隊血量與動作次數
 
+### Phase 11：圖形化參數編輯器與無損安全存檔
+- [x] 實作 `save_runtime_settings_safely`（完整參數與按鍵衝突驗證＋強制自動備份＋局部 JSON DOM 修補＋Windows 原子替換，100% 保留 Python 專屬欄位）
+- [x] 於「硬體與進階」分頁提供三大安全防護、五大進階戰術與 5 人小隊補師的可摺疊圖形化編輯器與一鍵存檔／還原
+
 ---
 
 ## Python `main` 差異待補清單（收尾階段再統一對齊）

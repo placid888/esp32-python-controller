@@ -647,6 +647,261 @@ pub fn save_node_patches_safely(
     Ok((backup_path, updated))
 }
 
+/// 實戰安全防護、進階戰術與小隊補師的無損局部修補規格（Phase 11）
+#[derive(Debug, Clone)]
+pub struct RuntimeSettingsPatch {
+    pub heartbeat_guard: HeartbeatGuardConfig,
+    pub identity_guard: IdentityGuardConfig,
+    pub cast_guard: CastGuardConfig,
+    pub reflex_guard: ReflexGuardConfig,
+    pub dispel_guard: DispelGuardConfig,
+    pub boss_priority: BossPriorityConfig,
+    pub hunter_mark: HunterMarkConfig,
+    pub party_scanner: PartyScannerConfig,
+    pub party_support: PartySupportConfig,
+}
+
+impl RuntimeSettingsPatch {
+    /// 儲存前一次驗證全部參數（包含按鍵衝突、範圍、ROI 格式），任一不合法即中止寫入
+    pub fn validate(&self) -> Result<(), String> {
+        self.heartbeat_guard.validate()?;
+        self.identity_guard.validate()?;
+        self.cast_guard.validate()?;
+        self.reflex_guard.validate()?;
+        self.dispel_guard.validate()?;
+        self.boss_priority.validate()?;
+        self.hunter_mark.validate()?;
+        let _ = self.party_scanner.validate()?;
+        self.party_support.validate(&self.party_scanner)?;
+        Ok(())
+    }
+}
+
+/// 確保父物件內存在指定名稱的 JSON Object 並回傳可變參照
+fn ensure_object_mut<'a>(
+    parent: &'a mut serde_json::Map<String, Value>,
+    key: &str,
+) -> &'a mut serde_json::Map<String, Value> {
+    let entry = parent
+        .entry(key.to_owned())
+        .or_insert_with(|| Value::Object(serde_json::Map::new()));
+    if !entry.is_object() {
+        *entry = Value::Object(serde_json::Map::new());
+    }
+    entry.as_object_mut().expect("已確保為 JSON Object")
+}
+
+/// 無損局部修補並安全儲存「安全防護／進階戰術／小隊補師」參數至 `python/config.json`：
+/// 1. 嚴格驗證全部欄位與按鍵衝突
+/// 2. 檢查 schema_version = 4 並強制先於 `backup_dir` 建立備份（失敗立即中止）
+/// 3. 僅局部修補對應 JSON DOM 欄位（100% 保留所有 Python 專屬欄位）
+/// 4. 寫入暫存檔並 `sync_all()` 後以 Windows `MoveFileExW` 原子替換
+pub fn save_runtime_settings_safely(
+    config_path: &Path,
+    backup_dir: &Path,
+    profile_name: &str,
+    patch: &RuntimeSettingsPatch,
+) -> Result<PathBuf, String> {
+    patch.validate()?;
+
+    let raw = std::fs::read_to_string(config_path)
+        .map_err(|e| format!("讀取設定檔失敗：{}", e))?;
+    let mut root: Value =
+        serde_json::from_str(&raw).map_err(|e| format!("解析設定檔 JSON 失敗：{}", e))?;
+
+    if root.get("schema_version").and_then(|v| v.as_u64()) != Some(4) {
+        return Err("僅支援安全寫入 schema_version = 4 的設定檔".to_owned());
+    }
+
+    // 寫入前強制先建立時間戳記備份；備份失敗絕不修改原檔
+    let backup_path = crate::hardware::create_safe_config_backup(config_path, backup_dir)?;
+
+    let prof_obj = root
+        .get_mut("profiles")
+        .and_then(|v| v.as_object_mut())
+        .and_then(|m| m.get_mut(profile_name))
+        .and_then(|v| v.as_object_mut())
+        .ok_or_else(|| format!("設定檔中找不到角色「{}」", profile_name))?;
+
+    let selected_class = prof_obj
+        .get("selected_class")
+        .and_then(|v| v.as_str())
+        .ok_or("角色設定缺少 selected_class")?
+        .to_owned();
+    let selected_spec = prof_obj
+        .get("selected_spec")
+        .and_then(|v| v.as_str())
+        .ok_or("角色設定缺少 selected_spec")?
+        .to_owned();
+
+    // 1. profile 層：cast_guard
+    {
+        let cg = ensure_object_mut(prof_obj, "cast_guard");
+        cg.insert("enabled".to_owned(), json!(patch.cast_guard.enabled));
+        cg.insert("x".to_owned(), json!(patch.cast_guard.x));
+        cg.insert("y".to_owned(), json!(patch.cast_guard.y));
+        cg.insert("mode".to_owned(), json!(patch.cast_guard.mode));
+        cg.insert("threshold".to_owned(), json!(patch.cast_guard.threshold));
+        cg.insert("r".to_owned(), json!(patch.cast_guard.r));
+        cg.insert("g".to_owned(), json!(patch.cast_guard.g));
+        cg.insert("b".to_owned(), json!(patch.cast_guard.b));
+        cg.insert("tolerance".to_owned(), json!(patch.cast_guard.tolerance));
+        cg.insert("allow_keys".to_owned(), json!(patch.cast_guard.allow_keys));
+    }
+
+    // 2. global 層：heartbeat_guard / identity_guard / boss_priority / reflex_guard / party_scanner
+    {
+        let global_obj = ensure_object_mut(prof_obj, "global");
+
+        let hb = ensure_object_mut(global_obj, "heartbeat_guard");
+        hb.insert("enabled".to_owned(), json!(patch.heartbeat_guard.enabled));
+        hb.insert("x".to_owned(), json!(patch.heartbeat_guard.x));
+        hb.insert("y".to_owned(), json!(patch.heartbeat_guard.y));
+        hb.insert("tolerance".to_owned(), json!(patch.heartbeat_guard.tolerance));
+        hb.insert("timeout_ms".to_owned(), json!(patch.heartbeat_guard.timeout_ms));
+
+        let id = ensure_object_mut(global_obj, "identity_guard");
+        id.insert("enabled".to_owned(), json!(patch.identity_guard.enabled));
+        id.insert("x".to_owned(), json!(patch.identity_guard.x));
+        id.insert("y".to_owned(), json!(patch.identity_guard.y));
+        id.insert("tolerance".to_owned(), json!(patch.identity_guard.tolerance));
+        id.insert("interval_ms".to_owned(), json!(patch.identity_guard.interval_ms));
+        id.insert(
+            "confirm_reads".to_owned(),
+            json!(patch.identity_guard.confirm_reads),
+        );
+
+        let bp = ensure_object_mut(global_obj, "boss_priority");
+        bp.insert("enabled".to_owned(), json!(patch.boss_priority.enabled));
+        bp.insert("x".to_owned(), json!(patch.boss_priority.x));
+        bp.insert("y".to_owned(), json!(patch.boss_priority.y));
+        bp.insert("tolerance".to_owned(), json!(patch.boss_priority.tolerance));
+
+        let rg = ensure_object_mut(global_obj, "reflex_guard");
+        rg.insert(
+            "lowhp_enabled".to_owned(),
+            json!(patch.reflex_guard.lowhp_enabled),
+        );
+        rg.insert("lowhp_key".to_owned(), json!(patch.reflex_guard.lowhp_key));
+        rg.insert(
+            "lowhp_cooldown_ms".to_owned(),
+            json!(patch.reflex_guard.lowhp_cooldown_ms),
+        );
+        rg.insert(
+            "interrupt_enabled".to_owned(),
+            json!(patch.reflex_guard.interrupt_enabled),
+        );
+        rg.insert(
+            "interrupt_key".to_owned(),
+            json!(patch.reflex_guard.interrupt_key),
+        );
+        rg.insert(
+            "interrupt_cooldown_ms".to_owned(),
+            json!(patch.reflex_guard.interrupt_cooldown_ms),
+        );
+
+        let ps = ensure_object_mut(global_obj, "party_scanner");
+        ps.insert("roi".to_owned(), json!(patch.party_scanner.roi));
+        ps.insert("header_px".to_owned(), json!(patch.party_scanner.header_px));
+    }
+
+    // 3. classes[selected_class] 層：shared（獵人印記）與 specs[selected_spec]（優先驅散／小隊支援）
+    {
+        let cls_obj = prof_obj
+            .get_mut("classes")
+            .and_then(|v| v.as_object_mut())
+            .and_then(|m| m.get_mut(&selected_class))
+            .and_then(|v| v.as_object_mut())
+            .ok_or_else(|| format!("找不到職業設定「{}」", selected_class))?;
+
+        let shared_obj = ensure_object_mut(cls_obj, "shared");
+        shared_obj.insert(
+            "hunter_mark_mode".to_owned(),
+            json!(patch.hunter_mark.hunter_mark_mode),
+        );
+        shared_obj.insert(
+            "hunter_mark_key".to_owned(),
+            json!(patch.hunter_mark.hunter_mark_key),
+        );
+        shared_obj.insert(
+            "hunter_mark_retry_ms".to_owned(),
+            json!(patch.hunter_mark.hunter_mark_retry_ms),
+        );
+        shared_obj.insert(
+            "hunter_mark_max_attempts".to_owned(),
+            json!(patch.hunter_mark.hunter_mark_max_attempts),
+        );
+
+        let spec_obj = cls_obj
+            .get_mut("specs")
+            .and_then(|v| v.as_object_mut())
+            .and_then(|m| m.get_mut(&selected_spec))
+            .and_then(|v| v.as_object_mut())
+            .ok_or_else(|| format!("找不到專精設定「{}」", selected_spec))?;
+
+        let dg = ensure_object_mut(spec_obj, "dispel_guard");
+        dg.insert("enabled".to_owned(), json!(patch.dispel_guard.enabled));
+        dg.insert("key".to_owned(), json!(patch.dispel_guard.key));
+        dg.insert(
+            "cooldown_ms".to_owned(),
+            json!(patch.dispel_guard.cooldown_ms),
+        );
+
+        let sup = ensure_object_mut(spec_obj, "party_support");
+        sup.insert("enabled".to_owned(), json!(patch.party_support.enabled));
+        sup.insert("strategy".to_owned(), json!(patch.party_support.strategy));
+        sup.insert(
+            "support_slot".to_owned(),
+            json!(patch.party_support.support_slot),
+        );
+        sup.insert(
+            "emergency_key".to_owned(),
+            json!(patch.party_support.emergency_key),
+        );
+        sup.insert("heal_key".to_owned(), json!(patch.party_support.heal_key));
+        sup.insert("aoe_key".to_owned(), json!(patch.party_support.aoe_key));
+        sup.insert(
+            "shield_key".to_owned(),
+            json!(patch.party_support.shield_key),
+        );
+        sup.insert(
+            "assist_key".to_owned(),
+            json!(patch.party_support.assist_key),
+        );
+        sup.insert(
+            "emergency_pct".to_owned(),
+            json!(patch.party_support.emergency_pct),
+        );
+        sup.insert("heal_pct".to_owned(), json!(patch.party_support.heal_pct));
+        sup.insert("aoe_pct".to_owned(), json!(patch.party_support.aoe_pct));
+    }
+
+    let formatted = serde_json::to_string_pretty(&root)
+        .map_err(|e| format!("序列化更新後 JSON 失敗：{}", e))?;
+
+    let parent = config_path.parent().ok_or("無效的設定檔路徑")?;
+    let ts = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_path = parent.join(format!("config.rust-settings-{}.tmp", ts));
+
+    {
+        let mut f = std::fs::File::create(&tmp_path)
+            .map_err(|e| format!("建立暫存檔失敗：{}", e))?;
+        f.write_all(formatted.as_bytes())
+            .and_then(|_| f.sync_all())
+            .map_err(|e| format!("寫入暫存檔失敗：{}", e))?;
+    }
+
+    if let Err(err) = atomic_replace_file(&tmp_path, config_path) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(err);
+    }
+
+    Ok(backup_path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -771,6 +1026,86 @@ mod tests {
             reloaded["profiles"]["Test"]["classes"]["hunter"]["specs"]["beast_mastery"]["nodes"]
                 ["Skill_1"]["min_delay"],
             25
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn save_runtime_settings_preserves_python_fields_and_updates_guards_tactics_party() {
+        let dir = std::env::temp_dir().join("esp32_rust_runtime_settings_test");
+        let _ = std::fs::remove_dir_all(&dir);
+        let backup_dir = dir.join("backups");
+        std::fs::create_dir_all(&dir).unwrap();
+        let cfg = dir.join("config.json");
+        let sample = r#"{
+            "schema_version": 4,
+            "last_used": "Test",
+            "profiles": {
+                "Test": {
+                    "selected_class": "priest",
+                    "selected_spec": "holy",
+                    "python_keep": "must_stay",
+                    "classes": {
+                        "priest": {
+                            "shared": { "combat_mode": "auto", "nodes": {} },
+                            "specs": {
+                                "holy": {
+                                    "metadata": { "custom": 99 },
+                                    "nodes": {}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }"#;
+        std::fs::write(&cfg, sample).unwrap();
+
+        let mut patch = RuntimeSettingsPatch {
+            heartbeat_guard: HeartbeatGuardConfig::default(),
+            identity_guard: IdentityGuardConfig::default(),
+            cast_guard: CastGuardConfig::default(),
+            reflex_guard: ReflexGuardConfig::default(),
+            dispel_guard: DispelGuardConfig::default(),
+            boss_priority: BossPriorityConfig::default(),
+            hunter_mark: HunterMarkConfig::default(),
+            party_scanner: PartyScannerConfig::default(),
+            party_support: PartySupportConfig::default(),
+        };
+        patch.heartbeat_guard.timeout_ms = 1200;
+        patch.reflex_guard.lowhp_enabled = true;
+        patch.dispel_guard.enabled = true;
+        patch.party_support.enabled = true;
+        patch.party_support.strategy = "discipline".to_owned();
+
+        let backup =
+            save_runtime_settings_safely(&cfg, &backup_dir, "Test", &patch).expect("應成功存檔");
+        assert!(backup.is_file());
+
+        let reloaded: Value =
+            serde_json::from_str(&std::fs::read_to_string(&cfg).unwrap()).unwrap();
+        assert_eq!(reloaded["profiles"]["Test"]["python_keep"], "must_stay");
+        assert_eq!(
+            reloaded["profiles"]["Test"]["classes"]["priest"]["specs"]["holy"]["metadata"]["custom"],
+            99
+        );
+        assert_eq!(
+            reloaded["profiles"]["Test"]["global"]["heartbeat_guard"]["timeout_ms"],
+            1200
+        );
+        assert_eq!(
+            reloaded["profiles"]["Test"]["global"]["reflex_guard"]["lowhp_enabled"],
+            true
+        );
+        assert_eq!(
+            reloaded["profiles"]["Test"]["classes"]["priest"]["specs"]["holy"]["dispel_guard"]
+                ["enabled"],
+            true
+        );
+        assert_eq!(
+            reloaded["profiles"]["Test"]["classes"]["priest"]["specs"]["holy"]["party_support"]
+                ["strategy"],
+            "discipline"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
