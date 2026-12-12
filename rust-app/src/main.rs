@@ -9,6 +9,7 @@
 //! - Phase 5：自動釣魚（UAC）、硬體與進階（LCD/Wi-Fi/備份）、戰鬥報告（fight_*.jsonl）與生活專業全面補齊。
 
 mod audio_switcher;
+mod class_presets;
 mod combat_recorder;
 mod combat_report;
 mod combat_tactics;
@@ -30,11 +31,13 @@ mod theme;
 mod transport;
 mod version_info;
 mod vision;
+mod wow_combatlog;
 
 use audio_switcher::{
     find_esp32_speaker, get_default_playback_id, label_for_id, list_active_playback_devices,
     set_default_playback_id, AudioDevice,
 };
+use class_presets::{class_icon, spec_logic_summary};
 use combat_recorder::CombatRecorder;
 use combat_report::{
     analyze_fight_file, build_lcd_summary_items, format_report_text, list_fight_files,
@@ -52,7 +55,7 @@ use fishing::{
     FishingConfig, FishingTelemetry, FISHING_MACROS,
 };
 use game_reload::{ReloadPrompter, ReloadTickResult};
-use global_hotkeys::{GlobalHotkeyEvent, GlobalHotkeyManager};
+use global_hotkeys::{play_aoe_beep, GlobalHotkeyEvent, GlobalHotkeyManager};
 use hardware::{
     backup_directory, cmd_lcd_test, cmd_wifi_set, create_safe_config_backup, list_backups,
     LanDiscoverer,
@@ -76,6 +79,10 @@ use version_info::{
     RUST_APP_VERSION,
 };
 use vision::{CombatConfig, VisionMonitor};
+use wow_combatlog::{
+    analyze_combatlog_file, build_lcd_items_from_combatlog, find_latest_combatlog_file,
+    WowCombatLogSummary,
+};
 
 const MAX_LOG_LINES: usize = 120;
 
@@ -196,6 +203,9 @@ struct ControllerApp {
     audio_prev_default_id: Option<String>,
     audio_current_default_id: Option<String>,
     reload_prompter: ReloadPrompter,
+    // Phase 16：WoWCombatLog 最新真實傷害戰報與 AoE 提示音開關
+    wow_combatlog_report: Option<WowCombatLogSummary>,
+    aoe_beep_enabled: bool,
 }
 
 impl ControllerApp {
@@ -317,6 +327,8 @@ impl ControllerApp {
             audio_prev_default_id: None,
             audio_current_default_id: get_default_playback_id(),
             reload_prompter: ReloadPrompter::new(),
+            wow_combatlog_report: None,
+            aoe_beep_enabled: true,
         }
     }
 
@@ -601,6 +613,9 @@ impl ControllerApp {
 
     fn toggle_aoe_mode(&mut self, source: &str) {
         let now_active = self.vision.toggle_aoe();
+        if self.aoe_beep_enabled {
+            play_aoe_beep(now_active);
+        }
         self.push_log(format!(
             "[AoE 切換 ({})] 目前切換為：{}",
             source,
@@ -660,6 +675,20 @@ impl ControllerApp {
             match ev {
                 GlobalHotkeyEvent::ToggleCombat => self.toggle_combat_loop(),
                 GlobalHotkeyEvent::ToggleAoe => self.toggle_aoe_mode("全域熱鍵"),
+                GlobalHotkeyEvent::EmergencyStop => {
+                    self.push_log("[全域熱鍵 F12] 觸發急停，停止全部操作！");
+                    self.stop_all();
+                }
+                GlobalHotkeyEvent::ToggleMiniHud => {
+                    self.mini_hud_open = !self.mini_hud_open;
+                    self.push_log(format!(
+                        "[全域熱鍵 Ctrl+Del] 迷你控制列：{}",
+                        if self.mini_hud_open { "開啟" } else { "關閉" }
+                    ));
+                }
+                GlobalHotkeyEvent::SwitchScene(scene_id) => {
+                    self.apply_scene_mode(scene_id);
+                }
                 GlobalHotkeyEvent::Status(msg) => self.push_log(format!("[熱鍵] {}", msg)),
                 GlobalHotkeyEvent::Warning(msg) => self.push_log(format!("[熱鍵警告] {}", msg)),
             }
@@ -1250,6 +1279,7 @@ impl ControllerApp {
                     ui.separator();
                     ui.checkbox(&mut self.require_wow_foreground, "🪟 僅在魔獸前景時送鍵")
                         .on_hover_text("勾選後若切換視窗離開魔獸世界，將自動暫停送鍵防止誤按聊天框（重啟戰鬥循環生效）");
+                    ui.checkbox(&mut self.aoe_beep_enabled, "🔔 AoE 提示音");
                 });
             });
             ui.add_space(8.0);
@@ -1803,6 +1833,27 @@ impl ControllerApp {
             && !active_nodes.is_empty()
         {
             self.f8_selected_node = active_nodes[0].0.clone();
+        }
+
+        // Phase 16：12.1 全職業專精循環邏輯速查卡片
+        if let Some(sum) = self.active_profile_summary() {
+            let icon = class_icon(&sum.selected_class);
+            let cls_zh = class_key_zh(&sum.selected_class);
+            let guide = spec_logic_summary(&sum.selected_class, &sum.selected_spec);
+            card_frame().show(ui, |ui| {
+                ui.label(
+                    RichText::new(format!(
+                        "{} WoW 12.1 專精循環速查 — {} / {}",
+                        icon, cls_zh, sum.selected_spec
+                    ))
+                    .size(13.5)
+                    .strong()
+                    .color(Palette::CYAN),
+                );
+                ui.add_space(4.0);
+                ui.label(RichText::new(guide).size(12.0).color(Palette::FG));
+            });
+            ui.add_space(8.0);
         }
 
         // 卡片 1：DXGI 高速截圖與即時效能監控
@@ -3507,6 +3558,97 @@ impl ControllerApp {
 
         ui.add_space(10.0);
 
+        // Phase 16：直接解析魔獸 `_retail_\Logs\WoWCombatLog-*.txt` 最新一場真實傷害戰報
+        card_frame().show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new("⚔️ 魔獸 WoWCombatLog 最新一場真實傷害分析（唯讀尾端 4MB）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                if ui
+                    .add(
+                        egui::Button::new("讀取最新 WoWCombatLog")
+                            .fill(Palette::ACCENT)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    if let Some(path) = find_latest_combatlog_file() {
+                        let parsed = analyze_combatlog_file(&path);
+                        self.report_hint = format!("已解析魔獸戰報：{}", parsed.file_name);
+                        self.wow_combatlog_report = Some(parsed);
+                    } else {
+                        self.report_hint = "找不到魔獸 _retail_\\Logs\\WoWCombatLog-*.txt（請確認遊戲內已執行 /combatlog）。".to_owned();
+                    }
+                }
+                let can_send =
+                    self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+                let mut push_cl = false;
+                if let Some(cl) = &self.wow_combatlog_report {
+                    if ui
+                        .add_enabled(
+                            can_send && cl.error.is_none(),
+                            egui::Button::new("📺 推播真實 DPS 至 ESP32 LCD")
+                                .fill(Palette::BG_BTN)
+                                .corner_radius(CornerRadius::same(6)),
+                        )
+                        .clicked()
+                    {
+                        push_cl = true;
+                    }
+                }
+                if push_cl {
+                    if let Some(cl) = self.wow_combatlog_report.clone() {
+                        let (zh, ascii) = build_lcd_items_from_combatlog(&cl);
+                        let cmds = combat_summary_commands(&zh, &ascii, "真實戰報", 6000);
+                        for cmd in &cmds {
+                            let _ = self.transport.send_command(cmd, "LCD 真實戰報");
+                        }
+                        self.report_hint = "已推播 WoWCombatLog 真實傷害結算至 ESP32 LCD。".to_owned();
+                    }
+                }
+            });
+            if let Some(cl) = &self.wow_combatlog_report {
+                ui.add_space(6.0);
+                if let Some(err) = &cl.error {
+                    Self::render_kv_row(ui, "解析提示", err, Palette::GOLD, false);
+                } else {
+                    Self::render_kv_row(
+                        ui,
+                        "角色 / 時長 / 真實 DPS",
+                        &format!(
+                            "{}  ｜  {:.1} 秒  ｜  {:.0} DPS（總傷 {:.0}）",
+                            cl.player_name, cl.duration_s, cl.dps, cl.total_damage
+                        ),
+                        Palette::GREEN,
+                        true,
+                    );
+                    Self::render_kv_row(
+                        ui,
+                        "爆擊率 / 斷法數",
+                        &format!(
+                            "{:.1}%（{}/{} 次）  ｜  成功斷法 {} 次",
+                            cl.crit_pct, cl.crit_hits, cl.total_hits, cl.interrupts_done
+                        ),
+                        Palette::CYAN,
+                        false,
+                    );
+                    if !cl.top_spells.is_empty() {
+                        let sp_str = cl
+                            .top_spells
+                            .iter()
+                            .map(|(n, d, c)| format!("{} ({:.0} / {}次)", n, d, c))
+                            .collect::<Vec<_>>()
+                            .join("  ｜  ");
+                        Self::render_kv_row(ui, "傷害前 4 名技能", &sp_str, Palette::FG, false);
+                    }
+                }
+            }
+        });
+        ui.add_space(10.0);
+
         let Some(rep) = &self.current_report else {
             card_frame().show(ui, |ui| {
                 ui.label(
@@ -4047,7 +4189,7 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 15 完整版)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 16 完整版)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()

@@ -21,13 +21,33 @@ pub struct ParsedHotkey {
     pub vk: u32,
 }
 
-/// 全域戰鬥熱鍵事件
+/// 全域戰鬥熱鍵事件（含 Phase 16 急停、迷你列、場景熱切換）
 #[derive(Debug, Clone)]
 pub enum GlobalHotkeyEvent {
     ToggleCombat,
     ToggleAoe,
+    EmergencyStop,
+    ToggleMiniHud,
+    SwitchScene(&'static str),
     Status(String),
     Warning(String),
+}
+
+/// 在獨立背景執行緒播放短促 AoE 提示音（進 AoE 高音 980Hz、回單體低音 520Hz），絕不阻塞主迴圈
+pub fn play_aoe_beep(active: bool) {
+    #[cfg(windows)]
+    {
+        let freq = if active { 980 } else { 520 };
+        let _ = thread::Builder::new()
+            .name("aoe-beep".to_owned())
+            .spawn(move || unsafe {
+                let _ = windows::Win32::System::Diagnostics::Debug::Beep(freq, 85);
+            });
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = active;
+    }
 }
 
 /// 解析 AoE 熱鍵字串（對齊 `python/aoe_mode.py::parse_hotkey`）
@@ -245,7 +265,8 @@ mod win_impl {
     use windows::Win32::Foundation::{LPARAM, WPARAM};
     use windows::Win32::System::Threading::GetCurrentThreadId;
     use windows::Win32::UI::Input::KeyboardAndMouse::{
-        RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_NOREPEAT, VK_DELETE,
+        RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
+        VK_DELETE, VK_F12,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         GetMessageW, PeekMessageW, PostThreadMessageW, MSG, PM_NOREMOVE, WM_HOTKEY, WM_QUIT,
@@ -253,6 +274,11 @@ mod win_impl {
 
     const HOTKEY_ID_DELETE: i32 = 0x7b31;
     const HOTKEY_ID_AOE: i32 = 0x7b21;
+    const HOTKEY_ID_F12_STOP: i32 = 0x7b32;
+    const HOTKEY_ID_MINI_HUD: i32 = 0x7b33;
+    const HOTKEY_ID_SCENE_SOLO: i32 = 0x7b34;
+    const HOTKEY_ID_SCENE_DUNGEON: i32 = 0x7b35;
+    const HOTKEY_ID_SCENE_DUMMY: i32 = 0x7b36;
 
     pub fn post_quit(tid: u32) {
         unsafe {
@@ -309,6 +335,41 @@ mod win_impl {
                 }
             }
 
+            // Phase 16 擴充熱鍵：F12 急停、Ctrl+Delete 迷你列、Ctrl+Alt+1/2/3 熱切場景
+            let extra_specs = [
+                (HOTKEY_ID_F12_STOP, MOD_NOREPEAT, u32::from(VK_F12.0), "[F12] 急停"),
+                (
+                    HOTKEY_ID_MINI_HUD,
+                    MOD_CONTROL | MOD_NOREPEAT,
+                    u32::from(VK_DELETE.0),
+                    "[Ctrl+Del] 迷你列",
+                ),
+                (
+                    HOTKEY_ID_SCENE_SOLO,
+                    MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
+                    b'1' as u32,
+                    "[Ctrl+Alt+1] 單刷",
+                ),
+                (
+                    HOTKEY_ID_SCENE_DUNGEON,
+                    MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
+                    b'2' as u32,
+                    "[Ctrl+Alt+2] 副本",
+                ),
+                (
+                    HOTKEY_ID_SCENE_DUMMY,
+                    MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
+                    b'3' as u32,
+                    "[Ctrl+Alt+3] 木樁",
+                ),
+            ];
+            for (hid, mods, vk, lbl) in extra_specs {
+                if RegisterHotKey(None, hid, mods, vk).is_ok() {
+                    registered_ids.push(hid);
+                    ready_labels.push(lbl.to_owned());
+                }
+            }
+
             if !ready_labels.is_empty() {
                 let _ = tx.try_send(GlobalHotkeyEvent::Status(format!(
                     "全域熱鍵就緒：{}",
@@ -323,11 +384,29 @@ mod win_impl {
                         break;
                     }
                     if msg.message == WM_HOTKEY {
-                        let id = msg.wParam.0 as i32;
-                        if id == HOTKEY_ID_DELETE {
-                            let _ = tx.try_send(GlobalHotkeyEvent::ToggleCombat);
-                        } else if id == HOTKEY_ID_AOE {
-                            let _ = tx.try_send(GlobalHotkeyEvent::ToggleAoe);
+                        match msg.wParam.0 as i32 {
+                            HOTKEY_ID_DELETE => {
+                                let _ = tx.try_send(GlobalHotkeyEvent::ToggleCombat);
+                            }
+                            HOTKEY_ID_AOE => {
+                                let _ = tx.try_send(GlobalHotkeyEvent::ToggleAoe);
+                            }
+                            HOTKEY_ID_F12_STOP => {
+                                let _ = tx.try_send(GlobalHotkeyEvent::EmergencyStop);
+                            }
+                            HOTKEY_ID_MINI_HUD => {
+                                let _ = tx.try_send(GlobalHotkeyEvent::ToggleMiniHud);
+                            }
+                            HOTKEY_ID_SCENE_SOLO => {
+                                let _ = tx.try_send(GlobalHotkeyEvent::SwitchScene("solo"));
+                            }
+                            HOTKEY_ID_SCENE_DUNGEON => {
+                                let _ = tx.try_send(GlobalHotkeyEvent::SwitchScene("dungeon"));
+                            }
+                            HOTKEY_ID_SCENE_DUMMY => {
+                                let _ = tx.try_send(GlobalHotkeyEvent::SwitchScene("dummy"));
+                            }
+                            _ => {}
                         }
                     }
                 }

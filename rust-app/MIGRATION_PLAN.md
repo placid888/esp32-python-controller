@@ -92,6 +92,11 @@
 - [x] 移植 `audio_switcher.py`（Windows 原生 Registry + Core Audio COM `IPolicyConfig`，一鍵切換 ESP32 釣魚喇叭與還原原本喇叭）
 - [x] 移植 `game_reload.py`（`ReloadPrompter` 非阻塞安全排程，待實機連線＋魔獸前景＋脫戰瞬間送出 `ctrl+shift+f11`，整合至 Mini HUD）
 
+### Phase 16：全套全域熱鍵與提示音、WoWCombatLog 原生戰報與 12.1 專精速查
+- [x] 擴充全域熱鍵：`F12` 急停、`Ctrl+Delete` 開關迷你列、`Ctrl+Alt+1/2/3` 一秒熱切場景，並加入非阻塞 Windows 原生 AoE 切換提示音
+- [x] 實作 `wow_combatlog.rs`（唯讀尾端 4MB 高速解析魔獸 `WoWCombatLog-*.txt` 最新一場真實 DPS／總傷／爆擊率／斷法／前 4 名技能，支援一鍵推播至 ESP32 LCD）
+- [x] 實作 `class_presets.rs`（全 13 職業 × 39 專精 12.1 Midnight 循環速查，整合至「技能與採色」分頁）
+
 ---
 
 ## Python `main` 差異待補清單（收尾階段再統一對齊）
