@@ -108,7 +108,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
-use theme::{apply_dark_visuals, card_frame, install_cjk_fonts, Palette};
+use theme::{apply_dark_visuals, card_frame, install_cjk_fonts, pill_choice, Palette};
 use transport::{OutputMode, TransportEvent, UdpTransport};
 use version_info::{
     collect_all_versions, format_version_summary, VersionSnapshot, PYTHON_BASELINE,
@@ -391,11 +391,12 @@ struct ControllerApp {
     cal_bright_rgb: Option<(u8, u8, u8)>,
     cal_result: Option<BrightnessCalResult>,
     show_guide_modal: bool,
-    // 維護與便利工具：戰報保留上限、快捷鍵直接錄入、設定頁 F8 獨立抓點
+    // 維護與便利工具：戰報保留上限、快捷鍵直接錄入、設定頁 F8 獨立抓點、全域點擊回饋 Toast
     combat_log_keep_files: usize,
     hotkey_capture_slot: Option<String>,
     hotkey_capture_hint: String,
     settings_pick_target: Option<SettingsPickTarget>,
+    toast_msg: Option<(String, Color32, Instant)>,
 }
 
 impl ControllerApp {
@@ -587,6 +588,7 @@ impl ControllerApp {
             hotkey_capture_slot: None,
             hotkey_capture_hint: String::new(),
             settings_pick_target: None,
+            toast_msg: None,
         }
     }
 
@@ -726,10 +728,67 @@ impl ControllerApp {
     }
 
     fn push_log(&mut self, msg: impl Into<String>) {
+        let text = msg.into();
         if self.logs.len() >= MAX_LOG_LINES {
             self.logs.pop_front();
         }
-        self.logs.push_back(msg.into());
+        // 非高頻底層封包日誌時，自動彈出右下角操作回饋氣泡，讓每次點擊都有明確確認感
+        let noisy = text.starts_with("[ACK]")
+            || text.starts_with("[TX ")
+            || text.starts_with("[DRY RUN 攔截");
+        if !noisy {
+            let col = if text.contains("錯誤") || text.contains("失敗") || text.contains("阻擋") {
+                Palette::RED
+            } else if text.contains("警告") || text.contains("⚠") {
+                Palette::GOLD
+            } else {
+                Palette::GREEN
+            };
+            self.toast_msg = Some((text.clone(), col, Instant::now()));
+        }
+        self.logs.push_back(text);
+    }
+
+    /// 繪製右下角半透明可穿透的點擊回饋 Toast 氣泡（顯示 2.6 秒自動消失）
+    fn render_toast_overlay(&mut self, ctx: &egui::Context) {
+        let Some((msg, accent, at)) = self.toast_msg.clone() else {
+            return;
+        };
+        let elapsed = at.elapsed().as_secs_f32();
+        if elapsed >= 2.6 {
+            self.toast_msg = None;
+            return;
+        }
+        let alpha = if elapsed > 2.1 {
+            ((2.6 - elapsed) / 0.5).clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        let a_u8 = (alpha * 238.0) as u8;
+        let bg = Color32::from_rgba_unmultiplied(0x16, 0x1d, 0x2c, a_u8);
+        let stroke_col = Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), a_u8);
+        let fg = Color32::from_rgba_unmultiplied(0xf4, 0xf7, 0xff, a_u8);
+        let short_msg: String = msg.chars().take(72).collect();
+
+        egui::Area::new(egui::Id::new("global_action_toast"))
+            .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-18.0, -34.0))
+            .order(egui::Order::Foreground)
+            .interactable(false)
+            .show(ctx, |ui| {
+                egui::Frame::new()
+                    .fill(bg)
+                    .stroke(Stroke::new(1.5_f32, stroke_col))
+                    .corner_radius(CornerRadius::same(8))
+                    .inner_margin(egui::Margin::symmetric(14, 9))
+                    .show(ui, |ui| {
+                        ui.label(
+                            RichText::new(format!("✓ {}", short_msg))
+                                .size(12.5)
+                                .strong()
+                                .color(fg),
+                        );
+                    });
+            });
     }
 
     fn sync_endpoint_from_profile(&mut self) {
@@ -2084,6 +2143,7 @@ impl eframe::App for ControllerApp {
         self.render_spellbook_windows(ctx);
         self.render_bar_designer(ctx);
         self.render_tour_and_wa(ctx);
+        self.render_toast_overlay(ctx);
 
         // Phase 17：互動式快速上手導覽與完整快捷鍵一覽彈窗
         if self.show_guide_modal {

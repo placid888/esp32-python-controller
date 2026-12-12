@@ -127,10 +127,7 @@ impl ControllerApp {
                 ui.label(RichText::new("快速套用預設主題：").size(12.0).color(Palette::FG_MUTED));
                 for (idx, preset) in LCD_THEME_PRESETS.iter().enumerate() {
                     let selected = self.lcd_theme_idx == idx;
-                    if ui
-                        .selectable_label(selected, RichText::new(preset.label).size(12.0))
-                        .clicked()
-                    {
+                    if pill_choice(ui, selected, preset.label).clicked() {
                         self.lcd_theme_idx = idx;
                         // 套用預設主題到自訂草稿，方便立即預覽與微調
                         self.lcd_display_draft.icon = preset.icon.to_owned();
@@ -163,7 +160,6 @@ impl ControllerApp {
                     .add_enabled(
                         can_send,
                         egui::Button::new("同步目前角色中文至 LCD")
-                            .fill(Palette::BG_BTN)
                             .corner_radius(CornerRadius::same(6)),
                     )
                     .clicked()
@@ -312,7 +308,6 @@ impl ControllerApp {
                 if ui
                     .add(
                         egui::Button::new("💾 儲存並推送電源設定")
-                            .fill(Palette::BG_BTN)
                             .corner_radius(CornerRadius::same(6)),
                     )
                     .clicked()
@@ -428,7 +423,6 @@ impl ControllerApp {
                     .add_enabled(
                         can_send && self.lcd_display_draft.is_summary_enabled(),
                         egui::Button::new("📺 測試推播戰鬥結算至 LCD")
-                            .fill(Palette::BG_BTN)
                             .corner_radius(CornerRadius::same(6)),
                     )
                     .clicked()
@@ -463,9 +457,11 @@ impl ControllerApp {
             // Phase 14：ESP32-S3 ST7789 (240×135) 所見即所得即時預覽畫布
             ui.horizontal(|ui| {
                 ui.label(RichText::new("📺 ST7789 預覽狀態：").size(11.5).color(Palette::FG_MUTED));
-                ui.selectable_value(&mut self.lcd_preview_mode, 0, "單體 ST");
-                ui.selectable_value(&mut self.lcd_preview_mode, 1, "群怪 AoE");
-                ui.selectable_value(&mut self.lcd_preview_mode, 2, "暫停 PAUSED");
+                for (mode_val, lbl) in [(0u8, "單體 ST"), (1, "群怪 AoE"), (2, "暫停 PAUSED")] {
+                    if pill_choice(ui, self.lcd_preview_mode == mode_val, lbl).clicked() {
+                        self.lcd_preview_mode = mode_val;
+                    }
+                }
             });
             ui.add_space(4.0);
             let cfg_p = &self.lcd_display_draft;

@@ -12,9 +12,11 @@ impl Palette {
     pub const BG_APP: Color32 = Color32::from_rgb(0x0f, 0x11, 0x17);
     pub const BG_CARD: Color32 = Color32::from_rgb(0x16, 0x19, 0x22);
     pub const BG_INPUT: Color32 = Color32::from_rgb(0x0c, 0x0e, 0x14);
-    pub const BG_BTN: Color32 = Color32::from_rgb(0x22, 0x27, 0x36);
-    pub const BG_BTN_HOVER: Color32 = Color32::from_rgb(0x2c, 0x33, 0x46);
+    pub const BG_BTN: Color32 = Color32::from_rgb(0x27, 0x2f, 0x42);
+    pub const BG_BTN_HOVER: Color32 = Color32::from_rgb(0x34, 0x40, 0x5a);
+    pub const BG_BTN_ACTIVE: Color32 = Color32::from_rgb(0x3b, 0x76, 0xe8);
     pub const BORDER: Color32 = Color32::from_rgb(0x25, 0x2a, 0x39);
+    pub const BORDER_BTN: Color32 = Color32::from_rgb(0x45, 0x52, 0x70);
     pub const FG: Color32 = Color32::from_rgb(0xe8, 0xec, 0xf4);
     pub const FG_MUTED: Color32 = Color32::from_rgb(0x8b, 0x95, 0xa8);
     pub const FG_DISABLED: Color32 = Color32::from_rgb(0x4b, 0x54, 0x68);
@@ -87,23 +89,53 @@ pub fn apply_dark_visuals(ctx: &egui::Context) {
 
     visuals.widgets.inactive.bg_fill = Palette::BG_BTN;
     visuals.widgets.inactive.weak_bg_fill = Palette::BG_BTN;
-    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, Palette::BORDER);
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, Palette::BORDER_BTN);
     visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, Palette::FG);
     visuals.widgets.inactive.corner_radius = CornerRadius::same(6);
 
     visuals.widgets.hovered.bg_fill = Palette::BG_BTN_HOVER;
     visuals.widgets.hovered.weak_bg_fill = Palette::BG_BTN_HOVER;
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, Palette::ACCENT);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.5_f32, Palette::CYAN);
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
     visuals.widgets.hovered.corner_radius = CornerRadius::same(6);
+    visuals.widgets.hovered.expansion = 0.5;
 
-    visuals.widgets.active.bg_fill = Palette::ACCENT;
-    visuals.widgets.active.weak_bg_fill = Palette::ACCENT;
-    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, Palette::ACCENT);
+    visuals.widgets.active.bg_fill = Palette::BG_BTN_ACTIVE;
+    visuals.widgets.active.weak_bg_fill = Palette::BG_BTN_ACTIVE;
+    visuals.widgets.active.bg_stroke = Stroke::new(1.5_f32, Color32::WHITE);
     visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
     visuals.widgets.active.corner_radius = CornerRadius::same(6);
+    visuals.widgets.active.expansion = -0.5;
+
+    visuals.button_frame = true;
 
     ctx.set_visuals(visuals);
+    // 加大按鈕內距並開啟可點擊元件的手指游標（PointingHand），讓所有按鈕清楚立體、好按有感
+    ctx.style_mut(|style| {
+        style.spacing.button_padding = egui::vec2(10.0, 5.0);
+        style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        style.interaction.selectable_labels = false;
+    });
+}
+
+/// 高辨識度膠囊切換鈕（取代原本無邊框像純文字的 `selectable_label` / `selectable_value`）
+pub fn pill_choice(ui: &mut egui::Ui, selected: bool, label: &str) -> egui::Response {
+    let text = if selected {
+        egui::RichText::new(format!("● {}", label))
+            .size(12.0)
+            .strong()
+            .color(Color32::WHITE)
+    } else {
+        egui::RichText::new(label).size(12.0).color(Palette::FG)
+    };
+    let mut btn = egui::Button::new(text).corner_radius(CornerRadius::same(6));
+    if selected {
+        btn = btn
+            .fill(Palette::ACCENT)
+            .stroke(Stroke::new(1.5_f32, Palette::CYAN));
+    }
+    ui.add(btn)
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 /// 統一卡片容器樣式（深色卡片底 + 細框線 + 8px 圓角）。

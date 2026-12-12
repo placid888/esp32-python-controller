@@ -42,7 +42,9 @@ impl ControllerApp {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new("分類：").color(Palette::FG_MUTED));
                 for (id, label) in [("all", "全部"), ("world", "野外"), ("dungeon", "副本"), ("pvp", "PvP")] {
-                    ui.selectable_value(&mut self.opt_category, id.to_owned(), label);
+                    if pill_choice(ui, self.opt_category == id, label).clicked() {
+                        self.opt_category = id.to_owned();
+                    }
                 }
                 if ui.button("🔄 重新分析").clicked() {
                     let files = list_fight_files();
