@@ -88,6 +88,10 @@
 - [x] 移植 `GatherMountRunner` 非阻塞兩段式「採集互動鍵 → 等待讀條 → 自動上坐騎」（支援隨時急停）
 - [x] 於「硬體與進階」分頁以 `egui::Painter` 實作 ESP32-S3 ST7789（240×135）所見即所得即時預覽畫布（含 16×16 像素圖案與三狀態切換）
 
+### Phase 15：Windows 釣魚自動音訊切換與遊戲安全重新載入
+- [x] 移植 `audio_switcher.py`（Windows 原生 Registry + Core Audio COM `IPolicyConfig`，一鍵切換 ESP32 釣魚喇叭與還原原本喇叭）
+- [x] 移植 `game_reload.py`（`ReloadPrompter` 非阻塞安全排程，待實機連線＋魔獸前景＋脫戰瞬間送出 `ctrl+shift+f11`，整合至 Mini HUD）
+
 ---
 
 ## Python `main` 差異待補清單（收尾階段再統一對齊）

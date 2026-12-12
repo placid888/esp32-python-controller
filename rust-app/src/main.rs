@@ -8,6 +8,7 @@
 //! - Phase 4：無 GIL 25ms 戰鬥決策核心、全域熱鍵（Delete / AoE）與 `/eab` SavedVariables 唯讀解析。
 //! - Phase 5：自動釣魚（UAC）、硬體與進階（LCD/Wi-Fi/備份）、戰鬥報告（fight_*.jsonl）與生活專業全面補齊。
 
+mod audio_switcher;
 mod combat_recorder;
 mod combat_report;
 mod combat_tactics;
@@ -16,6 +17,7 @@ mod decision;
 mod eab_sync;
 mod firmware_replies;
 mod fishing;
+mod game_reload;
 mod global_hotkeys;
 mod hardware;
 mod hotkey_f8;
@@ -29,6 +31,10 @@ mod transport;
 mod version_info;
 mod vision;
 
+use audio_switcher::{
+    find_esp32_speaker, get_default_playback_id, label_for_id, list_active_playback_devices,
+    set_default_playback_id, AudioDevice,
+};
 use combat_recorder::CombatRecorder;
 use combat_report::{
     analyze_fight_file, build_lcd_summary_items, format_report_text, list_fight_files,
@@ -45,6 +51,7 @@ use fishing::{
     cmd_fish_action, cmd_fish_config, cmd_fish_reset_stats, cmd_fish_status, cmd_fish_stop,
     FishingConfig, FishingTelemetry, FISHING_MACROS,
 };
+use game_reload::{ReloadPrompter, ReloadTickResult};
 use global_hotkeys::{GlobalHotkeyEvent, GlobalHotkeyManager};
 use hardware::{
     backup_directory, cmd_lcd_test, cmd_wifi_set, create_safe_config_backup, list_backups,
@@ -56,7 +63,7 @@ use lcd_sync::{
     theme_to_udp_command, LCD_THEME_PRESETS,
 };
 use profession::{BatchCraftRunner, GatherMountRunner, PROFESSION_PRESETS};
-use safety_guards::{class_key_zh, HeartbeatState, IdentityState};
+use safety_guards::{class_key_zh, is_wow_foreground_now, HeartbeatState, IdentityState};
 use scene_modes::{apply_scene_to_patch, find_scene, SCENE_MODES};
 use serde_json::json;
 use std::collections::{BTreeMap, VecDeque};
@@ -184,6 +191,11 @@ struct ControllerApp {
     gather_cast_ms: u64,
     gather_runner: GatherMountRunner,
     lcd_preview_mode: u8, // 0=ST, 1=AOE, 2=PAUSED
+    // Phase 15：釣魚音訊切換與遊戲安全重載排程
+    audio_devices: Vec<AudioDevice>,
+    audio_prev_default_id: Option<String>,
+    audio_current_default_id: Option<String>,
+    reload_prompter: ReloadPrompter,
 }
 
 impl ControllerApp {
@@ -301,6 +313,10 @@ impl ControllerApp {
             gather_cast_ms: 2400,
             gather_runner: GatherMountRunner::new(),
             lcd_preview_mode: 0,
+            audio_devices: list_active_playback_devices(),
+            audio_prev_default_id: None,
+            audio_current_default_id: get_default_playback_id(),
+            reload_prompter: ReloadPrompter::new(),
         }
     }
 
@@ -720,6 +736,7 @@ impl ControllerApp {
         self.vision.set_aoe_active(false);
         self.prof_runner.stop();
         self.gather_runner.stop();
+        self.reload_prompter.cancel();
         if self.f8_listener.is_running() {
             self.f8_listener.stop();
             self.f8_ready = false;
@@ -2298,10 +2315,111 @@ impl ControllerApp {
     }
 
     fn render_fishing(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
-        let tel = &self.fishing_telemetry;
         let can_send = self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
 
+        // 卡片 0（Phase 15）：Windows 釣魚音訊裝置一鍵切換（ESP32 Fishing Speaker ↔ 原喇叭）
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("🔊 Windows 釣魚音訊輸出切換（ESP32 UAC 喇叭）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("重新整理裝置").clicked() {
+                        self.audio_devices = list_active_playback_devices();
+                        self.audio_current_default_id = get_default_playback_id();
+                        self.fishing_hint = format!("已偵測到 {} 個啟用中的播放裝置。", self.audio_devices.len());
+                    }
+                });
+            });
+            ui.add_space(4.0);
+            let cur_label = self
+                .audio_current_default_id
+                .as_deref()
+                .map(|id| label_for_id(&self.audio_devices, id))
+                .unwrap_or("未知裝置");
+            let esp_dev = find_esp32_speaker(&self.audio_devices).cloned();
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new(format!("目前預設播放：{}", cur_label))
+                        .size(12.0)
+                        .color(Palette::CYAN),
+                );
+                ui.separator();
+                let esp_txt = esp_dev
+                    .as_ref()
+                    .map(|d| format!("✅ 已偵測：{}", d.label))
+                    .unwrap_or_else(|| "⚠️ 未偵測到 ESP32 Fishing Speaker".to_owned());
+                ui.label(
+                    RichText::new(esp_txt)
+                        .size(12.0)
+                        .color(if esp_dev.is_some() { Palette::GREEN } else { Palette::GOLD }),
+                );
+            });
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                if ui
+                    .add_enabled(
+                        esp_dev.is_some(),
+                        egui::Button::new("🔊 一鍵切至 ESP32 釣魚喇叭")
+                            .fill(Palette::ACCENT)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    if let Some(target) = &esp_dev {
+                        if self.audio_prev_default_id.is_none() {
+                            if let Some(cur_id) = get_default_playback_id() {
+                                if !cur_id.eq_ignore_ascii_case(&target.id) {
+                                    self.audio_prev_default_id = Some(cur_id);
+                                }
+                            }
+                        }
+                        match set_default_playback_id(&target.id) {
+                            Ok(()) => {
+                                self.audio_current_default_id = Some(target.id.clone());
+                                self.fishing_hint = format!("✅ 已切換 Windows 預設音訊至：{}", target.label);
+                                self.push_log(format!("[音訊切換] {}", self.fishing_hint));
+                            }
+                            Err(err) => {
+                                self.fishing_hint = format!("❌ 切換音訊失敗：{}", err);
+                                self.push_log(format!("[音訊錯誤] {}", err));
+                            }
+                        }
+                    }
+                }
+                if ui
+                    .add_enabled(
+                        self.audio_prev_default_id.is_some(),
+                        egui::Button::new("↩️ 還原原本喇叭")
+                            .fill(Palette::BG_BTN)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    if let Some(prev_id) = self.audio_prev_default_id.clone() {
+                        match set_default_playback_id(&prev_id) {
+                            Ok(()) => {
+                                self.audio_current_default_id = Some(prev_id.clone());
+                                let lbl = label_for_id(&self.audio_devices, &prev_id).to_owned();
+                                self.fishing_hint = format!("✅ 已還原 Windows 預設音訊至：{}", lbl);
+                                self.push_log(format!("[音訊切換] {}", self.fishing_hint));
+                            }
+                            Err(err) => {
+                                self.fishing_hint = format!("❌ 還原音訊失敗：{}", err);
+                                self.push_log(format!("[音訊錯誤] {}", err));
+                            }
+                        }
+                    }
+                }
+            });
+        });
+        ui.add_space(10.0);
+
         // 卡片 1：ESP32-S3 UAC 釣魚即時狀態與遠端控制
+        let tel = &self.fishing_telemetry;
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
@@ -3605,7 +3723,7 @@ impl ControllerApp {
             return;
         }
         let expanded = self.mini_hud_expanded;
-        let width = if expanded { 520.0 } else { 155.0 };
+        let width = if expanded { 575.0 } else { 155.0 };
         let height = if expanded { 68.0 } else { 38.0 };
 
         let vp_id = egui::ViewportId::from_hash_of("esp32_rust_mini_hud");
@@ -3725,6 +3843,35 @@ impl ControllerApp {
                             if ui
                                 .add(
                                     egui::Button::new(
+                                        RichText::new("⟳ 重載")
+                                            .size(10.5)
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(if self.reload_prompter.is_pending() {
+                                        Palette::GOLD
+                                    } else {
+                                        Palette::BG_BTN
+                                    })
+                                    .corner_radius(CornerRadius::same(4)),
+                                )
+                                .on_hover_text("安全切回魔獸且脫戰時送出 Ctrl+Shift+F11 觸發重新載入確認")
+                                .clicked()
+                            {
+                                let esp_ready = self.transport.is_open()
+                                    && self.transport.output_mode() == OutputMode::Normal;
+                                match self.reload_prompter.request(
+                                    "迷你列：遊戲重新載入",
+                                    esp_ready,
+                                    Instant::now(),
+                                ) {
+                                    Ok(()) => self.push_log("[遊戲重載] 已排程，切回魔獸且脫戰將自動跳出重新載入確認。"),
+                                    Err(msg) => self.push_log(format!("[遊戲重載] {}", msg)),
+                                }
+                            }
+
+                            if ui
+                                .add(
+                                    egui::Button::new(
                                         RichText::new("⛔ 急停")
                                             .size(11.0)
                                             .color(Color32::WHITE),
@@ -3829,10 +3976,45 @@ impl eframe::App for ControllerApp {
             }
         }
 
+        if self.reload_prompter.is_pending() {
+            let esp_ready =
+                self.transport.is_open() && self.transport.output_mode() == OutputMode::Normal;
+            let wow_fg = is_wow_foreground_now();
+            let in_combat = self
+                .vision
+                .snapshot()
+                .decision
+                .as_ref()
+                .map(|d| d.node_combat)
+                .unwrap_or(false);
+            match self
+                .reload_prompter
+                .tick(esp_ready, wow_fg, in_combat, Instant::now())
+            {
+                ReloadTickResult::Idle => {}
+                ReloadTickResult::Waiting(msg)
+                | ReloadTickResult::TimedOut(msg)
+                | ReloadTickResult::AbortedDisconnected(msg) => {
+                    self.push_log(format!("[遊戲重載] {}", msg));
+                }
+                ReloadTickResult::DispatchKey { reason, key } => {
+                    let payload = json!({ "action": "tap", "key": key });
+                    match self.transport.send_command(&payload, "Game_Reload_Prompt") {
+                        Ok(_) => self.push_log(format!(
+                            "[遊戲重載] 🔁 {}：已送出 {}，請於遊戲點「立即重新載入」。",
+                            reason, key
+                        )),
+                        Err(err) => self.push_log(format!("[遊戲重載錯誤] {}", err)),
+                    }
+                }
+            }
+        }
+
         if self.vision.is_running()
             || self.f8_listener.is_running()
             || self.prof_runner.is_running()
             || self.gather_runner.is_pending()
+            || self.reload_prompter.is_pending()
             || self.lan_discoverer.scanning
         {
             // 視覺監控、戰鬥循環、批量加工或區網掃描運作中，每 50ms 刷新一次
@@ -3865,7 +4047,7 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 14 完整版)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 15 完整版)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()
