@@ -8,6 +8,11 @@
 
 use crate::config::{AoeModeConfig, ColorNode};
 use crate::decision::{CombatDispatch, DecisionEngine, DecisionSnapshot};
+use crate::safety_guards::{
+    evaluate_cast_guard, quantize_rgb, CastGuardConfig, GuardEvent, HeartbeatGuardConfig,
+    HeartbeatMonitor, IdentityGuardConfig, IdentityMonitor, SafetyGuardSnapshot, IDENTITY_CELLS,
+    IDENTITY_CELL_W,
+};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
@@ -18,8 +23,13 @@ use std::time::{Duration, Instant};
 #[derive(Debug, Clone)]
 pub struct CombatConfig {
     pub combat_mode: String,
+    pub selected_class: String,
+    pub selected_spec: String,
     pub skill_priority: Vec<String>,
     pub aoe_mode: AoeModeConfig,
+    pub heartbeat_guard: HeartbeatGuardConfig,
+    pub identity_guard: IdentityGuardConfig,
+    pub cast_guard: CastGuardConfig,
 }
 
 /// 螢幕矩形區域（座標可為負值，以支援多螢幕虛擬桌面）
@@ -131,6 +141,7 @@ pub struct VisionSnapshot {
     pub last_error: Option<String>,
     pub node_states: Vec<NodeLiveState>,
     pub decision: Option<DecisionSnapshot>,
+    pub safety: SafetyGuardSnapshot,
 }
 
 impl Default for VisionSnapshot {
@@ -148,6 +159,7 @@ impl Default for VisionSnapshot {
             last_error: None,
             node_states: Vec::new(),
             decision: None,
+            safety: SafetyGuardSnapshot::default(),
         }
     }
 }
@@ -217,6 +229,66 @@ pub fn compute_frame_rect(nodes: &[(String, ColorNode)], desktop: Rect) -> Optio
         width: w,
         height: h,
     })
+}
+
+/// 依啟用的安全防護區域動態擴張單輪擷取外接矩形（盡可能 0 額外截圖開銷；若施法條過遠超限則改用獨立 5x5 取樣）
+fn expand_rect_for_guards(base: Rect, combat: Option<&CombatConfig>, desktop: Rect) -> Rect {
+    let Some(cfg) = combat else {
+        return base;
+    };
+    let mut x0 = base.left;
+    let mut y0 = base.top;
+    let mut x1 = base.right();
+    let mut y1 = base.bottom();
+
+    let mut include_box = |bx0: i32, by0: i32, bx1: i32, by1: i32| {
+        let nx0 = x0.min(bx0 - 4).max(desktop.left);
+        let ny0 = y0.min(by0 - 4).max(desktop.top);
+        let nx1 = x1.max(bx1 + 4).min(desktop.right());
+        let ny1 = y1.max(by1 + 4).min(desktop.bottom());
+        let w = nx1 - nx0;
+        let h = ny1 - ny0;
+        if w > 0 && h > 0 && (i64::from(w) * i64::from(h)) <= 600_000 {
+            x0 = nx0;
+            y0 = ny0;
+            x1 = nx1;
+            y1 = ny1;
+        }
+    };
+
+    if cfg.heartbeat_guard.enabled {
+        let half = cfg.heartbeat_guard.sample_size() / 2;
+        include_box(
+            cfg.heartbeat_guard.x - half,
+            cfg.heartbeat_guard.y - half,
+            cfg.heartbeat_guard.x + half + 1,
+            cfg.heartbeat_guard.y + half + 1,
+        );
+    }
+    if cfg.identity_guard.enabled {
+        include_box(
+            cfg.identity_guard.x,
+            cfg.identity_guard.y,
+            cfg.identity_guard.x + cfg.identity_guard.strip_width(),
+            cfg.identity_guard.y + 1,
+        );
+    }
+    if cfg.cast_guard.enabled {
+        let half = cfg.cast_guard.sample_size() / 2;
+        include_box(
+            cfg.cast_guard.x - half,
+            cfg.cast_guard.y - half,
+            cfg.cast_guard.x + half + 1,
+            cfg.cast_guard.y + half + 1,
+        );
+    }
+
+    Rect {
+        left: x0,
+        top: y0,
+        width: x1 - x0,
+        height: y1 - y0,
+    }
 }
 
 /// 針對單一節點從共用畫面緩衝執行取樣與比例判定
@@ -393,10 +465,16 @@ impl VisionMonitor {
         combat: Option<CombatConfig>,
     ) -> Result<(), String> {
         self.stop();
+        if let Some(cfg) = &combat {
+            cfg.heartbeat_guard.validate()?;
+            cfg.identity_guard.validate()?;
+            cfg.cast_guard.validate()?;
+        }
         let desktop = platform::virtual_desktop_rect()?;
-        let Some(frame_rect) = compute_frame_rect(&nodes, desktop) else {
+        let Some(base_rect) = compute_frame_rect(&nodes, desktop) else {
             return Err("目前設定檔沒有可擷取的 desktop_absolute 啟用節點，或節點涵蓋面積超過 600,000 px。".to_owned());
         };
+        let frame_rect = expand_rect_for_guards(base_rect, combat.as_ref(), desktop);
 
         let is_combat = combat.is_some();
         let stop_flag = Arc::new(AtomicBool::new(false));
@@ -488,6 +566,21 @@ fn run_vision_loop(
     let node_map: BTreeMap<String, ColorNode> = nodes.iter().cloned().collect();
     let mut engine = DecisionEngine::new();
 
+    // 初始化三大實戰安全防護狀態機（僅於戰鬥循環模式啟用）
+    let mut hb_monitor = combat_cfg
+        .as_ref()
+        .map(|c| HeartbeatMonitor::new(c.heartbeat_guard.clone()));
+    let mut id_monitor = combat_cfg.as_ref().map(|c| {
+        IdentityMonitor::new(
+            c.identity_guard.clone(),
+            c.selected_class.clone(),
+            c.selected_spec.clone(),
+        )
+    });
+    let mut heartbeat_hold_count: u64 = 0;
+    let mut identity_hold_count: u64 = 0;
+    let mut cast_hold_count: u64 = 0;
+
     let mut capturer = match platform::ScreenCapturer::new(frame_rect) {
         Ok(cap) => {
             push_worker_log(
@@ -539,8 +632,53 @@ fn run_vision_loop(
                     .iter()
                     .map(|(name, node)| evaluate_node(frame, name, node))
                     .collect();
+
+                // 在同一幀共用緩衝中同步取樣三大安全防護區域（0 額外全螢幕拷貝）
+                let now_guard = Instant::now();
+                let hb_pixels = hb_monitor.as_ref().and_then(|mon| {
+                    if !mon.enabled() {
+                        return None;
+                    }
+                    let cfg = mon.config();
+                    Some(frame.region_rgb(cfg.x, cfg.y, cfg.sample_size()))
+                });
+
+                let id_cells = id_monitor.as_ref().and_then(|mon| {
+                    if !mon.should_sample(now_guard) {
+                        return None;
+                    }
+                    let cfg = mon.config();
+                    let mut cells = Vec::with_capacity(IDENTITY_CELLS);
+                    for i in 0..IDENTITY_CELLS {
+                        let px_x = cfg.x + (i as i32) * IDENTITY_CELL_W + IDENTITY_CELL_W / 2;
+                        let cell = frame
+                            .pixel_rgb(px_x, cfg.y)
+                            .and_then(|rgb| quantize_rgb(rgb, cfg.tolerance));
+                        cells.push(cell);
+                    }
+                    Some(cells)
+                });
+
+                let cast_pixels = combat_cfg.as_ref().and_then(|c| {
+                    if !c.cast_guard.enabled {
+                        return None;
+                    }
+                    let cg = &c.cast_guard;
+                    let sz = cg.sample_size();
+                    let half = sz / 2;
+                    let in_frame = cg.x - half >= frame.bounds.left
+                        && cg.y - half >= frame.bounds.top
+                        && cg.x + half < frame.bounds.right()
+                        && cg.y + half < frame.bounds.bottom();
+                    if in_frame {
+                        Some(frame.region_rgb(cg.x, cg.y, sz))
+                    } else {
+                        platform::capture_region_rgb(cg.x, cg.y, sz).ok()
+                    }
+                });
+
                 let scan_ms = scan_t.elapsed().as_secs_f32() * 1000.0;
-                Ok((grab_ms, scan_ms, node_states))
+                Ok((grab_ms, scan_ms, node_states, hb_pixels, id_cells, cast_pixels))
             }
             Err(err) => Err(err),
         };
@@ -555,7 +693,7 @@ fn run_vision_loop(
         }
 
         match eval_res {
-            Ok((grab_ms, scan_ms, node_states)) => {
+            Ok((grab_ms, scan_ms, node_states, hb_pixels, id_cells, cast_pixels)) => {
 
                 grab_samples_ms.push(grab_ms);
                 scan_samples_ms.push(scan_ms);
@@ -584,34 +722,123 @@ fn run_vision_loop(
                     last_perf_avg_scan = scan_ms;
                 }
 
-                // 若處於戰鬥決策模式，直接於無 GIL 背景迴圈執行仲裁與到期排程
+                // 若處於戰鬥決策模式，先通過三大安全防護閘門，再執行仲裁與到期排程
+                let mut safety_snap = SafetyGuardSnapshot::default();
                 let decision_snap = if let Some(cfg) = &combat_cfg {
                     let now = Instant::now();
-                    let mut conditions = BTreeMap::new();
-                    for st in &node_states {
-                        conditions.insert(st.name.clone(), st.matched);
-                    }
                     let mut aoe_now = aoe_active_flag.load(Ordering::Relaxed);
-                    let exited = engine.observe(
-                        now,
-                        &conditions,
-                        &node_map,
-                        &cfg.combat_mode,
-                        &cfg.skill_priority,
-                        aoe_now,
-                        &cfg.aoe_mode,
+
+                    // 1. 心跳防護判定
+                    let hb_obs = if let Some(mon) = &mut hb_monitor {
+                        let obs = mon.observe_pixels(hb_pixels.as_deref().unwrap_or(&[]), now);
+                        if let Some(ev) = &obs.event {
+                            emit_guard_event(&log_tx, ev);
+                        }
+                        Some(obs)
+                    } else {
+                        None
+                    };
+
+                    // 2. 角色身分防護判定（依 interval_ms 節流）
+                    let id_obs = if let Some(mon) = &mut id_monitor {
+                        let obs = if let Some(cells) = &id_cells {
+                            mon.observe_cells(cells, now)
+                        } else {
+                            mon.cached_observation()
+                        };
+                        if let Some(ev) = &obs.event {
+                            emit_guard_event(&log_tx, ev);
+                        }
+                        Some(obs)
+                    } else {
+                        None
+                    };
+
+                    // 3. 施法防打斷判定
+                    let cast_obs = evaluate_cast_guard(
+                        cast_pixels.as_deref().unwrap_or(&[]),
+                        &cfg.cast_guard,
                     );
-                    if exited {
-                        aoe_active_flag.store(false, Ordering::SeqCst);
-                        aoe_now = false;
-                        push_worker_log(&log_tx, "[AoE 模式] 脫戰逾時，已自動切換回單體模式。");
+
+                    let hb_alive = hb_obs.as_ref().map(|o| o.alive).unwrap_or(true);
+                    let id_blocked = id_obs.as_ref().map(|o| o.blocked).unwrap_or(false);
+
+                    let mut snap = if !hb_alive {
+                        heartbeat_hold_count = heartbeat_hold_count.saturating_add(1);
+                        engine.reset();
+                        let mut s = engine.snapshot(aoe_now);
+                        s.gate_reason = "心跳防護暫停送鍵（等待插件白／橘交替）".to_owned();
+                        s
+                    } else if id_blocked {
+                        identity_hold_count = identity_hold_count.saturating_add(1);
+                        engine.reset();
+                        let mut s = engine.snapshot(aoe_now);
+                        s.gate_reason = "角色身分不符（已自動鎖定送鍵）".to_owned();
+                        s
+                    } else {
+                        let mut conditions = BTreeMap::new();
+                        for st in &node_states {
+                            conditions.insert(st.name.clone(), st.matched);
+                        }
+                        let exited = engine.observe(
+                            now,
+                            &conditions,
+                            &node_map,
+                            &cfg.combat_mode,
+                            &cfg.skill_priority,
+                            aoe_now,
+                            &cfg.aoe_mode,
+                        );
+                        if exited {
+                            aoe_active_flag.store(false, Ordering::SeqCst);
+                            aoe_now = false;
+                            push_worker_log(
+                                &log_tx,
+                                "[AoE 模式] 脫戰逾時，已自動切換回單體模式。",
+                            );
+                        }
+                        let mut cast_blocked_now = false;
+                        if let Some(dispatch) = engine.poll_due(now) {
+                            if cast_obs.is_casting && !cfg.cast_guard.allows_key(&dispatch.key) {
+                                cast_hold_count = cast_hold_count.saturating_add(1);
+                                cast_blocked_now = true;
+                            } else {
+                                let dispatched_name = dispatch.node_name.clone();
+                                let _ = dispatch_tx.try_send(dispatch);
+                                engine.complete_dispatch(now, &dispatched_name);
+                            }
+                        }
+                        let mut s = engine.snapshot(aoe_now);
+                        if cast_blocked_now {
+                            s.gate_reason = "施法防打斷攔截中（僅放行容許穿插鍵）".to_owned();
+                        }
+                        s
+                    };
+
+                    if let Some(hb) = &hb_obs {
+                        safety_snap.heartbeat_state = hb.state;
+                        safety_snap.heartbeat_rgb = hb.actual_rgb;
+                        safety_snap.heartbeat_ms_since_change = hb.ms_since_change;
                     }
-                    if let Some(dispatch) = engine.poll_due(now) {
-                        let dispatched_name = dispatch.node_name.clone();
-                        let _ = dispatch_tx.try_send(dispatch);
-                        engine.complete_dispatch(now, &dispatched_name);
+                    safety_snap.heartbeat_hold_count = heartbeat_hold_count;
+                    if let Some(id) = &id_obs {
+                        safety_snap.identity_state = id.state;
+                        safety_snap.identity_summary = id
+                            .identity
+                            .as_ref()
+                            .map(|p| p.describe())
+                            .unwrap_or_default();
                     }
-                    Some(engine.snapshot(aoe_now))
+                    safety_snap.identity_hold_count = identity_hold_count;
+                    safety_snap.cast_guard_enabled = cfg.cast_guard.enabled;
+                    safety_snap.cast_guard_active = cast_obs.is_casting;
+                    safety_snap.cast_hold_count = cast_hold_count;
+
+                    // 補齊未進決策引擎時的閘門文字
+                    if snap.gate_reason.is_empty() && cast_obs.is_casting {
+                        snap.gate_reason = "施法中（已啟用施法防打斷）".to_owned();
+                    }
+                    Some(snap)
                 } else {
                     None
                 };
@@ -629,6 +856,7 @@ fn run_vision_loop(
                     guard.last_error = None;
                     guard.node_states = node_states;
                     guard.decision = decision_snap;
+                    guard.safety = safety_snap;
                 }
             }
             Err(err) => {
@@ -663,6 +891,51 @@ fn run_vision_loop(
             "[視覺引擎] 背景採色監控已安全停止。"
         },
     );
+}
+
+/// 將安全防護事件格式化並推入背景紀錄佇列
+fn emit_guard_event(tx: &mpsc::SyncSender<String>, event: &GuardEvent) {
+    match event {
+        GuardEvent::HeartbeatOk { recovered } => {
+            if *recovered {
+                push_worker_log(tx, "[心跳防護] 插件心跳已恢復跳動，解除送鍵鎖定。");
+            } else {
+                push_worker_log(tx, "[心跳防護] 已偵測到插件白／橘交替心跳，保護就緒。");
+            }
+        }
+        GuardEvent::HeartbeatLost { reason, .. } => {
+            push_worker_log(tx, format!("[心跳防護] 暫停送鍵：{}", reason));
+        }
+        GuardEvent::IdentityUnknown => {
+            push_worker_log(
+                tx,
+                "[身分防護] 尚未偵測到插件 v4.3 身分色條（僅提醒，不封鎖送鍵）。",
+            );
+        }
+        GuardEvent::IdentityOk { recovered, summary } => {
+            if *recovered {
+                push_worker_log(
+                    tx,
+                    format!("[身分防護] 角色已切回相符設定（{}），解除鎖定。", summary),
+                );
+            } else {
+                push_worker_log(tx, format!("[身分防護] 角色驗證通過：{}", summary));
+            }
+        }
+        GuardEvent::IdentityMismatch {
+            summary,
+            expected,
+            reason,
+        } => {
+            push_worker_log(
+                tx,
+                format!(
+                    "[身分防護] 鎖定送鍵！偵測到「{}」，但目前設定為「{}」（不符項：{}）",
+                    summary, expected, reason
+                ),
+            );
+        }
+    }
 }
 
 /// 擷取螢幕單一像素 RGB（供 F8 全域採色校準使用，跨螢幕安全）
@@ -726,6 +999,20 @@ mod platform {
         frame
             .pixel_rgb(x, y)
             .ok_or_else(|| format!("無法讀取座標 ({}, {}) 的像素資料", x, y))
+    }
+
+    /// 獨立小區域 GDI 擷取（供施法條距離頂部技能條過遠時使用，不拉大主 DXGI 外接矩形）
+    pub fn capture_region_rgb(x: i32, y: i32, size: i32) -> Result<Vec<(u8, u8, u8)>, String> {
+        let s = size.max(1);
+        let half = s / 2;
+        let mut gdi = GdiCapturer::new(Rect {
+            left: x - half,
+            top: y - half,
+            width: s,
+            height: s,
+        })?;
+        let frame = gdi.grab()?;
+        Ok(frame.region_rgb(x, y, s))
     }
 
     /// DXGI Desktop Duplication 擷取器（僅拷貝目標矩形至小型 Staging Texture）
@@ -1101,6 +1388,10 @@ mod platform {
     }
 
     pub fn capture_single_pixel_rgb(_x: i32, _y: i32) -> Result<(u8, u8, u8), String> {
+        Err("螢幕擷取目前僅支援 Windows 平台".to_owned())
+    }
+
+    pub fn capture_region_rgb(_x: i32, _y: i32, _size: i32) -> Result<Vec<(u8, u8, u8)>, String> {
         Err("螢幕擷取目前僅支援 Windows 平台".to_owned())
     }
 

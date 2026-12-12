@@ -47,6 +47,12 @@
 - [x] 支援 F8 採色寫入儲存與一鍵同步 `/eab` SavedVariables 座標至 `python/config.json`
 - [x] 非阻塞背景寫檔戰鬥紀錄器（`fight_rust_*.jsonl`），戰鬥結束自動刷新戰報分頁
 
+### Phase 7：實戰安全防護閘門（Heartbeat / Identity / Cast Guard）
+- [x] 移植 `heartbeat_guard.py`（插件白／橘交替心跳監控，畫面凍結或被擋超過 `timeout_ms` 立刻暫停送鍵）
+- [x] 移植 `identity_guard.py`（插件 v4.3 56 格四階色條 CRC-8 解碼，連續不符即鎖定送鍵，支援新手未選專精）
+- [x] 移植 `cast_guard.py`（`dark` / `brightness` / `color` 三模式施法防打斷＋`allow_keys` 白名單穿插放行）
+- [x] 整合進無 GIL 背景視覺執行緒（0 額外全螢幕截圖開銷）並於「戰鬥主控台」即時顯示安全防護燈號與攔截統計
+
 ---
 
 ## Python `main` 差異待補清單（收尾階段再統一對齊）

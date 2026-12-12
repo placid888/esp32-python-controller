@@ -2,6 +2,7 @@
 //!
 //! 職責單一：只負責安全尋找、讀取與驗證設定檔，不修改原檔，避免干擾運作中的 Python 主控台。
 
+use crate::safety_guards::{CastGuardConfig, HeartbeatGuardConfig, IdentityGuardConfig};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -31,6 +32,8 @@ pub struct ProfileEntry {
     #[serde(default)]
     pub global: GlobalSettings,
     #[serde(default)]
+    pub cast_guard: CastGuardConfig,
+    #[serde(default)]
     pub classes: BTreeMap<String, ClassConfig>,
 }
 
@@ -42,6 +45,10 @@ pub struct GlobalSettings {
     pub udp_endpoint: UdpEndpoint,
     #[serde(default)]
     pub lcd_power: LcdPower,
+    #[serde(default)]
+    pub heartbeat_guard: HeartbeatGuardConfig,
+    #[serde(default)]
+    pub identity_guard: IdentityGuardConfig,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -257,6 +264,9 @@ pub struct ProfileSummary {
     pub enabled_skill_nodes: usize,
     pub skill_priority: Vec<String>,
     pub aoe_mode: AoeModeConfig,
+    pub heartbeat_guard: HeartbeatGuardConfig,
+    pub identity_guard: IdentityGuardConfig,
+    pub cast_guard: CastGuardConfig,
     pub active_nodes: Vec<(String, ColorNode)>,
 }
 
@@ -415,6 +425,9 @@ impl AppConfigDoc {
             enabled_skill_nodes: enabled_skills,
             skill_priority,
             aoe_mode,
+            heartbeat_guard: prof.global.heartbeat_guard.clone(),
+            identity_guard: prof.global.identity_guard.clone(),
+            cast_guard: prof.cast_guard.clone(),
             active_nodes,
         })
     }

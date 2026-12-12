@@ -19,6 +19,7 @@ mod global_hotkeys;
 mod hardware;
 mod hotkey_f8;
 mod profession;
+mod safety_guards;
 mod theme;
 mod transport;
 mod version_info;
@@ -44,6 +45,7 @@ use hardware::{
 };
 use hotkey_f8::{F8Event, F8HotkeyListener};
 use profession::{BatchCraftRunner, PROFESSION_PRESETS};
+use safety_guards::{HeartbeatState, IdentityState};
 use serde_json::json;
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
@@ -359,8 +361,13 @@ impl ControllerApp {
         let spec_for_rec = sum.selected_spec.clone();
         let combat_cfg = CombatConfig {
             combat_mode: sum.combat_mode,
+            selected_class: sum.selected_class.clone(),
+            selected_spec: sum.selected_spec.clone(),
             skill_priority: sum.skill_priority,
             aoe_mode: sum.aoe_mode,
+            heartbeat_guard: sum.heartbeat_guard,
+            identity_guard: sum.identity_guard,
+            cast_guard: sum.cast_guard,
         };
         match self.vision.start_combat(nodes, 25, combat_cfg) {
             Ok(()) => {
@@ -1016,6 +1023,82 @@ impl ControllerApp {
                         .size(11.5)
                         .color(Palette::FG_MUTED),
                 );
+                // 實戰三大安全防護狀態（心跳／角色身分／施法防打斷）
+                ui.add_space(4.0);
+                let sf = &vsnap.safety;
+                let hb_color = match sf.heartbeat_state {
+                    HeartbeatState::Alive => Palette::GREEN,
+                    HeartbeatState::Waiting => Palette::GOLD,
+                    HeartbeatState::Lost => Palette::RED,
+                    HeartbeatState::Disabled => Palette::FG_MUTED,
+                };
+                let id_color = match sf.identity_state {
+                    IdentityState::Match => Palette::GREEN,
+                    IdentityState::Unknown => Palette::GOLD,
+                    IdentityState::Mismatch => Palette::RED,
+                    IdentityState::Disabled => Palette::FG_MUTED,
+                };
+                let cast_color = if !sf.cast_guard_enabled {
+                    Palette::FG_MUTED
+                } else if sf.cast_guard_active {
+                    Palette::GOLD
+                } else {
+                    Palette::GREEN
+                };
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new("🛡️ 安全防護：")
+                            .size(11.5)
+                            .strong()
+                            .color(Palette::FG),
+                    );
+                    let hb_ms = sf
+                        .heartbeat_ms_since_change
+                        .map(|ms| format!(" ({}ms)", ms))
+                        .unwrap_or_default();
+                    ui.label(
+                        RichText::new(format!(
+                            "心跳：{}{}[攔截 {}]",
+                            sf.heartbeat_state.label(),
+                            hb_ms,
+                            sf.heartbeat_hold_count
+                        ))
+                        .size(11.5)
+                        .color(hb_color),
+                    );
+                    ui.label(RichText::new("｜").size(11.5).color(Palette::FG_MUTED));
+                    let id_desc = if sf.identity_summary.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" ({})", sf.identity_summary)
+                    };
+                    ui.label(
+                        RichText::new(format!(
+                            "身分：{}{}[攔截 {}]",
+                            sf.identity_state.label(),
+                            id_desc,
+                            sf.identity_hold_count
+                        ))
+                        .size(11.5)
+                        .color(id_color),
+                    );
+                    ui.label(RichText::new("｜").size(11.5).color(Palette::FG_MUTED));
+                    let cast_label = if !sf.cast_guard_enabled {
+                        "已停用"
+                    } else if sf.cast_guard_active {
+                        "施法攔截中"
+                    } else {
+                        "就緒"
+                    };
+                    ui.label(
+                        RichText::new(format!(
+                            "施法防打斷：{}[攔截 {}]",
+                            cast_label, sf.cast_hold_count
+                        ))
+                        .size(11.5)
+                        .color(cast_color),
+                    );
+                });
             } else {
                 ui.label(
                     RichText::new(format!(
