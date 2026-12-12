@@ -22,9 +22,9 @@
 - [x] 支援一鍵複製版本摘要與單元測試
 
 ### Phase 2：ESP32 UDP 通訊層與「戰鬥主控台」基本控制
-- [ ] 移植 `transport.py`（獨立 UDP 執行緒、佇列、Dry Run 安全鎖、JSONL 紀錄）
-- [ ] 移植 `firmware_replies.py`（連續錯誤自動停止保護）
-- [ ] 串接「初始化 UDP / 中斷連線 / 停止全部 / 連線狀態徽章」
+- [x] 移植 `transport.py`（獨立 UDP 執行緒、有界佇列、IPv4 驗證、Dry Run 安全鎖、斷線 `release_all`）
+- [x] 移植 `firmware_replies.py`（中文錯誤對照與連續致命錯誤自動停止保護）
+- [x] 串接「初始化 UDP / 發送 Ping / 全部放開 / 中斷連線 / 停止全部 / 連線狀態徽章 / 即時通訊紀錄」
 
 ### Phase 3：DXGI 高速截圖與視覺採色引擎
 - [ ] 實作 Windows DXGI / `Windows.Graphics.Capture` 螢幕擷取模組（取代 `mss` GDI）

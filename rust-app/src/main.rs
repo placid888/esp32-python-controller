@@ -1,20 +1,29 @@
-//! ESP32 Controller — Rust 原生商業風主控台進入點（Phase 1）。
+//! ESP32 Controller — Rust 原生商業風主控台進入點（Phase 2）。
 //!
 //! 目標：
 //! - Phase 0：商業深色主題、繁體中文字型與 7 分頁左側導覽骨架。
-//! - Phase 1：唯讀解析既有 `python/config.json`（Profile / UDP / 節點預覽）與完整「版本資訊」分頁。
+//! - Phase 1：唯讀解析既有 `python/config.json` 與完整「版本資訊」分頁。
+//! - Phase 2：有界非同步 UDP 傳輸層、Dry Run 安全鎖、韌體錯誤保護與「戰鬥主控台」基本控制。
 
 mod config;
+mod firmware_replies;
 mod theme;
+mod transport;
 mod version_info;
 
 use config::{load_default_config, LoadedConfig, ProfileSummary};
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
+use firmware_replies::ReplyWatch;
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
 use theme::{apply_dark_visuals, card_frame, install_cjk_fonts, Palette};
+use transport::{OutputMode, TransportEvent, UdpTransport};
 use version_info::{
     collect_all_versions, format_version_summary, VersionSnapshot, PYTHON_BASELINE,
     RUST_APP_VERSION,
 };
+
+const MAX_LOG_LINES: usize = 120;
 
 /// 七個主分頁列舉，與 Python 版側欄順序一致
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,7 +50,7 @@ impl Page {
 
     fn meta(self) -> (&'static str, &'static str, &'static str) {
         match self {
-            Page::Dashboard => ("[戰]", "戰鬥主控台", "連線狀態、設定檔預覽與即時戰鬥決策"),
+            Page::Dashboard => ("[戰]", "戰鬥主控台", "ESP32 UDP 連線、設定檔預覽與即時通訊紀錄"),
             Page::Fishing => ("[釣]", "自動釣魚", "釣魚流程、音訊偵測與 UAC 監控"),
             Page::Profession => ("[工]", "生活專業", "採集、製作與專業輔助"),
             Page::Skills => ("[技]", "技能與採色", "職業專精、技能節點與螢幕採色校準"),
@@ -52,9 +61,8 @@ impl Page {
     }
 }
 
-/// 連線狀態列舉（Phase 2 將串接實際 UDP 執行緒）
+/// 頂部與底部連線狀態列舉
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)]
 enum ConnState {
     Idle,
     Waiting,
@@ -64,12 +72,18 @@ enum ConnState {
 struct ControllerApp {
     active_page: Page,
     conn_state: ConnState,
-    dry_run: bool,
+    transport: UdpTransport,
+    reply_watch: ReplyWatch,
+    udp_host: String,
+    udp_port_str: String,
+    connected_host: String,
+    last_ack_at: Option<Instant>,
     font_notice: String,
     loaded_config: LoadedConfig,
     selected_profile: String,
     versions: VersionSnapshot,
     version_hint: String,
+    logs: VecDeque<String>,
     last_frame_ms: f32,
 }
 
@@ -81,24 +95,64 @@ impl ControllerApp {
             Err(err) => format!("字型警告：{}", err),
         };
         let loaded_config = load_default_config();
-        let selected_profile = loaded_config
+        let initial_summary = loaded_config
             .doc
             .as_ref()
-            .and_then(|d| d.summarize_profile(""))
-            .map(|s| s.profile_name)
+            .and_then(|d| d.summarize_profile(""));
+        let selected_profile = initial_summary
+            .as_ref()
+            .map(|s| s.profile_name.clone())
             .unwrap_or_default();
-        let versions = collect_all_versions();
+        let udp_host = initial_summary
+            .as_ref()
+            .map(|s| s.udp_host.clone())
+            .filter(|h| !h.is_empty())
+            .unwrap_or_else(|| "192.168.31.118".to_owned());
+        let udp_port_str = initial_summary
+            .as_ref()
+            .map(|s| s.udp_port.to_string())
+            .unwrap_or_else(|| "8888".to_owned());
+
+        let mut logs = VecDeque::with_capacity(MAX_LOG_LINES);
+        logs.push_back("主控台已啟動（預設 Dry Run 安全模式；實機測試請切換為 UDP 實機輸出）。".to_owned());
 
         Self {
             active_page: Page::Dashboard,
             conn_state: ConnState::Idle,
-            dry_run: true,
+            transport: UdpTransport::new(OutputMode::DryRun),
+            reply_watch: ReplyWatch::new(15.0, 8),
+            udp_host,
+            udp_port_str,
+            connected_host: String::new(),
+            last_ack_at: None,
             font_notice,
             loaded_config,
             selected_profile,
-            versions,
+            versions: collect_all_versions(),
             version_hint: String::new(),
+            logs,
             last_frame_ms: 0.0,
+        }
+    }
+
+    fn push_log(&mut self, msg: impl Into<String>) {
+        if self.logs.len() >= MAX_LOG_LINES {
+            self.logs.pop_front();
+        }
+        self.logs.push_back(msg.into());
+    }
+
+    fn sync_endpoint_from_profile(&mut self) {
+        if self.transport.is_open() {
+            return;
+        }
+        if let Some(sum) = self.active_profile_summary() {
+            if !sum.udp_host.is_empty() {
+                self.udp_host = sum.udp_host;
+            }
+            if sum.udp_port > 0 {
+                self.udp_port_str = sum.udp_port.to_string();
+            }
         }
     }
 
@@ -109,6 +163,8 @@ impl ControllerApp {
                 self.selected_profile = summary.profile_name;
             }
         }
+        self.sync_endpoint_from_profile();
+        self.push_log("已重新載入 python/config.json。");
     }
 
     fn active_profile_summary(&self) -> Option<ProfileSummary> {
@@ -116,6 +172,99 @@ impl ControllerApp {
             .doc
             .as_ref()
             .and_then(|doc| doc.summarize_profile(&self.selected_profile))
+    }
+
+    fn connect_udp(&mut self) {
+        let port: u16 = match self.udp_port_str.trim().parse() {
+            Ok(p) if p > 0 => p,
+            _ => {
+                self.push_log("[錯誤] UDP Port 必須是 1 到 65535 的整數。");
+                return;
+            }
+        };
+        match self.transport.connect(&self.udp_host, port) {
+            Ok(endpoint) => {
+                self.reply_watch.reset();
+                self.connected_host = endpoint.ip().to_string();
+                self.last_ack_at = None;
+                self.conn_state = ConnState::Waiting;
+                self.push_log(format!("[UDP] 已初始化端點 {}，發送 Ping 確認連線…", endpoint));
+                if let Err(err) = self.transport.send_ping() {
+                    self.push_log(format!("[UDP] Ping 排入失敗：{}", err));
+                }
+            }
+            Err(err) => {
+                self.push_log(format!("[錯誤] 無法初始化 UDP：{}", err));
+            }
+        }
+    }
+
+    fn stop_all(&mut self) {
+        if self.transport.is_open() {
+            self.transport.disconnect();
+            self.push_log("[安全停止] 已請求中斷 UDP 並送出 release_all。");
+        } else {
+            self.push_log("[安全停止] 目前未開啟 UDP 連線，狀態已歸零。");
+        }
+        self.conn_state = ConnState::Idle;
+        self.last_ack_at = None;
+        self.connected_host.clear();
+        self.reply_watch.reset();
+    }
+
+    fn poll_transport_events(&mut self) {
+        let events = self.transport.poll_events(64);
+        for ev in events {
+            match ev {
+                TransportEvent::TxSent {
+                    source,
+                    payload,
+                    bytes,
+                } => {
+                    self.push_log(format!("[TX {}] {} ({} B)", source, payload, bytes));
+                }
+                TransportEvent::DryBlocked { source, payload } => {
+                    self.push_log(format!("[DRY RUN 攔截 {}] {}", source, payload));
+                }
+                TransportEvent::Ack { reply, received_at } => {
+                    self.last_ack_at = Some(received_at);
+                    self.conn_state = ConnState::Connected;
+                    let obs = self.reply_watch.observe(&reply, received_at);
+                    if obs.is_error {
+                        self.push_log(format!("[ESP32 錯誤] {}", obs.text));
+                        if obs.stop {
+                            self.push_log("[安全保護] 連續致命錯誤達門檻，自動停止全部操作！");
+                            self.stop_all();
+                        }
+                    } else {
+                        self.push_log(format!("[ACK] {}", reply));
+                    }
+                }
+                TransportEvent::Error { message } => {
+                    self.push_log(format!("[UDP 錯誤] {}", message));
+                }
+                TransportEvent::Closed => {
+                    self.conn_state = ConnState::Idle;
+                    self.last_ack_at = None;
+                    self.connected_host.clear();
+                    self.push_log("[UDP] 背景執行緒已安全關閉。");
+                }
+            }
+        }
+    }
+
+    fn conn_badge_info(&self) -> (String, Color32) {
+        match self.conn_state {
+            ConnState::Idle => ("● UDP 待命".to_owned(), Palette::FG_MUTED),
+            ConnState::Waiting => (
+                format!("● UDP 等待回覆 {}", self.connected_host),
+                Palette::GOLD,
+            ),
+            ConnState::Connected => (
+                format!("● ESP32 已連線 {}", self.connected_host),
+                Palette::GREEN,
+            ),
+        }
     }
 
     fn render_sidebar(&mut self, ctx: &egui::Context) {
@@ -129,7 +278,6 @@ impl ControllerApp {
                     .inner_margin(egui::Margin::symmetric(12, 16)),
             )
             .show(ctx, |ui| {
-                // 品牌區
                 ui.label(
                     RichText::new("ESP32 Controller")
                         .size(16.0)
@@ -187,25 +335,33 @@ impl ControllerApp {
                     ui.add_space(2.0);
                 }
 
-                // 底部區域：模式切換提示
+                // 底部區域：快捷切換輸出模式（連線中鎖定）
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
+                    let is_dry = self.transport.output_mode() == OutputMode::DryRun;
                     let mode_btn = egui::Button::new(
-                        RichText::new(if self.dry_run {
-                            "目前：Dry Run 安全模式"
+                        RichText::new(if is_dry {
+                            "模式：Dry Run 安全鎖"
                         } else {
-                            "目前：UDP 實機模式"
+                            "模式：UDP 實機輸出"
                         })
                         .size(12.0)
-                        .color(if self.dry_run {
-                            Palette::GOLD
-                        } else {
-                            Palette::CYAN
-                        }),
+                        .color(if is_dry { Palette::GOLD } else { Palette::CYAN }),
                     )
                     .fill(Palette::BG_BTN)
                     .min_size(Vec2::new(ui.available_width(), 32.0));
-                    if ui.add(mode_btn).clicked() {
-                        self.dry_run = !self.dry_run;
+                    if ui
+                        .add_enabled(!self.transport.is_open(), mode_btn)
+                        .clicked()
+                    {
+                        let next = if is_dry {
+                            OutputMode::Normal
+                        } else {
+                            OutputMode::DryRun
+                        };
+                        match self.transport.set_output_mode(next) {
+                            Ok(()) => self.push_log(format!("已切換輸出模式為：{:?}", next)),
+                            Err(err) => self.push_log(format!("[模式切換失敗] {}", err)),
+                        }
                     }
                 });
             });
@@ -222,7 +378,8 @@ impl ControllerApp {
             )
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
-                    let (mode_text, mode_color) = if self.dry_run {
+                    let is_dry = self.transport.output_mode() == OutputMode::DryRun;
+                    let (mode_text, mode_color) = if is_dry {
                         ("● Dry Run 模擬模式", Palette::GOLD)
                     } else {
                         ("● UDP 實機輸出", Palette::CYAN)
@@ -246,14 +403,6 @@ impl ControllerApp {
             });
     }
 
-    fn conn_badge_info(&self) -> (&'static str, Color32) {
-        match self.conn_state {
-            ConnState::Idle => ("● UDP 待命", Palette::FG_MUTED),
-            ConnState::Waiting => ("● UDP 等待回覆", Palette::GOLD),
-            ConnState::Connected => ("● ESP32 已連線", Palette::GREEN),
-        }
-    }
-
     fn render_header(&mut self, ui: &mut egui::Ui) {
         let (_, title, subtitle) = self.active_page.meta();
         ui.horizontal(|ui| {
@@ -273,7 +422,7 @@ impl ControllerApp {
                 .corner_radius(CornerRadius::same(6))
                 .min_size(Vec2::new(104.0, 34.0));
                 if ui.add(stop_btn).clicked() {
-                    self.conn_state = ConnState::Idle;
+                    self.stop_all();
                 }
 
                 ui.add_space(8.0);
@@ -308,6 +457,96 @@ impl ControllerApp {
     }
 
     fn render_dashboard(&mut self, ui: &mut egui::Ui) {
+        let is_open = self.transport.is_open();
+        let is_dry = self.transport.output_mode() == OutputMode::DryRun;
+
+        // 卡片 1：ESP32 UDP 連線與即時控制
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("ESP32 UDP 連線與即時控制")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(8.0);
+
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("輸出模式：").color(Palette::FG_MUTED));
+                let mut selected_mode = self.transport.output_mode();
+                ui.add_enabled_ui(!is_open, |ui| {
+                    if ui
+                        .selectable_value(&mut selected_mode, OutputMode::DryRun, "Dry Run 模擬")
+                        .clicked()
+                    {
+                        let _ = self.transport.set_output_mode(OutputMode::DryRun);
+                        self.push_log("已切換為 Dry Run 安全模擬模式（不送出實體封包）。");
+                    }
+                    if ui
+                        .selectable_value(&mut selected_mode, OutputMode::Normal, "UDP 實機輸出")
+                        .clicked()
+                    {
+                        let _ = self.transport.set_output_mode(OutputMode::Normal);
+                        self.push_log("已切換為 UDP 實機輸出模式。");
+                    }
+                });
+
+                ui.add_space(12.0);
+                ui.label(RichText::new("IP：").color(Palette::FG_MUTED));
+                ui.add_enabled(
+                    !is_open,
+                    egui::TextEdit::singleline(&mut self.udp_host).desired_width(130.0),
+                );
+                ui.label(RichText::new("Port：").color(Palette::FG_MUTED));
+                ui.add_enabled(
+                    !is_open,
+                    egui::TextEdit::singleline(&mut self.udp_port_str).desired_width(58.0),
+                );
+            });
+
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                let init_btn = egui::Button::new(
+                    RichText::new("初始化 UDP").strong().color(Color32::WHITE),
+                )
+                .fill(Palette::ACCENT);
+                if ui.add_enabled(!is_open && !is_dry, init_btn).clicked() {
+                    self.connect_udp();
+                }
+
+                if ui.add_enabled(is_open || is_dry, egui::Button::new("發送 Ping")).clicked() {
+                    match self.transport.send_ping() {
+                        Ok(_) => {}
+                        Err(err) => self.push_log(format!("[錯誤] Ping 失敗：{}", err)),
+                    }
+                }
+
+                if ui
+                    .add_enabled(is_open || is_dry, egui::Button::new("全部放開 (release_all)"))
+                    .clicked()
+                {
+                    match self.transport.send_release_all() {
+                        Ok(_) => {}
+                        Err(err) => self.push_log(format!("[錯誤] release_all 失敗：{}", err)),
+                    }
+                }
+
+                if ui.add_enabled(is_open, egui::Button::new("中斷連線")).clicked() {
+                    self.stop_all();
+                }
+
+                if let Some(ack_at) = self.last_ack_at {
+                    let ago = ack_at.elapsed().as_secs_f32();
+                    ui.label(
+                        RichText::new(format!("最近回覆：{:.1} 秒前", ago))
+                            .size(11.5)
+                            .color(Palette::GREEN),
+                    );
+                }
+            });
+        });
+
+        ui.add_space(10.0);
+
         let profile_names: Vec<String> = self
             .loaded_config
             .doc
@@ -316,7 +555,7 @@ impl ControllerApp {
             .unwrap_or_default();
         let summary = self.active_profile_summary();
 
-        // 卡片 1：既有 config.json 唯讀相容狀態與角色切換
+        // 卡片 2：既有 config.json 唯讀相容狀態與角色切換
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
@@ -348,6 +587,7 @@ impl ControllerApp {
 
             if let Some(sum) = &summary {
                 ui.add_space(4.0);
+                let prev_profile = self.selected_profile.clone();
                 ui.horizontal(|ui| {
                     ui.add_sized(
                         [170.0, 20.0],
@@ -361,6 +601,10 @@ impl ControllerApp {
                             }
                         });
                 });
+                if self.selected_profile != prev_profile {
+                    self.sync_endpoint_from_profile();
+                }
+
                 ui.add_space(4.0);
                 Self::render_kv_row(
                     ui,
@@ -370,13 +614,6 @@ impl ControllerApp {
                     false,
                 );
                 Self::render_kv_row(ui, "戰鬥模式", &sum.combat_mode, Palette::FG, false);
-                Self::render_kv_row(
-                    ui,
-                    "ESP32 UDP 端點",
-                    &format!("{}:{}", sum.udp_host, sum.udp_port),
-                    Palette::GREEN,
-                    false,
-                );
                 Self::render_kv_row(
                     ui,
                     "已啟用節點數",
@@ -399,7 +636,7 @@ impl ControllerApp {
             }
         });
 
-        // 卡片 2：已啟用節點與色塊預覽
+        // 卡片 3：已啟用節點與色塊預覽
         if let Some(sum) = &summary {
             ui.add_space(10.0);
             card_frame().show(ui, |ui| {
@@ -425,8 +662,8 @@ impl ControllerApp {
                             ui.label(format!("({}, {})", node.x, node.y));
                             ui.horizontal(|ui| {
                                 let swatch = Color32::from_rgb(node.r, node.g, node.b);
-                                let (rect, _) =
-                                    ui.allocate_exact_size(Vec2::new(14.0, 14.0), egui::Sense::hover());
+                                let (rect, _) = ui
+                                    .allocate_exact_size(Vec2::new(14.0, 14.0), egui::Sense::hover());
                                 ui.painter().rect_filled(rect, CornerRadius::same(3), swatch);
                                 ui.label(format!("({}, {}, {})", node.r, node.g, node.b));
                             });
@@ -442,12 +679,51 @@ impl ControllerApp {
             });
         }
 
+        // 卡片 4：即時通訊與系統紀錄
         ui.add_space(10.0);
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("即時通訊與系統紀錄")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("清除紀錄").clicked() {
+                        self.logs.clear();
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            egui::Frame::new()
+                .fill(Palette::BG_INPUT)
+                .stroke(Stroke::new(1.0_f32, Palette::BORDER))
+                .corner_radius(CornerRadius::same(6))
+                .inner_margin(egui::Margin::same(8))
+                .show(ui, |ui| {
+                    egui::ScrollArea::vertical()
+                        .id_salt("udp_log_scroll")
+                        .max_height(150.0)
+                        .stick_to_bottom(true)
+                        .show(ui, |ui| {
+                            for line in &self.logs {
+                                ui.label(
+                                    RichText::new(line)
+                                        .size(11.5)
+                                        .monospace()
+                                        .color(Palette::FG_MUTED),
+                                );
+                            }
+                        });
+                });
+        });
+
+        ui.add_space(8.0);
         ui.label(RichText::new(&self.font_notice).size(11.0).color(Palette::FG_DISABLED));
     }
 
     fn render_versions(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
-        // 頂部工具列
         ui.horizontal(|ui| {
             let refresh_btn = egui::Button::new(
                 RichText::new("重新檢查版本").strong().color(Color32::WHITE),
@@ -472,7 +748,6 @@ impl ControllerApp {
         let esp = &self.versions.esp32;
         let addon = &self.versions.addon;
 
-        // 卡片 1：Rust 主控台版本
         card_frame().show(ui, |ui| {
             ui.label(
                 RichText::new("Rust 主控台程式版本")
@@ -508,7 +783,6 @@ impl ControllerApp {
         });
         ui.add_space(10.0);
 
-        // 卡片 2：ESP32 韌體版本
         card_frame().show(ui, |ui| {
             ui.label(
                 RichText::new("ESP32 韌體版本（專案建置資訊）")
@@ -543,7 +817,6 @@ impl ControllerApp {
         });
         ui.add_space(10.0);
 
-        // 卡片 3：遊戲 UI 插件版本
         card_frame().show(ui, |ui| {
             ui.label(
                 RichText::new(format!("遊戲 UI 插件版本（{}）", addon.addon_name))
@@ -632,6 +905,12 @@ impl ControllerApp {
 impl eframe::App for ControllerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.last_frame_ms = ctx.input(|i| i.stable_dt * 1000.0);
+        self.poll_transport_events();
+        if self.transport.is_open() {
+            // 連線中定期更新畫面，確保 ACK 與時間即時刷新
+            ctx.request_repaint_after(Duration::from_millis(100));
+        }
+
         self.render_sidebar(ctx);
         self.render_statusbar(ctx);
 
@@ -653,7 +932,7 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 1)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 2)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()
