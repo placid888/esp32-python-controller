@@ -93,6 +93,19 @@ local function currentSpecID()
     return id
 end
 
+-- 變身／潛行時主快捷列會換成「形態快捷列」（遊戲固定的 action ID 區段），
+-- 只放第 1 頁的話，潛行後按 2 會按到形態列上的空格。這裡列出要同步複製的形態列起點（第 n 格 = 起點 + n）。
+-- 盜賊：潛行／暗影之舞 73~84；德魯伊依專精：野性＝獵豹 73~84＋潛行獵豹 85~96、守護＝熊 97~108、平衡＝梟獸 109~120。
+local DRUID_FORM_BARS = { [102] = { 108 }, [103] = { 72, 84 }, [104] = { 96 } }
+local function formBarOffsets()
+    local cls = playerClassFile()
+    if cls == "ROGUE" then return { 72 } end
+    if cls == "DRUID" then return DRUID_FORM_BARS[currentSpecID()] or {} end
+    return {}
+end
+NS._formBarOffsets = formBarOffsets
+
+
 -- 複製並過濾單格規則欄位，避免異常鍵值污染 SavedVariables
 local ALLOWED_RULE_KEYS = {
     enabled = true,
@@ -479,6 +492,7 @@ function NS.ApplyPendingBarLayout()
         return
     end
     local placed, missing = {}, {}
+    local formCopies = 0
     for n = 1, 20 do
         local slot = p.slots[n]
         if type(slot) == "table" and (slot.id or slot.name) then
@@ -488,6 +502,15 @@ function NS.ApplyPendingBarLayout()
                 PlaceAction(targetAct)
                 ClearCursor()
                 placed[#placed + 1] = key .. " " .. (slot.name or "?")
+                if n <= 10 then
+                    for _, base in ipairs(formBarOffsets()) do
+                        if pickup(slot) then
+                            PlaceAction(base + n)
+                        end
+                        ClearCursor()
+                        formCopies = formCopies + 1
+                    end
+                end
             else
                 missing[#missing + 1] = key .. " " .. (slot.name or "?")
                 -- 第二排輸出擴充格：天賦沒點就清空這格，避免格子裡的舊動作亮燈被 Python 當成這個技能按出去
@@ -507,6 +530,9 @@ function NS.ApplyPendingBarLayout()
         ESP32AssistBlocksDB.appliedBarToken = p.token
     end
     print(string.format("|cff38bdf8ESP32AssistBlocks:|r 已把 %d 個技能放到主快捷列：%s", #placed, table.concat(placed, "、")))
+    if formCopies > 0 then
+        print(string.format("|cff38bdf8ESP32AssistBlocks:|r 已把同樣的 1~0 配置複製到潛行／變身快捷列（%d 格），潛行或變身後按鍵位置不變。", formCopies))
+    end
     if ruleCount > 0 then
         print(string.format("|cff38bdf8ESP32AssistBlocks:|r 已同步寫入 %d 條本專精 /eab 色塊循環規則（已立即生效）。", ruleCount))
     end
