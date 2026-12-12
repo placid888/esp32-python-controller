@@ -53,6 +53,7 @@ struct TxPacket {
 struct ActiveSession {
     stop: Arc<AtomicBool>,
     worker: Option<JoinHandle<()>>,
+    local_port: u16,
 }
 
 #[derive(Default)]
@@ -207,6 +208,14 @@ impl UdpTransport {
         }
     }
 
+    /// 取得目前已繫結的本機 UDP 監聽埠號（供 `fish_subscribe` 主動訂閱推播使用）。
+    pub fn local_port(&self) -> Option<u16> {
+        self.session
+            .as_ref()
+            .filter(|s| !s.stop.load(Ordering::Acquire) && s.local_port > 0)
+            .map(|s| s.local_port)
+    }
+
     /// 初始化本機 UDP Socket 並啟動背景執行緒。
     pub fn connect(&mut self, host: &str, port: u16) -> Result<SocketAddrV4, String> {
         if self.output_mode == OutputMode::DryRun {
@@ -235,6 +244,7 @@ impl UdpTransport {
             self.last_error = msg.clone();
             msg
         })?;
+        let local_port = sock.local_addr().map(|a| a.port()).unwrap_or(0);
 
         // 清空殘留事件
         let _ = self.poll_events(EVENT_QUEUE_CAPACITY);
@@ -262,6 +272,7 @@ impl UdpTransport {
         self.session = Some(ActiveSession {
             stop,
             worker: Some(handle),
+            local_port,
         });
         self.last_error.clear();
         Ok(endpoint)

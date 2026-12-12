@@ -473,6 +473,83 @@ pub fn cmd_fish_status() -> Value {
     json!({ "action": "fish_status" })
 }
 
+/// 訂閱 ESP32-S3 UAC 釣魚即時遙測推播（對齊 Python `uac_fishing_monitor.py`）
+pub fn cmd_fish_subscribe(local_port: u16) -> Value {
+    json!({ "action": "fish_subscribe", "port": local_port })
+}
+
+/// 推算與 Python 共用的 `python/fishing_debug/uac_fishing_log.csv` 路徑
+pub fn fishing_log_csv_path() -> Option<PathBuf> {
+    for root in crate::config::candidate_repo_roots() {
+        let py_dir = root.join("python");
+        if py_dir.is_dir() {
+            return Some(py_dir.join("fishing_debug").join("uac_fishing_log.csv"));
+        }
+    }
+    None
+}
+
+/// 將單筆非心跳釣魚事件附加寫入 CSV（UTF-8 BOM 表頭，與 Python `uac_fishing_log.csv` 欄位 1:1 一致）
+pub fn append_fishing_csv_to(
+    path: &Path,
+    tel: &FishingTelemetry,
+    event: &str,
+) -> Result<(), String> {
+    use std::io::Write;
+    let ev = event.trim();
+    if ev.is_empty() || ev == "heartbeat" {
+        return Ok(());
+    }
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("建立 fishing_debug 目錄失敗：{}", e))?;
+    }
+    let need_header = !path.exists()
+        || std::fs::metadata(path).map(|m| m.len() == 0).unwrap_or(true);
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .map_err(|e| format!("開啟釣魚 CSV 失敗：{}", e))?;
+    if need_header {
+        f.write_all(
+            "\u{feff}timestamp,event,state,casts,catches,timeouts,success_rate_pct,level,peak,threshold,elapsed_ms,lures,opens,trashes\n"
+                .as_bytes(),
+        )
+        .map_err(|e| format!("寫入釣魚 CSV 表頭失敗：{}", e))?;
+    }
+    let rate = tel.success_rate_pct().unwrap_or(0.0);
+    let state_clean = tel.state.replace(',', " ");
+    let line = format!(
+        "{},{},{},{},{},{},{:.1},{},{},{},{},{},{},{}\n",
+        local_hms_now(),
+        ev,
+        state_clean,
+        tel.casts,
+        tel.catches,
+        tel.misses,
+        rate,
+        tel.level,
+        tel.peak,
+        tel.threshold,
+        tel.elapsed_ms,
+        tel.lures,
+        tel.opens,
+        tel.trashes
+    );
+    f.write_all(line.as_bytes())
+        .map_err(|e| format!("寫入釣魚 CSV 失敗：{}", e))?;
+    Ok(())
+}
+
+/// 附加寫入預設共享位置的 `uac_fishing_log.csv`
+pub fn append_fishing_csv(tel: &FishingTelemetry, event: &str) -> Result<(), String> {
+    let Some(path) = fishing_log_csv_path() else {
+        return Ok(());
+    };
+    append_fishing_csv_to(&path, tel, event)
+}
+
 pub fn cmd_fish_stop() -> Value {
     json!({ "action": "fish_stop" })
 }
@@ -625,6 +702,23 @@ mod tests {
         let raw: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(raw["host"], "192.168.1.99");
         assert_eq!(raw["saved_audio_id"], "dev-1");
+
+        let sub = cmd_fish_subscribe(54321);
+        assert_eq!(sub["action"], "fish_subscribe");
+        assert_eq!(sub["port"], 54321);
+
+        let csv_path = dir.join("uac_fishing_log.csv");
+        let mut tel = FishingTelemetry::default();
+        tel.casts = 5;
+        tel.catches = 4;
+        tel.misses = 1;
+        tel.peak = 88;
+        append_fishing_csv_to(&csv_path, &tel, "heartbeat").unwrap();
+        assert!(!csv_path.exists());
+        append_fishing_csv_to(&csv_path, &tel, "catch").unwrap();
+        let csv_txt = std::fs::read_to_string(&csv_path).unwrap();
+        assert!(csv_txt.contains("success_rate_pct"));
+        assert!(csv_txt.contains(",catch,"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

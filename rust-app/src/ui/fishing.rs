@@ -253,6 +253,13 @@ impl ControllerApp {
 
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
+                if ui
+                    .add_enabled(can_send, egui::Button::new("📡 訂閱即時遙測"))
+                    .on_hover_text("送出 fish_subscribe，讓 ESP32 主動持續推播即時音量波形與 BOOT 開關事件")
+                    .clicked()
+                {
+                    self.subscribe_fishing_telemetry(false);
+                }
                 if ui.add_enabled(can_send, egui::Button::new("刷新釣魚狀態")).clicked() {
                     let _ = self.transport.send_command(&cmd_fish_status(), "Fishing.status");
                 }

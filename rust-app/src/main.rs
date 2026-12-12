@@ -80,9 +80,9 @@ use eab_sync::{load_default_eab_summary, EabSyncSummary};
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 use firmware_replies::ReplyWatch;
 use fishing::{
-    cmd_fish_action, cmd_fish_config, cmd_fish_reset_stats, cmd_fish_status, cmd_fish_stop,
-    load_fishing_ui_config, save_fishing_ui_config, FishingConfig, FishingTelemetry,
-    FishingTransition, FISHING_MACROS,
+    append_fishing_csv, cmd_fish_action, cmd_fish_config, cmd_fish_reset_stats, cmd_fish_status,
+    cmd_fish_stop, cmd_fish_subscribe, load_fishing_ui_config, save_fishing_ui_config,
+    FishingConfig, FishingTelemetry, FishingTransition, FISHING_MACROS,
 };
 use game_reload::{ReloadPrompter, ReloadTickResult};
 use global_hotkeys::{play_aoe_beep, GlobalHotkeyEvent, GlobalHotkeyManager, HotkeyHooks};
@@ -1526,8 +1526,9 @@ impl ControllerApp {
                 if let Err(err) = self.transport.send_ping() {
                     self.push_log(format!("[UDP] Ping 排入失敗：{}", err));
                 }
-                // 對齊 Python `connect_hw`：連線後立即送 LCD 電源設定與中文角色身分
+                // 對齊 Python `connect_hw`：連線後立即送 LCD 電源設定與中文角色身分，並自動訂閱釣魚即時遙測
                 self.push_lcd_on_connect();
+                self.subscribe_fishing_telemetry(true);
             }
             Err(err) => {
                 self.push_log(format!("[錯誤] 無法初始化 UDP：{}", err));
@@ -1814,6 +1815,32 @@ impl ControllerApp {
         }
     }
 
+    /// 送出 `fish_subscribe` 主動訂閱 ESP32-S3 UAC 釣魚即時音量波形與 BOOT 事件推播
+    pub(crate) fn subscribe_fishing_telemetry(&mut self, quiet: bool) {
+        let Some(local_port) = self.transport.local_port() else {
+            if !quiet {
+                self.fishing_hint = "請先初始化 UDP 連線後再訂閱即時遙測。".to_owned();
+            }
+            return;
+        };
+        let cmd = cmd_fish_subscribe(local_port);
+        match self.transport.send_command(&cmd, "Fishing.subscribe") {
+            Ok(_) => {
+                let msg = format!("已訂閱 ESP32 釣魚即時遙測（本機 UDP:{}）。", local_port);
+                if !quiet {
+                    self.fishing_hint = msg.clone();
+                }
+                self.push_log(format!("[釣魚訂閱] {}", msg));
+            }
+            Err(err) => {
+                if !quiet {
+                    self.fishing_hint = format!("訂閱失敗：{}", err);
+                }
+                self.push_log(format!("[釣魚錯誤] 訂閱失敗：{}", err));
+            }
+        }
+    }
+
     fn poll_transport_events(&mut self) {
         let events = self.transport.poll_events(64);
         for ev in events {
@@ -1835,6 +1862,11 @@ impl ControllerApp {
                     self.conn_state = ConnState::Connected;
                     if let Some(tr) = self.fishing_telemetry.observe_reply(&reply) {
                         self.handle_fishing_transition(tr);
+                    }
+                    if let Some(ev_name) = reply.get("event").and_then(|v| v.as_str()) {
+                        if !ev_name.is_empty() && ev_name != "heartbeat" {
+                            let _ = append_fishing_csv(&self.fishing_telemetry, ev_name);
+                        }
                     }
                     let obs = self.reply_watch.observe(&reply, received_at);
                     self.recorder.record_ack(
