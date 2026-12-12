@@ -32,19 +32,9 @@ pub fn find_project_addon_dir() -> Option<PathBuf> {
 
 /// 尋找魔獸 `_retail_\Interface\AddOns\ESP32AssistBlocks` 安裝目錄
 pub fn find_installed_addon_dir() -> Option<PathBuf> {
-    let roots = [
-        r"C:\Program Files (x86)\World of Warcraft\_retail_\Interface\AddOns\ESP32AssistBlocks",
-        r"C:\Program Files\World of Warcraft\_retail_\Interface\AddOns\ESP32AssistBlocks",
-        r"D:\World of Warcraft\_retail_\Interface\AddOns\ESP32AssistBlocks",
-        r"E:\World of Warcraft\_retail_\Interface\AddOns\ESP32AssistBlocks",
-    ];
-    for r in roots {
-        let p = PathBuf::from(r);
-        if p.is_dir() {
-            return Some(p);
-        }
-    }
-    None
+    crate::wow_paths::flavor_paths(&["_retail_"], &["Interface", "AddOns", "ESP32AssistBlocks"])
+        .into_iter()
+        .find(|p| p.is_dir())
 }
 
 fn is_syncable_addon_file(path: &Path) -> bool {

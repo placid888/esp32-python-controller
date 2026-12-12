@@ -12,7 +12,9 @@ use crate::combat_tactics::{
     PriorityBoostRule, ReflexGuardConfig, ReflexGuardEngine,
 };
 use crate::config::{AoeModeConfig, ColorNode};
-use crate::decision::{AutoAoeDetector, CombatDispatch, DecisionEngine, DecisionSnapshot};
+use crate::decision::{
+    pick_tactical, AoeTabScheduler, AutoAoeDetector, CombatDispatch, DecisionEngine, DecisionSnapshot, TacticalPick,
+};
 use crate::party_healer::{
     format_party_status, parse_roi, scan_party_bgra, PartyHealerEngine, PartyHealerSnapshot,
     PartyScannerConfig, PartySlotScan, PartySupportConfig,
@@ -23,6 +25,9 @@ use crate::safety_guards::{
     HeartbeatGuardConfig, HeartbeatMonitor, IdentityGuardConfig, IdentityMonitor,
     SafetyGuardSnapshot, IDENTITY_CELLS, IDENTITY_CELL_W,
 };
+use crate::transport::CommandSink;
+use eframe::egui;
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
@@ -475,15 +480,69 @@ pub fn evaluate_node(frame: &FrameBuffer, name: &str, node: &ColorNode) -> NodeL
     }
 }
 
+/// 戰鬥執行緒已直接送出（或被擋下）的一筆按鍵指令，交給 UI 記錄與寫日誌
+#[derive(Debug, Clone)]
+pub struct DispatchOutcome {
+    pub cmd: CombatDispatch,
+    pub result: Result<usize, String>,
+}
+
+/// 戰鬥執行緒的送鍵出口：直接排入 UDP 佇列，不等 UI 畫面更新
+struct DispatchOut {
+    sink: Option<CommandSink>,
+    halt: Arc<AtomicBool>,
+    ui_tx: mpsc::SyncSender<DispatchOutcome>,
+    repaint: Option<egui::Context>,
+}
+
+impl DispatchOut {
+    fn halted(&self) -> bool {
+        self.halt.load(Ordering::SeqCst)
+    }
+
+    /// 急停後一律不再送鍵；送出結果另外通知 UI（UI 只負責記錄，不在送鍵路徑上）
+    fn try_send(&self, cmd: CombatDispatch) -> Result<(), ()> {
+        if self.halted() {
+            return Err(());
+        }
+        let result = match &self.sink {
+            Some(sink) => sink.send(
+                &json!({ "action": cmd.action, "key": cmd.key }),
+                &format!("{} ({}ms)", cmd.node_name, cmd.delay_ms),
+            ),
+            None => Err("戰鬥執行緒沒有可用的送出口".to_owned()),
+        };
+        let _ = self.ui_tx.try_send(DispatchOutcome { cmd, result });
+        if let Some(ctx) = &self.repaint {
+            ctx.request_repaint();
+        }
+        Ok(())
+    }
+}
+
+/// 背景執行緒結束（含 panic）時自動清除「戰鬥進行中」旗標
+struct LiveFlagGuard(Arc<AtomicBool>);
+
+impl Drop for LiveFlagGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
 /// 背景視覺與戰鬥決策監控控制器（不阻塞 UI，停止時安全回收執行緒與 DXGI/GDI 資源）
 pub struct VisionMonitor {
     stop_flag: Arc<AtomicBool>,
     aoe_active: Arc<AtomicBool>,
+    /// 急停旗標：熱鍵執行緒可直接設定，戰鬥執行緒下一輪立刻停止送鍵並結束
+    halt: Arc<AtomicBool>,
+    /// 戰鬥執行緒是否仍在跑（執行緒結束時自動清除）
+    combat_live: Arc<AtomicBool>,
     combat_running: bool,
     snapshot: Arc<Mutex<VisionSnapshot>>,
     log_rx: Option<mpsc::Receiver<String>>,
-    dispatch_rx: Option<mpsc::Receiver<CombatDispatch>>,
+    dispatch_rx: Option<mpsc::Receiver<DispatchOutcome>>,
     handle: Option<JoinHandle<()>>,
+    repaint: Option<egui::Context>,
 }
 
 impl VisionMonitor {
@@ -491,16 +550,41 @@ impl VisionMonitor {
         Self {
             stop_flag: Arc::new(AtomicBool::new(false)),
             aoe_active: Arc::new(AtomicBool::new(false)),
+            halt: Arc::new(AtomicBool::new(false)),
+            combat_live: Arc::new(AtomicBool::new(false)),
             combat_running: false,
             snapshot: Arc::new(Mutex::new(VisionSnapshot::default())),
             log_rx: None,
             dispatch_rx: None,
             handle: None,
+            repaint: None,
         }
     }
 
+    /// 背景執行緒有新事件時喚醒 UI（不必等下一次定時重繪）
+    pub fn set_repaint_context(&mut self, ctx: egui::Context) {
+        self.repaint = Some(ctx);
+    }
+
+    /// 給熱鍵執行緒用的急停旗標
+    pub fn halt_handle(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.halt)
+    }
+
+    /// 給熱鍵執行緒判斷戰鬥是否進行中
+    pub fn combat_live_handle(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.combat_live)
+    }
+
+    /// 給熱鍵執行緒直接切換 AoE
+    pub fn aoe_handle(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.aoe_active)
+    }
+
+    /// 執行緒仍存活才算運作中（初始化失敗或急停後執行緒已結束，就不再回報運作中）
     pub fn is_running(&self) -> bool {
-        self.handle.is_some() && !self.stop_flag.load(Ordering::Relaxed)
+        self.handle.as_ref().is_some_and(|h| !h.is_finished())
+            && !self.stop_flag.load(Ordering::Relaxed)
     }
 
     pub fn is_combat_running(&self) -> bool {
@@ -543,8 +627,8 @@ impl VisionMonitor {
         out
     }
 
-    /// 拉取戰鬥決策產生的到期按鍵指令
-    pub fn poll_dispatches(&mut self, max_items: usize) -> Vec<CombatDispatch> {
+    /// 拉取戰鬥執行緒已直接送出的按鍵結果（僅供記錄，送鍵本身不經過 UI）
+    pub fn poll_dispatches(&mut self, max_items: usize) -> Vec<DispatchOutcome> {
         let mut out = Vec::new();
         if let Some(rx) = &self.dispatch_rx {
             for _ in 0..max_items {
@@ -559,7 +643,7 @@ impl VisionMonitor {
 
     /// 啟動背景高速採色監控（純讀取螢幕，絕不送出 HID 指令）
     pub fn start(&mut self, nodes: Vec<(String, ColorNode)>, interval_ms: u64) -> Result<(), String> {
-        self.start_internal(nodes, interval_ms, None)
+        self.start_internal(nodes, interval_ms, None, None)
     }
 
     /// 啟動戰鬥決策監控迴圈（25ms 無 GIL 穩定節拍）
@@ -568,8 +652,9 @@ impl VisionMonitor {
         nodes: Vec<(String, ColorNode)>,
         interval_ms: u64,
         combat: CombatConfig,
+        sink: CommandSink,
     ) -> Result<(), String> {
-        self.start_internal(nodes, interval_ms, Some(combat))
+        self.start_internal(nodes, interval_ms, Some(combat), Some(sink))
     }
 
     fn start_internal(
@@ -577,6 +662,7 @@ impl VisionMonitor {
         nodes: Vec<(String, ColorNode)>,
         interval_ms: u64,
         combat: Option<CombatConfig>,
+        sink: Option<CommandSink>,
     ) -> Result<(), String> {
         self.stop();
         if let Some(cfg) = &combat {
@@ -615,7 +701,17 @@ impl VisionMonitor {
         }
 
         let (log_tx, log_rx) = mpsc::sync_channel::<String>(64);
-        let (disp_tx, disp_rx) = mpsc::sync_channel::<CombatDispatch>(32);
+        let (disp_tx, disp_rx) = mpsc::sync_channel::<DispatchOutcome>(64);
+        // 新一輪啟動前清除上一次的急停
+        self.halt.store(false, Ordering::SeqCst);
+        self.combat_live.store(is_combat, Ordering::SeqCst);
+        let live_guard = LiveFlagGuard(Arc::clone(&self.combat_live));
+        let dispatch_out = DispatchOut {
+            sink,
+            halt: Arc::clone(&self.halt),
+            ui_tx: disp_tx,
+            repaint: self.repaint.clone(),
+        };
         let worker_stop = Arc::clone(&stop_flag);
         let worker_snap = Arc::clone(&snapshot);
         let target_interval = Duration::from_millis(interval_ms.clamp(10, 250));
@@ -627,6 +723,7 @@ impl VisionMonitor {
                 "vision-monitor".to_owned()
             })
             .spawn(move || {
+                let _live = live_guard;
                 run_vision_loop(
                     nodes,
                     frame_rect,
@@ -636,10 +733,13 @@ impl VisionMonitor {
                     worker_stop,
                     worker_snap,
                     log_tx,
-                    disp_tx,
+                    dispatch_out,
                 );
             })
-            .map_err(|err| format!("無法建立視覺監控背景執行緒：{}", err))?;
+            .map_err(|err| {
+                self.combat_live.store(false, Ordering::SeqCst);
+                format!("無法建立視覺監控背景執行緒：{}", err)
+            })?;
 
         self.stop_flag = stop_flag;
         self.combat_running = is_combat;
@@ -684,7 +784,7 @@ fn run_vision_loop(
     stop_flag: Arc<AtomicBool>,
     snapshot: Arc<Mutex<VisionSnapshot>>,
     log_tx: mpsc::SyncSender<String>,
-    dispatch_tx: mpsc::SyncSender<CombatDispatch>,
+    dispatch_tx: DispatchOut,
 ) {
     let is_combat = combat_cfg.is_some();
     let node_map: BTreeMap<String, ColorNode> = nodes.iter().cloned().collect();
@@ -723,6 +823,29 @@ fn run_vision_loop(
     let mut opener_mark = combat_cfg
         .as_ref()
         .map(|c| OpenerMark::new(c.hunter_mark.clone()));
+    // 獵人印記原生目標減益圖示偵測（detect_mode = debuff_icon／both，移植 Python mark_icon）
+    let mark_icon_det = combat_cfg
+        .as_ref()
+        .filter(|c| c.hunter_mark.uses_icon())
+        .and_then(|c| {
+            match crate::mark_icon::MarkIconDetector::new(
+                &c.hunter_mark.hunter_mark_icon_roi,
+                c.hunter_mark.hunter_mark_icon_size,
+                c.hunter_mark.hunter_mark_icon_threshold,
+            ) {
+                Ok(d) => Some(d),
+                Err(e) => {
+                    push_worker_log(&log_tx, format!("[獵人印記] 原生圖示偵測無法啟用：{}", e));
+                    None
+                }
+            }
+        });
+    let mark_detect_mode = combat_cfg
+        .as_ref()
+        .map(|c| c.hunter_mark.hunter_mark_detect_mode.clone())
+        .unwrap_or_default();
+    let mut aoe_tab = AoeTabScheduler::new();
+    let combat_node_enabled = node_map.get("Node_Combat").map(|n| n.enabled).unwrap_or(false);
     let mut reflex_count: u64 = 0;
     let mut dispel_count: u64 = 0;
     let mut mark_count: u64 = 0;
@@ -787,7 +910,7 @@ fn run_vision_loop(
     let mut last_perf_hz = 0.0_f32;
     let mut last_backend_reported = capturer.backend_label().to_owned();
 
-    while !stop_flag.load(Ordering::Relaxed) {
+    while !stop_flag.load(Ordering::Relaxed) && !dispatch_tx.halted() {
         let loop_begin = Instant::now();
 
         let grab_t = Instant::now();
@@ -1114,104 +1237,133 @@ fn run_vision_loop(
                         }
                         let has_target = conditions.get("Node_Target").copied().unwrap_or(false);
                         let in_combat = conditions.get("Node_Combat").copied().unwrap_or(false);
-                        let has_mark = conditions.get("Node_Mark").copied().unwrap_or(false);
+                        // 印記判定：WA 綠方塊與原生目標減益圖示依 detect_mode 組合（與 Python sample_mark 相同）
+                        let wa_mark = conditions.get("Node_Mark").copied().unwrap_or(false);
+                        let need_icon = mark_icon_det.is_some()
+                            && has_target
+                            && !(mark_detect_mode == "both" && wa_mark)
+                            && (cfg.hunter_mark.hunter_mark_mode == "pre_combat" || in_combat);
+                        let icon_mark = need_icon
+                            && mark_icon_det
+                                .as_ref()
+                                .and_then(|d| d.detect_screen().ok())
+                                .map(|(m, _)| m.matched)
+                                .unwrap_or(false);
+                        let has_mark = match mark_detect_mode.as_str() {
+                            "wa_node" => wa_mark,
+                            "debuff_icon" => icon_mark,
+                            _ => wa_mark || icon_mark,
+                        };
+                        // AoE 自動換目標狀態機（每輪都推進，與 Python 在送鍵判斷前先 observe 相同）
+                        if let Some(warn) = aoe_tab.observe(
+                            &cfg.aoe_mode,
+                            aoe_now,
+                            has_target,
+                            in_combat,
+                            combat_node_enabled,
+                            now,
+                        ) {
+                            push_worker_log(&log_tx, warn);
+                        }
 
-                        // 最高戰術優先：5 人小隊補師／隊友支援（兩段式選隊友 → 施法）
-                        let party_disp = party_engine.as_mut().and_then(|eng| {
-                            if !eng.enabled() {
-                                return None;
-                            }
-                            eng.decide(&cached_party_slots, now, cast_obs.is_casting)
-                        });
-                        if let Some(disp) = party_disp {
-                            party_action_count = party_action_count.saturating_add(1);
-                            let label = disp.node_name.clone();
-                            let key = disp.key.clone();
-                            let _ = dispatch_tx.try_send(disp);
-                            engine.reset();
-                            let mut s = engine.snapshot(aoe_now);
-                            s.gate_reason = format!("小隊支援出手：{} [{}]", label, key);
-                            s
-                        } else {
-                        // 第一優先：緊急反射層（自身低血量保命 LowHP > 目標讀條自動斷法 Interrupt）
-                        let reflex_disp = reflex_engine.as_mut().and_then(|eng| {
-                            eng.decide(
-                                lowhp_matched,
-                                interrupt_matched,
-                                has_target,
-                                cast_obs.is_casting,
-                                now,
+                        // 戰術插隊優先順序：小隊支援 > 緊急反射 > 優先驅散 > 獵人印記 > 補師協助 > AoE 換目標 > 一般循環
+                        let pick = {
+                            let mut eng = (&mut party_engine, &mut reflex_engine, &mut dispel_engine, &mut opener_mark);
+                            pick_tactical(
+                                &mut eng,
+                                |e| {
+                                    e.0.as_mut().and_then(|eng| {
+                                        if !eng.enabled() {
+                                            return None;
+                                        }
+                                        eng.decide(&cached_party_slots, now, cast_obs.is_casting)
+                                    })
+                                },
+                                |e| {
+                                    e.1.as_mut().and_then(|eng| {
+                                        eng.decide(lowhp_matched, interrupt_matched, has_target, cast_obs.is_casting, now)
+                                    })
+                                },
+                                |e| e.2.as_mut().and_then(|eng| eng.decide(dispel_matched, has_target, cast_obs.is_casting, now)),
+                                |e| e.3.as_mut().and_then(|op| op.step(has_target, in_combat, has_mark, cast_obs.is_casting, now)),
+                                // 補師自動協助切回主坦目標（戰鬥中無敵對目標時）
+                                |e| e.0.as_mut().and_then(|eng| eng.decide_assist(has_target, in_combat, now, cast_obs.is_casting)),
+                                |_| aoe_tab.is_due(&cfg.aoe_mode, aoe_now, has_target, in_combat, combat_node_enabled, now),
                             )
-                        });
-                        if let Some(disp) = reflex_disp {
-                            reflex_count = reflex_count.saturating_add(1);
-                            let label = disp.node_name.clone();
-                            let key = disp.key.clone();
-                            let _ = dispatch_tx.try_send(disp);
-                            engine.reset();
-                            push_worker_log(
-                                &log_tx,
-                                format!("[緊急反射] {} 立即插隊送出按鍵 [{}]", label, key),
-                            );
-                            let mut s = engine.snapshot(aoe_now);
-                            s.gate_reason = format!("緊急反射插隊：{} [{}]", label, key);
-                            s
-                        } else {
-                            // 第二優先：敵對目標增益優先驅散
-                            let dispel_disp = dispel_engine.as_mut().and_then(|eng| {
-                                eng.decide(dispel_matched, has_target, cast_obs.is_casting, now)
-                            });
-                            if let Some(disp) = dispel_disp {
+                        };
+                        match pick {
+                            TacticalPick::Party(disp) => {
+                                party_action_count = party_action_count.saturating_add(1);
+                                let label = disp.node_name.clone();
+                                let key = disp.key.clone();
+                                let _ = dispatch_tx.try_send(disp);
+                                engine.reset();
+                                let mut s = engine.snapshot(aoe_now);
+                                s.gate_reason = format!("小隊支援出手：{} [{}]", label, key);
+                                s
+                            }
+                            TacticalPick::Reflex(disp) => {
+                                reflex_count = reflex_count.saturating_add(1);
+                                let label = disp.node_name.clone();
+                                let key = disp.key.clone();
+                                let _ = dispatch_tx.try_send(disp);
+                                engine.reset();
+                                push_worker_log(&log_tx, format!("[緊急反射] {} 立即插隊送出按鍵 [{}]", label, key));
+                                let mut s = engine.snapshot(aoe_now);
+                                s.gate_reason = format!("緊急反射插隊：{} [{}]", label, key);
+                                s
+                            }
+                            TacticalPick::Dispel(disp) => {
                                 dispel_count = dispel_count.saturating_add(1);
                                 let key = disp.key.clone();
                                 let _ = dispatch_tx.try_send(disp);
                                 engine.reset();
-                                push_worker_log(
-                                    &log_tx,
-                                    format!("[優先驅散] 偵測到目標可驅散增益，送出 [{}]", key),
-                                );
+                                push_worker_log(&log_tx, format!("[優先驅散] 偵測到目標可驅散增益，送出 [{}]", key));
                                 let mut s = engine.snapshot(aoe_now);
                                 s.gate_reason = format!("優先驅散出手 [{}]", key);
                                 s
-                            } else {
-                                // 第三優先：獵人印記開場重試計時器
-                                let mark_disp = opener_mark.as_mut().and_then(|op| {
-                                    op.step(
-                                        has_target,
-                                        in_combat,
-                                        has_mark,
-                                        cast_obs.is_casting,
-                                        now,
-                                    )
+                            }
+                            TacticalPick::Mark(disp) => {
+                                mark_count = mark_count.saturating_add(1);
+                                let key = disp.key.clone();
+                                let _ = dispatch_tx.try_send(disp);
+                                let mut s = engine.snapshot(aoe_now);
+                                s.gate_reason = format!("獵人印記開場補鍵 [{}]", key);
+                                s
+                            }
+                            TacticalPick::Assist(disp) => {
+                                party_action_count = party_action_count.saturating_add(1);
+                                let key = disp.key.clone();
+                                let _ = dispatch_tx.try_send(disp);
+                                let mut s = engine.snapshot(aoe_now);
+                                s.gate_reason = format!("補師協助切回主坦目標 [{}]", key);
+                                s
+                            }
+                            TacticalPick::AoeTab => {
+                                // AoE 戰鬥中目標消失：送換目標鍵（不論是否排入成功都推進次數，避免無限狂按）
+                                let key = cfg.aoe_mode.tab_key.clone();
+                                let _ = dispatch_tx.try_send(CombatDispatch {
+                                    node_name: "Aoe_AutoTab".to_owned(),
+                                    action: "tap".to_owned(),
+                                    key: key.clone(),
+                                    delay_ms: 0,
                                 });
-                                // 補師自動協助切回主坦目標（戰鬥中無敵對目標時）
-                                let assist_disp = if mark_disp.is_none() {
-                                    party_engine.as_mut().and_then(|eng| {
-                                        eng.decide_assist(
-                                            has_target,
-                                            in_combat,
-                                            now,
-                                            cast_obs.is_casting,
-                                        )
-                                    })
-                                } else {
-                                    None
-                                };
-                                if let Some(disp) = mark_disp {
-                                    mark_count = mark_count.saturating_add(1);
-                                    let key = disp.key.clone();
-                                    let _ = dispatch_tx.try_send(disp);
-                                    let mut s = engine.snapshot(aoe_now);
-                                    s.gate_reason = format!("獵人印記開場補鍵 [{}]", key);
-                                    s
-                                } else if let Some(disp) = assist_disp {
-                                    party_action_count = party_action_count.saturating_add(1);
-                                    let key = disp.key.clone();
-                                    let _ = dispatch_tx.try_send(disp);
-                                    let mut s = engine.snapshot(aoe_now);
-                                    s.gate_reason = format!("補師協助切回主坦目標 [{}]", key);
-                                    s
-                                } else {
+                                let (n, max, exhausted) = aoe_tab.mark_dispatched(&cfg.aoe_mode, now);
+                                push_worker_log(
+                                    &log_tx,
+                                    format!(
+                                        "[AoE 換目標] 送出 [{}]（第 {}/{} 次{}）",
+                                        key,
+                                        n,
+                                        max,
+                                        if exhausted { "，已達上限，選到新目標前不再送" } else { "" }
+                                    ),
+                                );
+                                let mut s = engine.snapshot(aoe_now);
+                                s.gate_reason = format!("AoE 自動換目標 [{}] {}/{}", key, n, max);
+                                s
+                            }
+                            TacticalPick::Rotation => {
                                     // 第四＋第五優先：高血量王戰順位切換 ＋ 條件式觸發技插隊
                                     let base_priority: &[String] =
                                         if boss_matched && !cfg.boss_priority.skill_priority.is_empty()
@@ -1307,9 +1459,7 @@ fn run_vision_loop(
                                         }
                                     }
                                     s
-                                }
                             }
-                        }
                         }
                     };
 
@@ -1342,6 +1492,8 @@ fn run_vision_loop(
                     tactics_snap.reflex_count = reflex_count;
                     tactics_snap.dispel_count = dispel_count;
                     tactics_snap.mark_count = mark_count;
+                    (tactics_snap.aoe_tab_pending, tactics_snap.aoe_tab_attempts, tactics_snap.aoe_tab_exhausted) =
+                        aoe_tab.status();
                     tactics_snap.last_reflex_reason = reflex_engine
                         .as_ref()
                         .map(|e| e.last_reason.clone())
@@ -1459,6 +1611,37 @@ fn emit_guard_event(tx: &mpsc::SyncSender<String>, event: &GuardEvent) {
             );
         }
     }
+}
+
+/// 擷取一條 1 像素高的橫線 RGB（供傷害結算等色條讀取，GDI 單次擷取）
+pub fn capture_row_rgb(x: i32, y: i32, width: i32) -> Result<Vec<(u8, u8, u8)>, String> {
+    if width <= 0 {
+        return Err("擷取寬度必須大於 0".to_owned());
+    }
+    let bgra = platform::capture_rect_bgra(Rect {
+        left: x,
+        top: y,
+        width,
+        height: 1,
+    })?;
+    Ok(bgra
+        .chunks_exact(4)
+        .take(width as usize)
+        .map(|px| (px[2], px[1], px[0]))
+        .collect())
+}
+
+/// 擷取一塊矩形的 BGRA（GDI 單次擷取；供獵人印記圖示偵測與各項「測試」按鈕使用）
+pub fn capture_rect_bgra(left: i32, top: i32, width: i32, height: i32) -> Result<Vec<u8>, String> {
+    if width <= 0 || height <= 0 {
+        return Err("擷取範圍的寬高必須大於 0".to_owned());
+    }
+    platform::capture_rect_bgra(Rect { left, top, width, height })
+}
+
+/// 擷取以 (x, y) 為中心的 size×size 區域 RGB（供設定頁「測試」按鈕）
+pub fn capture_region_rgb(x: i32, y: i32, size: i32) -> Result<Vec<(u8, u8, u8)>, String> {
+    platform::capture_region_rgb(x, y, size)
 }
 
 /// 擷取螢幕單一像素 RGB（供 F8 全域採色校準使用，跨螢幕安全）
@@ -1972,6 +2155,31 @@ mod platform {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn dispatch_out_sends_directly_and_stops_after_halt() {
+        let t = crate::transport::UdpTransport::new(crate::transport::OutputMode::DryRun);
+        let (ui_tx, ui_rx) = mpsc::sync_channel::<DispatchOutcome>(8);
+        let out = DispatchOut {
+            sink: Some(t.command_sink()),
+            halt: Arc::new(AtomicBool::new(false)),
+            ui_tx,
+            repaint: None,
+        };
+        let cmd = CombatDispatch {
+            node_name: "Skill_1".to_owned(),
+            action: "tap".to_owned(),
+            key: "1".to_owned(),
+            delay_ms: 30,
+        };
+        assert!(out.try_send(cmd.clone()).is_ok());
+        let got = ui_rx.try_recv().expect("UI 應收到送出結果");
+        assert!(got.result.is_ok(), "Dry Run 下應視為已排入（被攔截）");
+
+        out.halt.store(true, Ordering::SeqCst);
+        assert!(out.try_send(cmd).is_err(), "急停後不可再送鍵");
+        assert!(ui_rx.try_recv().is_err());
+    }
+
     use super::*;
 
     fn make_solid_frame(bounds: Rect, r: u8, g: u8, b: u8) -> FrameBuffer {

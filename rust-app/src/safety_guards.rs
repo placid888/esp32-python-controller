@@ -573,15 +573,15 @@ impl PlayerIdentity {
     }
 }
 
-/// 從 56 格量化後的四階色條解碼角色身分；同步碼、magic、版本、長度或 CRC-8 不符即回傳 None。
-pub fn decode_identity_cells(cells: &[Option<(u8, u8, u8)>]) -> Option<PlayerIdentity> {
+/// 共用色條訊框解碼（身分 'E'、拾取、傷害 'D' 皆同格式）：
+/// `[同步碼 2 格][magic][版本][長度][資料][CRC-8]`，每格 6 bits。同步碼、magic、版本、長度或 CRC 不符回傳 None。
+pub fn decode_frame_cells(cells: &[Option<(u8, u8, u8)>], magic: u8) -> Option<Vec<u8>> {
     if cells.len() < IDENTITY_CELLS {
         return None;
     }
     if cells[0] != Some(IDENTITY_SYNC[0]) || cells[1] != Some(IDENTITY_SYNC[1]) {
         return None;
     }
-
     // 每格 6 bits，54 格共 324 bits = 40 bytes（餘 4 bits 補 0）
     let mut bit_acc: u32 = 0;
     let mut bit_cnt: u32 = 0;
@@ -596,8 +596,7 @@ pub fn decode_identity_cells(cells: &[Option<(u8, u8, u8)>]) -> Option<PlayerIde
             raw.push(((bit_acc >> bit_cnt) & 0xFF) as u8);
         }
     }
-
-    if raw.len() < 4 || raw[0] != IDENTITY_MAGIC || raw[1] != IDENTITY_VERSION {
+    if raw.len() < 4 || raw[0] != magic || raw[1] != IDENTITY_VERSION {
         return None;
     }
     let payload_len = raw[2] as usize;
@@ -608,8 +607,32 @@ pub fn decode_identity_cells(cells: &[Option<(u8, u8, u8)>]) -> Option<PlayerIde
     if crc8(body) != raw[3 + payload_len] {
         return None;
     }
+    Some(raw[3..3 + payload_len].to_vec())
+}
 
-    let payload = &raw[3..3 + payload_len];
+/// 把資料編成色條格（與插件、Python `identity_guard.frame_to_cells` 相同；測試與模擬用）
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn frame_to_cells(magic: u8, payload: &[u8]) -> Vec<Option<(u8, u8, u8)>> {
+    let mut data = vec![magic, IDENTITY_VERSION, payload.len() as u8];
+    data.extend_from_slice(payload);
+    data.push(crc8(&data));
+    let mut bits: Vec<u8> = data
+        .iter()
+        .flat_map(|b| (0..8).rev().map(move |i| (b >> i) & 1))
+        .collect();
+    bits.resize((IDENTITY_CELLS - 2) * 6, 0);
+    let mut cells = vec![Some(IDENTITY_SYNC[0]), Some(IDENTITY_SYNC[1])];
+    for chunk in bits.chunks(6).take(IDENTITY_CELLS - 2) {
+        let v = chunk.iter().fold(0u8, |acc, b| (acc << 1) | b);
+        cells.push(Some((v >> 4, (v >> 2) & 3, v & 3)));
+    }
+    cells
+}
+
+/// 從 56 格量化後的四階色條解碼角色身分；同步碼、magic、版本、長度或 CRC-8 不符即回傳 None。
+pub fn decode_identity_cells(cells: &[Option<(u8, u8, u8)>]) -> Option<PlayerIdentity> {
+    let payload_vec = decode_frame_cells(cells, IDENTITY_MAGIC)?;
+    let payload = &payload_vec[..];
     if payload.len() < 5 {
         return None;
     }

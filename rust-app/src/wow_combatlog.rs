@@ -30,15 +30,9 @@ pub struct WowCombatLogSummary {
 
 /// 掃描常見魔獸世界安裝路徑的 `_retail_\Logs\WoWCombatLog-*.txt`（依修改時間由新到舊）
 pub fn find_latest_combatlog_file() -> Option<PathBuf> {
-    let candidates = [
-        r"C:\Program Files (x86)\World of Warcraft\_retail_\Logs",
-        r"C:\Program Files\World of Warcraft\_retail_\Logs",
-        r"D:\World of Warcraft\_retail_\Logs",
-        r"E:\World of Warcraft\_retail_\Logs",
-    ];
+    let candidates = crate::wow_paths::flavor_paths(&["_retail_"], &["Logs"]);
     let mut best: Option<(SystemTime, PathBuf)> = None;
-    for dir_str in candidates {
-        let dir = Path::new(dir_str);
+    for dir in &candidates {
         let Ok(entries) = std::fs::read_dir(dir) else {
             continue;
         };

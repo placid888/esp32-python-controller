@@ -159,6 +159,9 @@ pub struct DecisionEngine {
     node_target: bool,
     node_combat: bool,
     ooc_since: Option<Instant>,
+    /// 本次 AoE 開啟後是否進過戰鬥（Python aoe_mode：進戰過才開始脫戰倒數，預開 AoE 不會被立刻關掉）
+    aoe_saw_combat: bool,
+    prev_aoe_active: bool,
     dispatch_count: u64,
 }
 
@@ -184,6 +187,8 @@ impl DecisionEngine {
             node_target: false,
             node_combat: false,
             ooc_since: None,
+            aoe_saw_combat: false,
+            prev_aoe_active: false,
             dispatch_count: 0,
         }
     }
@@ -198,6 +203,8 @@ impl DecisionEngine {
         self.node_target = false;
         self.node_combat = false;
         self.ooc_since = None;
+        self.aoe_saw_combat = false;
+        self.prev_aoe_active = false;
     }
 
     fn cooldown_remaining_ms(&self, name: &str, now: Instant) -> u32 {
@@ -259,8 +266,15 @@ impl DecisionEngine {
         // 檢查群怪 AoE 脫戰自動回單體
         let mut aoe_auto_exited = false;
         let mut effective_aoe = aoe_active;
-        if aoe_active && aoe_cfg.auto_exit_on_ooc {
-            let in_fight = if combat_enabled { combat_hit } else { target_hit };
+        if !aoe_active || !self.prev_aoe_active {
+            self.aoe_saw_combat = false;
+        }
+        self.prev_aoe_active = aoe_active;
+        let in_fight = if combat_enabled { combat_hit } else { target_hit };
+        if aoe_active && in_fight {
+            self.aoe_saw_combat = true;
+        }
+        if aoe_active && aoe_cfg.auto_exit_on_ooc && self.aoe_saw_combat {
             if in_fight {
                 self.ooc_since = None;
             } else {
@@ -269,6 +283,7 @@ impl DecisionEngine {
                     aoe_auto_exited = true;
                     effective_aoe = false;
                     self.ooc_since = None;
+                    self.aoe_saw_combat = false;
                 }
             }
         } else {
@@ -468,9 +483,206 @@ impl AutoAoeDetector {
     }
 }
 
+/// AoE 戰鬥中自動換目標排程（移植 Python `aoe_mode.AoeTargetController` 的換目標部分）：
+/// 戰鬥中失去目標 → 等 `tab_delay_ms` 送換目標鍵 → 仍沒目標每 `tab_retry_ms` 重試，最多 `tab_max_attempts` 次；
+/// 選到目標或脫戰立刻清除；沒有啟用 Node_Combat 時一律不送（避免脫戰誤引怪）。
+#[derive(Debug, Default)]
+pub struct AoeTabScheduler {
+    deadline: Option<Instant>,
+    attempts: u32,
+    exhausted: bool,
+    blocked_warned: bool,
+    last_active: bool,
+}
+
+impl AoeTabScheduler {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn clear(&mut self) {
+        self.deadline = None;
+        self.attempts = 0;
+        self.exhausted = false;
+    }
+
+    /// 每輪掃描推進狀態；需要提示時回傳一段說明（例如 Node_Combat 沒啟用）
+    pub fn observe(
+        &mut self,
+        cfg: &AoeModeConfig,
+        aoe_active: bool,
+        node_target: bool,
+        node_combat: bool,
+        combat_node_enabled: bool,
+        now: Instant,
+    ) -> Option<&'static str> {
+        let active = cfg.enabled && aoe_active;
+        if !active {
+            self.clear();
+            self.last_active = false;
+            return None;
+        }
+        if !self.last_active {
+            self.clear();
+            self.blocked_warned = false;
+            self.last_active = true;
+        }
+        if !combat_node_enabled {
+            self.clear();
+            if cfg.auto_tab && !self.blocked_warned {
+                self.blocked_warned = true;
+                return Some("[AoE 換目標] 沒有啟用「戰鬥中」節點（Node_Combat），為避免脫戰誤引怪，自動換目標已停用。");
+            }
+            return None;
+        }
+        self.blocked_warned = false;
+        if node_combat {
+            if node_target {
+                self.clear();
+            } else if cfg.auto_tab && !self.exhausted {
+                if self.deadline.is_none() {
+                    let delay = if self.attempts == 0 { cfg.tab_delay_ms } else { cfg.tab_retry_ms };
+                    self.deadline = Some(now + Duration::from_millis(delay));
+                }
+            } else {
+                self.deadline = None;
+            }
+        } else {
+            self.clear();
+        }
+        None
+    }
+
+    /// 是否該送換目標鍵（Python `aoe_tab_allowed` ＋ `is_tab_due`）
+    pub fn is_due(
+        &self,
+        cfg: &AoeModeConfig,
+        aoe_active: bool,
+        node_target: bool,
+        node_combat: bool,
+        combat_node_enabled: bool,
+        now: Instant,
+    ) -> bool {
+        cfg.enabled
+            && aoe_active
+            && cfg.auto_tab
+            && combat_node_enabled
+            && !node_target
+            && node_combat
+            && !self.exhausted
+            && self.deadline.map(|d| now >= d).unwrap_or(false)
+    }
+
+    /// 送出後推進次數與下次排程；回傳 (第幾次, 上限, 是否已達上限)
+    pub fn mark_dispatched(&mut self, cfg: &AoeModeConfig, now: Instant) -> (u32, u32, bool) {
+        self.attempts += 1;
+        if self.attempts >= cfg.tab_max_attempts {
+            self.exhausted = true;
+            self.deadline = None;
+        } else if cfg.enabled && cfg.auto_tab {
+            self.deadline = Some(now + Duration::from_millis(cfg.tab_retry_ms));
+        } else {
+            self.deadline = None;
+        }
+        (self.attempts, cfg.tab_max_attempts, self.exhausted)
+    }
+
+    /// (等待送鍵中, 已送次數, 已達上限)，給 AoE 浮層顯示
+    pub fn status(&self) -> (bool, u32, bool) {
+        (self.deadline.is_some(), self.attempts, self.exhausted)
+    }
+}
+
+/// 戰鬥執行緒每輪的戰術插隊選擇結果
+#[derive(Debug, PartialEq)]
+pub enum TacticalPick<D> {
+    Party(D),
+    Reflex(D),
+    Dispel(D),
+    Mark(D),
+    Assist(D),
+    AoeTab,
+    Rotation,
+}
+
+/// 依優先順序逐一詢問：小隊支援 > 緊急反射 > 優先驅散 > 獵人印記 > 補師協助 > AoE 換目標 > 一般循環。
+/// 前面有結果就不再呼叫後面的判斷（各引擎的 decide 會更新自己的冷卻，順序與呼叫與否都要固定）。
+/// 引擎都放在 `ctx`，讓同一個引擎（小隊補師）可以在兩個階段使用。
+pub fn pick_tactical<C, D>(
+    ctx: &mut C,
+    party: impl FnOnce(&mut C) -> Option<D>,
+    reflex: impl FnOnce(&mut C) -> Option<D>,
+    dispel: impl FnOnce(&mut C) -> Option<D>,
+    mark: impl FnOnce(&mut C) -> Option<D>,
+    assist: impl FnOnce(&mut C) -> Option<D>,
+    aoe_tab_due: impl FnOnce(&mut C) -> bool,
+) -> TacticalPick<D> {
+    if let Some(d) = party(ctx) {
+        return TacticalPick::Party(d);
+    }
+    if let Some(d) = reflex(ctx) {
+        return TacticalPick::Reflex(d);
+    }
+    if let Some(d) = dispel(ctx) {
+        return TacticalPick::Dispel(d);
+    }
+    if let Some(d) = mark(ctx) {
+        return TacticalPick::Mark(d);
+    }
+    if let Some(d) = assist(ctx) {
+        return TacticalPick::Assist(d);
+    }
+    if aoe_tab_due(ctx) {
+        return TacticalPick::AoeTab;
+    }
+    TacticalPick::Rotation
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 每個來源是否有結果，並記錄被呼叫的順序
+    fn run(has: [bool; 6]) -> (TacticalPick<&'static str>, Vec<&'static str>) {
+        let mut calls: Vec<&'static str> = Vec::new();
+        let ask = |name: &'static str, yes: bool| move |c: &mut Vec<&'static str>| {
+            c.push(name);
+            yes.then_some(name)
+        };
+        let pick = pick_tactical(
+            &mut calls,
+            ask("party", has[0]),
+            ask("reflex", has[1]),
+            ask("dispel", has[2]),
+            ask("mark", has[3]),
+            ask("assist", has[4]),
+            |c: &mut Vec<&'static str>| {
+                c.push("aoe_tab");
+                has[5]
+            },
+        );
+        (pick, calls)
+    }
+
+    #[test]
+    fn tactical_priority_order_and_short_circuit() {
+        assert_eq!(run([true; 6]), (TacticalPick::Party("party"), vec!["party"]));
+        assert_eq!(run([false, true, true, true, true, true]), (TacticalPick::Reflex("reflex"), vec!["party", "reflex"]));
+        assert_eq!(
+            run([false, false, true, true, true, true]),
+            (TacticalPick::Dispel("dispel"), vec!["party", "reflex", "dispel"])
+        );
+        // 印記有結果時不詢問補師協助（與原本 `if mark_disp.is_none()` 相同）
+        assert_eq!(
+            run([false, false, false, true, true, true]),
+            (TacticalPick::Mark("mark"), vec!["party", "reflex", "dispel", "mark"])
+        );
+        assert_eq!(run([false, false, false, false, true, true]).0, TacticalPick::Assist("assist"));
+        let (p, calls) = run([false, false, false, false, false, true]);
+        assert_eq!((p, calls.len()), (TacticalPick::AoeTab, 6));
+        let (p, calls) = run([false; 6]);
+        assert_eq!((p, calls.len()), (TacticalPick::Rotation, 6));
+    }
 
     fn enabled_node(key: &str) -> ColorNode {
         ColorNode {
@@ -596,6 +808,14 @@ mod tests {
             ..Default::default()
         };
 
+        // 預開 AoE、還沒進戰：不會開始脫戰倒數（與 Python 相同）
+        assert!(!engine.observe(t0, &cond, &nodes, "auto", &[], true, &aoe_cfg));
+        assert!(!engine.observe(t0 + Duration::from_millis(5000), &cond, &nodes, "auto", &[], true, &aoe_cfg));
+        // 進戰一次後才開始倒數
+        let mut fight = cond.clone();
+        fight.insert("Node_Combat".to_owned(), true);
+        assert!(!engine.observe(t0 + Duration::from_millis(5100), &fight, &nodes, "auto", &[], true, &aoe_cfg));
+        let t0 = t0 + Duration::from_millis(5200);
         assert!(!engine.observe(t0, &cond, &nodes, "auto", &[], true, &aoe_cfg));
         assert!(!engine.observe(
             t0 + Duration::from_millis(1500),
@@ -660,5 +880,52 @@ mod tests {
             det.observe(&cfg, false, true, t0 + Duration::from_millis(4200)),
             Some(false)
         );
+    }
+    #[test]
+    fn aoe_auto_tab_schedules_retries_and_stops_at_limit() {
+        let cfg = AoeModeConfig { enabled: true, tab_delay_ms: 220, tab_retry_ms: 450, tab_max_attempts: 2, ..Default::default() };
+        let mut t = AoeTabScheduler::new();
+        let t0 = Instant::now();
+        // 戰鬥中有目標：不排程
+        t.observe(&cfg, true, true, true, true, t0);
+        assert!(!t.is_due(&cfg, true, false, true, true, t0 + Duration::from_millis(500)));
+        // 目標死亡：220ms 後才到期
+        t.observe(&cfg, true, false, true, true, t0);
+        assert!(!t.is_due(&cfg, true, false, true, true, t0 + Duration::from_millis(200)));
+        let t1 = t0 + Duration::from_millis(230);
+        assert!(t.is_due(&cfg, true, false, true, true, t1));
+        assert_eq!(t.mark_dispatched(&cfg, t1), (1, 2, false));
+        t.observe(&cfg, true, false, true, true, t1);
+        assert!(!t.is_due(&cfg, true, false, true, true, t1 + Duration::from_millis(400)));
+        let t2 = t1 + Duration::from_millis(460);
+        assert!(t.is_due(&cfg, true, false, true, true, t2));
+        assert_eq!(t.mark_dispatched(&cfg, t2), (2, 2, true));
+        t.observe(&cfg, true, false, true, true, t2);
+        assert!(!t.is_due(&cfg, true, false, true, true, t2 + Duration::from_secs(5)));
+        // 選到新目標後重新計數
+        t.observe(&cfg, true, true, true, true, t2);
+        t.observe(&cfg, true, false, true, true, t2);
+        assert!(t.is_due(&cfg, true, false, true, true, t2 + Duration::from_millis(230)));
+        // 脫戰立刻清除
+        t.observe(&cfg, true, false, false, true, t2);
+        assert!(!t.is_due(&cfg, true, false, true, true, t2 + Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn aoe_auto_tab_requires_combat_node_and_auto_tab() {
+        let cfg = AoeModeConfig { enabled: true, ..Default::default() };
+        let mut t = AoeTabScheduler::new();
+        let t0 = Instant::now();
+        assert!(t.observe(&cfg, true, false, true, false, t0).is_some());
+        assert!(t.observe(&cfg, true, false, true, false, t0).is_none(), "只提示一次");
+        assert!(!t.is_due(&cfg, true, false, true, false, t0 + Duration::from_secs(1)));
+        let off = AoeModeConfig { enabled: true, auto_tab: false, ..Default::default() };
+        let mut t = AoeTabScheduler::new();
+        t.observe(&off, true, false, true, true, t0);
+        assert!(!t.is_due(&off, true, false, true, true, t0 + Duration::from_secs(1)));
+        // AoE 沒開：不送
+        let mut t = AoeTabScheduler::new();
+        t.observe(&cfg, false, false, true, true, t0);
+        assert!(!t.is_due(&cfg, false, false, true, true, t0 + Duration::from_secs(1)));
     }
 }

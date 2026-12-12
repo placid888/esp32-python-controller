@@ -53,8 +53,46 @@ pub struct CombatReportSummary {
     pub combatlog_total_dmg: Option<f64>,
     pub combatlog_crit_pct: Option<f64>,
     pub combatlog_interrupts: Option<u32>,
+    /// /combatlog 各技能傷害 (名稱, 傷害, 命中次數)
+    pub combatlog_spells: Vec<(String, f64, u32)>,
     pub suggestions: Vec<String>,
     pub error: Option<String>,
+    /// 原始職業／專精 id（跨場分析依此分組）
+    pub class_id: String,
+    pub spec_id: String,
+    /// 紀錄 meta 裡的鍵位 → 技能名稱（Python 紀錄才有）
+    pub skill_names: BTreeMap<String, String>,
+
+    /// 各鍵估算有效施放次數
+    pub effective_by_key: BTreeMap<String, u32>,
+    /// 掃描幀的 (時間, 可輸出, 移動中)；只有紀錄裡有這兩個欄位時才有資料
+    pub motion_frames: Vec<(f64, bool, bool)>,
+    /// 插件脫戰後的 C_DamageMeter 傷害結算
+    pub damage: Option<DamageRecord>,
+    /// /combatlog 分類（world / dungeon / pvp），沒有就是 None
+    pub combatlog_category: Option<String>,
+}
+
+impl CombatReportSummary {
+    /// 畫面顯示用的中文職業／專精（沒有原始 id 時用 `class_spec`）
+    pub fn class_spec_zh(&self) -> String {
+        if self.class_id.is_empty() {
+            self.class_spec.clone()
+        } else {
+            crate::zh::class_spec(&self.class_id, &self.spec_id)
+        }
+    }
+}
+
+/// 戰鬥紀錄裡的 `damage` 記錄（插件傷害結算色條）
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DamageRecord {
+    pub readable: bool,
+    pub total: f64,
+    pub duration_s: f64,
+    pub dps: Option<f64>,
+    /// (技能 ID, 傷害)
+    pub spells: Vec<(u32, f64)>,
 }
 
 /// 掃描專案中所有 `fight_*.jsonl` 檔案（依修改時間由新到舊排序）
@@ -127,6 +165,13 @@ pub fn analyze_jsonl_text(text: &str) -> CombatReportSummary {
     let mut combatlog_total_dmg: Option<f64> = None;
     let mut combatlog_crit_pct: Option<f64> = None;
     let mut combatlog_interrupts: Option<u32> = None;
+    let mut combatlog_spells: Vec<(String, f64, u32)> = Vec::new();
+    let mut class_id = String::new();
+    let mut spec_id = String::new();
+    let mut skill_names: BTreeMap<String, String> = BTreeMap::new();
+    let mut motion_frames: Vec<(f64, bool, bool)> = Vec::new();
+    let mut damage: Option<DamageRecord> = None;
+    let mut combatlog_category: Option<String> = None;
 
     for line in text.lines() {
         let trimmed = line.trim();
@@ -158,9 +203,51 @@ pub fn analyze_jsonl_text(text: &str) -> CombatReportSummary {
                 {
                     spec_name = s.to_owned();
                 }
+                if let Some(c) = rec.get("class_id").and_then(|v| v.as_str()) {
+                    class_id = c.to_owned();
+                }
+                if let Some(s) = rec.get("spec_id").and_then(|v| v.as_str()) {
+                    spec_id = s.to_owned();
+                }
+                if let Some(names) = rec.get("skill_names").and_then(|v| v.as_object()) {
+                    for (k, v) in names {
+                        if let Some(n) = v.as_str() {
+                            skill_names.insert(k.clone(), n.to_owned());
+                        }
+                    }
+                }
             }
             "frame" => {
                 total_frames += 1;
+                if let (Some(t), Some(active)) = (
+                    rec.get("t").and_then(|v| v.as_f64()),
+                    rec.get("active").and_then(|v| v.as_bool()),
+                ) {
+                    let moving = rec.get("moving").and_then(|v| v.as_bool()).unwrap_or(false);
+                    motion_frames.push((t, active, moving));
+                }
+            }
+            "damage" => {
+                let spells = rec
+                    .get("spells")
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|sp| {
+                                let id = sp.get("id").and_then(|v| v.as_u64())? as u32;
+                                let amount = sp.get("amount").and_then(|v| v.as_f64())?;
+                                Some((id, amount))
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                damage = Some(DamageRecord {
+                    readable: rec.get("readable").and_then(|v| v.as_bool()).unwrap_or(false),
+                    total: rec.get("total").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                    duration_s: rec.get("duration").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                    dps: rec.get("dps").and_then(|v| v.as_f64()),
+                    spells,
+                });
             }
             "dispatch" => {
                 let queued = rec.get("queued").and_then(|v| v.as_bool()).unwrap_or(true);
@@ -179,6 +266,9 @@ pub fn analyze_jsonl_text(text: &str) -> CombatReportSummary {
                 }
             }
             "combatlog" => {
+                if let Some(c) = rec.get("category").and_then(|v| v.as_str()) {
+                    combatlog_category = Some(c.to_owned());
+                }
                 if let Some(v) = rec.get("dps").and_then(|v| v.as_f64()) {
                     combatlog_dps = Some(v);
                 }
@@ -194,6 +284,18 @@ pub fn analyze_jsonl_text(text: &str) -> CombatReportSummary {
                 }
                 if let Some(v) = rec.get("interrupts_done").and_then(|v| v.as_u64()) {
                     combatlog_interrupts = Some(v as u32);
+                }
+                if let Some(arr) = rec.get("spells_done").and_then(|v| v.as_array()) {
+                    combatlog_spells = arr
+                        .iter()
+                        .map(|s| {
+                            (
+                                s.get("name").and_then(|v| v.as_str()).unwrap_or("").to_owned(),
+                                s.get("damage").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                                s.get("hits").and_then(|v| v.as_u64()).unwrap_or(1) as u32,
+                            )
+                        })
+                        .collect();
                 }
             }
             "ack" => {
@@ -305,6 +407,8 @@ pub fn analyze_jsonl_text(text: &str) -> CombatReportSummary {
     let mut per_key: Vec<(String, u32)> = per_key_map.into_iter().collect();
     per_key.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
 
+    let class_name_raw = class_name.clone();
+    let spec_name_raw = spec_name.clone();
     let class_spec = match (class_name.is_empty(), spec_name.is_empty()) {
         (false, false) => format!("{} / {}", class_name, spec_name),
         (false, true) => class_name,
@@ -333,8 +437,16 @@ pub fn analyze_jsonl_text(text: &str) -> CombatReportSummary {
         combatlog_total_dmg,
         combatlog_crit_pct,
         combatlog_interrupts,
+        combatlog_spells,
         suggestions,
         error: None,
+        class_id: if class_id.is_empty() { class_name_raw } else { class_id },
+        spec_id: if spec_id.is_empty() { spec_name_raw } else { spec_id },
+        skill_names,
+        effective_by_key,
+        motion_frames,
+        damage,
+        combatlog_category,
     }
 }
 
@@ -353,12 +465,22 @@ pub fn build_lcd_summary_items(r: &CombatReportSummary) -> (Vec<(String, &'stati
     let mut zh: Vec<(String, &'static str)> = Vec::new();
     let mut ascii: Vec<String> = Vec::new();
 
-    if let Some(dps) = r.combatlog_dps.filter(|&v| v > 0.0) {
+    // 沒有 /combatlog 時，改用插件傷害結算色條的 DPS 與總傷
+    let strip = r.damage.as_ref().filter(|d| d.readable);
+    let dps_src = r
+        .combatlog_dps
+        .filter(|&v| v > 0.0)
+        .or_else(|| strip.and_then(|d| d.dps));
+    let total_src = r
+        .combatlog_total_dmg
+        .filter(|&v| v > 0.0)
+        .or_else(|| strip.map(|d| d.total).filter(|&v| v > 0.0));
+    if let Some(dps) = dps_src.filter(|&v| v > 0.0) {
         let s = short_num(dps);
         zh.push((format!("秒傷 {}", s), "#22C55E"));
         ascii.push(format!("DPS:{}", s));
     }
-    if let Some(tot) = r.combatlog_total_dmg.filter(|&v| v > 0.0) {
+    if let Some(tot) = total_src {
         let s = short_num(tot);
         zh.push((format!("總傷 {}", s), "#38BDF8"));
         ascii.push(format!("TOT:{}", s));
@@ -390,10 +512,91 @@ pub fn build_lcd_summary_items(r: &CombatReportSummary) -> (Vec<(String, &'stati
 }
 
 /// 產生可一鍵複製的繁體中文戰鬥報告文字摘要
+/// 傷害結算的白話段落（對齊 Python `combat_efficiency.damage_breakdown` + `format_damage`）：
+/// 技能名稱查內嵌的 12.1 資料，對到快捷列鍵位時附上鍵號與每次施放平均傷害；查不到名稱時顯示 ID
+/// 這場對到鍵位的傷害：(鍵, 傷害, 施放次數)。
+/// 有插件結算用結算（次數取估算有效施放）；沒有就用 /combatlog 的技能傷害（次數取命中數）。
+pub fn damage_by_key(r: &CombatReportSummary) -> Vec<(String, f64, u32)> {
+    const KEYS: &str = "1234567890";
+    let mut key_of: BTreeMap<String, String> = BTreeMap::new();
+    for (k, nm) in &r.skill_names {
+        key_of.entry(crate::class_logic::base_name(nm)).or_insert_with(|| k.clone());
+    }
+    let mut out = Vec::new();
+    if let Some(d) = r.damage.as_ref().filter(|d| d.readable && d.total > 0.0) {
+        let names = crate::class_logic::spell_names(&r.class_id);
+        for (id, amount) in &d.spells {
+            let Some(name) = names.get(&i64::from(*id)) else { continue };
+            if let Some(k) = key_of.get(name).filter(|k| k.len() == 1 && KEYS.contains(k.as_str())) {
+                if *amount > 0.0 {
+                    out.push((k.clone(), *amount, r.effective_by_key.get(k).copied().unwrap_or(0)));
+                }
+            }
+        }
+    } else if r.combatlog_total_dmg.is_some_and(|v| v > 0.0) {
+        for (name, dmg, hits) in &r.combatlog_spells {
+            let base = name.split('（').next().unwrap_or("").trim();
+            if let Some(k) = key_of.get(base).filter(|k| k.len() == 1 && KEYS.contains(k.as_str())) {
+                if *dmg > 0.0 {
+                    out.push((k.clone(), *dmg, (*hits).max(1)));
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn format_damage_lines(r: &CombatReportSummary) -> Vec<String> {
+    let Some(d) = r.damage.as_ref() else {
+        return Vec::new();
+    };
+    let names = crate::class_logic::spell_names(&r.class_id);
+    let mut key_of: BTreeMap<String, String> = BTreeMap::new();
+    for (k, nm) in &r.skill_names {
+        key_of.entry(crate::class_logic::base_name(nm)).or_insert_with(|| k.clone());
+    }
+    let mut lines = vec!["【實際傷害】（遊戲內建傷害統計，脫戰後結算）".to_owned()];
+    if !d.readable {
+        lines.push("  這場結算讀不到（遊戲把數值設成秘密值）；之後改用戰鬥紀錄檔 /combatlog。".to_owned());
+        return lines;
+    }
+    let dps = d
+        .dps
+        .map(|v| format!("｜DPS {}", short_num(v)))
+        .unwrap_or_default();
+    lines.push(format!(
+        "  總傷害 {}｜戰鬥 {:.1} 秒{}",
+        short_num(d.total),
+        d.duration_s,
+        dps
+    ));
+    let mut unmatched = false;
+    for (i, (id, amount)) in d.spells.iter().enumerate() {
+        let name = names.get(&i64::from(*id)).cloned().unwrap_or_else(|| format!("技能 #{id}"));
+        let key = key_of.get(&name);
+        unmatched |= key.is_none();
+        if i >= 8 {
+            continue;
+        }
+        let share = if d.total > 0.0 { amount / d.total * 100.0 } else { 0.0 };
+        let key_txt = key.map(|k| format!("鍵{k} ")).unwrap_or_default();
+        let per = key
+            .and_then(|k| r.effective_by_key.get(k))
+            .filter(|c| **c > 0)
+            .map(|c| format!("，每次約 {}", short_num(amount / *c as f64)))
+            .unwrap_or_default();
+        lines.push(format!("   · {key_txt}{name}：{}（{share:.0}%{per}）", short_num(*amount)));
+    }
+    if unmatched {
+        lines.push("  沒有對到鍵位的多半是寵物、觸發效果或被動傷害。".to_owned());
+    }
+    lines
+}
+
 pub fn format_report_text(r: &CombatReportSummary) -> String {
     let mut lines = vec![
         format!("=== 戰鬥報告：{} ===", r.file_name),
-        format!("職業／專精：{}", r.class_spec),
+        format!("職業／專精：{}", r.class_spec_zh()),
         format!(
             "時長：{:.1} 秒｜總送鍵：{} 次｜有效施放：{} 次｜利用率：{:.1}%｜APM：{:.1}",
             r.duration_s, r.total_dispatches, r.effective_casts, r.utilization_pct, r.apm
@@ -414,6 +617,7 @@ pub fn format_report_text(r: &CombatReportSummary) -> String {
             lines.push(format!("  - 鍵 [{}]：{} 次 ({:.1}%)", k, cnt, pct));
         }
     }
+    lines.extend(format_damage_lines(r));
     lines.join("\n")
 }
 

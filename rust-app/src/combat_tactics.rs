@@ -699,6 +699,18 @@ fn default_mark_retry_ms() -> u64 {
 fn default_mark_max_attempts() -> u32 {
     2
 }
+fn default_mark_detect_mode() -> String {
+    "both".to_owned()
+}
+fn default_mark_icon_roi() -> String {
+    crate::mark_icon::DEFAULT_ICON_ROI.to_owned()
+}
+fn default_mark_icon_size() -> u32 {
+    crate::mark_icon::DEFAULT_ICON_SIZE
+}
+fn default_mark_icon_threshold() -> f64 {
+    crate::mark_icon::DEFAULT_ICON_THRESHOLD
+}
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct HunterMarkConfig {
@@ -710,6 +722,15 @@ pub struct HunterMarkConfig {
     pub hunter_mark_retry_ms: u64,
     #[serde(default = "default_mark_max_attempts")]
     pub hunter_mark_max_attempts: u32,
+    /// 印記偵測方式：`wa_node`（WA 綠方塊）／`debuff_icon`（原生目標減益圖示）／`both`（雙保險，Python 預設）
+    #[serde(default = "default_mark_detect_mode")]
+    pub hunter_mark_detect_mode: String,
+    #[serde(default = "default_mark_icon_roi")]
+    pub hunter_mark_icon_roi: String,
+    #[serde(default = "default_mark_icon_size")]
+    pub hunter_mark_icon_size: u32,
+    #[serde(default = "default_mark_icon_threshold")]
+    pub hunter_mark_icon_threshold: f64,
 }
 
 impl Default for HunterMarkConfig {
@@ -719,6 +740,10 @@ impl Default for HunterMarkConfig {
             hunter_mark_key: default_mark_key(),
             hunter_mark_retry_ms: default_mark_retry_ms(),
             hunter_mark_max_attempts: default_mark_max_attempts(),
+            hunter_mark_detect_mode: default_mark_detect_mode(),
+            hunter_mark_icon_roi: default_mark_icon_roi(),
+            hunter_mark_icon_size: default_mark_icon_size(),
+            hunter_mark_icon_threshold: default_mark_icon_threshold(),
         }
     }
 }
@@ -745,7 +770,17 @@ impl HunterMarkConfig {
         if !(1..=10).contains(&self.hunter_mark_max_attempts) {
             return Err("獵人印記最大嘗試次數需介於 1..=10".to_owned());
         }
+        if !matches!(self.hunter_mark_detect_mode.as_str(), "wa_node" | "debuff_icon" | "both") {
+            return Err(format!("未知的獵人印記偵測方式：「{}」", self.hunter_mark_detect_mode));
+        }
+        crate::mark_icon::parse_icon_roi(&self.hunter_mark_icon_roi)?;
+        crate::mark_icon::validate_icon_params(self.hunter_mark_icon_size, self.hunter_mark_icon_threshold)?;
         Ok(())
+    }
+
+    /// 是否需要原生目標減益圖示偵測器
+    pub fn uses_icon(&self) -> bool {
+        self.hunter_mark_mode != "off" && matches!(self.hunter_mark_detect_mode.as_str(), "debuff_icon" | "both")
     }
 }
 
@@ -849,6 +884,10 @@ pub struct CombatTacticsSnapshot {
     pub dispel_count: u64,
     pub mark_count: u64,
     pub last_reflex_reason: String,
+    /// AoE 自動換目標：已排程等待送鍵（Python snapshot `tab_pending`）
+    pub aoe_tab_pending: bool,
+    pub aoe_tab_attempts: u32,
+    pub aoe_tab_exhausted: bool,
 }
 
 // ============================================================================

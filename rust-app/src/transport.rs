@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -51,9 +51,95 @@ struct TxPacket {
 }
 
 struct ActiveSession {
-    tx: SyncSender<TxPacket>,
     stop: Arc<AtomicBool>,
     worker: Option<JoinHandle<()>>,
+}
+
+#[derive(Default)]
+struct SinkState {
+    tx: Option<SyncSender<TxPacket>>,
+    stop: Option<Arc<AtomicBool>>,
+    dry_run: bool,
+}
+
+/// 可跨執行緒共用的指令送出口。
+///
+/// 戰鬥背景執行緒與全域熱鍵執行緒直接用它把指令排進 UDP 佇列，
+/// 不必等 UI 下一格畫面（UI 卡頓或視窗最小化時送鍵與急停仍然即時）。
+/// Dry Run、未連線、佇列滿等規則與 `UdpTransport::send_command` 完全相同。
+#[derive(Clone)]
+pub struct CommandSink {
+    state: Arc<Mutex<SinkState>>,
+    event_tx: SyncSender<TransportEvent>,
+}
+
+impl CommandSink {
+    fn new(event_tx: SyncSender<TransportEvent>, dry_run: bool) -> Self {
+        Self {
+            state: Arc::new(Mutex::new(SinkState {
+                dry_run,
+                ..Default::default()
+            })),
+            event_tx,
+        }
+    }
+
+    fn with_state(&self, f: impl FnOnce(&mut SinkState)) {
+        if let Ok(mut st) = self.state.lock() {
+            f(&mut st);
+        }
+    }
+
+    /// 排入一筆 JSON 指令（非阻塞，絕不等待網路 I/O）。
+    pub fn send(&self, command: &Value, source: &str) -> Result<usize, String> {
+        if !command.is_object() {
+            return Err("指令必須是 JSON 物件".to_owned());
+        }
+        let payload = serde_json::to_string(command)
+            .map_err(|e| format!("序列化 JSON 指令失敗：{}", e))?;
+        if payload.len() > MAX_PAYLOAD_BYTES {
+            return Err(format!("指令超過 {} UTF-8 bytes 上限", MAX_PAYLOAD_BYTES));
+        }
+
+        let st = self
+            .state
+            .lock()
+            .map_err(|_| "UDP 送出通道狀態異常".to_owned())?;
+        if st.dry_run {
+            let _ = self.event_tx.try_send(TransportEvent::DryBlocked {
+                source: source.to_owned(),
+                payload: payload.clone(),
+            });
+            return Ok(payload.len());
+        }
+        let Some(tx) = &st.tx else {
+            return Err("UDP 尚未初始化".to_owned());
+        };
+        if st
+            .stop
+            .as_ref()
+            .is_some_and(|s| s.load(Ordering::Acquire))
+        {
+            return Err("UDP 已停止，指令未排入".to_owned());
+        }
+
+        let bytes = payload.len();
+        tx.try_send(TxPacket {
+            source: source.to_owned(),
+            payload,
+        })
+        .map_err(|err| {
+            let msg = match err {
+                TrySendError::Full(_) => "UDP 發送佇列已滿".to_owned(),
+                TrySendError::Disconnected(_) => "UDP 背景執行緒已結束".to_owned(),
+            };
+            let _ = self.event_tx.try_send(TransportEvent::Error {
+                message: msg.clone(),
+            });
+            msg
+        })?;
+        Ok(bytes)
+    }
 }
 
 /// 驗證目標 IPv4 與埠號（禁止 0.0.0.0、多播、廣播與埠號 0）。
@@ -76,19 +162,27 @@ pub struct UdpTransport {
     session: Option<ActiveSession>,
     event_tx: SyncSender<TransportEvent>,
     event_rx: Receiver<TransportEvent>,
+    sink: CommandSink,
     pub last_error: String,
 }
 
 impl UdpTransport {
     pub fn new(output_mode: OutputMode) -> Self {
         let (event_tx, event_rx) = mpsc::sync_channel(EVENT_QUEUE_CAPACITY);
+        let sink = CommandSink::new(event_tx.clone(), output_mode == OutputMode::DryRun);
         Self {
             output_mode,
             session: None,
             event_tx,
             event_rx,
+            sink,
             last_error: String::new(),
         }
+    }
+
+    /// 取得可跨執行緒共用的指令送出口（連線、斷線與 Dry Run 狀態會自動同步）。
+    pub fn command_sink(&self) -> CommandSink {
+        self.sink.clone()
     }
 
     pub fn output_mode(&self) -> OutputMode {
@@ -100,6 +194,8 @@ impl UdpTransport {
             return Err("UDP 連線中不可切換輸出模式，請先中斷連線".to_owned());
         }
         self.output_mode = mode;
+        self.sink
+            .with_state(|st| st.dry_run = mode == OutputMode::DryRun);
         Ok(())
     }
 
@@ -158,8 +254,12 @@ impl UdpTransport {
                 msg
             })?;
 
+        let sink_stop = Arc::clone(&stop);
+        self.sink.with_state(|st| {
+            st.tx = Some(tx);
+            st.stop = Some(sink_stop);
+        });
         self.session = Some(ActiveSession {
-            tx,
             stop,
             worker: Some(handle),
         });
@@ -169,53 +269,9 @@ impl UdpTransport {
 
     /// 排入一筆 JSON 指令（非阻塞，絕不等待網路 I/O）。
     pub fn send_command(&mut self, command: &Value, source: &str) -> Result<usize, String> {
-        if !command.is_object() {
-            return Err("指令必須是 JSON 物件".to_owned());
-        }
-        let payload = serde_json::to_string(command)
-            .map_err(|e| format!("序列化 JSON 指令失敗：{}", e))?;
-        if payload.len() > MAX_PAYLOAD_BYTES {
-            return Err(format!("指令超過 {} UTF-8 bytes 上限", MAX_PAYLOAD_BYTES));
-        }
-
-        if self.output_mode == OutputMode::DryRun {
-            let _ = self.event_tx.try_send(TransportEvent::DryBlocked {
-                source: source.to_owned(),
-                payload: payload.clone(),
-            });
-            return Ok(payload.len());
-        }
-
-        let Some(session) = &self.session else {
-            let msg = "UDP 尚未初始化".to_owned();
-            self.last_error = msg.clone();
-            return Err(msg);
-        };
-        if session.stop.load(Ordering::Acquire) {
-            let msg = "UDP 已停止，指令未排入".to_owned();
-            self.last_error = msg.clone();
-            return Err(msg);
-        }
-
-        let bytes = payload.len();
-        session
-            .tx
-            .try_send(TxPacket {
-                source: source.to_owned(),
-                payload,
-            })
-            .map_err(|err| {
-                let msg = match err {
-                    TrySendError::Full(_) => "UDP 發送佇列已滿".to_owned(),
-                    TrySendError::Disconnected(_) => "UDP 背景執行緒已結束".to_owned(),
-                };
-                self.last_error = msg.clone();
-                let _ = self.event_tx.try_send(TransportEvent::Error {
-                    message: msg.clone(),
-                });
-                msg
-            })?;
-        Ok(bytes)
+        self.sink.send(command, source).inspect_err(|e| {
+            self.last_error = e.clone();
+        })
     }
 
     /// 發送輕量 Ping 指令測試 ESP32 是否有回應。
@@ -257,6 +313,10 @@ impl UdpTransport {
             .map(|h| h.is_finished())
             .unwrap_or(false);
         if finished {
+            self.sink.with_state(|st| {
+                st.tx = None;
+                st.stop = None;
+            });
             if let Some(mut s) = self.session.take() {
                 if let Some(h) = s.worker.take() {
                     let _ = h.join();
@@ -384,24 +444,65 @@ mod tests {
 
     #[test]
     fn validate_endpoint_rejects_broadcast_and_zero_port() {
-        assert!(validate_endpoint("192.168.31.118", 8888).is_ok());
+        assert!(validate_endpoint("192.0.2.10", 8888).is_ok());
         assert!(validate_endpoint("255.255.255.255", 8888).is_err());
         assert!(validate_endpoint("0.0.0.0", 8888).is_err());
         assert!(validate_endpoint("224.0.0.1", 8888).is_err());
-        assert!(validate_endpoint("192.168.31.118", 0).is_err());
+        assert!(validate_endpoint("192.0.2.10", 0).is_err());
         assert!(validate_endpoint("not-an-ip", 8888).is_err());
     }
 
     #[test]
     fn dry_run_blocks_connect_and_intercepts_commands() {
         let mut t = UdpTransport::new(OutputMode::DryRun);
-        assert!(t.connect("192.168.31.118", 8888).is_err());
+        assert!(t.connect("192.0.2.10", 8888).is_err());
         let bytes = t.send_ping().expect("DryRun 應回傳攔截的位元組數");
         assert!(bytes > 0);
         let events = t.poll_events(16);
         assert!(events
             .iter()
             .any(|e| matches!(e, TransportEvent::DryBlocked { .. })));
+    }
+
+    #[test]
+    fn command_sink_follows_connect_disconnect_and_mode() {
+        // 背景執行緒拿到的送出口必須跟著 Dry Run、連線、斷線狀態走
+        let mut t = UdpTransport::new(OutputMode::DryRun);
+        let sink = t.command_sink();
+        sink.send(&json!({"action": "tap", "key": "1"}), "test").expect("DryRun 應攔截");
+        assert!(t
+            .poll_events(16)
+            .iter()
+            .any(|e| matches!(e, TransportEvent::DryBlocked { .. })));
+
+        t.set_output_mode(OutputMode::Normal).unwrap();
+        assert!(sink.send(&json!({"action": "ping"}), "test").is_err(), "未連線不可送出");
+
+        let fake_esp = UdpSocket::bind("127.0.0.1:0").expect("bind loopback failed");
+        let esp_port = fake_esp.local_addr().unwrap().port();
+        fake_esp
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        t.connect("127.0.0.1", esp_port).expect("connect failed");
+
+        // 從另一條執行緒送出（模擬戰鬥執行緒），不經過 UdpTransport 本身
+        let worker_sink = sink.clone();
+        thread::spawn(move || {
+            worker_sink
+                .send(&json!({"action": "tap", "key": "2"}), "combat")
+                .expect("連線後背景執行緒應可直接送出");
+        })
+        .join()
+        .unwrap();
+        let mut buf = [0u8; 512];
+        let (n, _) = fake_esp.recv_from(&mut buf).expect("假 ESP32 應收到封包");
+        assert_eq!(&buf[..n], br#"{"action":"tap","key":"2"}"#);
+
+        t.disconnect();
+        assert!(
+            sink.send(&json!({"action": "tap", "key": "3"}), "combat").is_err(),
+            "斷線後送出口必須拒絕"
+        );
     }
 
     #[test]

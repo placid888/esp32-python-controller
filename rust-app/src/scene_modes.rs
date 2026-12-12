@@ -23,7 +23,7 @@ pub struct SceneModePreset {
 pub const SCENE_MODES: &[SceneModePreset] = &[
     SceneModePreset {
         id: "solo",
-        label: "🗺️ 練等單刷",
+        label: "🗺 練等單刷",
         short_label: "單刷",
         description: "開啟低血量保命與自動斷法、單體模式、脫戰延遲 8 秒（盜賊維持手動第一下保護潛行）",
         combat_mode: None,

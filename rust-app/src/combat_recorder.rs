@@ -40,6 +40,8 @@ pub struct CombatRecorder {
     started_at: Option<Instant>,
     current_path: Option<PathBuf>,
     last_frame_logged_at: Option<Instant>,
+    /// 最近一場已結束的紀錄檔（傷害結算在脫戰後才出現，要補寫到這一場）
+    last_finished_path: Option<PathBuf>,
 }
 
 impl CombatRecorder {
@@ -50,6 +52,7 @@ impl CombatRecorder {
             started_at: None,
             current_path: None,
             last_frame_logged_at: None,
+            last_finished_path: None,
         }
     }
 
@@ -108,6 +111,9 @@ impl CombatRecorder {
             "t": 0.0,
             "class": class_name,
             "spec": spec_name,
+            // 與 Python 版紀錄相同的欄位名，Python 戰報與跨場分析也讀得懂
+            "class_id": class_name,
+            "spec_id": spec_name,
             "engine": "rust",
             "dry_run": dry_run,
         });
@@ -139,7 +145,7 @@ impl CombatRecorder {
     }
 
     /// 節流記錄掃描幀（每 250ms 最多寫 1 筆，避免檔案暴增）
-    pub fn record_frame_throttled(&mut self) {
+    pub fn record_frame_throttled(&mut self, active: Option<bool>, moving: bool) {
         if !self.is_recording() {
             return;
         }
@@ -150,10 +156,14 @@ impl CombatRecorder {
             }
         }
         self.last_frame_logged_at = Some(now);
-        let rec = json!({
+        let mut rec = json!({
             "type": "frame",
             "t": self.elapsed_s(),
+            "moving": moving,
         });
+        if let Some(a) = active {
+            rec["active"] = json!(a);
+        }
         self.push_json(&rec);
     }
 
@@ -209,7 +219,34 @@ impl CombatRecorder {
         }
         self.started_at = None;
         self.last_frame_logged_at = None;
-        self.current_path.take()
+        let done = self.current_path.take();
+        if done.is_some() {
+            self.last_finished_path = done.clone();
+        }
+        done
+    }
+
+    /// 寫入插件脫戰後的傷害結算；紀錄已結束就補寫到剛結束的那一場（對齊 Python `_write_damage`）。
+    /// 回傳寫入的檔案路徑。
+    pub fn record_damage(&self, summary: &serde_json::Value) -> Option<PathBuf> {
+        let mut rec = serde_json::Map::new();
+        rec.insert("type".to_owned(), json!("damage"));
+        if let Some(obj) = summary.as_object() {
+            for (k, v) in obj {
+                rec.insert(k.clone(), v.clone());
+            }
+        }
+        let line = serde_json::Value::Object(rec).to_string();
+        if self.is_recording() {
+            if let Some(tx) = &self.tx {
+                let _ = tx.try_send(RecorderMsg::Line(line));
+            }
+            return self.current_path.clone();
+        }
+        let path = self.last_finished_path.clone()?;
+        let mut f = std::fs::OpenOptions::new().append(true).open(&path).ok()?;
+        writeln!(f, "{}", line).ok()?;
+        Some(path)
     }
 }
 
@@ -233,7 +270,7 @@ mod tests {
         let path = rec
             .start_in_dir(&dir, "hunter", "beast_mastery", true)
             .expect("應成功建立戰鬥紀錄檔");
-        rec.record_frame_throttled();
+        rec.record_frame_throttled(Some(true), false);
         rec.record_dispatch("Skill_1", "1", true);
         rec.record_dispatch("Skill_2", "2", true);
         rec.record_ack(true, None);

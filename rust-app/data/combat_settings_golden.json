@@ -1,0 +1,647 @@
+{
+ "skill_priority": [
+  [
+   "",
+   {
+    "ok": "1,2,3,4,5,6,7,8,9,0"
+   }
+  ],
+  [
+   "1,3,2",
+   {
+    "ok": "1,3,2,4,5,6,7,8,9,0"
+   }
+  ],
+  [
+   "1 > 3 > 2",
+   {
+    "ok": "1,3,2,4,5,6,7,8,9,0"
+   }
+  ],
+  [
+   "132",
+   {
+    "ok": "1,3,2,4,5,6,7,8,9,0"
+   }
+  ],
+  [
+   "0987654321",
+   {
+    "ok": "0,9,8,7,6,5,4,3,2,1"
+   }
+  ],
+  [
+   "1,1",
+   {
+    "err": "技能優先順序重複：1"
+   }
+  ],
+  [
+   "1,a",
+   {
+    "err": "無效的技能順位項目：a（僅允許 1-0 或 Skill_1..Skill_0）"
+   }
+  ],
+  [
+   "Skill_5,2",
+   {
+    "ok": "5,2,1,3,4,6,7,8,9,0"
+   }
+  ],
+  [
+   "3、4;5",
+   {
+    "ok": "3,4,5,1,2,6,7,8,9,0"
+   }
+  ],
+  [
+   " 7 ",
+   {
+    "ok": "7,1,2,3,4,5,6,8,9,0"
+   }
+  ]
+ ],
+ "aoe_priority": [
+  [
+   "",
+   {
+    "ok": ""
+   }
+  ],
+  [
+   "5,1,2,4",
+   {
+    "ok": "5,1,2,4"
+   }
+  ],
+  [
+   "5124",
+   {
+    "ok": "5,1,2,4"
+   }
+  ],
+  [
+   "s1,S2,3",
+   {
+    "ok": "S1,S2,3"
+   }
+  ],
+  [
+   "Skill_S3,Skill_1",
+   {
+    "ok": "S3,1"
+   }
+  ],
+  [
+   "1,1",
+   {
+    "err": "AoE 技能順序重複：1"
+   }
+  ],
+  [
+   "x",
+   {
+    "err": "無效的 AoE 技能順位項目：x（僅允許 1-0、S1-S0 或 Skill_1..Skill_S0）"
+   }
+  ],
+  [
+   "s11",
+   {
+    "err": "無效的 AoE 技能順位項目：s11（僅允許 1-0、S1-S0 或 Skill_1..Skill_S0）"
+   }
+  ],
+  [
+   "0",
+   {
+    "ok": "0"
+   }
+  ]
+ ],
+ "tab_key": [
+  [
+   "f11",
+   {
+    "ok": "f11"
+   }
+  ],
+  [
+   "F11",
+   {
+    "ok": "f11"
+   }
+  ],
+  [
+   "tab",
+   {
+    "ok": "tab"
+   }
+  ],
+  [
+   "TAB",
+   {
+    "ok": "tab"
+   }
+  ],
+  [
+   "ctrl+f5",
+   {
+    "ok": "ctrl+f5"
+   }
+  ],
+  [
+   "shift+ctrl+x",
+   {
+    "ok": "ctrl+shift+x"
+   }
+  ],
+  [
+   "Alt+Shift+1",
+   {
+    "ok": "alt+shift+1"
+   }
+  ],
+  [
+   "ctrl+ctrl+1",
+   {
+    "err": "換目標按鍵修飾鍵重複：ctrl"
+   }
+  ],
+  [
+   "",
+   {
+    "err": "換目標按鍵不可為空白（建議填 f11 或 tab）"
+   }
+  ],
+  [
+   " ",
+   {
+    "err": "換目標按鍵不可為空白（建議填 f11 或 tab）"
+   }
+  ],
+  [
+   "ab",
+   {
+    "err": "無效的換目標按鍵：ab（支援單一英數或美式鍵盤符號、f1–f24、tab 等具名鍵，可搭 ctrl+/alt+/shift+）"
+   }
+  ],
+  [
+   "f25",
+   {
+    "err": "無效的換目標按鍵：f25（支援單一英數或美式鍵盤符號、f1–f24、tab 等具名鍵，可搭 ctrl+/alt+/shift+）"
+   }
+  ],
+  [
+   "+",
+   {
+    "ok": "+"
+   }
+  ],
+  [
+   "ctrl+",
+   {
+    "err": "換目標按鍵格式錯誤，不可含空白字元"
+   }
+  ],
+  [
+   "a b",
+   {
+    "err": "換目標按鍵格式錯誤，不可含空白字元"
+   }
+  ],
+  [
+   "ctl+q",
+   {
+    "ok": "ctrl+q"
+   }
+  ],
+  [
+   "]",
+   {
+    "ok": "]"
+   }
+  ],
+  [
+   "enter",
+   {
+    "ok": "enter"
+   }
+  ],
+  [
+   "space",
+   {
+    "ok": "space"
+   }
+  ]
+ ],
+ "hotkey": [
+  [
+   "F7",
+   {
+    "ok": "F7"
+   }
+  ],
+  [
+   "f7",
+   {
+    "ok": "F7"
+   }
+  ],
+  [
+   "ctrl+q",
+   {
+    "ok": "Ctrl+Q"
+   }
+  ],
+  [
+   "Shift+Alt+Ctrl+F1",
+   {
+    "ok": "Ctrl+Alt+Shift+F1"
+   }
+  ],
+  [
+   "F8",
+   {
+    "err": "F8 為系統保留鍵（採色／校正／急停），請改用其他按鍵或加上修飾鍵"
+   }
+  ],
+  [
+   "ctrl+F8",
+   {
+    "ok": "Ctrl+F8"
+   }
+  ],
+  [
+   "q",
+   {
+    "err": "不可使用純字母或純數字作為全域熱鍵，請加上 Ctrl/Alt/Shift 或改用功能鍵／符號鍵"
+   }
+  ],
+  [
+   "`",
+   {
+    "ok": "`"
+   }
+  ],
+  [
+   "ctrl",
+   {
+    "err": "熱鍵缺少主按鍵（例如不可只有 Ctrl）"
+   }
+  ],
+  [
+   "ctrl+ctrl+q",
+   {
+    "err": "熱鍵修飾鍵重複：Ctrl"
+   }
+  ],
+  [
+   "",
+   {
+    "err": "AoE 切換熱鍵不可為空白"
+   }
+  ],
+  [
+   "f25",
+   {
+    "err": "不支援的 AoE 切換熱鍵：f25"
+   }
+  ],
+  [
+   "win+q",
+   {
+    "err": "不認識的修飾鍵：win（僅支援 Ctrl、Alt、Shift）"
+   }
+  ],
+  [
+   "ctrl++",
+   {
+    "err": "熱鍵格式不正確：ctrl++"
+   }
+  ]
+ ],
+ "healer_keys": [
+  [
+   "f1,f2,f3,f4,f5",
+   5,
+   {
+    "ok": [
+     "f1",
+     "f2",
+     "f3",
+     "f4",
+     "f5"
+    ]
+   }
+  ],
+  [
+   "[];',",
+   5,
+   {
+    "ok": [
+     "[",
+     "]",
+     ";",
+     "'",
+     ","
+    ]
+   }
+  ],
+  [
+   "8907",
+   4,
+   {
+    "ok": [
+     "8",
+     "9",
+     "0",
+     "7"
+    ]
+   }
+  ],
+  [
+   "shift+1,9,0,7",
+   4,
+   {
+    "ok": [
+     "shift+1",
+     "9",
+     "0",
+     "7"
+    ]
+   }
+  ],
+  [
+   "1,2,3",
+   5,
+   {
+    "ok": [
+     "1",
+     ",",
+     "2",
+     ",",
+     "3"
+    ]
+   }
+  ],
+  [
+   "8,9,0",
+   4,
+   {
+    "err": "需填入剛好 4 個按鍵，以逗號分隔（例如 x）"
+   }
+  ],
+  [
+   " 1 , 2 ,3,4,5 ",
+   5,
+   {
+    "ok": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5"
+    ]
+   }
+  ]
+ ],
+ "aoe_validate": [
+  [
+   {},
+   {
+    "ok": {
+     "enabled": false,
+     "hotkey": "F7",
+     "skill_priority": [],
+     "auto_tab": true,
+     "tab_key": "f11",
+     "tab_delay_ms": 220,
+     "tab_retry_ms": 450,
+     "tab_max_attempts": 4,
+     "auto_exit_on_ooc": true,
+     "ooc_exit_delay_ms": 8000,
+     "overlay_enabled": true,
+     "overlay_x": -1,
+     "overlay_y": 90,
+     "sound_enabled": true,
+     "auto_detect": false,
+     "auto_min_enemies": 3,
+     "auto_enter_ms": 500,
+     "auto_exit_ms": 3000,
+     "auto_x": -1,
+     "auto_y": -1,
+     "auto_r": 0,
+     "auto_g": 0,
+     "auto_b": 255,
+     "auto_tolerance": 40
+    }
+   }
+  ],
+  [
+   {
+    "enabled": true,
+    "hotkey": "f7",
+    "tab_key": "TAB",
+    "skill_priority": "5,1"
+   },
+   {
+    "ok": {
+     "enabled": true,
+     "hotkey": "F7",
+     "skill_priority": [
+      "Skill_5",
+      "Skill_1"
+     ],
+     "auto_tab": true,
+     "tab_key": "tab",
+     "tab_delay_ms": 220,
+     "tab_retry_ms": 450,
+     "tab_max_attempts": 4,
+     "auto_exit_on_ooc": true,
+     "ooc_exit_delay_ms": 8000,
+     "overlay_enabled": true,
+     "overlay_x": -1,
+     "overlay_y": 90,
+     "sound_enabled": true,
+     "auto_detect": false,
+     "auto_min_enemies": 3,
+     "auto_enter_ms": 500,
+     "auto_exit_ms": 3000,
+     "auto_x": -1,
+     "auto_y": -1,
+     "auto_r": 0,
+     "auto_g": 0,
+     "auto_b": 255,
+     "auto_tolerance": 40
+    }
+   }
+  ],
+  [
+   {
+    "tab_delay_ms": 49
+   },
+   {
+    "err": "死亡後換目標緩衝 (ms) 範圍需為 50–5000"
+   }
+  ],
+  [
+   {
+    "tab_retry_ms": 5001
+   },
+   {
+    "err": "換目標重試間隔 (ms) 範圍需為 100–5000"
+   }
+  ],
+  [
+   {
+    "tab_max_attempts": 0
+   },
+   {
+    "err": "連續換目標上限次數 範圍需為 1–10"
+   }
+  ],
+  [
+   {
+    "ooc_exit_delay_ms": 199
+   },
+   {
+    "err": "脫戰自動回單體延遲 (ms) 範圍需為 200–60000"
+   }
+  ],
+  [
+   {
+    "auto_min_enemies": 11
+   },
+   {
+    "err": "自動群怪敵人隻數 範圍需為 2–10"
+   }
+  ],
+  [
+   {
+    "auto_enter_ms": 10001
+   },
+   {
+    "err": "自動群怪進入延遲 (ms) 範圍需為 0–10000"
+   }
+  ],
+  [
+   {
+    "auto_exit_ms": 100
+   },
+   {
+    "err": "自動群怪退出延遲 (ms) 範圍需為 200–60000"
+   }
+  ],
+  [
+   {
+    "hotkey": "F12"
+   },
+   {
+    "err": "F12 為系統保留鍵（採色／校正／急停），請改用其他按鍵或加上修飾鍵"
+   }
+  ],
+  [
+   {
+    "tab_key": ""
+   },
+   {
+    "err": "換目標按鍵不可為空白（建議填 f11 或 tab）"
+   }
+  ],
+  [
+   {
+    "skill_priority": "1,1"
+   },
+   {
+    "err": "AoE 技能順序重複：1"
+   }
+  ]
+ ],
+ "barbed_presets": {
+  "full_2_charges": {
+   "label": "滿 2 層才放（防溢層，看青色方塊）",
+   "patch": {
+    "x": 164,
+    "y": 166,
+    "mode": "color",
+    "r": 0,
+    "g": 255,
+    "b": 255,
+    "tolerance": 25,
+    "sample_mode": "3x3"
+   }
+  },
+  "one_charge_yellow": {
+   "label": "1 層時放（看黃色方塊）",
+   "patch": {
+    "x": 108,
+    "y": 166,
+    "mode": "color",
+    "r": 255,
+    "g": 255,
+    "b": 0,
+    "tolerance": 25,
+    "sample_mode": "3x3"
+   }
+  },
+  "any_charge_icon": {
+   "label": "有充能就放（看快捷欄 3 號綠燈）",
+   "patch": {
+    "x": 80,
+    "y": 194,
+    "mode": "color",
+    "threshold": 175,
+    "r": 0,
+    "g": 255,
+    "b": 0,
+    "tolerance": 25,
+    "sample_mode": "3x3"
+   }
+  },
+  "dual_priority": {
+   "label": "雙優先：滿 2 層插隊到最前，1 層照原順位",
+   "patch": {
+    "x": 80,
+    "y": 194,
+    "mode": "color",
+    "threshold": 175,
+    "r": 0,
+    "g": 255,
+    "b": 0,
+    "tolerance": 25,
+    "sample_mode": "3x3"
+   },
+   "boost": {
+    "x": 164,
+    "y": 166,
+    "r": 0,
+    "g": 255,
+    "b": 255,
+    "tolerance": 25,
+    "sample_mode": "3x3",
+    "match_ratio": 0.6,
+    "require_base": true,
+    "before": "",
+    "label": "鋒銳射擊滿 2 層"
+   }
+  },
+  "custom": {
+   "label": "自訂（保留表格手動數值）",
+   "patch": null
+  }
+ },
+ "barbed_boost": {
+  "enabled": true,
+  "skill": "Skill_3",
+  "x": 164,
+  "y": 166,
+  "r": 0,
+  "g": 255,
+  "b": 255,
+  "tolerance": 25,
+  "sample_mode": "3x3",
+  "match_ratio": 0.6,
+  "require_base": true,
+  "before": "",
+  "label": "鋒銳射擊滿 2 層"
+ }
+}

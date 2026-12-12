@@ -1,0 +1,796 @@
+//! 設定頁（Profile 管理、進階參數、備份還原）（由 main.rs 拆出，內容未改）
+
+use crate::*;
+
+impl ControllerApp {
+    pub(crate) fn render_profile_admin(&mut self, ui: &mut egui::Ui) {
+        let current = self.selected_profile.clone();
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("名稱：").color(Palette::FG_MUTED));
+            ui.add(
+                egui::TextEdit::singleline(&mut self.profile_name_input)
+                    .hint_text("新 Profile 名稱")
+                    .desired_width(140.0),
+            );
+            let name = self.profile_name_input.trim().to_owned();
+            if ui
+                .button("＋ 複製目前為新 Profile")
+                .on_hover_text("把目前 Profile 的全部設定複製一份，並切換過去")
+                .clicked()
+            {
+                let src = current.clone();
+                if self.run_profile_admin(|root| profile_admin::create_profile(root, &src, &name)) {
+                    self.profile_name_input.clear();
+                }
+            }
+            if ui.button("✏ 改名目前 Profile").clicked() {
+                let old = current.clone();
+                if self.run_profile_admin(|root| profile_admin::rename_profile(root, &old, &name)) {
+                    self.profile_name_input.clear();
+                }
+            }
+            let del_label = if self.profile_delete_armed {
+                RichText::new(format!("確定刪除「{}」？再按一次", current)).color(Palette::GOLD)
+            } else {
+                RichText::new("🗑 刪除目前 Profile")
+            };
+            if ui.button(del_label).clicked() {
+                if self.profile_delete_armed {
+                    self.profile_delete_armed = false;
+                    let target = current.clone();
+                    self.run_profile_admin(|root| profile_admin::delete_profile(root, &target));
+                } else {
+                    self.profile_delete_armed = true;
+                }
+            }
+        });
+
+        // 職業／專精切換（只列出設定檔裡已有的）
+        let chars = self
+            .loaded_config
+            .source_path
+            .as_ref()
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|raw| serde_json::from_slice::<Value>(&raw).ok())
+            .map(|root| profile_admin::available_characters(&root, &current))
+            .unwrap_or_default();
+        if !chars.is_empty() {
+            if !chars.iter().any(|(c, _)| *c == self.char_class_pick) {
+                self.char_class_pick = chars[0].0.clone();
+            }
+            let specs = chars
+                .iter()
+                .find(|(c, _)| *c == self.char_class_pick)
+                .map(|(_, s)| s.clone())
+                .unwrap_or_default();
+            if !specs.contains(&self.char_spec_pick) {
+                self.char_spec_pick = specs.first().cloned().unwrap_or_default();
+            }
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("切換職業／專精：").color(Palette::FG_MUTED));
+                egui::ComboBox::from_id_salt("char_class_pick")
+                    .selected_text(format!(
+                        "{} {}",
+                        class_presets::class_icon(&self.char_class_pick),
+                        crate::zh::class(&self.char_class_pick)
+                    ))
+                    .show_ui(ui, |ui| {
+                        for (c, _) in &chars {
+                            ui.selectable_value(
+                                &mut self.char_class_pick,
+                                c.clone(),
+                                format!("{} {}", class_presets::class_icon(c), crate::zh::class(c)),
+                            );
+                        }
+                    });
+                let pick_class = self.char_class_pick.clone();
+                egui::ComboBox::from_id_salt("char_spec_pick")
+                    .selected_text(crate::zh::spec(&pick_class, &self.char_spec_pick))
+                    .show_ui(ui, |ui| {
+                        for sp in &specs {
+                            ui.selectable_value(&mut self.char_spec_pick, sp.clone(), crate::zh::spec(&pick_class, sp));
+                        }
+                    });
+                if ui.button("套用到目前 Profile").clicked() {
+                    let (c, sp, prof) = (
+                        self.char_class_pick.clone(),
+                        self.char_spec_pick.clone(),
+                        current.clone(),
+                    );
+                    self.run_profile_admin(|root| profile_admin::select_character(root, &prof, &c, &sp));
+                }
+            });
+        }
+        if !self.profile_admin_hint.is_empty() {
+            ui.label(
+                RichText::new(&self.profile_admin_hint)
+                    .size(12.0)
+                    .color(Palette::FG_MUTED),
+            );
+        }
+    }
+
+    pub(crate) fn render_settings(&mut self, ui: &mut egui::Ui) {
+        let can_send = self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+
+        // 卡片 0（Phase 9）：ESP32 LCD 中文身分同步與主題樣式
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("🖥 ESP32 LCD 中文身分同步與主題樣式（240×135 ST7789）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("快速套用主題：").size(12.0).color(Palette::FG_MUTED));
+                for (idx, preset) in LCD_THEME_PRESETS.iter().enumerate() {
+                    let selected = self.lcd_theme_idx == idx;
+                    if ui
+                        .selectable_label(selected, RichText::new(preset.label).size(12.0))
+                        .clicked()
+                    {
+                        self.lcd_theme_idx = idx;
+                    }
+                }
+                if ui
+                    .add_enabled(
+                        can_send,
+                        egui::Button::new("推送主題至 ESP32")
+                            .fill(Palette::ACCENT)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    let preset = &LCD_THEME_PRESETS[self.lcd_theme_idx];
+                    let cmd = theme_to_udp_command(preset);
+                    match self.transport.send_command(&cmd, "LCD 主題同步") {
+                        Ok(_) => {
+                            self.hardware_hint = format!("已送出 LCD 主題「{}」。", preset.label);
+                            self.push_log(format!("[LCD 同步] {}", self.hardware_hint));
+                        }
+                        Err(e) => {
+                            self.hardware_hint = format!("推送 LCD 主題失敗：{}", e);
+                            self.push_log(format!("[LCD 錯誤] {}", e));
+                        }
+                    }
+                }
+                if ui
+                    .add_enabled(
+                        can_send,
+                        egui::Button::new("同步目前角色中文至 LCD")
+                            .fill(Palette::BG_BTN)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    self.push_profile_identity_to_lcd();
+                }
+            });
+            ui.label(
+                RichText::new("提示：戰鬥循環開啟並連線 ESP32 時，若插件 v4.3 身分色條驗證通過或不符，會自動同步中文點陣至 LCD。")
+                    .size(11.5)
+                    .color(Palette::FG_MUTED),
+            );
+            ui.add_space(6.0);
+            // Phase 14：ESP32-S3 ST7789 (240×135) 所見即所得即時預覽畫布
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("📺 ST7789 預覽狀態：").size(11.5).color(Palette::FG_MUTED));
+                ui.selectable_value(&mut self.lcd_preview_mode, 0, "單體 ST");
+                ui.selectable_value(&mut self.lcd_preview_mode, 1, "群怪 AoE");
+                ui.selectable_value(&mut self.lcd_preview_mode, 2, "暫停 PAUSED");
+            });
+            ui.add_space(4.0);
+            let preset = &LCD_THEME_PRESETS[self.lcd_theme_idx];
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(360.0, 202.0), egui::Sense::hover());
+            let painter = ui.painter();
+            let to_col = |hex: &str| {
+                let (r, g, b) = parse_hex_rgb(hex);
+                Color32::from_rgb(r, g, b)
+            };
+            let bg_c = to_col(preset.bg_color);
+            let hdr_c = match self.lcd_preview_mode {
+                1 => to_col(preset.aoe_header_color),
+                2 => to_col(preset.pause_header_color),
+                _ => to_col(preset.st_header_color),
+            };
+            let key_c = to_col(preset.key_color);
+            let stat_c = to_col(preset.stat_color);
+            let icon_c = to_col(preset.icon_color);
+
+            painter.rect_filled(rect, CornerRadius::same(6), bg_c);
+            painter.rect_stroke(
+                rect,
+                CornerRadius::same(6),
+                Stroke::new(2.0_f32, Palette::BORDER),
+                egui::StrokeKind::Outside,
+            );
+            let hdr_rect = egui::Rect::from_min_size(rect.min, Vec2::new(rect.width(), 38.0));
+            painter.rect_filled(hdr_rect, CornerRadius::same(4), hdr_c);
+            let mode_tag = match self.lcd_preview_mode {
+                1 => "AOE MODE",
+                2 => "PAUSED",
+                _ => "ST COMBAT",
+            };
+            let title_str = if preset.title_text.is_empty() {
+                mode_tag.to_owned()
+            } else {
+                format!("{}  ·  {}", preset.title_text, mode_tag)
+            };
+            painter.text(
+                egui::pos2(rect.min.x + 12.0, rect.min.y + 19.0),
+                egui::Align2::LEFT_CENTER,
+                title_str,
+                egui::FontId::proportional(14.0),
+                Color32::WHITE,
+            );
+            if let Some(bm) = icon_bitmap(preset.icon) {
+                let px_sz = 2.0_f32;
+                let ox = rect.max.x - 44.0;
+                let oy = rect.min.y + 52.0;
+                for (row_i, row) in bm.iter().enumerate() {
+                    for (col_i, ch) in row.chars().enumerate() {
+                        if ch == '#' {
+                            let dot = egui::Rect::from_min_size(
+                                egui::pos2(ox + col_i as f32 * px_sz, oy + row_i as f32 * px_sz),
+                                Vec2::splat(px_sz),
+                            );
+                            painter.rect_filled(dot, 0.0, icon_c);
+                        }
+                    }
+                }
+            }
+            let key_display = format!("{}3", preset.key_prefix);
+            painter.text(
+                egui::pos2(rect.min.x + 18.0, rect.min.y + 98.0),
+                egui::Align2::LEFT_CENTER,
+                key_display,
+                egui::FontId::monospace(36.0),
+                key_c,
+            );
+            painter.text(
+                egui::pos2(rect.min.x + 18.0, rect.max.y - 36.0),
+                egui::Align2::LEFT_CENTER,
+                "APM: 48   RATE: 40Hz   OK: 128",
+                egui::FontId::monospace(12.0),
+                stat_c,
+            );
+            painter.text(
+                egui::pos2(rect.min.x + 18.0, rect.max.y - 16.0),
+                egui::Align2::LEFT_CENTER,
+                "ESP32-S3 ST7789 240x135 PREVIEW",
+                egui::FontId::monospace(10.0),
+                Palette::FG_MUTED,
+            );
+        });
+        ui.add_space(10.0);
+
+        // 若使用者切換了角色設定檔，自動把參數編輯草稿同步至新角色
+        if self.settings_draft_profile != self.selected_profile {
+            self.sync_settings_draft_from_active();
+        }
+
+        // 卡片 0.5（Phase 11）：實戰安全防護、進階戰術與小隊補師圖形化編輯器（無損安全存檔）
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("⚙ 實戰防護、進階戰術與小隊補師參數編輯器（自動備份＋無損存檔）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.label(
+                RichText::new(format!(
+                    "目前編輯角色：{}（存檔前會強制先備份至 backups/，並 100% 保留 Python 專屬欄位）",
+                    if self.settings_draft_profile.is_empty() {
+                        "—"
+                    } else {
+                        &self.settings_draft_profile
+                    }
+                ))
+                .size(11.5)
+                .color(Palette::FG_MUTED),
+            );
+            ui.add_space(6.0);
+
+            // 分區 1：三大安全防護
+            egui::CollapsingHeader::new(
+                RichText::new("🛡 三大實戰安全防護（心跳／角色身分／施法防打斷）")
+                    .size(12.5)
+                    .strong()
+                    .color(Palette::CYAN),
+            )
+            .default_open(crate::ui_snapshot::expand_all())
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut self.settings_draft.heartbeat_guard.enabled, "啟用心跳監控");
+                    ui.label("X:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.heartbeat_guard.x).range(-100000..=100000));
+                    ui.label("Y:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.heartbeat_guard.y).range(-100000..=100000));
+                    ui.label("容差:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.heartbeat_guard.tolerance).range(0..=100));
+                    ui.label("逾時(ms):");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.heartbeat_guard.timeout_ms).range(100..=5000));
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut self.settings_draft.identity_guard.enabled, "啟用角色身分比對");
+                    ui.label("X:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.identity_guard.x).range(-100000..=100000));
+                    ui.label("Y:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.identity_guard.y).range(-100000..=100000));
+                    ui.label("容差:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.identity_guard.tolerance).range(0..=42));
+                    ui.label("確認次數:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.identity_guard.confirm_reads).range(1..=10));
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut self.settings_draft.cast_guard.enabled, "啟用施法防打斷");
+                    egui::ComboBox::from_id_salt("cast_guard_mode_cb")
+                        .selected_text(crate::zh::cast_mode(&self.settings_draft.cast_guard.mode))
+                        .width(150.0)
+                        .show_ui(ui, |ui| {
+                            for m in ["dark", "brightness", "color"] {
+                                ui.selectable_value(
+                                    &mut self.settings_draft.cast_guard.mode,
+                                    m.to_owned(),
+                                    crate::zh::cast_mode(m),
+                                );
+                            }
+                        });
+                    ui.label("X:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.cast_guard.x).range(-100000..=100000));
+                    ui.label("Y:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.cast_guard.y).range(-100000..=100000));
+                    ui.label("門檻:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.cast_guard.threshold).range(0..=255));
+                    ui.label("穿插鍵:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.settings_draft.cast_guard.allow_keys)
+                            .desired_width(64.0)
+                            .hint_text("如 2,5"),
+                    );
+                });
+            });
+
+            // 分區 2：五大進階戰術
+            egui::CollapsingHeader::new(
+                RichText::new("⚔ 進階戰術（緊急反射／優先驅散／王戰順位／獵人印記）")
+                    .size(12.5)
+                    .strong()
+                    .color(Palette::GOLD),
+            )
+            .default_open(crate::ui_snapshot::expand_all())
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut self.settings_draft.reflex_guard.lowhp_enabled, "低血保命");
+                    ui.label("鍵:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.settings_draft.reflex_guard.lowhp_key)
+                            .desired_width(48.0),
+                    );
+                    ui.label("冷卻(ms):");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.reflex_guard.lowhp_cooldown_ms).range(200..=30000));
+                    ui.separator();
+                    ui.checkbox(&mut self.settings_draft.reflex_guard.interrupt_enabled, "自動斷法");
+                    ui.label("鍵:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.settings_draft.reflex_guard.interrupt_key)
+                            .desired_width(48.0),
+                    );
+                    ui.label("冷卻(ms):");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.reflex_guard.interrupt_cooldown_ms).range(200..=30000));
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut self.settings_draft.dispel_guard.enabled, "優先驅散");
+                    ui.label("鍵:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.settings_draft.dispel_guard.key)
+                            .desired_width(48.0),
+                    );
+                    ui.label("冷卻(ms):");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.dispel_guard.cooldown_ms).range(300..=15000));
+                    ui.separator();
+                    ui.checkbox(&mut self.settings_draft.boss_priority.enabled, "王戰自動切順位");
+                    ui.label("X:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.boss_priority.x).range(-100000..=100000));
+                    ui.label("Y:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.boss_priority.y).range(-100000..=100000));
+                });
+                ui.horizontal_wrapped(|ui| {
+                    // 印記模式與偵測方式在下方「🎯 獵人印記與鋒銳射擊節奏」（僅獵人顯示）
+                    ui.label("獵人印記鍵:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.settings_draft.hunter_mark.hunter_mark_key)
+                            .desired_width(36.0),
+                    );
+                    ui.label("重試(ms):");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.hunter_mark.hunter_mark_retry_ms).range(1..=60000));
+                    ui.label("上限次數:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.hunter_mark.hunter_mark_max_attempts).range(1..=10));
+                });
+            });
+
+            // 分區 3：5 人小隊補師與支援
+            egui::CollapsingHeader::new(
+                RichText::new("💚 5 人小隊補師與隊友支援（策略／血線／按鍵／ROI）")
+                    .size(12.5)
+                    .strong()
+                    .color(Palette::GREEN),
+            )
+            .default_open(crate::ui_snapshot::expand_all())
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut self.settings_draft.party_support.enabled, "啟用小隊補師／支援");
+                    ui.label("策略:");
+                    egui::ComboBox::from_id_salt("party_strategy_cb")
+                        .selected_text(crate::zh::party_strategy(&self.settings_draft.party_support.strategy))
+                        .width(170.0)
+                        .show_ui(ui, |ui| {
+                            for st in ["holy", "direct_heal", "discipline", "preventive_heal", "ally_utility"] {
+                                ui.selectable_value(
+                                    &mut self.settings_draft.party_support.strategy,
+                                    st.to_owned(),
+                                    crate::zh::party_strategy(st),
+                                );
+                            }
+                        });
+                    ui.label("急補%:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.party_support.emergency_pct).range(5..=100));
+                    ui.label("單補%:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.party_support.heal_pct).range(5..=100));
+                    ui.label("群補%:");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.party_support.aoe_pct).range(5..=100));
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("急補鍵:");
+                    ui.add(egui::TextEdit::singleline(&mut self.settings_draft.party_support.emergency_key).desired_width(42.0));
+                    ui.label("單補鍵:");
+                    ui.add(egui::TextEdit::singleline(&mut self.settings_draft.party_support.heal_key).desired_width(42.0));
+                    ui.label("群補鍵:");
+                    ui.add(egui::TextEdit::singleline(&mut self.settings_draft.party_support.aoe_key).desired_width(42.0));
+                    ui.label("盾/HoT鍵:");
+                    ui.add(egui::TextEdit::singleline(&mut self.settings_draft.party_support.shield_key).desired_width(42.0));
+                    ui.label("協助目標鍵:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.settings_draft.party_support.assist_key)
+                            .desired_width(48.0)
+                            .hint_text("留空停用"),
+                    );
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("小隊框架 ROI (left,top,w,h):");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.settings_draft.party_scanner.roi)
+                            .desired_width(140.0),
+                    );
+                    ui.label("標題列(px):");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.party_scanner.header_px).range(0..=120));
+                    ui.label("指定槽位(0=自動):");
+                    ui.add(egui::DragValue::new(&mut self.settings_draft.party_support.support_slot).range(0..=5));
+                });
+            });
+
+            self.render_combat_settings_extra(ui);
+
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                if ui
+                    .add(
+                        egui::Button::new("💾 驗證並無損儲存至 config.json")
+                            .fill(Palette::GREEN)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    if let Some(e) = self.cs_first_error() {
+                        self.settings_save_hint = format!("❌ 存檔中止：{}", e);
+                        return;
+                    }
+                    let Some(cfg_path) = self.loaded_config.source_path.clone() else {
+                        self.settings_save_hint = "找不到 python/config.json，無法存檔。".to_owned();
+                        return;
+                    };
+                    let Some(bdir) = backup_directory() else {
+                        self.settings_save_hint = "找不到 backups 備份目錄，為確保安全已中止存檔。".to_owned();
+                        return;
+                    };
+                    match save_runtime_settings_safely(
+                        &cfg_path,
+                        &bdir,
+                        &self.settings_draft_profile,
+                        &self.settings_draft,
+                    ) {
+                        Ok(backup_path) => {
+                            let bname = backup_path
+                                .file_name()
+                                .and_then(|s| s.to_str())
+                                .unwrap_or("備份完成");
+                            let running_note = if self.vision.is_combat_running() {
+                                "（戰鬥循環執行中，重啟循環即可套用新參數）"
+                            } else {
+                                ""
+                            };
+                            self.settings_save_hint = format!(
+                                "✅ 已驗證並無損存檔！自動備份：{}{}",
+                                bname, running_note
+                            );
+                            self.push_log(format!("[安全存檔] {}", self.settings_save_hint));
+                            self.backup_files = list_backups();
+                            self.reload_config();
+                        }
+                        Err(err) => {
+                            self.settings_save_hint = format!("❌ 存檔中止：{}", err);
+                            self.push_log(format!("[安全存檔失敗] {}", err));
+                        }
+                    }
+                }
+                if ui
+                    .add(
+                        egui::Button::new("↺ 還原為目前設定檔")
+                            .fill(Palette::BG_BTN)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    self.sync_settings_draft_from_active();
+                    self.settings_save_hint = "已還原為目前 config.json 內的設定值。".to_owned();
+                }
+            });
+            if !self.settings_save_hint.is_empty() {
+                ui.add_space(4.0);
+                let col = if self.settings_save_hint.starts_with('❌') {
+                    Palette::RED
+                } else {
+                    Palette::GREEN
+                };
+                ui.label(RichText::new(&self.settings_save_hint).size(11.5).color(col));
+            }
+        });
+        ui.add_space(10.0);
+
+        // 卡片 1：區網探索 ESP32 裝置
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("區網自動探索 ESP32（UDP Discover）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let scan_btn = egui::Button::new(
+                        RichText::new(if self.lan_discoverer.scanning {
+                            "掃描中…"
+                        } else {
+                            "掃描區網 ESP32"
+                        })
+                        .strong()
+                        .color(Color32::WHITE),
+                    )
+                    .fill(Palette::ACCENT);
+                    if ui
+                        .add_enabled(!self.lan_discoverer.scanning, scan_btn)
+                        .clicked()
+                    {
+                        let port = self.udp_port_str.trim().parse::<u16>().unwrap_or(8888);
+                        self.lan_discoverer.start_scan(port);
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new(&self.lan_discoverer.status)
+                    .size(12.0)
+                    .color(Palette::FG_MUTED),
+            );
+            let mut apply_ip: Option<(String, u16)> = None;
+            for dev in &self.lan_discoverer.devices {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(format!("● {}:{} — {}", dev.ip, dev.port, dev.summary))
+                            .color(Palette::GREEN),
+                    );
+                    if ui
+                        .add_enabled(!self.transport.is_open(), egui::Button::new("套用此 IP"))
+                        .clicked()
+                    {
+                        apply_ip = Some((dev.ip.clone(), dev.port));
+                    }
+                });
+            }
+            if let Some((ip, port)) = apply_ip {
+                self.udp_host = ip.clone();
+                self.udp_port_str = port.to_string();
+                self.hardware_hint = format!("已套用 ESP32 IP：{}:{}", ip, port);
+            }
+        });
+
+        ui.add_space(10.0);
+
+        // 卡片 2：LCD 顯示測試與 Wi-Fi 設定推送
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("ESP32 LCD 測試與 Wi-Fi 設定（密碼不寫入日誌）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.label("LCD 測試訊息：");
+                ui.add(egui::TextEdit::singleline(&mut self.lcd_test_msg).desired_width(220.0));
+                if ui.add_enabled(can_send, egui::Button::new("發送 LCD 測試")).clicked() {
+                    match cmd_lcd_test(&self.lcd_test_msg) {
+                        Ok(cmd) => match self.transport.send_command(&cmd, "Hardware.lcd_test") {
+                            Ok(_) => self.hardware_hint = "已發送 LCD 測試訊息。".to_owned(),
+                            Err(e) => self.hardware_hint = format!("送出失敗：{}", e),
+                        },
+                        Err(e) => self.hardware_hint = format!("格式錯誤：{}", e),
+                    }
+                }
+            });
+
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.label("Wi-Fi SSID：");
+                ui.add(egui::TextEdit::singleline(&mut self.wifi_ssid).desired_width(150.0));
+                ui.label("密碼：");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.wifi_password)
+                        .password(true)
+                        .desired_width(150.0),
+                );
+                if ui.add_enabled(can_send, egui::Button::new("推送 Wi-Fi 設定")).clicked() {
+                    match cmd_wifi_set(&self.wifi_ssid, &self.wifi_password) {
+                        Ok(cmd) => match self.transport.send_command(&cmd, "Hardware.wifi_set") {
+                            Ok(_) => {
+                                self.wifi_password.clear();
+                                self.hardware_hint =
+                                    "已排入 Wi-Fi 設定（密碼已從記憶體清除且未記錄於日誌）。".to_owned();
+                            }
+                            Err(e) => self.hardware_hint = format!("送出失敗：{}", e),
+                        },
+                        Err(e) => self.hardware_hint = format!("格式錯誤：{}", e),
+                    }
+                }
+            });
+
+            if !self.hardware_hint.is_empty() {
+                ui.add_space(6.0);
+                ui.label(RichText::new(&self.hardware_hint).color(Palette::CYAN));
+            }
+        });
+
+        ui.add_space(10.0);
+
+        // 卡片 3：設定檔安全備份（不覆寫原檔）
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("python/config.json 安全備份快照（唯讀建立新檔）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("重新整理備份清單").clicked() {
+                        self.backup_files = list_backups();
+                    }
+                    if ui.button("立即建立備份快照").clicked() {
+                        if let (Some(src), Some(dir)) =
+                            (self.loaded_config.source_path.clone(), self.settings_backup_dir())
+                        {
+                            // 與 Python 版相同的 .wowbackup.json 格式，兩版都能還原
+                            match profile_admin::create_envelope_backup(&src, &dir) {
+                                Ok(out) => {
+                                    self.backup_files = list_backups();
+                                    self.hardware_hint =
+                                        format!("已建立備份：{}", out.display());
+                                    self.push_log(format!("[備份] 已建立 {}", out.display()));
+                                }
+                                Err(e) => self.hardware_hint = format!("備份失敗：{}", e),
+                            }
+                        } else {
+                            self.hardware_hint = "找不到 python/config.json 來源檔案。".to_owned();
+                        }
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            if self.backup_files.is_empty() {
+                ui.label(RichText::new("目前備份目錄尚無備份檔。").color(Palette::FG_MUTED));
+            } else {
+                for p in self.backup_files.iter().take(8) {
+                    ui.label(
+                        RichText::new(format!("  • {}", p.display()))
+                            .size(11.5)
+                            .monospace()
+                            .color(Palette::FG_MUTED),
+                    );
+                }
+            }
+            ui.add_space(8.0);
+            self.render_restore_controls(ui);
+        });
+    }
+
+    /// 還原備份（Python／Rust 共用格式＋Rust 自動備份），需按兩次確認
+    pub(crate) fn render_restore_controls(&mut self, ui: &mut egui::Ui) {
+        ui.label(
+            RichText::new("還原設定：會取代全部 Profile、職業與專精設定；目前設定會先自動備份。")
+                .color(Palette::FG_MUTED),
+        );
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("🔍 掃描可還原的備份").clicked() {
+                let mut dirs = Vec::new();
+                if let Some(d) = self.settings_backup_dir() {
+                    dirs.push(d);
+                }
+                if let Some(d) = backup_directory() {
+                    dirs.push(d);
+                }
+                self.restore_candidates = profile_admin::list_restorable_backups(&dirs);
+                self.restore_pick = 0;
+                self.restore_armed = false;
+                self.hardware_hint = format!("找到 {} 份備份。", self.restore_candidates.len());
+            }
+            if !self.restore_candidates.is_empty() {
+                let label = |p: &PathBuf| {
+                    p.file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("backup")
+                        .to_owned()
+                };
+                let prev = self.restore_pick;
+                egui::ComboBox::from_id_salt("restore_pick")
+                    .width(320.0)
+                    .selected_text(label(&self.restore_candidates[self.restore_pick]))
+                    .show_ui(ui, |ui| {
+                        for (i, p) in self.restore_candidates.iter().enumerate() {
+                            ui.selectable_value(&mut self.restore_pick, i, label(p));
+                        }
+                    });
+                if prev != self.restore_pick {
+                    self.restore_armed = false;
+                }
+                let btn = if self.restore_armed {
+                    RichText::new("確定還原？再按一次").color(Palette::GOLD)
+                } else {
+                    RichText::new("↩ 還原選取的備份")
+                };
+                if ui.button(btn).clicked() {
+                    if let Some(reason) = self.config_admin_blocker() {
+                        self.hardware_hint = reason.to_owned();
+                    } else if !self.restore_armed {
+                        match profile_admin::read_backup(&self.restore_candidates[self.restore_pick]) {
+                            Ok(_) => self.restore_armed = true,
+                            Err(e) => self.hardware_hint = format!("這份備份不能用：{}", e),
+                        }
+                    } else {
+                        self.restore_armed = false;
+                        let backup = self.restore_candidates[self.restore_pick].clone();
+                        match (self.loaded_config.source_path.clone(), self.settings_backup_dir()) {
+                            (Some(cfg), Some(dir)) => {
+                                match profile_admin::restore_backup(&cfg, &backup, &dir) {
+                                    Ok(safety) => {
+                                        self.selected_profile.clear();
+                                        self.reload_config();
+                                        self.refresh_eab_summary();
+                                        self.hardware_hint = format!(
+                                            "已還原；監控與 UDP 維持停止。還原前的安全備份：{}",
+                                            safety.display()
+                                        );
+                                        self.push_log(format!("[還原] {}", self.hardware_hint));
+                                    }
+                                    Err(e) => self.hardware_hint = format!("還原失敗（原設定未變）：{}", e),
+                                }
+                            }
+                            _ => self.hardware_hint = "找不到 python/config.json。".to_owned(),
+                        }
+                    }
+                }
+            }
+        });
+    }
+}

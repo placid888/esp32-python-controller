@@ -97,11 +97,126 @@
 - [x] 實作 `wow_combatlog.rs`（唯讀尾端 4MB 高速解析魔獸 `WoWCombatLog-*.txt` 最新一場真實 DPS／總傷／爆擊率／斷法／前 4 名技能，支援一鍵推播至 ESP32 LCD）
 - [x] 實作 `class_presets.rs`（全 13 職業 × 39 專精 12.1 Midnight 循環速查，整合至「技能與採色」分頁）
 
-### Phase 17：最終收官大滿貫（100% 移植達標）
+### Phase 17：插件同步、亮度校正與快速導覽
 - [x] 實作 `addon_sync.rs`（魔獸插件一鍵比對、強制備份與安全同步至 `_retail_\Interface\AddOns\ESP32AssistBlocks`）
 - [x] 實作 `brightness_cal.rs`（暗態／亮態亮度門檻自動校正助手＋低對比度警告）
 - [x] 擴充 `vision.rs` 完整支援 `wow_client` 相對視窗座標換算（移除最後一處佔位註解）
 - [x] 整合互動式「❓ 快速導覽與快捷鍵一覽」彈窗至頂部標題列
+
+---
+
+### Phase 18：送鍵與急停改走背景執行緒、移除公開 IP（2026-12-12）
+- [x] 移除程式碼中的實際區網 IP：UDP 預設值改為空白並顯示提示文字，測試改用文件專用位址 `192.0.2.10`（**已推送的 Git 歷史仍保留舊值**）
+- [x] `transport.rs` 新增跨執行緒共用的 `CommandSink`，Dry Run／未連線／斷線／佇列滿規則與 `send_command` 相同
+- [x] 戰鬥執行緒直接把按鍵排進 UDP 佇列，不再等 UI 每 50ms 一次的畫面更新；UI 只負責記錄與日誌
+- [x] 全域熱鍵直接處理：戰鬥中按 `Delete` 立刻停止送鍵、AoE 熱鍵直接切換、`F12` 立刻停止並送出 `release_all`，再通知 UI 收尾
+- [x] 背景執行緒有事件時主動喚醒 UI 重繪
+- [x] `VisionMonitor::is_running()` 改看執行緒是否真的還活著；戰鬥執行緒自行結束時 UI 自動收尾並存檔戰鬥紀錄
+- [x] 新增 5 個測試（共 59 個通過）；release 編譯與 6 秒啟動冒煙測試通過
+- [ ] 實機驗證：視窗最小化時送鍵與 F12 急停是否正常、送鍵延遲是否改善（尚未在遊戲中測試）
+
+### Phase 19：補齊未移植模組（2026-12-12，批次 1～11 完成，未 commit）
+- [x] 設定管理（`profile_store` / `settings_backup`）→ `profile_admin.rs`：Profile 複製新增、改名、刪除、寫回 `last_used`、切換職業專精；備份改用與 Python 相同的 `.wowbackup.json`（SHA-256）格式，可還原 Python／Rust 備份及 Rust 自動備份；修改前必備份、寫入前比對雜湊避免覆蓋 Python 剛存的內容；`serde_json` 開啟 `preserve_order` 保留欄位順序
+- [x] 傷害結算色條（`damage_strip`）→ `damage_strip.rs`：解碼、分頁收齊、補寫到剛結束的戰鬥紀錄、戰報與 LCD 沒有 /combatlog 時改用它的 DPS／總傷；身分色條解碼抽成共用 `decode_frame_cells`
+- [x] 跨場分析（`combat_optimizer`）→ `combat_optimizer.rs`：依職業專精／分類彙整、移動擬合站立秒數、連點冗餘建議、一鍵調高防連發冷卻、歸零戰鬥紀錄（按兩次確認）
+- [x] Rust 戰鬥紀錄 meta 補 `class_id` / `spec_id`，Python 戰報也能分組
+- [x] 職業循環一鍵套用（`class_logic_presets` + `class_logic_ui` + `wow_spellbook.get_spells`）→ `class_logic.rs`、`class_logic_ui.rs`：
+  - 靜態資料（39 專精邏輯、技能書、AoE 推薦順序、天賦熱鍵、施法資料、12.1 技能名稱表）由 `tools/export_class_logic_data.py` 匯出成 `data/class_logic_data.json`（約 290 KB）內嵌，執行時不需要 Python；Python 資料更新後重跑匯出腳本
+  - 移植專精參數驗證、統一分區（1~0、Shift+1~0：群怪／擴充／驅散控場機動／巨集）、/eab 規則、群怪白名單、循環說明鍵位改寫、/eab 內建巨集自動帶入（含自動按安全檢查）、`Pending.lua` 產生與寫入（先自動同步插件、保留 PendingCombatLog）
+  - 一鍵套用：寫回 config.json（先備份到 `python/backups/`）、只啟用已解鎖輸出鍵、第二排依開關建立／停用、存專精參數、反射守護鍵、群怪白名單；套用後排程遊戲重新載入
+  - 角色等級與版本共用 Python 的 `guide_state.json`
+  - 「技能與採色」分頁的靜態速查卡改成可調參數、預覽 20 格擺位與 Icy Veins 循環說明的卡片
+- [x] 遊戲按鍵綁定（`game_bindings` + `hid_keys` + `eab_sync.choose_enemy_count_block`）→ `game_bindings.rs`
+- [x] /eab 內建巨集庫解析（`eab_macros_parser.parse_builtin_macros_lua`）→ `class_logic::parse_builtin_macros_lua`（`eab_sync` 新增共用的 `parse_lua_table_after`、數字鍵排序 `lua_array_values`，字串支援 `\r`）
+- [x] 傷害結算改顯示台服技能名稱、對到的鍵位與每次施放平均傷害（對齊 `combat_efficiency.damage_breakdown`）
+- [x] 技能計算器（`skill_calc` + `skill_calc_ui`）→ `skill_calc.rs` 與職業循環卡片下方的「技能計算」卡：四種情境（站樁／高機動／練等快殺／精英長戰）、每鍵權重與打得完比例、平常／王戰兩套順序一鍵套用（讀條技一律加「移動中不放」、寫 `skill_priority`、`boss_priority.skill_priority`、`skill_calc` 紀錄）與還原上一套；確認對話框改成「再按一次確認」
+- [x] 跨場分析補上每鍵每次施放平均傷害（`avg_dmg_by_key`），技能計算可勾選「用實測傷害校正權重」（Python 介面沒有這個入口，屬新增）
+  - Python `combat_optimizer` 傷害色條那一支讀 `sp['damage']`，但 `damage_breakdown` 的欄位叫 `amount`，所以永遠累計不到；Rust 照原本意圖讀傷害量。/combatlog 那一支行為相同
+- [x] 職業天賦頁（`rogue_talent_guide`）→ `talent_guide.rs`、`talent_guide_ui.rs`：職業循環卡片的「🌳 天賦頁」開獨立視窗；三棵天賦樹（通用／英雄／專精）依等級標示建議點數、/eab 快照已學會／待點、點格子看說明；階段攻略、1~0 配鍵建議、/eab 連動檢查清單；套用流派配鍵（先備份，寫目前 Profile 選的專精，同步 Pending.lua）
+  - 天賦資料（`python/data/*_talents.json`，約 2.6 MB）執行時直接讀，不內嵌
+  - 對照答案由 `tools/export_talent_golden.py` 產生 `data/talent_golden.json`：13 職業全部專精與流派 × 4 個等級 × 5 種 /eab 狀態的檢查清單、Pending.lua（存 SHA-256）、點數分配，以及 4524 筆名稱換行，全部一致
+  - 套用確認改成「再按一次」；寫入 Pending.lua 改用共用函式（會先同步插件、保留 PendingCombatLog）
+  - `spec_data`（Python 設定樹轉舊版平面設定）不需要移植：Rust `config.rs` 直接讀樹狀設定，Python `ensure_tree` 已把 13 職業全部專精寫進 config.json
+- [x] 技能表編輯（`spec_ui.open_spellbook_editor` + `wow_spellbook.save/reset_custom_spec_spells`）→ `spellbook_editor.rs`：職業循環卡片「✏️ 編輯技能表」，新增／修改／刪除（最多 10 列）、驗證規則相同、寫 `python/custom_spellbook.json`（與 Python 共用、相同 JSON 格式），存檔後職業循環與技能計算立即改用
+- [x] 單點 6 色 WA 色塊（`spec_ui.open_wa_six_color_dialog`）→ 同檔「🎨 單點 6 色 WA」：Python 是改表單後要再按「儲存設定」，Rust 版直接備份並寫入 config.json
+- 技能書卡片（`spec_ui.create_spellbook_card` 的已解鎖技能、即將解鎖、全等級總覽）與「一鍵套用建議快捷鍵」：由職業循環卡片的 20 格預覽與一鍵套用取代，不另外移植
+- [x] 視覺化 20 格技能條（`action_bar_designer_ui`）→ `bar_designer.rs`、`bar_designer_ui.rs`：職業循環卡片「🎮 20 格技能條」；兩排 20 格拖曳交換、右鍵清空、選中格情境規則（自動情境／免射程／參與亮燈）、技能與巨集庫（本職業／通用／遊戲自建 /m／本專精技能／全部，可搜尋、雙擊放入）、重載建議、同步（先備份，寫節點、第二排座標、群怪白名單、`_custom_bars`，再寫 Pending.lua 含按鍵綁定與 /eab 色塊需求）；同步確認改成「再按一次」
+- [x] 魔獸自建巨集 `macros-cache.txt`（`eab_macros_parser.parse_wow_macros_cache` / `load_wow_custom_macros`）→ `bar_designer::parse_wow_macros_cache`、`load_wow_custom_macros`
+  - 對照答案 `tools/export_bar_golden.py` → `data/bar_golden.json`：13 職業全部專精 × Lv.5／30／90 × 預設／關閉巨集與輔助鍵，共 240 組預設 20 格與規則，以及 macros-cache 範例解析，全部一致
+- [x] 插件 token 與套用時間改用本機時間（`GetLocalTime`），與 Python 一致
+- 驗證方式：匯出腳本同時產生 `data/class_logic_golden.json`（13 職業 × 全專精 × Lv.5／30／90 × 預設／全反向參數，共 240 組 Python 實際輸出），Rust 測試逐組比對參數、20 格擺位、規則、群怪白名單、說明文字與巨集帶入，全部一致；也故意改壞一行確認比對會抓到。技能計算另有 13 職業 × 全專精 × Lv.30／90 × 4 情境（高機動多一組 0.8 秒站立）的 Python 輸出，比對順序、說明、打得完比例與表格每一欄，全部一致
+- 已知落差：
+  - 獵人鋒銳射擊節奏與獵人印記偵測的設定控制項沒有放進這張卡片（批次 10 已放到「進階安全與戰術參數」）
+- [x] 釣魚拾取清單（`wow_loot_tracker` 與 `uac_fishing_monitor` 拾取部分）→ `loot_tracker.rs`、`loot_ui.rs`：自動釣魚頁新卡片；讀 `Logs\WoWChatLog.txt`（先找 SavedVariables 所在版本目錄）、載入歷史、清空、統計數量與佔比、寫 `fishing_debug/uac_fishing_loot.csv`；插件拾取色塊（身分色塊下方 10px，magic 0x4C）有新序號就推 ESP32 釣魚畫面拾取行與大字（含品質顏色）；「歸零統計」一併清空。只在自動釣魚頁或 ESP32 釣魚啟動時輪詢（色塊 0.3 秒、聊天紀錄 0.8 秒）
+  - 聊天紀錄解析對照 Python 正規式的 13 種寫法（含中括號失敗退回純文字），全部一致
+- [x] 移動偵測（`movement_probe`）→ `diagnostics::is_moving`；戰鬥紀錄 frame 補上 `active`（有取樣戰鬥節點用它，否則用有目標）與 `moving`。之前 Rust frame 沒有 `active`，戰報的移動中斷統計一直是空的
+- [x] 診斷紀錄（`target_diagnostics`、`dry_monitor` 的紀錄部分、`log_rotate`）→ `diagnostics.rs`：`diagnostics/node_target_runtime.jsonl`（節點狀態改變或每 0.75 秒、送鍵 DISPATCH_TRACE、開始／停止）、Dry Run 時另寫 `dry_monitor_runtime.jsonl`（STATE、WOULD_SEND、MONITOR_STOP 含次數）；超過 5 MB 輪替 `.1`；背景執行緒寫檔，佇列滿就丟棄
+  - 差異：Rust 從 UI 執行緒的視覺快照取樣（受畫面更新頻率限制），不是每個 25ms 節拍；WOULD_SEND 不再重新驗證閘門（Rust 戰鬥執行緒已決定送出），改附上最近一次狀態
+- [x] 不需移植：`focus_digits`／`focus_monitor`（沒被任何地方引用的集中值讀取原型）；`mark_trace` 的獵人標記轉換細節（Rust 標記開場在戰鬥執行緒內，`Node_Mark` 取樣已由節點診斷紀錄涵蓋）
+- [x] 互動式新手導覽（`guided_tour`）→ `guided_tour.rs`：「❓ 導覽」視窗新增「🎓 開始互動導覽」；7 步依序切換到對應分頁，導覽卡內播放擬真魔獸畫面動畫（技能優先、F8 採集、施法防打斷、實戰），每步 6.5 秒自動前進，可暫停、上一步、下一步、Esc 關閉。步驟文字改成 Rust 介面的按鈕名稱
+  - 差異：沒有畫整個主視窗的透明浮層與移動指標／高亮框（egui 無法跨元件定位），改在說明裡指出按鈕位置
+- [x] 離線 WA 6 色模擬器（`wa_simulator_ui`）→ `guided_tour.rs`：F8 採集卡片「🧪 離線 WA 測試」；置頂無邊框 44×44 色塊（預設對準 Skill_1），7 色按鈕、移動座標、每秒自動輪播
+- [x] 不需移植：`windows_automation_tutorial`（沒被 GUI 引用的獨立教學腳本）
+- 驗證：97 個測試通過，編譯零警告；尚未在遊戲中測試；天賦頁、20 格技能條、技能表編輯、拾取卡片、導覽與 WA 模擬器都還沒目視檢查排版；WA 色塊在高 DPI／多螢幕下的實際位置要實測
+- [x] 獵人印記原生目標圖示偵測（`mark_icon`）→ `mark_icon.rs`：範本（55×55）與 Pillow 雙線性縮放、正規化相關比對、門檻與 R 通道下限完全照 Python；`tools/export_mark_icon_data.py` 匯出範本與對照答案（10 種縮放尺寸逐像素一致、8 組合成比對、ROI 解析）。戰鬥執行緒依 `hunter_mark_detect_mode` 決定印記判斷：`wa_node` 只看 WA 綠方塊、`debuff_icon` 只看圖示、`both` 兩者任一（WA 已亮就不再截圖）
+- [x] AoE 自動換目標（`aoe_mode.AoeTargetController`）→ `decision::AoeTabScheduler`：戰鬥中目標死亡／消失時，依緩衝、重試間隔、上限次數送 `tab_key`（預設 f11）；不清除技能冷卻
+- [x] AoE 脫戰自動回單體改成與 Python 相同：這次開啟 AoE 後有進過戰鬥，脫戰才開始倒數（之前一開 AoE 就可能倒數）
+- [x] profile_ui／spec_ui 補完 → `combat_settings.rs`（邏輯）、`combat_settings_ui.rs`（介面，放在「進階安全與戰術參數」存檔按鈕上方）：
+  - 開戰模式（自動開戰／手動第一下）、1~0 技能順序小格子與還原預設
+  - 王戰順位、RGB、容差、測試按鈕、WeakAuras 設定教學視窗；驅散色塊 X／Y／RGB、測試按鈕、各職業驅散提示；施法條測試按鈕
+  - 獵人：印記模式中文標籤、偵測方式、圖示區 ROI（可用 F8 框選）、圖示大小與門檻、測試圖示偵測；鋒銳射擊節奏 5 種預設與套用（雙優先會在插隊規則最前面加一條），條件式插隊狀態文字
+  - 完整 AoE 設定：啟用、切換熱鍵、白名單（含 S1～S0）、提示音、自動換目標與換目標鍵／緩衝／重試／上限、脫戰回單體與延遲、大字提示開關與座標、自動判別群怪隻數與進出延遲、安全換目標巨集教學
+  - 小隊：隊友 1~5 選取鍵、群補人數、套用專精建議策略、專精提示、F8 兩點框選血條 ROI（寫入並標記已校準）、掃描測試（有讀到血條即標記已校準）
+  - 節點表編輯：Node_Target、1~0、S1～S0、Node_Combat、Node_Mark 的啟用／座標／門檻／延遲／模式，進階欄位 RGB／容差／取樣／比例，只顯示已啟用；閘門寫職業共用（專精有覆寫時一併更新），技能寫目前專精，沒用到的第二排不建立
+  - 🪪 抓取遊戲人物：先讀即時身分色條，讀不到再讀 SavedVariables 的 lastPlayer／playerSnapshot；切到（或建立）同名 Profile、選好職業專精並同步角色等級
+  - 職業循環卡片：等級 −1／+1／+5 按鈕；選經典服時提示該職業不在經典服
+  - 存檔（`save_runtime_settings_safely`）補寫：王戰 RGB 與順位、驅散 X／Y／RGB、印記偵測欄位、隊友鍵與 ROI 校準旗標、群補人數、技能順序、完整 AoE 設定；存檔前先驗證，任何文字欄格式錯誤就不存
+  - 對照答案 `tools/export_combat_settings_golden.py` → `data/combat_settings_golden.json`：技能順序與 AoE 白名單解析、換目標鍵、熱鍵標準寫法（Rust 熱鍵改成固定 Ctrl+Alt+Shift 順序與 Python 一致）、隊友鍵、AoE 範圍驗證、鋒銳射擊預設與插隊規則，全部一致
+- [x] class_registry：職業／專精清單、經典服可用與否已在 `class_logic_data.json`；補上專精預設小隊策略、策略提示與預設群組
+- 與 Python 的差異：
+  - 測試按鈕：Python 隱藏視窗 250ms 後擷取；Rust 延遲 3 秒擷取，讓使用者自己切回遊戲
+  - 小隊 ROI 與印記圖示區：Python 拖曳全螢幕框選；Rust 用 F8 在兩個對角各按一次
+  - 存檔：Python 改欄位即自動存；Rust 按「💾 驗證並無損儲存」才存。鋒銳射擊節奏、節點表、抓取遊戲人物則按下即備份並寫入（會重新載入，未存的欄位會被還原）
+  - AoE 畫面大字浮層：批次 11 已補（見下）；拖曳後的座標要按存檔才記住（Python 放開滑鼠即存）
+- 驗證：111 個測試通過，編譯零警告；新介面尚未目視檢查排版，也尚未在遊戲中測試
+- [x] 批次 11（收尾）：
+  - AoE 狀態浮層（Python `AoeStatusOverlay`）→ `combat_settings_ui::render_aoe_overlay`：置頂無邊框，鎖定時滑鼠點擊穿透；戰鬥循環中且 AoE 開啟才顯示，文字與配色依狀態（換目標中 n/上限、達上限請手動選怪、一般／含換目標鍵）；「✥ 調整浮層位置」解鎖後可拖曳，座標以實體像素存回草稿；X 為 -1 時置中。戰鬥執行緒快照新增換目標狀態（等待中、次數、達上限）
+  - 「進階戰術」區原本的印記模式下拉（英文代號）移除，改由獵人區塊的中文選單設定
+  - 魔獸安裝目錄統一由 `wow_paths.rs` 提供：環境變數 `ESP32_WOW_ROOT`（可用 `;` 分隔）→ 登錄檔 Blizzard `InstallPath` → 常見路徑；`addon_sync`、`eab_sync`、`version_info`、`wow_combatlog`、`loot_tracker` 不再各自寫死。Python 沒有對應的設定欄位，所以不寫進 config.json
+  - 戰術插隊順序抽成 `decision::pick_tactical`（小隊支援 > 緊急反射 > 優先驅散 > 獵人印記 > 補師協助 > AoE 換目標 > 一般循環），前面有結果就不再呼叫後面的判斷；戰鬥執行緒改用它，各分支內容不變；新增順序與短路測試
+  - `main.rs` 拆檔：各分頁的 `render_*` 搬到 `src/ui/`（dashboard、versions、skills、fishing、profession、settings、reports、mini_hud、chrome），內容未改；`main.rs` 由約 4950 行降到約 1390 行
+  - 驗證：114 個測試通過，編譯零警告
+- [x] 批次 12（排版自檢）：
+  - `ui_snapshot.rs` 截圖模式：環境變數 `ESP32_UI_SNAPSHOT=<資料夾>`，逐頁逐段截圖存 PNG 後自動關閉（不啟動熱鍵）
+  - 修正主控台一鍵場景列被標題列右側按鈕擠成直排
+  - 修正 16 個字型缺字符號，移除 U+FE0F
+  - 驗證：114 個測試通過，編譯零警告，全部分頁截圖目視正常
+- [x] 批次 13～18（實機測試回饋）：
+  - 13：初始化 UDP 後補送 LCD 設定與中文身分；正式版不開命令視窗；Profile 下拉顯示職業・專精・等級；畫面英文代號中文化（`zh.rs`）
+  - 14：主控台可直接切換「自動開戰／手動第一下」並存檔
+  - 15：盜賊新手期鍵 2 依法術書改為「Lv.6 前偷襲、Lv.7 起伏擊」
+  - 16：讀遊戲存檔已學技能（`knownSpells`），斷法／保命／驅散學會就放、自動開反射守護與插件色塊；盜賊新手期加腳踢（7）、赤紅藥瓶（9）
+  - 17：UDP 連線中也能抓角色等級；技能頁新增「👤 抓遊戲等級」
+  - 18：插件 BarApply 把 1~0 複製到潛行／變身快捷列（盜賊、德魯伊）
+  - 驗證：119 個測試通過，編譯零警告；遊戲內行為待實測
+
+---
+
+## Python 模組對照（2026-12-12 檢查）
+
+> Phase 17 原本標示「100% 移植」，實際對照 `python/*.py` 後仍有下列模組沒有 Rust 對應版本。
+
+| 狀態 | Python 模組 |
+|---|---|
+| 已移植 | transport、firmware_replies、vision／detector、decision、heartbeat_guard、identity_guard、cast_guard、reflex_guard、dispel_guard、boss_priority、priority_boost、mark_opener、party_healer、scene_modes、profession_assist、aoe_mode（含自動判別）、combat_efficiency、combat_recorder、combat_report、wow_combatlog、eab_sync、audio_switcher、game_reload、mini_hud、lcd 同步、brightness_calibration、version_info |
+| Phase 19 已補 | profile_store／settings_backup（Profile 管理與備份還原）、damage_strip、combat_optimizer、class_logic_presets／class_logic_ui（一鍵套用）、wow_spellbook.get_spells、game_bindings、hid_keys、eab_macros_parser 的巨集庫解析、skill_calc／skill_calc_ui、rogue_talent_guide、技能表編輯、6 色 WA、action_bar_designer_ui、macros-cache 讀取、wow_loot_tracker、movement_probe、target_diagnostics、dry_monitor（紀錄部分）、log_rotate、guided_tour、wa_simulator_ui、mark_icon、aoe_mode 自動換目標、profile_ui／spec_ui 欄位與按鈕、class_registry 小隊策略欄位；spec_data、focus_digits／focus_monitor、windows_automation_tutorial 不需移植 |
+| 未移植：其他 | 無；Python 模組已全部對照完 |
+
+## 後續建議
+- 升級相依套件：`eframe 0.31 → 0.38`、`windows 0.58 → 0.101`，並評估改用 edition 2024（尚未開始：egui 介面 API 改動多，升級後整個介面都要重新目視檢查，建議等這輪遊戲實測結束再做）
+- [x] 拆分 `main.rs` 為 `ui/` 一頁一檔（批次 11）
+- [x] 魔獸安裝目錄統一提供（批次 11，`wow_paths.rs`）
+- [x] 戰鬥決策優先順序測試（批次 11，`decision::pick_tactical`）
 
 ---
 

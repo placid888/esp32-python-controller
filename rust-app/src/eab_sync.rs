@@ -9,15 +9,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-const DEFAULT_WOW_ROOTS: [&str; 5] = [
-    r"D:\World of Warcraft",
-    r"C:\Program Files (x86)\World of Warcraft",
-    r"C:\Program Files\World of Warcraft",
-    r"C:\World of Warcraft",
-    r"E:\World of Warcraft",
-];
 
-const WOW_FLAVORS: [&str; 3] = ["_retail_", "_classic_", "_classic_era_"];
+use crate::wow_paths::WOW_FLAVORS;
 
 /// Lua 值型別
 #[derive(Debug, Clone, PartialEq)]
@@ -165,6 +158,7 @@ fn tokenize_lua(src: &str) -> Vec<Token> {
                         let next = bytes[i + 1] as char;
                         match next {
                             'n' => s.push('\n'),
+                            'r' => s.push('\r'),
                             't' => s.push('\t'),
                             '"' => s.push('"'),
                             '\\' => s.push('\\'),
@@ -315,13 +309,32 @@ pub fn parse_saved_variables_lua(text: &str) -> Result<BTreeMap<String, LuaValue
     }
 }
 
+/// 解析 `anchor` 後第一個 `{` 起的 Lua 表格（例如 `NS.BUILTIN_MACROS`）
+pub fn parse_lua_table_after(text: &str, anchor: &str) -> Result<BTreeMap<String, LuaValue>, String> {
+    let idx = text.find(anchor).ok_or_else(|| format!("找不到 {anchor}"))?;
+    let brace_rel = text[idx..].find('{').ok_or_else(|| format!("{anchor} 表格格式不完整"))?;
+    let tokens = tokenize_lua(&text[idx + brace_rel..]);
+    let mut pos = 0usize;
+    match parse_lua_value(&tokens, &mut pos) {
+        LuaValue::Table(map) => Ok(map),
+        _ => Err(format!("{anchor} 解析結果不是有效的資料表")),
+    }
+}
+
+/// 依數字鍵排序取出 Lua 陣列元素（BTreeMap 以字串排序，"10" 會排在 "2" 前面）
+pub fn lua_array_values(tbl: &BTreeMap<String, LuaValue>) -> Vec<(String, &LuaValue)> {
+    let mut out: Vec<(String, &LuaValue)> = tbl.iter().map(|(k, v)| (k.clone(), v)).collect();
+    out.sort_by_key(|(k, _)| (k.parse::<i64>().map(|n| (0, n)).unwrap_or((1, 0)), k.clone()));
+    out
+}
+
 /// 自動尋找本機魔獸安裝目錄中最新更新的 `ESP32AssistBlocks.lua`
 pub fn find_saved_variables() -> Option<PathBuf> {
     let mut best: Option<(SystemTime, PathBuf)> = None;
 
-    for root in DEFAULT_WOW_ROOTS {
+    for root in crate::wow_paths::candidate_roots() {
         for flavor in WOW_FLAVORS {
-            let acc_dir = Path::new(root).join(flavor).join("WTF").join("Account");
+            let acc_dir = root.join(flavor).join("WTF").join("Account");
             let Ok(entries) = std::fs::read_dir(&acc_dir) else {
                 continue;
             };

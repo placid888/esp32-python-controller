@@ -11,20 +11,9 @@ use std::time::UNIX_EPOCH;
 pub const RUST_APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const PYTHON_BASELINE: &str = "v4.4.0 (58d4200)";
 
-const WOW_FLAVORS: [&str; 3] = ["_retail_", "_classic_", "_classic_era_"];
+use crate::wow_paths::WOW_FLAVORS;
 
 /// 預設魔獸主程式搜尋根目錄（與 Python `eab_sync.py` 一致）
-const DEFAULT_WOW_ROOTS: [&str; 9] = [
-    r"C:\Program Files (x86)\World of Warcraft",
-    r"C:\Program Files\World of Warcraft",
-    r"C:\World of Warcraft",
-    r"D:\World of Warcraft",
-    r"D:\Games\World of Warcraft",
-    r"D:\Blizzard\World of Warcraft",
-    r"E:\World of Warcraft",
-    r"E:\Games\World of Warcraft",
-    r"F:\World of Warcraft",
-];
 
 #[derive(Debug, Clone)]
 pub struct AppVersionInfo {
@@ -112,10 +101,15 @@ pub fn parse_lcd_version_from_c(source: &str) -> Option<u32> {
 }
 
 fn run_git(repo_root: &Path, args: &[&str]) -> Result<String, String> {
-    let output = Command::new("git")
-        .arg("-C")
-        .arg(repo_root)
-        .args(args)
+    let mut cmd = Command::new("git");
+    cmd.arg("-C").arg(repo_root).args(args);
+    #[cfg(windows)]
+    {
+        // 視窗程式模式下呼叫 git 不要閃出命令視窗（CREATE_NO_WINDOW）
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let output = cmd
         .output()
         .map_err(|err| format!("無法執行 git：{}", err))?;
     if !output.status.success() {
@@ -334,9 +328,7 @@ pub fn collect_addon_info_in(roots: &[PathBuf], extra_wow_roots: &[PathBuf]) -> 
     // 掃描本機魔獸目錄中已安裝的插件版本
     let mut seen = HashSet::new();
     let mut search_roots: Vec<PathBuf> = extra_wow_roots.to_vec();
-    for r in DEFAULT_WOW_ROOTS {
-        search_roots.push(PathBuf::from(r));
-    }
+    search_roots.extend(crate::wow_paths::candidate_roots());
 
     for wow_root in search_roots {
         if !wow_root.is_dir() {

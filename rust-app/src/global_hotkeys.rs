@@ -5,6 +5,9 @@
 //! - 註冊 AoE 切換鍵（預設 `F7`，可由 Profile `aoe_mode.hotkey` 指定；避開保留鍵 `F8/F9/F10/F12`）。
 //! - 各自獨立註冊與回報錯誤，關閉或重啟時確實以 `WM_QUIT` 結束執行緒並 `UnregisterHotKey`。
 
+use crate::transport::CommandSink;
+use eframe::egui;
+use serde_json::json;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread::{self, JoinHandle};
@@ -24,13 +27,69 @@ pub struct ParsedHotkey {
 /// 全域戰鬥熱鍵事件（含 Phase 16 急停、迷你列、場景熱切換）
 #[derive(Debug, Clone)]
 pub enum GlobalHotkeyEvent {
+    /// 沒有戰鬥在跑：請 UI 依目前設定啟動戰鬥
     ToggleCombat,
+    /// 熱鍵執行緒已直接停止戰鬥送鍵，UI 只需收尾（停執行緒、存戰鬥紀錄）
+    CombatHalted,
+    /// 未設定直接處理時的後備：請 UI 切換 AoE
     ToggleAoe,
+    /// 熱鍵執行緒已直接切換 AoE，帶切換後狀態（UI 只負責提示音與日誌）
+    AoeToggled(bool),
+    /// 熱鍵執行緒已直接急停並送出 release_all，UI 再做完整安全停止
     EmergencyStop,
     ToggleMiniHud,
     SwitchScene(&'static str),
     Status(String),
     Warning(String),
+}
+
+/// 讓熱鍵執行緒不經 UI 直接處理的共用狀態
+///
+/// UI 卡頓或視窗最小化時，Delete 停止、AoE 切換與 F12 急停仍會立刻生效。
+#[derive(Clone)]
+pub struct HotkeyHooks {
+    pub sink: CommandSink,
+    pub halt: Arc<AtomicBool>,
+    pub combat_live: Arc<AtomicBool>,
+    pub aoe: Arc<AtomicBool>,
+    pub repaint: Option<egui::Context>,
+}
+
+/// 熱鍵種類（與 Windows 註冊細節分開，方便測試）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HotkeyAction {
+    Delete,
+    Aoe,
+    EmergencyStop,
+    MiniHud,
+    Scene(&'static str),
+}
+
+/// 處理一次熱鍵：能直接做的先做，再回傳要通知 UI 的事件
+pub fn handle_hotkey_action(action: HotkeyAction, hooks: Option<&HotkeyHooks>) -> GlobalHotkeyEvent {
+    match (action, hooks) {
+        (HotkeyAction::Delete, Some(h)) if h.combat_live.load(Ordering::SeqCst) => {
+            h.halt.store(true, Ordering::SeqCst);
+            GlobalHotkeyEvent::CombatHalted
+        }
+        (HotkeyAction::Delete, _) => GlobalHotkeyEvent::ToggleCombat,
+        (HotkeyAction::Aoe, Some(h)) => {
+            let now_active = !h.aoe.fetch_xor(true, Ordering::SeqCst);
+            GlobalHotkeyEvent::AoeToggled(now_active)
+        }
+        (HotkeyAction::Aoe, None) => GlobalHotkeyEvent::ToggleAoe,
+        (HotkeyAction::EmergencyStop, hooks) => {
+            if let Some(h) = hooks {
+                h.halt.store(true, Ordering::SeqCst);
+                let _ = h
+                    .sink
+                    .send(&json!({"action": "release_all"}), "Hotkey_F12_急停");
+            }
+            GlobalHotkeyEvent::EmergencyStop
+        }
+        (HotkeyAction::MiniHud, _) => GlobalHotkeyEvent::ToggleMiniHud,
+        (HotkeyAction::Scene(id), _) => GlobalHotkeyEvent::SwitchScene(id),
+    }
 }
 
 /// 在獨立背景執行緒播放短促 AoE 提示音（進 AoE 高音 980Hz、回單體低音 520Hz），絕不阻塞主迴圈
@@ -91,6 +150,9 @@ pub fn parse_hotkey_spec(spec: &str) -> Result<ParsedHotkey, String> {
             }
         }
     }
+
+    // 標準寫法固定 Ctrl+Alt+Shift 順序（與 Python parse_hotkey 相同）
+    mod_labels.sort_by_key(|m| ["Ctrl", "Alt", "Shift"].iter().position(|x| x == m));
 
     let main_tok = parts[parts.len() - 1];
     let lower = main_tok.to_ascii_lowercase();
@@ -168,6 +230,7 @@ pub struct GlobalHotkeyManager {
     event_rx: Option<mpsc::Receiver<GlobalHotkeyEvent>>,
     handle: Option<JoinHandle<()>>,
     active_aoe_spec: String,
+    hooks: Option<HotkeyHooks>,
 }
 
 impl GlobalHotkeyManager {
@@ -178,7 +241,13 @@ impl GlobalHotkeyManager {
             event_rx: None,
             handle: None,
             active_aoe_spec: String::new(),
+            hooks: None,
         }
+    }
+
+    /// 設定直接處理用的共用狀態；之後呼叫 `start` 才會生效
+    pub fn set_hooks(&mut self, hooks: HotkeyHooks) {
+        self.hooks = Some(hooks);
     }
 
     pub fn active_aoe_label(&self) -> &str {
@@ -207,11 +276,12 @@ impl GlobalHotkeyManager {
             let worker_stop = Arc::clone(&stop_flag);
             let worker_tid = Arc::clone(&thread_id);
             let aoe_fallback = parsed_aoe.or_else(|| parse_hotkey_spec("F7").ok());
+            let hooks = self.hooks.clone();
 
             if let Ok(handle) = thread::Builder::new()
                 .name("combat-global-hotkeys".to_owned())
                 .spawn(move || {
-                    win_impl::run_hotkey_loop(worker_stop, worker_tid, aoe_fallback, tx);
+                    win_impl::run_hotkey_loop(worker_stop, worker_tid, aoe_fallback, hooks, tx);
                 })
             {
                 self.stop_flag = stop_flag;
@@ -259,7 +329,7 @@ impl Drop for GlobalHotkeyManager {
 
 #[cfg(windows)]
 mod win_impl {
-    use super::{GlobalHotkeyEvent, ParsedHotkey};
+    use super::{handle_hotkey_action, GlobalHotkeyEvent, HotkeyAction, HotkeyHooks, ParsedHotkey};
     use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
     use std::sync::{mpsc, Arc};
     use windows::Win32::Foundation::{LPARAM, WPARAM};
@@ -290,6 +360,7 @@ mod win_impl {
         stop_flag: Arc<AtomicBool>,
         thread_id: Arc<AtomicU32>,
         aoe_hotkey: Option<ParsedHotkey>,
+        hooks: Option<HotkeyHooks>,
         tx: mpsc::SyncSender<GlobalHotkeyEvent>,
     ) {
         unsafe {
@@ -384,29 +455,22 @@ mod win_impl {
                         break;
                     }
                     if msg.message == WM_HOTKEY {
-                        match msg.wParam.0 as i32 {
-                            HOTKEY_ID_DELETE => {
-                                let _ = tx.try_send(GlobalHotkeyEvent::ToggleCombat);
+                        let action = match msg.wParam.0 as i32 {
+                            HOTKEY_ID_DELETE => Some(HotkeyAction::Delete),
+                            HOTKEY_ID_AOE => Some(HotkeyAction::Aoe),
+                            HOTKEY_ID_F12_STOP => Some(HotkeyAction::EmergencyStop),
+                            HOTKEY_ID_MINI_HUD => Some(HotkeyAction::MiniHud),
+                            HOTKEY_ID_SCENE_SOLO => Some(HotkeyAction::Scene("solo")),
+                            HOTKEY_ID_SCENE_DUNGEON => Some(HotkeyAction::Scene("dungeon")),
+                            HOTKEY_ID_SCENE_DUMMY => Some(HotkeyAction::Scene("dummy")),
+                            _ => None,
+                        };
+                        if let Some(action) = action {
+                            let ev = handle_hotkey_action(action, hooks.as_ref());
+                            let _ = tx.try_send(ev);
+                            if let Some(ctx) = hooks.as_ref().and_then(|h| h.repaint.as_ref()) {
+                                ctx.request_repaint();
                             }
-                            HOTKEY_ID_AOE => {
-                                let _ = tx.try_send(GlobalHotkeyEvent::ToggleAoe);
-                            }
-                            HOTKEY_ID_F12_STOP => {
-                                let _ = tx.try_send(GlobalHotkeyEvent::EmergencyStop);
-                            }
-                            HOTKEY_ID_MINI_HUD => {
-                                let _ = tx.try_send(GlobalHotkeyEvent::ToggleMiniHud);
-                            }
-                            HOTKEY_ID_SCENE_SOLO => {
-                                let _ = tx.try_send(GlobalHotkeyEvent::SwitchScene("solo"));
-                            }
-                            HOTKEY_ID_SCENE_DUNGEON => {
-                                let _ = tx.try_send(GlobalHotkeyEvent::SwitchScene("dungeon"));
-                            }
-                            HOTKEY_ID_SCENE_DUMMY => {
-                                let _ = tx.try_send(GlobalHotkeyEvent::SwitchScene("dummy"));
-                            }
-                            _ => {}
                         }
                     }
                 }
@@ -439,5 +503,57 @@ mod tests {
         assert!(parse_hotkey_spec("F8").is_err(), "F8 為保留鍵應拒絕");
         assert!(parse_hotkey_spec("F12").is_err(), "F12 為保留鍵應拒絕");
         assert!(parse_hotkey_spec("1").is_err(), "純數字鍵不可作為全域熱鍵");
+    }
+
+    fn test_hooks() -> (HotkeyHooks, crate::transport::UdpTransport) {
+        let t = crate::transport::UdpTransport::new(crate::transport::OutputMode::DryRun);
+        let hooks = HotkeyHooks {
+            sink: t.command_sink(),
+            halt: Arc::new(AtomicBool::new(false)),
+            combat_live: Arc::new(AtomicBool::new(false)),
+            aoe: Arc::new(AtomicBool::new(false)),
+            repaint: None,
+        };
+        (hooks, t)
+    }
+
+    #[test]
+    fn delete_halts_live_combat_directly_and_starts_otherwise() {
+        let (hooks, _t) = test_hooks();
+        let ev = handle_hotkey_action(HotkeyAction::Delete, Some(&hooks));
+        assert!(matches!(ev, GlobalHotkeyEvent::ToggleCombat));
+        assert!(!hooks.halt.load(Ordering::SeqCst), "沒在戰鬥時不可設急停");
+
+        hooks.combat_live.store(true, Ordering::SeqCst);
+        let ev = handle_hotkey_action(HotkeyAction::Delete, Some(&hooks));
+        assert!(matches!(ev, GlobalHotkeyEvent::CombatHalted));
+        assert!(hooks.halt.load(Ordering::SeqCst), "戰鬥中按 Delete 應立刻停止送鍵");
+    }
+
+    #[test]
+    fn aoe_toggles_shared_flag_without_ui() {
+        let (hooks, _t) = test_hooks();
+        let ev = handle_hotkey_action(HotkeyAction::Aoe, Some(&hooks));
+        assert!(matches!(ev, GlobalHotkeyEvent::AoeToggled(true)));
+        assert!(hooks.aoe.load(Ordering::SeqCst));
+        let ev = handle_hotkey_action(HotkeyAction::Aoe, Some(&hooks));
+        assert!(matches!(ev, GlobalHotkeyEvent::AoeToggled(false)));
+        assert!(matches!(
+            handle_hotkey_action(HotkeyAction::Aoe, None),
+            GlobalHotkeyEvent::ToggleAoe
+        ));
+    }
+
+    #[test]
+    fn f12_sets_halt_and_sends_release_all_immediately() {
+        let (hooks, mut t) = test_hooks();
+        let ev = handle_hotkey_action(HotkeyAction::EmergencyStop, Some(&hooks));
+        assert!(matches!(ev, GlobalHotkeyEvent::EmergencyStop));
+        assert!(hooks.halt.load(Ordering::SeqCst));
+        let sent_release = t.poll_events(16).iter().any(|e| {
+            matches!(e, crate::transport::TransportEvent::DryBlocked { payload, .. }
+                if payload.contains("release_all"))
+        });
+        assert!(sent_release, "F12 應直接送出 release_all");
     }
 }

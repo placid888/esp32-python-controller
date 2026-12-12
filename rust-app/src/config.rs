@@ -89,17 +89,33 @@ fn default_udp_port() -> u16 {
     8888
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
-#[allow(dead_code)]
+/// LCD 電源設定（Python `gui.load_lcd_power_config`：缺欄位時用 開/60 秒、開/300 秒）
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
 pub struct LcdPower {
-    #[serde(default)]
     pub screensaver_enabled: bool,
-    #[serde(default)]
     pub screensaver_seconds: u32,
-    #[serde(default)]
     pub sleep_enabled: bool,
-    #[serde(default)]
     pub sleep_seconds: u32,
+}
+
+impl Default for LcdPower {
+    fn default() -> Self {
+        Self { screensaver_enabled: true, screensaver_seconds: 60, sleep_enabled: true, sleep_seconds: 300 }
+    }
+}
+
+impl LcdPower {
+    /// 對齊 Python `send_lcd_power_config` 的 `lcd_config` 指令（秒數限制 5～86400）
+    pub fn to_udp_command(&self) -> serde_json::Value {
+        serde_json::json!({
+            "action": "lcd_config",
+            "screensaver_enabled": self.screensaver_enabled,
+            "screensaver_seconds": self.screensaver_seconds.clamp(5, 86400),
+            "sleep_enabled": self.sleep_enabled,
+            "sleep_seconds": self.sleep_seconds.clamp(5, 86400),
+        })
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -146,6 +162,24 @@ fn default_auto_b() -> u8 {
 fn default_auto_tol() -> u16 {
     40
 }
+fn default_tab_key() -> String {
+    "f11".to_owned()
+}
+fn default_tab_delay_ms() -> u64 {
+    220
+}
+fn default_tab_retry_ms() -> u64 {
+    450
+}
+fn default_tab_max_attempts() -> u32 {
+    4
+}
+fn default_overlay_y() -> i32 {
+    90
+}
+fn default_auto_min_enemies() -> u32 {
+    3
+}
 
 /// 單一專精的 AoE 群怪模式設定（對齊 `python/aoe_mode.py`，含 Phase 14 自動判別群怪欄位）
 #[derive(Debug, Clone, Deserialize)]
@@ -179,6 +213,28 @@ pub struct AoeModeConfig {
     pub auto_b: u8,
     #[serde(default = "default_auto_tol")]
     pub auto_tolerance: u16,
+    /// 戰鬥中目標死亡／消失時自動送換目標鍵（Python aoe_mode auto_tab）
+    #[serde(default = "default_true")]
+    pub auto_tab: bool,
+    #[serde(default = "default_tab_key")]
+    pub tab_key: String,
+    #[serde(default = "default_tab_delay_ms")]
+    pub tab_delay_ms: u64,
+    #[serde(default = "default_tab_retry_ms")]
+    pub tab_retry_ms: u64,
+    #[serde(default = "default_tab_max_attempts")]
+    pub tab_max_attempts: u32,
+    /// 螢幕大字提示浮層（x < 0 表示水平置中）
+    #[serde(default = "default_true")]
+    pub overlay_enabled: bool,
+    #[serde(default = "default_auto_coord")]
+    pub overlay_x: i32,
+    #[serde(default = "default_overlay_y")]
+    pub overlay_y: i32,
+    #[serde(default = "default_true")]
+    pub sound_enabled: bool,
+    #[serde(default = "default_auto_min_enemies")]
+    pub auto_min_enemies: u32,
 }
 
 impl Default for AoeModeConfig {
@@ -198,6 +254,16 @@ impl Default for AoeModeConfig {
             auto_g: 0,
             auto_b: default_auto_b(),
             auto_tolerance: default_auto_tol(),
+            auto_tab: true,
+            tab_key: default_tab_key(),
+            tab_delay_ms: default_tab_delay_ms(),
+            tab_retry_ms: default_tab_retry_ms(),
+            tab_max_attempts: default_tab_max_attempts(),
+            overlay_enabled: true,
+            overlay_x: default_auto_coord(),
+            overlay_y: default_overlay_y(),
+            sound_enabled: true,
+            auto_min_enemies: default_auto_min_enemies(),
         }
     }
 }
@@ -476,6 +542,10 @@ impl AppConfigDoc {
                 combat_mode = cls.shared.combat_mode.clone();
             }
             hunter_mark = cls.shared.hunter_mark.clone();
+            // 與 Python spec_data.materialize 相同：非獵人一律關閉獵人印記
+            if prof.selected_class != "hunter" {
+                hunter_mark.hunter_mark_mode = "off".to_owned();
+            }
             for (name, node) in &cls.shared.nodes {
                 if node.enabled {
                     enabled_shared += 1;
@@ -548,7 +618,7 @@ pub struct NodePatch {
 }
 
 /// 原子替換目標檔案（Windows 採用 `MoveFileExW(REPLACE_EXISTING | WRITE_THROUGH)`）
-fn atomic_replace_file(src_tmp: &Path, dst: &Path) -> Result<(), String> {
+pub(crate) fn atomic_replace_file(src_tmp: &Path, dst: &Path) -> Result<(), String> {
     #[cfg(windows)]
     {
         use std::os::windows::ffi::OsStrExt;
@@ -699,6 +769,10 @@ pub fn save_node_patches_safely(
 pub struct RuntimeSettingsPatch {
     pub combat_mode: Option<String>,
     pub aoe_ooc_exit_delay_ms: Option<u64>,
+    /// 第一排技能順序（None = 不改）
+    pub skill_priority: Option<Vec<String>>,
+    /// 完整 AoE 設定（None = 不改；有 aoe_ooc_exit_delay_ms 時以它覆寫脫戰延遲）
+    pub aoe_mode: Option<AoeModeConfig>,
     pub heartbeat_guard: HeartbeatGuardConfig,
     pub identity_guard: IdentityGuardConfig,
     pub cast_guard: CastGuardConfig,
@@ -729,6 +803,12 @@ impl RuntimeSettingsPatch {
         let _ = self.party_scanner.validate()?;
         self.party_support.validate(&self.party_scanner)?;
         self.profession_assist.validate()?;
+        if let Some(sp) = &self.skill_priority {
+            crate::combat_settings::parse_skill_priority(&crate::combat_settings::format_aoe_priority(sp))?;
+        }
+        if let Some(a) = &self.aoe_mode {
+            crate::combat_settings::validate_aoe(&mut a.clone())?;
+        }
         Ok(())
     }
 }
@@ -759,6 +839,21 @@ pub fn save_runtime_settings_safely(
     patch: &RuntimeSettingsPatch,
 ) -> Result<PathBuf, String> {
     patch.validate()?;
+    // AoE 驗證會把熱鍵／換目標鍵／白名單轉成標準寫法，存檔用正規化後的版本
+    let aoe_norm = match &patch.aoe_mode {
+        Some(a) => {
+            let mut a = a.clone();
+            crate::combat_settings::validate_aoe(&mut a)?;
+            Some(a)
+        }
+        None => None,
+    };
+    let skill_norm = match &patch.skill_priority {
+        Some(sp) => Some(crate::combat_settings::parse_skill_priority(
+            &crate::combat_settings::format_aoe_priority(sp),
+        )?),
+        None => None,
+    };
 
     let raw = std::fs::read_to_string(config_path)
         .map_err(|e| format!("讀取設定檔失敗：{}", e))?;
@@ -832,6 +927,10 @@ pub fn save_runtime_settings_safely(
         bp.insert("x".to_owned(), json!(patch.boss_priority.x));
         bp.insert("y".to_owned(), json!(patch.boss_priority.y));
         bp.insert("tolerance".to_owned(), json!(patch.boss_priority.tolerance));
+        bp.insert("r".to_owned(), json!(patch.boss_priority.r));
+        bp.insert("g".to_owned(), json!(patch.boss_priority.g));
+        bp.insert("b".to_owned(), json!(patch.boss_priority.b));
+        bp.insert("skill_priority".to_owned(), json!(patch.boss_priority.skill_priority));
 
         let rg = ensure_object_mut(global_obj, "reflex_guard");
         rg.insert(
@@ -859,6 +958,8 @@ pub fn save_runtime_settings_safely(
         let ps = ensure_object_mut(global_obj, "party_scanner");
         ps.insert("roi".to_owned(), json!(patch.party_scanner.roi));
         ps.insert("header_px".to_owned(), json!(patch.party_scanner.header_px));
+        ps.insert("target_keys".to_owned(), json!(patch.party_scanner.target_keys));
+        ps.insert("roi_calibrated".to_owned(), json!(patch.party_scanner.roi_calibrated));
 
         let pa = ensure_object_mut(global_obj, "profession_assist");
         pa.insert("auto_loot".to_owned(), json!(patch.profession_assist.auto_loot));
@@ -911,6 +1012,22 @@ pub fn save_runtime_settings_safely(
             "hunter_mark_max_attempts".to_owned(),
             json!(patch.hunter_mark.hunter_mark_max_attempts),
         );
+        shared_obj.insert(
+            "hunter_mark_detect_mode".to_owned(),
+            json!(patch.hunter_mark.hunter_mark_detect_mode),
+        );
+        shared_obj.insert(
+            "hunter_mark_icon_roi".to_owned(),
+            json!(patch.hunter_mark.hunter_mark_icon_roi),
+        );
+        shared_obj.insert(
+            "hunter_mark_icon_size".to_owned(),
+            json!(patch.hunter_mark.hunter_mark_icon_size),
+        );
+        shared_obj.insert(
+            "hunter_mark_icon_threshold".to_owned(),
+            json!(patch.hunter_mark.hunter_mark_icon_threshold),
+        );
 
         let spec_obj = cls_obj
             .get_mut("specs")
@@ -926,6 +1043,11 @@ pub fn save_runtime_settings_safely(
             "cooldown_ms".to_owned(),
             json!(patch.dispel_guard.cooldown_ms),
         );
+        dg.insert("x".to_owned(), json!(patch.dispel_guard.x));
+        dg.insert("y".to_owned(), json!(patch.dispel_guard.y));
+        dg.insert("r".to_owned(), json!(patch.dispel_guard.r));
+        dg.insert("g".to_owned(), json!(patch.dispel_guard.g));
+        dg.insert("b".to_owned(), json!(patch.dispel_guard.b));
 
         let sup = ensure_object_mut(spec_obj, "party_support");
         sup.insert("enabled".to_owned(), json!(patch.party_support.enabled));
@@ -954,7 +1076,17 @@ pub fn save_runtime_settings_safely(
         );
         sup.insert("heal_pct".to_owned(), json!(patch.party_support.heal_pct));
         sup.insert("aoe_pct".to_owned(), json!(patch.party_support.aoe_pct));
+        sup.insert(
+            "aoe_min_count".to_owned(),
+            json!(patch.party_support.aoe_min_count),
+        );
 
+        if let Some(sp) = &skill_norm {
+            spec_obj.insert("skill_priority".to_owned(), json!(sp));
+        }
+        if let Some(a) = &aoe_norm {
+            crate::combat_settings::write_aoe(ensure_object_mut(spec_obj, "aoe_mode"), a);
+        }
         if let Some(ooc_ms) = patch.aoe_ooc_exit_delay_ms {
             let aoe = ensure_object_mut(spec_obj, "aoe_mode");
             aoe.insert("ooc_exit_delay_ms".to_owned(), json!(ooc_ms));
@@ -992,6 +1124,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn lcd_power_defaults_and_command_match_python() {
+        let p: LcdPower = serde_json::from_str("{}").unwrap();
+        let c = p.to_udp_command();
+        assert_eq!(c["action"], "lcd_config");
+        assert_eq!(c["screensaver_enabled"], true);
+        assert_eq!(c["screensaver_seconds"], 60);
+        assert_eq!(c["sleep_seconds"], 300);
+        let p: LcdPower = serde_json::from_str(r#"{"sleep_enabled":false,"sleep_seconds":1}"#).unwrap();
+        let c = p.to_udp_command();
+        assert_eq!(c["sleep_enabled"], false);
+        assert_eq!(c["sleep_seconds"], 5);
+    }
+
+    #[test]
     fn parse_valid_config_and_summarize() {
         let sample = r#"{
             "last_used": "測試角色",
@@ -1001,7 +1147,7 @@ mod tests {
                     "selected_class": "hunter",
                     "selected_spec": "beast_mastery",
                     "global": {
-                        "udp_endpoint": { "host": "192.168.31.118", "port": 8888 }
+                        "udp_endpoint": { "host": "192.0.2.10", "port": 8888 }
                     },
                     "classes": {
                         "hunter": {
@@ -1028,7 +1174,7 @@ mod tests {
         let doc: AppConfigDoc = serde_json::from_str(sample).expect("應可正常解析測試 JSON");
         let summary = doc.summarize_profile("").expect("應可取得預設設定檔摘要");
         assert_eq!(summary.profile_name, "測試角色");
-        assert_eq!(summary.udp_host, "192.168.31.118");
+        assert_eq!(summary.udp_host, "192.0.2.10");
         assert_eq!(summary.udp_port, 8888);
         assert_eq!(summary.combat_mode, "manual_first_hit");
         assert_eq!(summary.enabled_shared_nodes, 1);
@@ -1149,6 +1295,8 @@ mod tests {
         let mut patch = RuntimeSettingsPatch {
             combat_mode: Some("manual_first_hit".to_owned()),
             aoe_ooc_exit_delay_ms: Some(10000),
+            skill_priority: Some(vec!["Skill_3".to_owned()]),
+            aoe_mode: None,
             heartbeat_guard: HeartbeatGuardConfig::default(),
             identity_guard: IdentityGuardConfig::default(),
             cast_guard: CastGuardConfig::default(),

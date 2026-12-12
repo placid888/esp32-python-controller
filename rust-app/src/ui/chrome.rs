@@ -1,0 +1,259 @@
+//! 側邊欄、狀態列與頁首（由 main.rs 拆出，內容未改）
+
+use crate::*;
+
+impl ControllerApp {
+    pub(crate) fn render_sidebar(&mut self, ctx: &egui::Context) {
+        egui::SidePanel::left("sidebar")
+            .resizable(false)
+            .exact_width(216.0)
+            .frame(
+                egui::Frame::new()
+                    .fill(Palette::BG_SIDEBAR)
+                    .stroke(Stroke::new(1.0_f32, Palette::BORDER))
+                    .inner_margin(egui::Margin::symmetric(12, 16)),
+            )
+            .show(ctx, |ui| {
+                ui.label(
+                    RichText::new("ESP32 Controller")
+                        .size(16.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.label(
+                    RichText::new("WoW HID · Rust Native")
+                        .size(11.0)
+                        .color(Palette::FG_MUTED),
+                );
+                ui.add_space(18.0);
+
+                ui.label(
+                    RichText::new("功能選單")
+                        .size(11.0)
+                        .strong()
+                        .color(Palette::FG_DISABLED),
+                );
+                ui.add_space(6.0);
+
+                for page in Page::ALL {
+                    let (tag, label, _) = page.meta();
+                    let selected = self.active_page == page;
+                    let fill = if selected {
+                        Palette::ACCENT_TINT
+                    } else {
+                        Color32::TRANSPARENT
+                    };
+                    let text_color = if selected {
+                        Palette::FG
+                    } else {
+                        Palette::FG_MUTED
+                    };
+                    let stroke = if selected {
+                        Stroke::new(1.0_f32, Palette::ACCENT)
+                    } else {
+                        Stroke::NONE
+                    };
+
+                    let btn = egui::Button::new(
+                        RichText::new(format!("{}  {}", tag, label))
+                            .size(13.5)
+                            .strong()
+                            .color(text_color),
+                    )
+                    .fill(fill)
+                    .stroke(stroke)
+                    .corner_radius(CornerRadius::same(6))
+                    .min_size(Vec2::new(ui.available_width(), 36.0));
+
+                    if ui.add(btn).clicked() {
+                        self.active_page = page;
+                    }
+                    ui.add_space(2.0);
+                }
+
+                // 底部區域：快捷切換輸出模式（連線中鎖定）
+                ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
+                    let is_dry = self.transport.output_mode() == OutputMode::DryRun;
+                    let mode_btn = egui::Button::new(
+                        RichText::new(if is_dry {
+                            "模式：Dry Run 安全鎖"
+                        } else {
+                            "模式：UDP 實機輸出"
+                        })
+                        .size(12.0)
+                        .color(if is_dry { Palette::GOLD } else { Palette::CYAN }),
+                    )
+                    .fill(Palette::BG_BTN)
+                    .min_size(Vec2::new(ui.available_width(), 32.0));
+                    if ui
+                        .add_enabled(!self.transport.is_open(), mode_btn)
+                        .clicked()
+                    {
+                        let next = if is_dry {
+                            OutputMode::Normal
+                        } else {
+                            OutputMode::DryRun
+                        };
+                        match self.transport.set_output_mode(next) {
+                            Ok(()) => self.push_log(format!("已切換輸出模式為：{:?}", next)),
+                            Err(err) => self.push_log(format!("[模式切換失敗] {}", err)),
+                        }
+                    }
+                });
+            });
+    }
+
+    pub(crate) fn render_statusbar(&self, ctx: &egui::Context) {
+        egui::TopBottomPanel::bottom("statusbar")
+            .exact_height(28.0)
+            .frame(
+                egui::Frame::new()
+                    .fill(Palette::BG_SIDEBAR)
+                    .stroke(Stroke::new(1.0_f32, Palette::BORDER))
+                    .inner_margin(egui::Margin::symmetric(14, 4)),
+            )
+            .show(ctx, |ui| {
+                ui.horizontal_centered(|ui| {
+                    let is_dry = self.transport.output_mode() == OutputMode::DryRun;
+                    let (mode_text, mode_color) = if is_dry {
+                        ("● Dry Run 模擬模式", Palette::GOLD)
+                    } else {
+                        ("● UDP 實機輸出", Palette::CYAN)
+                    };
+                    ui.label(RichText::new(mode_text).size(11.5).strong().color(mode_color));
+                    ui.separator();
+                    let (conn_text, conn_color) = self.conn_badge_info();
+                    ui.label(RichText::new(conn_text).size(11.5).color(conn_color));
+
+                    let vsnap = self.vision.snapshot();
+                    if vsnap.running {
+                        ui.separator();
+                        if vsnap.combat_active {
+                            let (c_text, c_col) = if self.vision.is_aoe_active() {
+                                ("● 戰鬥循環中 [群怪 AoE]", Palette::GOLD)
+                            } else {
+                                ("● 戰鬥循環中 [單體]", Palette::GREEN)
+                            };
+                            ui.label(RichText::new(c_text).size(11.5).strong().color(c_col));
+                            ui.separator();
+                        }
+                        let grab_color = if vsnap.avg_grab_ms <= 5.0 {
+                            Palette::GREEN
+                        } else if vsnap.avg_grab_ms <= 12.0 {
+                            Palette::GOLD
+                        } else {
+                            Palette::RED
+                        };
+                        ui.label(
+                            RichText::new(format!(
+                                "● Grab {:.2} / {:.2} ms ({:.0} Hz)",
+                                vsnap.avg_grab_ms, vsnap.max_grab_ms, vsnap.scan_hz
+                            ))
+                            .size(11.5)
+                            .strong()
+                            .color(grab_color),
+                        );
+                    }
+
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            RichText::new(format!(
+                                "v{} · Baseline {} · {:.1} ms/frame",
+                                RUST_APP_VERSION, PYTHON_BASELINE, self.last_frame_ms
+                            ))
+                            .size(11.0)
+                            .color(Palette::FG_MUTED),
+                        );
+                    });
+                });
+            });
+    }
+
+    pub(crate) fn render_header(&mut self, ui: &mut egui::Ui) {
+        let (_, title, subtitle) = self.active_page.meta();
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.label(RichText::new(title).size(22.0).strong().color(Palette::FG));
+                ui.label(RichText::new(subtitle).size(12.5).color(Palette::FG_MUTED));
+            });
+
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let stop_btn = egui::Button::new(
+                    RichText::new("■  停止全部")
+                        .size(13.0)
+                        .strong()
+                        .color(Color32::WHITE),
+                )
+                .fill(Palette::RED)
+                .corner_radius(CornerRadius::same(6))
+                .min_size(Vec2::new(104.0, 34.0));
+                if ui.add(stop_btn).clicked() {
+                    self.stop_all();
+                }
+
+                ui.add_space(8.0);
+                let hud_btn = egui::Button::new(
+                    RichText::new(if self.mini_hud_open {
+                        "📌 關閉迷你列"
+                    } else {
+                        "📌 迷你列"
+                    })
+                    .size(12.5)
+                    .strong()
+                    .color(Color32::WHITE),
+                )
+                .fill(if self.mini_hud_open {
+                    Palette::ACCENT
+                } else {
+                    Palette::BG_BTN
+                })
+                .corner_radius(CornerRadius::same(6))
+                .min_size(Vec2::new(104.0, 34.0));
+                if ui.add(hud_btn).clicked() {
+                    self.mini_hud_open = !self.mini_hud_open;
+                }
+
+                ui.add_space(6.0);
+                let guide_btn = egui::Button::new(
+                    RichText::new("❓ 導覽")
+                        .size(12.0)
+                        .color(Palette::FG),
+                )
+                .fill(Palette::BG_BTN)
+                .corner_radius(CornerRadius::same(6))
+                .min_size(Vec2::new(72.0, 34.0));
+                if ui.add(guide_btn).clicked() {
+                    self.show_guide_modal = !self.show_guide_modal;
+                }
+
+                ui.add_space(8.0);
+                let (badge_text, badge_color) = self.conn_badge_info();
+                egui::Frame::new()
+                    .fill(Palette::BG_CARD)
+                    .stroke(Stroke::new(1.0_f32, badge_color))
+                    .corner_radius(CornerRadius::same(6))
+                    .inner_margin(egui::Margin::symmetric(12, 7))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new(badge_text).size(12.5).strong().color(badge_color));
+                    });
+            });
+        });
+        ui.add_space(10.0);
+        ui.separator();
+        ui.add_space(10.0);
+    }
+
+    pub(crate) fn render_kv_row(ui: &mut egui::Ui, label: &str, value: &str, color: Color32, large: bool) {
+        ui.horizontal(|ui| {
+            ui.add_sized(
+                [170.0, 20.0],
+                egui::Label::new(RichText::new(format!("{}：", label)).color(Palette::FG_MUTED)),
+            );
+            let mut rt = RichText::new(value).color(color);
+            if large {
+                rt = rt.size(15.0).strong();
+            }
+            ui.label(rt);
+        });
+    }
+}
