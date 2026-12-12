@@ -369,9 +369,47 @@ fn expand_rect_for_guards(base: Rect, combat: Option<&CombatConfig>, desktop: Re
     }
 }
 
-/// 針對單一節點從共用畫面緩衝執行取樣與比例判定
+/// 針對單一節點從共用畫面緩衝執行取樣與比例判定（完整支援 `desktop_absolute` 與 `wow_client`）
 pub fn evaluate_node(frame: &FrameBuffer, name: &str, node: &ColorNode) -> NodeLiveState {
-    if node.coordinate_mode != "desktop_absolute" {
+    let size = sample_size_for_mode(&node.sample_mode);
+    let (pixels, resolved_x, resolved_y) = if node.coordinate_mode == "desktop_absolute" {
+        (frame.region_rgb(node.x, node.y, size), node.x, node.y)
+    } else if node.coordinate_mode == "wow_client" {
+        match platform::wow_client_origin() {
+            Some((ox, oy)) => {
+                let sx = ox + node.x;
+                let sy = oy + node.y;
+                let px = if sx - size / 2 >= frame.bounds.left
+                    && sy - size / 2 >= frame.bounds.top
+                    && sx + size / 2 < frame.bounds.right()
+                    && sy + size / 2 < frame.bounds.bottom()
+                {
+                    frame.region_rgb(sx, sy, size)
+                } else {
+                    platform::capture_region_rgb(sx, sy, size).unwrap_or_default()
+                };
+                (px, sx, sy)
+            }
+            None => {
+                return NodeLiveState {
+                    name: name.to_owned(),
+                    target_x: node.x,
+                    target_y: node.y,
+                    target_rgb: (node.r, node.g, node.b),
+                    tolerance: node.tolerance,
+                    mode: node.mode.clone(),
+                    sample_mode: node.sample_mode.clone(),
+                    actual_rgb: (0, 0, 0),
+                    brightness: 0.0,
+                    matching_pixels: 0,
+                    total_pixels: 0,
+                    ratio: 0.0,
+                    matched: false,
+                    note: "找不到魔獸世界視窗，無法換算 wow_client 相對座標".to_owned(),
+                };
+            }
+        }
+    } else {
         return NodeLiveState {
             name: name.to_owned(),
             target_x: node.x,
@@ -386,17 +424,15 @@ pub fn evaluate_node(frame: &FrameBuffer, name: &str, node: &ColorNode) -> NodeL
             total_pixels: 0,
             ratio: 0.0,
             matched: false,
-            note: format!("座標模式 {} 將於 Phase 4 支援", node.coordinate_mode),
+            note: format!("未知的座標模式：{}", node.coordinate_mode),
         };
-    }
+    };
 
-    let size = sample_size_for_mode(&node.sample_mode);
-    let pixels = frame.region_rgb(node.x, node.y, size);
     if pixels.is_empty() {
         return NodeLiveState {
             name: name.to_owned(),
-            target_x: node.x,
-            target_y: node.y,
+            target_x: resolved_x,
+            target_y: resolved_y,
             target_rgb: (node.r, node.g, node.b),
             tolerance: node.tolerance,
             mode: node.mode.clone(),
@@ -1509,6 +1545,29 @@ mod platform {
         Ok(frame.bgra.clone())
     }
 
+    /// 查詢魔獸世界視窗客戶區左上角的桌面螢幕座標（供 `wow_client` 相對座標模式使用）
+    pub fn wow_client_origin() -> Option<(i32, i32)> {
+        use windows::core::PCWSTR;
+        use windows::Win32::Foundation::POINT;
+        use windows::Win32::Graphics::Gdi::ClientToScreen;
+        use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
+        let titles = ["魔獸世界\0", "World of Warcraft\0", "魔兽世界\0"];
+        unsafe {
+            for title in titles {
+                let wide: Vec<u16> = title.encode_utf16().collect();
+                if let Ok(hwnd) = FindWindowW(None, PCWSTR(wide.as_ptr())) {
+                    if !hwnd.0.is_null() {
+                        let mut pt = POINT { x: 0, y: 0 };
+                        if ClientToScreen(hwnd, &mut pt).as_bool() {
+                            return Some((pt.x, pt.y));
+                        }
+                    }
+                }
+            }
+        }
+        None
+    }
+
     /// DXGI Desktop Duplication 擷取器（僅拷貝目標矩形至小型 Staging Texture）
     struct DxgiCapturer {
         _device: ID3D11Device,
@@ -1891,6 +1950,10 @@ mod platform {
 
     pub fn capture_rect_bgra(_rect: Rect) -> Result<Vec<u8>, String> {
         Err("螢幕擷取目前僅支援 Windows 平台".to_owned())
+    }
+
+    pub fn wow_client_origin() -> Option<(i32, i32)> {
+        None
     }
 
     pub struct ScreenCapturer;

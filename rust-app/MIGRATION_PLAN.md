@@ -97,6 +97,12 @@
 - [x] 實作 `wow_combatlog.rs`（唯讀尾端 4MB 高速解析魔獸 `WoWCombatLog-*.txt` 最新一場真實 DPS／總傷／爆擊率／斷法／前 4 名技能，支援一鍵推播至 ESP32 LCD）
 - [x] 實作 `class_presets.rs`（全 13 職業 × 39 專精 12.1 Midnight 循環速查，整合至「技能與採色」分頁）
 
+### Phase 17：最終收官大滿貫（100% 移植達標）
+- [x] 實作 `addon_sync.rs`（魔獸插件一鍵比對、強制備份與安全同步至 `_retail_\Interface\AddOns\ESP32AssistBlocks`）
+- [x] 實作 `brightness_cal.rs`（暗態／亮態亮度門檻自動校正助手＋低對比度警告）
+- [x] 擴充 `vision.rs` 完整支援 `wow_client` 相對視窗座標換算（移除最後一處佔位註解）
+- [x] 整合互動式「❓ 快速導覽與快捷鍵一覽」彈窗至頂部標題列
+
 ---
 
 ## Python `main` 差異待補清單（收尾階段再統一對齊）

@@ -8,7 +8,9 @@
 //! - Phase 4：無 GIL 25ms 戰鬥決策核心、全域熱鍵（Delete / AoE）與 `/eab` SavedVariables 唯讀解析。
 //! - Phase 5：自動釣魚（UAC）、硬體與進階（LCD/Wi-Fi/備份）、戰鬥報告（fight_*.jsonl）與生活專業全面補齊。
 
+mod addon_sync;
 mod audio_switcher;
+mod brightness_cal;
 mod class_presets;
 mod combat_recorder;
 mod combat_report;
@@ -33,10 +35,12 @@ mod version_info;
 mod vision;
 mod wow_combatlog;
 
+use addon_sync::{find_installed_addon_dir, find_project_addon_dir, sync_addon_files};
 use audio_switcher::{
     find_esp32_speaker, get_default_playback_id, label_for_id, list_active_playback_devices,
     set_default_playback_id, AudioDevice,
 };
+use brightness_cal::{compute_brightness_threshold, BrightnessCalResult};
 use class_presets::{class_icon, spec_logic_summary};
 use combat_recorder::CombatRecorder;
 use combat_report::{
@@ -206,6 +210,11 @@ struct ControllerApp {
     // Phase 16：WoWCombatLog 最新真實傷害戰報與 AoE 提示音開關
     wow_combatlog_report: Option<WowCombatLogSummary>,
     aoe_beep_enabled: bool,
+    // Phase 17：亮度門檻自動校正與快速上手導覽彈窗
+    cal_dark_rgb: Option<(u8, u8, u8)>,
+    cal_bright_rgb: Option<(u8, u8, u8)>,
+    cal_result: Option<BrightnessCalResult>,
+    show_guide_modal: bool,
 }
 
 impl ControllerApp {
@@ -329,6 +338,10 @@ impl ControllerApp {
             reload_prompter: ReloadPrompter::new(),
             wow_combatlog_report: None,
             aoe_beep_enabled: true,
+            cal_dark_rgb: None,
+            cal_bright_rgb: None,
+            cal_result: None,
+            show_guide_modal: false,
         }
     }
 
@@ -1073,6 +1086,19 @@ impl ControllerApp {
                     self.mini_hud_open = !self.mini_hud_open;
                 }
 
+                ui.add_space(6.0);
+                let guide_btn = egui::Button::new(
+                    RichText::new("❓ 導覽")
+                        .size(12.0)
+                        .color(Palette::FG),
+                )
+                .fill(Palette::BG_BTN)
+                .corner_radius(CornerRadius::same(6))
+                .min_size(Vec2::new(72.0, 34.0));
+                if ui.add(guide_btn).clicked() {
+                    self.show_guide_modal = !self.show_guide_modal;
+                }
+
                 ui.add_space(8.0);
                 let (badge_text, badge_color) = self.conn_badge_info();
                 egui::Frame::new()
@@ -1683,6 +1709,52 @@ impl ControllerApp {
                 ctx.copy_text(text);
                 self.version_hint = "已複製版本摘要至剪貼簿".to_owned();
             }
+            if ui
+                .add(
+                    egui::Button::new("🔄 一鍵同步最新版插件至魔獸目錄")
+                        .fill(Palette::GREEN)
+                        .corner_radius(CornerRadius::same(6)),
+                )
+                .clicked()
+            {
+                let Some(src) = find_project_addon_dir() else {
+                    self.version_hint = "❌ 找不到專案 wow-addon/ESP32AssistBlocks 目錄。".to_owned();
+                    return;
+                };
+                let Some(dst) = find_installed_addon_dir() else {
+                    self.version_hint = "❌ 找不到魔獸 _retail_\\Interface\\AddOns\\ESP32AssistBlocks 目錄。".to_owned();
+                    return;
+                };
+                let Some(bak) = backup_directory() else {
+                    self.version_hint = "❌ 找不到備份目錄，為確保安全已中止覆蓋。".to_owned();
+                    return;
+                };
+                match sync_addon_files(&src, &dst, &bak) {
+                    Ok(res) => {
+                        if res.updated_files.is_empty() {
+                            self.version_hint = "✅ 遊戲內插件已是最新版本，無需更新。".to_owned();
+                        } else {
+                            let reload_tip = if res.needs_game_restart {
+                                "（含 .toc 或新檔，請重開魔獸）"
+                            } else {
+                                "（進遊戲 /reload 或按迷你列「⟳ 重載」即可生效）"
+                            };
+                            self.version_hint = format!(
+                                "✅ 已備份並同步 {} 個檔案：{}{}",
+                                res.updated_files.len(),
+                                res.updated_files.join(", "),
+                                reload_tip
+                            );
+                        }
+                        self.push_log(format!("[插件同步] {}", self.version_hint));
+                        self.versions = collect_all_versions();
+                    }
+                    Err(err) => {
+                        self.version_hint = format!("❌ 同步插件失敗：{}", err);
+                        self.push_log(format!("[插件同步錯誤] {}", err));
+                    }
+                }
+            }
             if !self.version_hint.is_empty() {
                 ui.label(RichText::new(&self.version_hint).color(Palette::GREEN));
             }
@@ -1855,6 +1927,56 @@ impl ControllerApp {
             });
             ui.add_space(8.0);
         }
+
+        // Phase 17：亮度門檻自動校正小工具（由 F8 最新取樣直接計算暗態／亮態最佳中點門檻）
+        card_frame().show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new("🔆 亮度門檻自動校正助手（先用 F8 抓暗態與亮態）：")
+                        .size(12.5)
+                        .strong()
+                        .color(Palette::GOLD),
+                );
+                let has_f8 = self.f8_last_sample.is_some();
+                if ui
+                    .add_enabled(has_f8, egui::Button::new("記為暗態(冷卻)"))
+                    .clicked()
+                {
+                    if let Some((_, _, rgb)) = self.f8_last_sample {
+                        self.cal_dark_rgb = Some(rgb);
+                        if let Some(b) = self.cal_bright_rgb {
+                            self.cal_result = Some(compute_brightness_threshold(rgb, b));
+                        }
+                    }
+                }
+                if ui
+                    .add_enabled(has_f8, egui::Button::new("記為亮態(可用)"))
+                    .clicked()
+                {
+                    if let Some((_, _, rgb)) = self.f8_last_sample {
+                        self.cal_bright_rgb = Some(rgb);
+                        if let Some(d) = self.cal_dark_rgb {
+                            self.cal_result = Some(compute_brightness_threshold(d, rgb));
+                        }
+                    }
+                }
+                if let Some(res) = &self.cal_result {
+                    ui.label(
+                        RichText::new(format!(
+                            "建議門檻：{}（暗 {:.0} / 亮 {:.0}，對比 {:.0}）",
+                            res.recommended_threshold, res.dark_luma, res.bright_luma, res.contrast
+                        ))
+                        .size(12.0)
+                        .strong()
+                        .color(if res.warning.is_some() { Palette::GOLD } else { Palette::GREEN }),
+                    );
+                }
+            });
+            if let Some(warn) = self.cal_result.as_ref().and_then(|r| r.warning.as_ref()) {
+                ui.label(RichText::new(format!("⚠️ {}", warn)).size(11.5).color(Palette::GOLD));
+            }
+        });
+        ui.add_space(8.0);
 
         // 卡片 1：DXGI 高速截圖與即時效能監控
         card_frame().show(ui, |ui| {
@@ -4183,13 +4305,42 @@ impl eframe::App for ControllerApp {
             });
 
         self.render_mini_hud_viewport(ctx);
+
+        // Phase 17：互動式快速上手導覽與完整快捷鍵一覽彈窗
+        if self.show_guide_modal {
+            let mut open = self.show_guide_modal;
+            egui::Window::new("❓ ESP32 Rust 主控台 — 快速導覽與快捷鍵一覽")
+                .open(&mut open)
+                .collapsible(false)
+                .resizable(false)
+                .default_width(520.0)
+                .show(ctx, |ui| {
+                    ui.label(RichText::new("🚀 五步快速上手：").strong().color(Palette::CYAN));
+                    ui.label("1. 到「版本資訊」確認 ESP32 韌體與魔獸插件皆為最新（可一鍵同步插件）。");
+                    ui.label("2. 維持預設「Dry Run 安全模式」，切進魔獸按 Delete 啟動，確認心跳綠燈與角色身分正確。");
+                    ui.label("3. 點右上角「📌 迷你列」開啟置頂懸浮列，可隨時切單刷／副本／木樁／AoE。");
+                    ui.label("4. 確認無誤後切換為「UDP 實機輸出」→「初始化 UDP」→ 開始實戰！");
+                    ui.label("5. 打完可到「戰鬥報告」查看 GCD 利用率、WoWCombatLog 真實 DPS 並推播至 LCD。");
+                    ui.add_space(8.0);
+                    ui.separator();
+                    ui.add_space(6.0);
+                    ui.label(RichText::new("⌨️ 全域快捷鍵一覽：").strong().color(Palette::GOLD));
+                    ui.label("• Delete          ：一鍵啟動／停止戰鬥循環");
+                    ui.label("• F7（可自訂）    ：切換 單體 / 群怪 AoE 模式（附提示音）");
+                    ui.label("• Ctrl + Delete   ：開關 Mini HUD 置頂懸浮列");
+                    ui.label("• Ctrl + Alt + 1/2/3 ：熱切場景（1=單刷 / 2=副本 / 3=打木樁）");
+                    ui.label("• F8              ：螢幕採色抓點（於技能分頁啟用時）");
+                    ui.label("• F12             ：全域急停（立即停止戰鬥、釣魚與批量加工）");
+                });
+            self.show_guide_modal = open;
+        }
     }
 }
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 16 完整版)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 17 · 100% 完整版)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()
