@@ -6,6 +6,11 @@
 //! - 100% 對齊 Python `v4.4.0`（`decision.py` / `detector.py`）的像素比對、容差、亮度閾值與 1x1 / 3x3 / 5x5 取樣規則。
 //! - 以獨立背景執行緒運作並統計每秒 `avg_grab_ms` / `max_grab_ms` / `avg_scan_ms` / `scan_hz`。
 
+use crate::combat_tactics::{
+    apply_priority_boosts, match_color_region, validate_priority_boosts, BossPriorityConfig,
+    CombatTacticsSnapshot, DispelGuardConfig, DispelGuardEngine, HunterMarkConfig, OpenerMark,
+    PriorityBoostRule, ReflexGuardConfig, ReflexGuardEngine,
+};
 use crate::config::{AoeModeConfig, ColorNode};
 use crate::decision::{CombatDispatch, DecisionEngine, DecisionSnapshot};
 use crate::safety_guards::{
@@ -30,6 +35,11 @@ pub struct CombatConfig {
     pub heartbeat_guard: HeartbeatGuardConfig,
     pub identity_guard: IdentityGuardConfig,
     pub cast_guard: CastGuardConfig,
+    pub reflex_guard: ReflexGuardConfig,
+    pub dispel_guard: DispelGuardConfig,
+    pub boss_priority: BossPriorityConfig,
+    pub priority_boosts: Vec<PriorityBoostRule>,
+    pub hunter_mark: HunterMarkConfig,
 }
 
 /// 螢幕矩形區域（座標可為負值，以支援多螢幕虛擬桌面）
@@ -142,6 +152,7 @@ pub struct VisionSnapshot {
     pub node_states: Vec<NodeLiveState>,
     pub decision: Option<DecisionSnapshot>,
     pub safety: SafetyGuardSnapshot,
+    pub tactics: CombatTacticsSnapshot,
 }
 
 impl Default for VisionSnapshot {
@@ -160,6 +171,7 @@ impl Default for VisionSnapshot {
             node_states: Vec::new(),
             decision: None,
             safety: SafetyGuardSnapshot::default(),
+            tactics: CombatTacticsSnapshot::default(),
         }
     }
 }
@@ -281,6 +293,53 @@ fn expand_rect_for_guards(base: Rect, combat: Option<&CombatConfig>, desktop: Re
             cfg.cast_guard.x + half + 1,
             cfg.cast_guard.y + half + 1,
         );
+    }
+    if cfg.reflex_guard.lowhp_enabled {
+        let half = cfg.reflex_guard.sample_size() / 2;
+        include_box(
+            cfg.reflex_guard.lowhp_x - half,
+            cfg.reflex_guard.lowhp_y - half,
+            cfg.reflex_guard.lowhp_x + half + 1,
+            cfg.reflex_guard.lowhp_y + half + 1,
+        );
+    }
+    if cfg.reflex_guard.interrupt_enabled {
+        let half = cfg.reflex_guard.sample_size() / 2;
+        include_box(
+            cfg.reflex_guard.interrupt_x - half,
+            cfg.reflex_guard.interrupt_y - half,
+            cfg.reflex_guard.interrupt_x + half + 1,
+            cfg.reflex_guard.interrupt_y + half + 1,
+        );
+    }
+    if cfg.dispel_guard.enabled {
+        let half = cfg.dispel_guard.sample_size() / 2;
+        include_box(
+            cfg.dispel_guard.x - half,
+            cfg.dispel_guard.y - half,
+            cfg.dispel_guard.x + half + 1,
+            cfg.dispel_guard.y + half + 1,
+        );
+    }
+    if cfg.boss_priority.enabled {
+        let half = cfg.boss_priority.sample_size() / 2;
+        include_box(
+            cfg.boss_priority.x - half,
+            cfg.boss_priority.y - half,
+            cfg.boss_priority.x + half + 1,
+            cfg.boss_priority.y + half + 1,
+        );
+    }
+    for rule in &cfg.priority_boosts {
+        if rule.enabled {
+            let half = rule.sample_size() / 2;
+            include_box(
+                rule.x - half,
+                rule.y - half,
+                rule.x + half + 1,
+                rule.y + half + 1,
+            );
+        }
     }
 
     Rect {
@@ -469,6 +528,11 @@ impl VisionMonitor {
             cfg.heartbeat_guard.validate()?;
             cfg.identity_guard.validate()?;
             cfg.cast_guard.validate()?;
+            cfg.reflex_guard.validate()?;
+            cfg.dispel_guard.validate()?;
+            cfg.boss_priority.validate()?;
+            validate_priority_boosts(&cfg.priority_boosts)?;
+            cfg.hunter_mark.validate()?;
         }
         let desktop = platform::virtual_desktop_rect()?;
         let Some(base_rect) = compute_frame_rect(&nodes, desktop) else {
@@ -581,6 +645,20 @@ fn run_vision_loop(
     let mut identity_hold_count: u64 = 0;
     let mut cast_hold_count: u64 = 0;
 
+    // 初始化進階戰鬥輔助引擎（緊急反射／優先驅散／獵人印記開場）
+    let mut reflex_engine = combat_cfg
+        .as_ref()
+        .map(|c| ReflexGuardEngine::new(c.reflex_guard.clone()));
+    let mut dispel_engine = combat_cfg
+        .as_ref()
+        .map(|c| DispelGuardEngine::new(c.dispel_guard.clone()));
+    let mut opener_mark = combat_cfg
+        .as_ref()
+        .map(|c| OpenerMark::new(c.hunter_mark.clone()));
+    let mut reflex_count: u64 = 0;
+    let mut dispel_count: u64 = 0;
+    let mut mark_count: u64 = 0;
+
     let mut capturer = match platform::ScreenCapturer::new(frame_rect) {
         Ok(cap) => {
             push_worker_log(
@@ -677,8 +755,82 @@ fn run_vision_loop(
                     }
                 });
 
+                // 同步取樣進階戰鬥輔助色塊（緊急反射／優先驅散／王血切換／條件插隊，0 額外截圖）
+                let (lowhp_matched, interrupt_matched, dispel_matched, boss_matched, boost_matches) =
+                    if let Some(c) = &combat_cfg {
+                        let rg = &c.reflex_guard;
+                        let lowhp = if rg.lowhp_enabled {
+                            let px = frame.region_rgb(rg.lowhp_x, rg.lowhp_y, rg.sample_size());
+                            match_color_region(
+                                &px,
+                                (rg.lowhp_r, rg.lowhp_g, rg.lowhp_b),
+                                rg.lowhp_tolerance,
+                                rg.match_ratio,
+                            )
+                        } else {
+                            false
+                        };
+                        let interrupt = if rg.interrupt_enabled {
+                            let px =
+                                frame.region_rgb(rg.interrupt_x, rg.interrupt_y, rg.sample_size());
+                            match_color_region(
+                                &px,
+                                (rg.interrupt_r, rg.interrupt_g, rg.interrupt_b),
+                                rg.interrupt_tolerance,
+                                rg.match_ratio,
+                            )
+                        } else {
+                            false
+                        };
+                        let dg = &c.dispel_guard;
+                        let dispel = if dg.enabled {
+                            let px = frame.region_rgb(dg.x, dg.y, dg.sample_size());
+                            match_color_region(&px, (dg.r, dg.g, dg.b), dg.tolerance, dg.match_ratio)
+                        } else {
+                            false
+                        };
+                        let bp = &c.boss_priority;
+                        let boss = if bp.enabled {
+                            let px = frame.region_rgb(bp.x, bp.y, bp.sample_size());
+                            match_color_region(&px, (bp.r, bp.g, bp.b), bp.tolerance, bp.match_ratio)
+                        } else {
+                            false
+                        };
+                        let boosts: Vec<bool> = c
+                            .priority_boosts
+                            .iter()
+                            .map(|r| {
+                                if !r.enabled {
+                                    return false;
+                                }
+                                let px = frame.region_rgb(r.x, r.y, r.sample_size());
+                                match_color_region(
+                                    &px,
+                                    (r.r, r.g, r.b),
+                                    r.tolerance,
+                                    r.match_ratio,
+                                )
+                            })
+                            .collect();
+                        (lowhp, interrupt, dispel, boss, boosts)
+                    } else {
+                        (false, false, false, false, Vec::new())
+                    };
+
                 let scan_ms = scan_t.elapsed().as_secs_f32() * 1000.0;
-                Ok((grab_ms, scan_ms, node_states, hb_pixels, id_cells, cast_pixels))
+                Ok((
+                    grab_ms,
+                    scan_ms,
+                    node_states,
+                    hb_pixels,
+                    id_cells,
+                    cast_pixels,
+                    lowhp_matched,
+                    interrupt_matched,
+                    dispel_matched,
+                    boss_matched,
+                    boost_matches,
+                ))
             }
             Err(err) => Err(err),
         };
@@ -693,7 +845,19 @@ fn run_vision_loop(
         }
 
         match eval_res {
-            Ok((grab_ms, scan_ms, node_states, hb_pixels, id_cells, cast_pixels)) => {
+            Ok((
+                grab_ms,
+                scan_ms,
+                node_states,
+                hb_pixels,
+                id_cells,
+                cast_pixels,
+                lowhp_matched,
+                interrupt_matched,
+                dispel_matched,
+                boss_matched,
+                boost_matches,
+            )) => {
 
                 grab_samples_ms.push(grab_ms);
                 scan_samples_ms.push(scan_ms);
@@ -722,8 +886,9 @@ fn run_vision_loop(
                     last_perf_avg_scan = scan_ms;
                 }
 
-                // 若處於戰鬥決策模式，先通過三大安全防護閘門，再執行仲裁與到期排程
+                // 若處於戰鬥決策模式，先通過三大安全防護閘門，再執行五層進階戰術與技能仲裁
                 let mut safety_snap = SafetyGuardSnapshot::default();
+                let mut tactics_snap = CombatTacticsSnapshot::default();
                 let decision_snap = if let Some(cfg) = &combat_cfg {
                     let now = Instant::now();
                     let mut aoe_now = aoe_active_flag.load(Ordering::Relaxed);
@@ -762,6 +927,7 @@ fn run_vision_loop(
 
                     let hb_alive = hb_obs.as_ref().map(|o| o.alive).unwrap_or(true);
                     let id_blocked = id_obs.as_ref().map(|o| o.blocked).unwrap_or(false);
+                    let mut active_boosts_labels: Vec<String> = Vec::new();
 
                     let mut snap = if !hb_alive {
                         heartbeat_hold_count = heartbeat_hold_count.saturating_add(1);
@@ -780,39 +946,154 @@ fn run_vision_loop(
                         for st in &node_states {
                             conditions.insert(st.name.clone(), st.matched);
                         }
-                        let exited = engine.observe(
-                            now,
-                            &conditions,
-                            &node_map,
-                            &cfg.combat_mode,
-                            &cfg.skill_priority,
-                            aoe_now,
-                            &cfg.aoe_mode,
-                        );
-                        if exited {
-                            aoe_active_flag.store(false, Ordering::SeqCst);
-                            aoe_now = false;
+                        let has_target = conditions.get("Node_Target").copied().unwrap_or(false);
+                        let in_combat = conditions.get("Node_Combat").copied().unwrap_or(false);
+                        let has_mark = conditions.get("Node_Mark").copied().unwrap_or(false);
+
+                        // 第一優先：緊急反射層（自身低血量保命 LowHP > 目標讀條自動斷法 Interrupt）
+                        let reflex_disp = reflex_engine.as_mut().and_then(|eng| {
+                            eng.decide(
+                                lowhp_matched,
+                                interrupt_matched,
+                                has_target,
+                                cast_obs.is_casting,
+                                now,
+                            )
+                        });
+                        if let Some(disp) = reflex_disp {
+                            reflex_count = reflex_count.saturating_add(1);
+                            let label = disp.node_name.clone();
+                            let key = disp.key.clone();
+                            let _ = dispatch_tx.try_send(disp);
+                            engine.reset();
                             push_worker_log(
                                 &log_tx,
-                                "[AoE 模式] 脫戰逾時，已自動切換回單體模式。",
+                                format!("[緊急反射] {} 立即插隊送出按鍵 [{}]", label, key),
                             );
-                        }
-                        let mut cast_blocked_now = false;
-                        if let Some(dispatch) = engine.poll_due(now) {
-                            if cast_obs.is_casting && !cfg.cast_guard.allows_key(&dispatch.key) {
-                                cast_hold_count = cast_hold_count.saturating_add(1);
-                                cast_blocked_now = true;
+                            let mut s = engine.snapshot(aoe_now);
+                            s.gate_reason = format!("緊急反射插隊：{} [{}]", label, key);
+                            s
+                        } else {
+                            // 第二優先：敵對目標增益優先驅散
+                            let dispel_disp = dispel_engine.as_mut().and_then(|eng| {
+                                eng.decide(dispel_matched, has_target, cast_obs.is_casting, now)
+                            });
+                            if let Some(disp) = dispel_disp {
+                                dispel_count = dispel_count.saturating_add(1);
+                                let key = disp.key.clone();
+                                let _ = dispatch_tx.try_send(disp);
+                                engine.reset();
+                                push_worker_log(
+                                    &log_tx,
+                                    format!("[優先驅散] 偵測到目標可驅散增益，送出 [{}]", key),
+                                );
+                                let mut s = engine.snapshot(aoe_now);
+                                s.gate_reason = format!("優先驅散出手 [{}]", key);
+                                s
                             } else {
-                                let dispatched_name = dispatch.node_name.clone();
-                                let _ = dispatch_tx.try_send(dispatch);
-                                engine.complete_dispatch(now, &dispatched_name);
+                                // 第三優先：獵人印記開場重試計時器
+                                let mark_disp = opener_mark.as_mut().and_then(|op| {
+                                    op.step(
+                                        has_target,
+                                        in_combat,
+                                        has_mark,
+                                        cast_obs.is_casting,
+                                        now,
+                                    )
+                                });
+                                if let Some(disp) = mark_disp {
+                                    mark_count = mark_count.saturating_add(1);
+                                    let key = disp.key.clone();
+                                    let _ = dispatch_tx.try_send(disp);
+                                    let mut s = engine.snapshot(aoe_now);
+                                    s.gate_reason = format!("獵人印記開場補鍵 [{}]", key);
+                                    s
+                                } else {
+                                    // 第四＋第五優先：高血量王戰順位切換 ＋ 條件式觸發技插隊
+                                    let base_priority: &[String] =
+                                        if boss_matched && !cfg.boss_priority.skill_priority.is_empty()
+                                        {
+                                            &cfg.boss_priority.skill_priority
+                                        } else {
+                                            &cfg.skill_priority
+                                        };
+                                    let mut effective_aoe = cfg.aoe_mode.clone();
+                                    let mut effective_priority = base_priority.to_vec();
+
+                                    if !cfg.priority_boosts.is_empty() {
+                                        let use_aoe_list = aoe_now
+                                            && effective_aoe.enabled
+                                            && !effective_aoe.skill_priority.is_empty();
+                                        let target_list = if use_aoe_list {
+                                            effective_aoe.skill_priority.as_slice()
+                                        } else {
+                                            effective_priority.as_slice()
+                                        };
+                                        let (reordered, boosted_conds, applied) =
+                                            apply_priority_boosts(
+                                                target_list,
+                                                &conditions,
+                                                &cfg.priority_boosts,
+                                                &boost_matches,
+                                            );
+                                        conditions = boosted_conds;
+                                        if use_aoe_list {
+                                            effective_aoe.skill_priority = reordered;
+                                        } else {
+                                            effective_priority = reordered;
+                                        }
+                                        active_boosts_labels = applied
+                                            .into_iter()
+                                            .map(|(i, sk)| {
+                                                let lbl = &cfg.priority_boosts[i].label;
+                                                if lbl.is_empty() {
+                                                    sk
+                                                } else {
+                                                    format!("{}({})", sk, lbl)
+                                                }
+                                            })
+                                            .collect();
+                                    }
+
+                                    let exited = engine.observe(
+                                        now,
+                                        &conditions,
+                                        &node_map,
+                                        &cfg.combat_mode,
+                                        &effective_priority,
+                                        aoe_now,
+                                        &effective_aoe,
+                                    );
+                                    if exited {
+                                        aoe_active_flag.store(false, Ordering::SeqCst);
+                                        aoe_now = false;
+                                        push_worker_log(
+                                            &log_tx,
+                                            "[AoE 模式] 脫戰逾時，已自動切換回單體模式。",
+                                        );
+                                    }
+                                    let mut cast_blocked_now = false;
+                                    if let Some(dispatch) = engine.poll_due(now) {
+                                        if cast_obs.is_casting
+                                            && !cfg.cast_guard.allows_key(&dispatch.key)
+                                        {
+                                            cast_hold_count = cast_hold_count.saturating_add(1);
+                                            cast_blocked_now = true;
+                                        } else {
+                                            let dispatched_name = dispatch.node_name.clone();
+                                            let _ = dispatch_tx.try_send(dispatch);
+                                            engine.complete_dispatch(now, &dispatched_name);
+                                        }
+                                    }
+                                    let mut s = engine.snapshot(aoe_now);
+                                    if cast_blocked_now {
+                                        s.gate_reason =
+                                            "施法防打斷攔截中（僅放行容許穿插鍵）".to_owned();
+                                    }
+                                    s
+                                }
                             }
                         }
-                        let mut s = engine.snapshot(aoe_now);
-                        if cast_blocked_now {
-                            s.gate_reason = "施法防打斷攔截中（僅放行容許穿插鍵）".to_owned();
-                        }
-                        s
                     };
 
                     if let Some(hb) = &hb_obs {
@@ -834,7 +1115,17 @@ fn run_vision_loop(
                     safety_snap.cast_guard_active = cast_obs.is_casting;
                     safety_snap.cast_hold_count = cast_hold_count;
 
-                    // 補齊未進決策引擎時的閘門文字
+                    tactics_snap.boss_mode_enabled = cfg.boss_priority.enabled;
+                    tactics_snap.boss_mode_active = boss_matched;
+                    tactics_snap.active_boosts = active_boosts_labels;
+                    tactics_snap.reflex_count = reflex_count;
+                    tactics_snap.dispel_count = dispel_count;
+                    tactics_snap.mark_count = mark_count;
+                    tactics_snap.last_reflex_reason = reflex_engine
+                        .as_ref()
+                        .map(|e| e.last_reason.clone())
+                        .unwrap_or_default();
+
                     if snap.gate_reason.is_empty() && cast_obs.is_casting {
                         snap.gate_reason = "施法中（已啟用施法防打斷）".to_owned();
                     }
@@ -857,6 +1148,7 @@ fn run_vision_loop(
                     guard.node_states = node_states;
                     guard.decision = decision_snap;
                     guard.safety = safety_snap;
+                    guard.tactics = tactics_snap;
                 }
             }
             Err(err) => {

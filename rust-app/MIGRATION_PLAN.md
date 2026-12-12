@@ -53,6 +53,13 @@
 - [x] 移植 `cast_guard.py`（`dark` / `brightness` / `color` 三模式施法防打斷＋`allow_keys` 白名單穿插放行）
 - [x] 整合進無 GIL 背景視覺執行緒（0 額外全螢幕截圖開銷）並於「戰鬥主控台」即時顯示安全防護燈號與攔截統計
 
+### Phase 8：進階職業與戰鬥輔助邏輯
+- [x] 移植 `reflex_guard.py`（緊急反射層：自身低血量保命 `LowHP` 優先於目標讀條自動斷法 `Interrupt`，各具獨立冷卻）
+- [x] 移植 `dispel_guard.py`（敵對目標增益優先驅散，高於一般輸出且具冷卻保護）
+- [x] 移植 `boss_priority.py`（高血量／菁英／首領目標動態切換技能順位）
+- [x] 移植 `priority_boost.py`（條件式觸發技插隊，最多 5 條規則，嚴守 `require_base` 與 AoE 白名單）
+- [x] 移植 `mark_opener.py`（獵人印記開場重試計時器，依 `Node_Mark` 視覺訊號與換目標自動重設）
+
 ---
 
 ## Python `main` 差異待補清單（收尾階段再統一對齊）

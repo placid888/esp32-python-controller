@@ -2,6 +2,9 @@
 //!
 //! 職責單一：只負責安全尋找、讀取與驗證設定檔，不修改原檔，避免干擾運作中的 Python 主控台。
 
+use crate::combat_tactics::{
+    BossPriorityConfig, DispelGuardConfig, HunterMarkConfig, PriorityBoostRule, ReflexGuardConfig,
+};
 use crate::safety_guards::{CastGuardConfig, HeartbeatGuardConfig, IdentityGuardConfig};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -34,6 +37,10 @@ pub struct ProfileEntry {
     #[serde(default)]
     pub cast_guard: CastGuardConfig,
     #[serde(default)]
+    pub boss_priority: Option<BossPriorityConfig>,
+    #[serde(default)]
+    pub reflex_guard: Option<ReflexGuardConfig>,
+    #[serde(default)]
     pub classes: BTreeMap<String, ClassConfig>,
 }
 
@@ -49,6 +56,10 @@ pub struct GlobalSettings {
     pub heartbeat_guard: HeartbeatGuardConfig,
     #[serde(default)]
     pub identity_guard: IdentityGuardConfig,
+    #[serde(default)]
+    pub boss_priority: Option<BossPriorityConfig>,
+    #[serde(default)]
+    pub reflex_guard: Option<ReflexGuardConfig>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -97,6 +108,8 @@ pub struct ClassConfig {
 pub struct SharedClassConfig {
     #[serde(default)]
     pub combat_mode: String,
+    #[serde(flatten)]
+    pub hunter_mark: HunterMarkConfig,
     #[serde(default)]
     pub nodes: BTreeMap<String, ColorNode>,
 }
@@ -149,6 +162,10 @@ pub struct SpecConfig {
     pub skill_priority: Vec<String>,
     #[serde(default)]
     pub aoe_mode: AoeModeConfig,
+    #[serde(default)]
+    pub dispel_guard: DispelGuardConfig,
+    #[serde(default)]
+    pub priority_boosts: Vec<PriorityBoostRule>,
 }
 
 fn default_node_mode() -> String {
@@ -267,6 +284,11 @@ pub struct ProfileSummary {
     pub heartbeat_guard: HeartbeatGuardConfig,
     pub identity_guard: IdentityGuardConfig,
     pub cast_guard: CastGuardConfig,
+    pub reflex_guard: ReflexGuardConfig,
+    pub dispel_guard: DispelGuardConfig,
+    pub boss_priority: BossPriorityConfig,
+    pub priority_boosts: Vec<PriorityBoostRule>,
+    pub hunter_mark: HunterMarkConfig,
     pub active_nodes: Vec<(String, ColorNode)>,
 }
 
@@ -390,12 +412,16 @@ impl AppConfigDoc {
         let mut enabled_skills = 0usize;
         let mut skill_priority = Vec::new();
         let mut aoe_mode = AoeModeConfig::default();
+        let mut dispel_guard = DispelGuardConfig::default();
+        let mut priority_boosts = Vec::new();
+        let mut hunter_mark = HunterMarkConfig::default();
         let mut active_nodes = Vec::new();
 
         if let Some(cls) = prof.classes.get(&prof.selected_class) {
             if !cls.shared.combat_mode.is_empty() {
                 combat_mode = cls.shared.combat_mode.clone();
             }
+            hunter_mark = cls.shared.hunter_mark.clone();
             for (name, node) in &cls.shared.nodes {
                 if node.enabled {
                     enabled_shared += 1;
@@ -405,6 +431,8 @@ impl AppConfigDoc {
             if let Some(spec) = cls.specs.get(&prof.selected_spec) {
                 skill_priority = spec.skill_priority.clone();
                 aoe_mode = spec.aoe_mode.clone();
+                dispel_guard = spec.dispel_guard.clone();
+                priority_boosts = spec.priority_boosts.clone();
                 for (name, node) in &spec.nodes {
                     if node.enabled {
                         enabled_skills += 1;
@@ -413,6 +441,19 @@ impl AppConfigDoc {
                 }
             }
         }
+
+        let boss_priority = prof
+            .global
+            .boss_priority
+            .clone()
+            .or_else(|| prof.boss_priority.clone())
+            .unwrap_or_default();
+        let reflex_guard = prof
+            .global
+            .reflex_guard
+            .clone()
+            .or_else(|| prof.reflex_guard.clone())
+            .unwrap_or_default();
 
         Some(ProfileSummary {
             profile_name: key.to_owned(),
@@ -428,6 +469,11 @@ impl AppConfigDoc {
             heartbeat_guard: prof.global.heartbeat_guard.clone(),
             identity_guard: prof.global.identity_guard.clone(),
             cast_guard: prof.cast_guard.clone(),
+            reflex_guard,
+            dispel_guard,
+            boss_priority,
+            priority_boosts,
+            hunter_mark,
             active_nodes,
         })
     }

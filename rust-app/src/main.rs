@@ -10,6 +10,7 @@
 
 mod combat_recorder;
 mod combat_report;
+mod combat_tactics;
 mod config;
 mod decision;
 mod eab_sync;
@@ -368,6 +369,11 @@ impl ControllerApp {
             heartbeat_guard: sum.heartbeat_guard,
             identity_guard: sum.identity_guard,
             cast_guard: sum.cast_guard,
+            reflex_guard: sum.reflex_guard,
+            dispel_guard: sum.dispel_guard,
+            boss_priority: sum.boss_priority,
+            priority_boosts: sum.priority_boosts,
+            hunter_mark: sum.hunter_mark,
         };
         match self.vision.start_combat(nodes, 25, combat_cfg) {
             Ok(()) => {
@@ -1097,6 +1103,46 @@ impl ControllerApp {
                         ))
                         .size(11.5)
                         .color(cast_color),
+                    );
+                });
+                // 進階職業與戰鬥輔助狀態（王戰順位／條件插隊／緊急反射／優先驅散／獵人印記）
+                ui.add_space(2.0);
+                let tc = &vsnap.tactics;
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new("⚔️ 進階戰術：")
+                            .size(11.5)
+                            .strong()
+                            .color(Palette::FG),
+                    );
+                    let (boss_text, boss_col) = if !tc.boss_mode_enabled {
+                        ("王戰順位：未啟用", Palette::FG_MUTED)
+                    } else if tc.boss_mode_active {
+                        ("王戰順位：生效中", Palette::GOLD)
+                    } else {
+                        ("王戰順位：一般目標", Palette::GREEN)
+                    };
+                    ui.label(RichText::new(boss_text).size(11.5).color(boss_col));
+                    ui.label(RichText::new("｜").size(11.5).color(Palette::FG_MUTED));
+                    let boost_text = if tc.active_boosts.is_empty() {
+                        "插隊：無".to_owned()
+                    } else {
+                        format!("插隊：{}", tc.active_boosts.join(", "))
+                    };
+                    let boost_col = if tc.active_boosts.is_empty() {
+                        Palette::FG_MUTED
+                    } else {
+                        Palette::CYAN
+                    };
+                    ui.label(RichText::new(boost_text).size(11.5).color(boost_col));
+                    ui.label(RichText::new("｜").size(11.5).color(Palette::FG_MUTED));
+                    ui.label(
+                        RichText::new(format!(
+                            "反射：{} 次  ｜ 驅散：{} 次  ｜ 印記：{} 次",
+                            tc.reflex_count, tc.dispel_count, tc.mark_count
+                        ))
+                        .size(11.5)
+                        .color(Palette::FG_MUTED),
                     );
                 });
             } else {
