@@ -5,6 +5,7 @@
 use crate::combat_tactics::{
     BossPriorityConfig, DispelGuardConfig, HunterMarkConfig, PriorityBoostRule, ReflexGuardConfig,
 };
+use crate::party_healer::{PartyScannerConfig, PartySupportConfig};
 use crate::safety_guards::{CastGuardConfig, HeartbeatGuardConfig, IdentityGuardConfig};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -60,6 +61,8 @@ pub struct GlobalSettings {
     pub boss_priority: Option<BossPriorityConfig>,
     #[serde(default)]
     pub reflex_guard: Option<ReflexGuardConfig>,
+    #[serde(default)]
+    pub party_scanner: PartyScannerConfig,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -166,6 +169,8 @@ pub struct SpecConfig {
     pub dispel_guard: DispelGuardConfig,
     #[serde(default)]
     pub priority_boosts: Vec<PriorityBoostRule>,
+    #[serde(default)]
+    pub party_support: PartySupportConfig,
 }
 
 fn default_node_mode() -> String {
@@ -289,6 +294,8 @@ pub struct ProfileSummary {
     pub boss_priority: BossPriorityConfig,
     pub priority_boosts: Vec<PriorityBoostRule>,
     pub hunter_mark: HunterMarkConfig,
+    pub party_scanner: PartyScannerConfig,
+    pub party_support: PartySupportConfig,
     pub active_nodes: Vec<(String, ColorNode)>,
 }
 
@@ -415,6 +422,7 @@ impl AppConfigDoc {
         let mut dispel_guard = DispelGuardConfig::default();
         let mut priority_boosts = Vec::new();
         let mut hunter_mark = HunterMarkConfig::default();
+        let mut party_support = PartySupportConfig::default();
         let mut active_nodes = Vec::new();
 
         if let Some(cls) = prof.classes.get(&prof.selected_class) {
@@ -433,6 +441,7 @@ impl AppConfigDoc {
                 aoe_mode = spec.aoe_mode.clone();
                 dispel_guard = spec.dispel_guard.clone();
                 priority_boosts = spec.priority_boosts.clone();
+                party_support = spec.party_support.clone();
                 for (name, node) in &spec.nodes {
                     if node.enabled {
                         enabled_skills += 1;
@@ -474,6 +483,8 @@ impl AppConfigDoc {
             boss_priority,
             priority_boosts,
             hunter_mark,
+            party_scanner: prof.global.party_scanner.clone(),
+            party_support,
             active_nodes,
         })
     }

@@ -65,6 +65,11 @@
 - [x] 實作 `lcd_sync.rs`（Windows 原生 GDI 1-bit 微軟正黑體中文點陣圖＋Base64、1024-byte 封包保護）
 - [x] 串接角色身分相符／不符自動推送中文點陣至 ESP32 LCD，並於「硬體與進階」提供 4 套 LCD 主題與手動一鍵同步
 
+### Phase 10：5 人小隊補師與隊友支援系統（`party_healer`）
+- [x] 移植 `PartyBarScanner`（5 格 10 段血條演算法、抗文字／圖示遮擋、辨識空位／死亡／超距、50ms 節流擷取）
+- [x] 移植 `PartyHealerEngine`（5 大策略：`holy` / `direct_heal` / `discipline` / `preventive_heal` / `ally_utility`，兩段式選目標＋施法、護盾／耀鎖定與戰鬥中自動 `assist_key`）
+- [x] 串接至戰鬥迴圈最高戰術層並於「戰鬥主控台」即時顯示 5 格小隊血量與動作次數
+
 ---
 
 ## Python `main` 差異待補清單（收尾階段再統一對齊）

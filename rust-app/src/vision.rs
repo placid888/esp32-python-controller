@@ -13,6 +13,10 @@ use crate::combat_tactics::{
 };
 use crate::config::{AoeModeConfig, ColorNode};
 use crate::decision::{CombatDispatch, DecisionEngine, DecisionSnapshot};
+use crate::party_healer::{
+    format_party_status, parse_roi, scan_party_bgra, PartyHealerEngine, PartyHealerSnapshot,
+    PartyScannerConfig, PartySlotScan, PartySupportConfig,
+};
 use crate::safety_guards::{
     evaluate_cast_guard, quantize_rgb, CastGuardConfig, GuardEvent, HeartbeatGuardConfig,
     HeartbeatMonitor, IdentityGuardConfig, IdentityMonitor, SafetyGuardSnapshot, IDENTITY_CELLS,
@@ -40,6 +44,8 @@ pub struct CombatConfig {
     pub boss_priority: BossPriorityConfig,
     pub priority_boosts: Vec<PriorityBoostRule>,
     pub hunter_mark: HunterMarkConfig,
+    pub party_scanner: PartyScannerConfig,
+    pub party_support: PartySupportConfig,
 }
 
 /// 螢幕矩形區域（座標可為負值，以支援多螢幕虛擬桌面）
@@ -153,6 +159,7 @@ pub struct VisionSnapshot {
     pub decision: Option<DecisionSnapshot>,
     pub safety: SafetyGuardSnapshot,
     pub tactics: CombatTacticsSnapshot,
+    pub party: PartyHealerSnapshot,
 }
 
 impl Default for VisionSnapshot {
@@ -172,6 +179,7 @@ impl Default for VisionSnapshot {
             decision: None,
             safety: SafetyGuardSnapshot::default(),
             tactics: CombatTacticsSnapshot::default(),
+            party: PartyHealerSnapshot::default(),
         }
     }
 }
@@ -533,6 +541,10 @@ impl VisionMonitor {
             cfg.boss_priority.validate()?;
             validate_priority_boosts(&cfg.priority_boosts)?;
             cfg.hunter_mark.validate()?;
+            if cfg.party_support.enabled {
+                let _ = cfg.party_scanner.validate()?;
+                cfg.party_support.validate(&cfg.party_scanner)?;
+            }
         }
         let desktop = platform::virtual_desktop_rect()?;
         let Some(base_rect) = compute_frame_rect(&nodes, desktop) else {
@@ -658,6 +670,27 @@ fn run_vision_loop(
     let mut reflex_count: u64 = 0;
     let mut dispel_count: u64 = 0;
     let mut mark_count: u64 = 0;
+
+    // 初始化 5 人小隊補師／支援引擎（僅於啟用時以 50ms 節流擷取小隊 ROI）
+    let mut party_engine = combat_cfg
+        .as_ref()
+        .map(|c| PartyHealerEngine::new(c.party_scanner.clone(), c.party_support.clone()));
+    let party_roi_rect = combat_cfg.as_ref().and_then(|c| {
+        if !c.party_support.enabled {
+            return None;
+        }
+        parse_roi(&c.party_scanner.roi)
+            .ok()
+            .map(|(left, top, width, height)| Rect {
+                left,
+                top,
+                width,
+                height,
+            })
+    });
+    let mut last_party_scan_at: Option<Instant> = None;
+    let mut cached_party_slots: Vec<PartySlotScan> = Vec::new();
+    let mut party_action_count: u64 = 0;
 
     let mut capturer = match platform::ScreenCapturer::new(frame_rect) {
         Ok(cap) => {
@@ -886,12 +919,33 @@ fn run_vision_loop(
                     last_perf_avg_scan = scan_ms;
                 }
 
-                // 若處於戰鬥決策模式，先通過三大安全防護閘門，再執行五層進階戰術與技能仲裁
+                // 若處於戰鬥決策模式，先通過三大安全防護閘門，再執行小隊補師與五層進階戰術仲裁
                 let mut safety_snap = SafetyGuardSnapshot::default();
                 let mut tactics_snap = CombatTacticsSnapshot::default();
+                let mut party_snap = PartyHealerSnapshot::default();
                 let decision_snap = if let Some(cfg) = &combat_cfg {
                     let now = Instant::now();
                     let mut aoe_now = aoe_active_flag.load(Ordering::Relaxed);
+
+                    // 50ms（20Hz）節流掃描 5 人小隊血條（僅在 party_support.enabled 時執行）
+                    if let Some(p_rect) = party_roi_rect {
+                        let need_scan = last_party_scan_at
+                            .map(|t| now.saturating_duration_since(t) >= Duration::from_millis(50))
+                            .unwrap_or(true);
+                        if need_scan {
+                            if let Ok(bgra) = platform::capture_rect_bgra(p_rect) {
+                                if let Ok(slots) = scan_party_bgra(
+                                    &bgra,
+                                    p_rect.width as usize,
+                                    p_rect.height as usize,
+                                    &cfg.party_scanner,
+                                ) {
+                                    cached_party_slots = slots;
+                                }
+                            }
+                            last_party_scan_at = Some(now);
+                        }
+                    }
 
                     // 1. 心跳防護判定
                     let hb_obs = if let Some(mon) = &mut hb_monitor {
@@ -932,12 +986,18 @@ fn run_vision_loop(
                     let mut snap = if !hb_alive {
                         heartbeat_hold_count = heartbeat_hold_count.saturating_add(1);
                         engine.reset();
+                        if let Some(pe) = &mut party_engine {
+                            pe.reset();
+                        }
                         let mut s = engine.snapshot(aoe_now);
                         s.gate_reason = "心跳防護暫停送鍵（等待插件白／橘交替）".to_owned();
                         s
                     } else if id_blocked {
                         identity_hold_count = identity_hold_count.saturating_add(1);
                         engine.reset();
+                        if let Some(pe) = &mut party_engine {
+                            pe.reset();
+                        }
                         let mut s = engine.snapshot(aoe_now);
                         s.gate_reason = "角色身分不符（已自動鎖定送鍵）".to_owned();
                         s
@@ -950,6 +1010,23 @@ fn run_vision_loop(
                         let in_combat = conditions.get("Node_Combat").copied().unwrap_or(false);
                         let has_mark = conditions.get("Node_Mark").copied().unwrap_or(false);
 
+                        // 最高戰術優先：5 人小隊補師／隊友支援（兩段式選隊友 → 施法）
+                        let party_disp = party_engine.as_mut().and_then(|eng| {
+                            if !eng.enabled() {
+                                return None;
+                            }
+                            eng.decide(&cached_party_slots, now, cast_obs.is_casting)
+                        });
+                        if let Some(disp) = party_disp {
+                            party_action_count = party_action_count.saturating_add(1);
+                            let label = disp.node_name.clone();
+                            let key = disp.key.clone();
+                            let _ = dispatch_tx.try_send(disp);
+                            engine.reset();
+                            let mut s = engine.snapshot(aoe_now);
+                            s.gate_reason = format!("小隊支援出手：{} [{}]", label, key);
+                            s
+                        } else {
                         // 第一優先：緊急反射層（自身低血量保命 LowHP > 目標讀條自動斷法 Interrupt）
                         let reflex_disp = reflex_engine.as_mut().and_then(|eng| {
                             eng.decide(
@@ -1001,12 +1078,32 @@ fn run_vision_loop(
                                         now,
                                     )
                                 });
+                                // 補師自動協助切回主坦目標（戰鬥中無敵對目標時）
+                                let assist_disp = if mark_disp.is_none() {
+                                    party_engine.as_mut().and_then(|eng| {
+                                        eng.decide_assist(
+                                            has_target,
+                                            in_combat,
+                                            now,
+                                            cast_obs.is_casting,
+                                        )
+                                    })
+                                } else {
+                                    None
+                                };
                                 if let Some(disp) = mark_disp {
                                     mark_count = mark_count.saturating_add(1);
                                     let key = disp.key.clone();
                                     let _ = dispatch_tx.try_send(disp);
                                     let mut s = engine.snapshot(aoe_now);
                                     s.gate_reason = format!("獵人印記開場補鍵 [{}]", key);
+                                    s
+                                } else if let Some(disp) = assist_disp {
+                                    party_action_count = party_action_count.saturating_add(1);
+                                    let key = disp.key.clone();
+                                    let _ = dispatch_tx.try_send(disp);
+                                    let mut s = engine.snapshot(aoe_now);
+                                    s.gate_reason = format!("補師協助切回主坦目標 [{}]", key);
                                     s
                                 } else {
                                     // 第四＋第五優先：高血量王戰順位切換 ＋ 條件式觸發技插隊
@@ -1094,6 +1191,7 @@ fn run_vision_loop(
                                 }
                             }
                         }
+                        }
                     };
 
                     if let Some(hb) = &hb_obs {
@@ -1126,6 +1224,15 @@ fn run_vision_loop(
                         .map(|e| e.last_reason.clone())
                         .unwrap_or_default();
 
+                    party_snap.enabled = cfg.party_support.enabled;
+                    party_snap.strategy = cfg.party_support.strategy.clone();
+                    party_snap.status_line = format_party_status(&cached_party_slots);
+                    party_snap.last_reason = party_engine
+                        .as_ref()
+                        .map(|e| e.last_reason.clone())
+                        .unwrap_or_default();
+                    party_snap.action_count = party_action_count;
+
                     if snap.gate_reason.is_empty() && cast_obs.is_casting {
                         snap.gate_reason = "施法中（已啟用施法防打斷）".to_owned();
                     }
@@ -1149,6 +1256,7 @@ fn run_vision_loop(
                     guard.decision = decision_snap;
                     guard.safety = safety_snap;
                     guard.tactics = tactics_snap;
+                    guard.party = party_snap;
                 }
             }
             Err(err) => {
@@ -1305,6 +1413,13 @@ mod platform {
         })?;
         let frame = gdi.grab()?;
         Ok(frame.region_rgb(x, y, s))
+    }
+
+    /// 獨立矩形 BGRA 擷取（供 5 人小隊血條 50ms 節流掃描使用）
+    pub fn capture_rect_bgra(rect: Rect) -> Result<Vec<u8>, String> {
+        let mut gdi = GdiCapturer::new(rect)?;
+        let frame = gdi.grab()?;
+        Ok(frame.bgra.clone())
     }
 
     /// DXGI Desktop Duplication 擷取器（僅拷貝目標矩形至小型 Staging Texture）
@@ -1684,6 +1799,10 @@ mod platform {
     }
 
     pub fn capture_region_rgb(_x: i32, _y: i32, _size: i32) -> Result<Vec<(u8, u8, u8)>, String> {
+        Err("螢幕擷取目前僅支援 Windows 平台".to_owned())
+    }
+
+    pub fn capture_rect_bgra(_rect: Rect) -> Result<Vec<u8>, String> {
         Err("螢幕擷取目前僅支援 Windows 平台".to_owned())
     }
 

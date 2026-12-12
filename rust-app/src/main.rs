@@ -20,6 +20,7 @@ mod global_hotkeys;
 mod hardware;
 mod hotkey_f8;
 mod lcd_sync;
+mod party_healer;
 mod profession;
 mod safety_guards;
 mod theme;
@@ -385,6 +386,8 @@ impl ControllerApp {
             boss_priority: sum.boss_priority,
             priority_boosts: sum.priority_boosts,
             hunter_mark: sum.hunter_mark,
+            party_scanner: sum.party_scanner,
+            party_support: sum.party_support,
         };
         match self.vision.start_combat(nodes, 25, combat_cfg) {
             Ok(()) => {
@@ -1178,6 +1181,34 @@ impl ControllerApp {
                         .color(Palette::FG_MUTED),
                     );
                 });
+                // 5 人小隊補師／隊友支援狀態（僅在啟用時展開 5 格血量）
+                let pt = &vsnap.party;
+                if pt.enabled {
+                    ui.add_space(2.0);
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(
+                            RichText::new(format!("💚 小隊支援 ({})：", pt.strategy))
+                                .size(11.5)
+                                .strong()
+                                .color(Palette::GREEN),
+                        );
+                        let line = if pt.status_line.is_empty() {
+                            "等待小隊掃描…".to_owned()
+                        } else {
+                            pt.status_line.clone()
+                        };
+                        ui.label(RichText::new(line).size(11.5).color(Palette::FG));
+                        ui.label(RichText::new("｜").size(11.5).color(Palette::FG_MUTED));
+                        ui.label(
+                            RichText::new(format!(
+                                "動作：{} 次（{}）",
+                                pt.action_count, pt.last_reason
+                            ))
+                            .size(11.5)
+                            .color(Palette::CYAN),
+                        );
+                    });
+                }
             } else {
                 ui.label(
                     RichText::new(format!(
@@ -2992,7 +3023,7 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 9 完整版)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 10 完整版)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()
