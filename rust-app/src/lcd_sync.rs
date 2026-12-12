@@ -139,6 +139,44 @@ pub fn mismatch_commands(game_desc: &str, expected_desc: &str) -> Vec<Value> {
     ]
 }
 
+/// 產生 ESP32 LCD 全螢幕 4 格中文戰鬥結算 UDP 指令清單（對齊 `lcd_identity.py` + `lcd_settings.py`）
+pub fn combat_summary_commands(
+    zh_items: &[(String, &str)],
+    ascii_lines: &[String],
+    title_zh: &str,
+    duration_ms: u32,
+) -> Vec<Value> {
+    let mut cmds = Vec::with_capacity(6);
+    cmds.push(bitmap_command("sum_hdr", title_zh, Some("#FFFFFF")));
+    let cnt = zh_items.len().min(4);
+    for idx in 0..4 {
+        let slot = format!("sum_{}", idx);
+        if idx < cnt {
+            let (txt, col) = &zh_items[idx];
+            cmds.push(bitmap_command(&slot, txt, Some(col)));
+        } else {
+            cmds.push(json!({ "action": "lcd_bitmap", "slot": slot, "w": 0, "h": 0 }));
+        }
+    }
+    let short_text: String = ascii_lines
+        .iter()
+        .take(2)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(27)
+        .collect();
+    cmds.push(json!({
+        "action": "combat_summary",
+        "text": short_text,
+        "lines": ascii_lines.iter().take(4).cloned().collect::<Vec<_>>(),
+        "fullscreen": true,
+        "duration_ms": duration_ms.clamp(2000, 30_000),
+    }));
+    cmds
+}
+
 /// 內建 4 套與 Python `lcd_settings.py` 一致的 ESP32 ST7789 LCD 主題
 #[derive(Debug, Clone, Copy)]
 pub struct LcdThemePreset {
@@ -460,5 +498,22 @@ mod tests {
         assert_eq!(cmd["icon"], "dagger");
         assert_eq!(cmd["bg"], "#0A0D14");
         assert!(cmd.to_string().len() < 512);
+    }
+
+    #[test]
+    fn combat_summary_commands_generate_header_four_slots_and_fullscreen_trigger() {
+        let items = vec![
+            ("秒傷 125.4K".to_owned(), "#22C55E"),
+            ("爆擊 38%".to_owned(), "#FACC15"),
+        ];
+        let ascii = vec!["DPS:125.4K".to_owned(), "CRT:38%".to_owned()];
+        let cmds = combat_summary_commands(&items, &ascii, "戰鬥結算", 6000);
+        assert_eq!(cmds.len(), 6);
+        assert_eq!(cmds[0]["slot"], "sum_hdr");
+        assert_eq!(cmds[5]["action"], "combat_summary");
+        assert_eq!(cmds[5]["fullscreen"], true);
+        for c in &cmds {
+            assert!(c.to_string().len() <= 1024);
+        }
     }
 }

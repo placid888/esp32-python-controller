@@ -30,7 +30,10 @@ mod version_info;
 mod vision;
 
 use combat_recorder::CombatRecorder;
-use combat_report::{analyze_fight_file, format_report_text, list_fight_files, CombatReportSummary};
+use combat_report::{
+    analyze_fight_file, build_lcd_summary_items, format_report_text, list_fight_files,
+    CombatReportSummary,
+};
 use config::{
     load_default_config, save_node_patches_safely, save_runtime_settings_safely, ColorNode,
     LoadedConfig, NodePatch, ProfileSummary, RuntimeSettingsPatch,
@@ -48,7 +51,10 @@ use hardware::{
     LanDiscoverer,
 };
 use hotkey_f8::{F8Event, F8HotkeyListener};
-use lcd_sync::{identity_commands, mismatch_commands, theme_to_udp_command, LCD_THEME_PRESETS};
+use lcd_sync::{
+    combat_summary_commands, identity_commands, mismatch_commands, theme_to_udp_command,
+    LCD_THEME_PRESETS,
+};
 use profession::{BatchCraftRunner, PROFESSION_PRESETS};
 use safety_guards::{class_key_zh, HeartbeatState, IdentityState};
 use scene_modes::{apply_scene_to_patch, find_scene, SCENE_MODES};
@@ -171,6 +177,8 @@ struct ControllerApp {
     // Phase 12：一鍵場景模式與魔獸前景守衛
     active_scene_id: String,
     require_wow_foreground: bool,
+    // Phase 13：戰鬥結束自動推播結算至 ESP32 LCD
+    auto_push_summary_lcd: bool,
 }
 
 impl ControllerApp {
@@ -283,6 +291,7 @@ impl ControllerApp {
             settings_save_hint: String::new(),
             active_scene_id: String::new(),
             require_wow_foreground: false,
+            auto_push_summary_lcd: true,
         }
     }
 
@@ -469,8 +478,34 @@ impl ControllerApp {
             self.push_log(format!("[戰鬥紀錄] 已儲存：{}", path.display()));
             self.fight_files = list_fight_files();
             self.selected_fight_idx = 0;
-            self.current_report = self.fight_files.first().map(|p| analyze_fight_file(p));
+            let analyzed = self.fight_files.first().map(|p| analyze_fight_file(p));
+            if self.auto_push_summary_lcd && self.transport.is_open() {
+                if let Some(rep) = &analyzed {
+                    if rep.error.is_none() && rep.total_dispatches > 0 {
+                        self.push_report_to_lcd(rep);
+                    }
+                }
+            }
+            self.current_report = analyzed;
         }
+    }
+
+    /// 將戰鬥報告結算（中文 4 格點陣＋全螢幕觸發）推播至 ESP32 LCD
+    fn push_report_to_lcd(&mut self, rep: &CombatReportSummary) {
+        let (zh_items, ascii_lines) = build_lcd_summary_items(rep);
+        let cmds = combat_summary_commands(&zh_items, &ascii_lines, "戰鬥結算", 6000);
+        for cmd in &cmds {
+            if let Err(err) = self.transport.send_command(cmd, "LCD 戰鬥結算") {
+                self.report_hint = format!("推播 LCD 結算失敗：{}", err);
+                self.push_log(format!("[LCD 結算錯誤] {}", err));
+                return;
+            }
+        }
+        self.report_hint = format!(
+            "已推播戰鬥結算至 ESP32 LCD（{} 筆指令）。",
+            cmds.len()
+        );
+        self.push_log(format!("[LCD 結算] {}", self.report_hint));
     }
 
     fn toggle_combat_loop(&mut self) {
@@ -3161,10 +3196,30 @@ impl ControllerApp {
                 }
             }
 
+            let mut want_push_lcd = false;
             if let Some(rep) = &self.current_report {
                 if ui.button("複製戰報摘要").clicked() {
                     ctx.copy_text(format_report_text(rep));
                     self.report_hint = "已複製戰鬥報告摘要至剪貼簿。".to_owned();
+                }
+                let can_send =
+                    self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+                if ui
+                    .add_enabled(
+                        can_send && rep.error.is_none(),
+                        egui::Button::new("📺 推播結算至 ESP32 LCD")
+                            .fill(Palette::BG_BTN)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    want_push_lcd = true;
+                }
+            }
+            ui.checkbox(&mut self.auto_push_summary_lcd, "戰後自動推播 LCD");
+            if want_push_lcd {
+                if let Some(rep) = self.current_report.clone() {
+                    self.push_report_to_lcd(&rep);
                 }
             }
             if !self.report_hint.is_empty() {
@@ -3207,6 +3262,53 @@ impl ControllerApp {
                 Palette::ACCENT,
                 true,
             );
+            Self::render_kv_row(
+                ui,
+                "深度效率 (GCD 利用率)",
+                &format!(
+                    "有效施放 {} 次（{:.1} CPM） ｜ 利用率 {:.1}%（基準 GCD {:.1}s）",
+                    rep.effective_casts, rep.casts_per_min, rep.utilization_pct, rep.gcd_s
+                ),
+                if rep.utilization_pct >= 80.0 {
+                    Palette::GREEN
+                } else if rep.utilization_pct >= 55.0 {
+                    Palette::GOLD
+                } else {
+                    Palette::RED
+                },
+                true,
+            );
+            if let Some(dps) = rep.combatlog_dps {
+                let dmg_line = format!(
+                    "DPS {:.0}  ｜  總傷 {:.0}  ｜  爆擊 {:.1}%  ｜  斷法 {} 次",
+                    dps,
+                    rep.combatlog_total_dmg.unwrap_or(0.0),
+                    rep.combatlog_crit_pct.unwrap_or(0.0),
+                    rep.combatlog_interrupts.unwrap_or(0)
+                );
+                Self::render_kv_row(ui, "CombatLog 傷害摘要", &dmg_line, Palette::CYAN, true);
+            }
+            if !rep.spam_keys.is_empty() {
+                let spam_str = rep
+                    .spam_keys
+                    .iter()
+                    .map(|(k, n)| format!("[{}] 多按 {} 次", k, n))
+                    .collect::<Vec<_>>()
+                    .join("、");
+                Self::render_kv_row(ui, "重按浪費偵測", &spam_str, Palette::GOLD, false);
+            }
+            if !rep.suggestions.is_empty() {
+                ui.add_space(6.0);
+                ui.label(
+                    RichText::new("💡 循環優化建議：")
+                        .size(12.5)
+                        .strong()
+                        .color(Palette::CYAN),
+                );
+                for tip in &rep.suggestions {
+                    ui.label(RichText::new(format!("  • {}", tip)).size(12.0).color(Palette::FG));
+                }
+            }
             Self::render_kv_row(
                 ui,
                 "ESP32 ACK 統計",
@@ -3588,7 +3690,7 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 12 完整版)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 13 完整版)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()
