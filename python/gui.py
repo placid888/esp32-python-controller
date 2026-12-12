@@ -423,6 +423,10 @@ class MacroDashboard(ProfileMixin):
             wraplength=780,
         ).pack(anchor="w", pady=(4, 0))
 
+        # ================= 分頁 7：版本資訊 =================
+        import version_ui
+        self.version_panel = version_ui.build_version_panel(self.versions_body)
+
         self.log_msg("整合控制台已載入。日常使用請切換「戰鬥主控台」或「自動釣魚」，微調參數請至「技能與採色設定」。")
         self.refresh_scene_buttons()
 
@@ -912,7 +916,8 @@ class MacroDashboard(ProfileMixin):
             self.last_udp_ack_at = None
             self.lbl_udp.config(text=f"UDP 已初始化 → {self.controller.host}:{self.controller.port}；等待回覆", foreground="#f59e0b")
             if hasattr(self, 'header_badge'):
-                self.header_badge.config(text=f"● UDP 等待回覆 {self.controller.host}", bg='#2a2216', fg='#f59e0b', highlightbackground='#f59e0b')
+                from dashboard_layout import set_status_badge
+                set_status_badge(self, 'waiting', self.controller.host)
             self.log_msg("UDP 已初始化；尚未確認 ESP32 在線。")
             self.btn_connect.config(state="disabled")
             self.btn_disconnect.config(state="normal")
@@ -932,7 +937,8 @@ class MacroDashboard(ProfileMixin):
         self.log_msg("UDP 停止中；背景嘗試送出 release_all，UDP 不保證送達。")
         self.lbl_udp.config(text="UDP 已停止（不代表遠端按鍵已確認釋放）", foreground="#94a3b8")
         if hasattr(self, 'header_badge'):
-            self.header_badge.config(text="● UDP 待命", bg='#1a1e29', fg='#94a3b8', highlightbackground='#333c50')
+            from dashboard_layout import set_status_badge
+            set_status_badge(self, 'idle')
         self.btn_connect.config(state="disabled" if self.controller.output_mode=='dry_run' else 'normal')
         self.btn_disconnect.config(state="disabled")
         self.btn_lcd_test.config(state="disabled")
@@ -1375,7 +1381,8 @@ class MacroDashboard(ProfileMixin):
                 else:
                     self.lbl_udp.config(text=f"已收到 ESP32 回覆：{reply.get('status')} / {reply.get('action', reply.get('msg', ''))}", foreground="#10b981")
                 if hasattr(self, 'header_badge'):
-                    self.header_badge.config(text=f"● ESP32 已連線 {self.controller.host}", bg='#0f2922', fg='#10b981', highlightbackground='#10b981')
+                    from dashboard_layout import set_status_badge
+                    set_status_badge(self, 'connected', self.controller.host)
                 self.log_msg("ESP32 回覆: " + json.dumps(reply, ensure_ascii=False))
             elif event["kind"] == "tx_evidence":
                 record = event['record']
