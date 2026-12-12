@@ -92,9 +92,10 @@ use hardware::{
 use hotkey_f8::{F8Event, F8HotkeyListener};
 use lcd_sync::{
     build_custom_combat_summary_commands, build_skill_summary_page_commands,
-    combat_summary_commands, icon_bitmap, identity_commands, mismatch_commands, parse_hex_rgb,
-    skill_summary_mode_label, summary_slot_label, theme_to_udp_command, LcdCombatMetrics,
-    LCD_SKILL_SUMMARY_MODES, LCD_SUMMARY_SLOT_CHOICES, LCD_THEME_PRESETS,
+    combat_summary_commands, icon_bitmap, icon_label, identity_commands,
+    lcd_display_to_udp_command, mismatch_commands, parse_hex_rgb, skill_summary_mode_label,
+    summary_slot_label, LcdCombatMetrics, LCD_ICON_CHOICES, LCD_SKILL_SUMMARY_MODES,
+    LCD_SUMMARY_SLOT_CHOICES, LCD_THEME_PRESETS,
 };
 use profession::{BatchCraftRunner, GatherMountRunner, PROFESSION_PRESETS};
 use safety_guards::{
@@ -257,10 +258,12 @@ struct ControllerApp {
     // Phase 12：一鍵場景模式與魔獸前景守衛
     active_scene_id: String,
     require_wow_foreground: bool,
-    // Phase 13：戰鬥結束自動推播結算至 ESP32 LCD（支援自訂 4 格＋第 2 頁技能統計）
+    // Phase 13：戰鬥結束自動推播結算至 ESP32 LCD（支援自訂 4 格＋第 2 頁技能統計＋完整樣式／電源）
     auto_push_summary_lcd: bool,
     lcd_display_draft: config::LcdDisplayConfig,
+    lcd_power_draft: config::LcdPower,
     lcd_display_hint: String,
+    lcd_power_hint: String,
     dispatch_seq: u64,
     combat_had_dispatch: bool,
     was_in_combat: bool,
@@ -361,6 +364,10 @@ impl ControllerApp {
             .as_ref()
             .map(|s| s.lcd_display.clone())
             .unwrap_or_default();
+        let initial_lcd_power = initial_summary
+            .as_ref()
+            .map(|s| s.lcd_power.clone())
+            .unwrap_or_default();
         let initial_auto_push_lcd = initial_lcd_display.show_dps;
 
         Self {
@@ -445,7 +452,9 @@ impl ControllerApp {
             require_wow_foreground: false,
             auto_push_summary_lcd: initial_auto_push_lcd,
             lcd_display_draft: initial_lcd_display,
+            lcd_power_draft: initial_lcd_power,
             lcd_display_hint: String::new(),
+            lcd_power_hint: String::new(),
             dispatch_seq: 0,
             combat_had_dispatch: false,
             was_in_combat: false,
@@ -512,6 +521,7 @@ impl ControllerApp {
         if let Some(sum) = self.active_profile_summary() {
             self.settings_draft = Self::draft_from_summary(&sum);
             self.lcd_display_draft = sum.lcd_display.clone();
+            self.lcd_power_draft = sum.lcd_power.clone();
             self.auto_push_summary_lcd = sum.lcd_display.show_dps;
             self.cs.dirty = true;
             // AoE 提示音跟著專精的 aoe_mode.sound_enabled（Python「提示音」勾選）
@@ -983,7 +993,7 @@ impl ControllerApp {
             Ok(backup) => {
                 self.loaded_config = load_default_config();
                 self.lcd_display_hint = format!(
-                    "已安全儲存 LCD 戰鬥資訊設定（備份：{}）。",
+                    "已安全儲存 LCD 樣式與戰鬥資訊設定（備份：{}）。",
                     backup.file_name().and_then(|n| n.to_str()).unwrap_or("backup")
                 );
                 self.push_log(format!("[LCD 設定] {}", self.lcd_display_hint));
@@ -991,6 +1001,69 @@ impl ControllerApp {
             Err(err) => {
                 self.lcd_display_hint = format!("儲存失敗：{}", err);
                 self.push_log(format!("[LCD 設定錯誤] {}", err));
+            }
+        }
+    }
+
+    /// 立即將目前自訂的完整 `lcd_display_draft` 推送至 ESP32 LCD（寫入 NVS）
+    pub(crate) fn push_lcd_style_now(&mut self) {
+        let norm = self.lcd_display_draft.normalized();
+        self.lcd_display_draft = norm.clone();
+        let cmd = lcd_display_to_udp_command(&norm);
+        match self.transport.send_command(&cmd, "LCD 樣式同步") {
+            Ok(_) => {
+                self.lcd_display_hint = "已推送自訂 LCD 樣式與設定至 ESP32。".to_owned();
+                self.push_log(format!("[LCD 同步] {}", self.lcd_display_hint));
+            }
+            Err(err) => {
+                self.lcd_display_hint = format!("推送 LCD 樣式失敗：{}", err);
+                self.push_log(format!("[LCD 錯誤] {}", err));
+            }
+        }
+    }
+
+    /// 無損儲存 LCD 螢幕保護／休眠設定，若已連線並同步推送 `lcd_config` 至 ESP32
+    pub(crate) fn save_and_push_lcd_power(&mut self) {
+        let Some(cfg_path) = self.loaded_config.source_path.clone() else {
+            self.lcd_power_hint = "找不到 python/config.json，無法儲存。".to_owned();
+            return;
+        };
+        let Some(bdir) = backup_directory() else {
+            self.lcd_power_hint = "找不到 backups 目錄，為確保安全已中止寫入。".to_owned();
+            return;
+        };
+        self.lcd_power_draft.screensaver_seconds =
+            self.lcd_power_draft.screensaver_seconds.clamp(5, 86400);
+        self.lcd_power_draft.sleep_seconds = self.lcd_power_draft.sleep_seconds.clamp(5, 86400);
+        match config::save_lcd_power_safely(
+            &cfg_path,
+            &bdir,
+            &self.selected_profile,
+            &self.lcd_power_draft,
+        ) {
+            Ok(backup) => {
+                self.loaded_config = load_default_config();
+                let mut msg = format!(
+                    "已安全儲存 LCD 電源設定（備份：{}）",
+                    backup.file_name().and_then(|n| n.to_str()).unwrap_or("backup")
+                );
+                if self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun {
+                    match self
+                        .transport
+                        .send_command(&self.lcd_power_draft.to_udp_command(), "LCD 電源設定")
+                    {
+                        Ok(_) => msg.push_str("，並已推送至 ESP32。"),
+                        Err(e) => msg.push_str(&format!("，但推送 ESP32 失敗：{}", e)),
+                    }
+                } else {
+                    msg.push_str("（連線 ESP32 後將自動套用）。");
+                }
+                self.lcd_power_hint = msg;
+                self.push_log(format!("[LCD 電源] {}", self.lcd_power_hint));
+            }
+            Err(err) => {
+                self.lcd_power_hint = format!("儲存失敗：{}", err);
+                self.push_log(format!("[LCD 電源錯誤] {}", err));
             }
         }
     }
@@ -1077,6 +1150,11 @@ impl ControllerApp {
                 } else {
                     "UDP 實機輸出"
                 };
+                // 對齊 Python `gui.py`：啟動實機戰鬥循環時自動單向同步目前 Profile 的 LCD 樣式
+                if !is_dry && self.transport.is_open() {
+                    let style_cmd = lcd_display_to_udp_command(&self.lcd_display_draft);
+                    let _ = self.transport.send_command(&style_cmd, "LCD 啟動自動同步樣式");
+                }
                 self.push_log(format!("[戰鬥循環] 已啟動（{}，每 25 毫秒判斷一次）。", mode_tag));
             }
             Err(err) => self.push_log(format!("[戰鬥錯誤] {}", err)),

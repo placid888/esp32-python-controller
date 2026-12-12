@@ -120,10 +120,28 @@ impl LcdPower {
     }
 }
 
-/// ESP32 LCD 戰後戰鬥資訊顯示設定（與 Python `lcd_settings.py` 的 `lcd_display` 欄位完全相容）
+/// ESP32 LCD 完整顯示樣式與戰後戰鬥資訊設定（與 Python `lcd_settings.py` 的 `lcd_display` 欄位完全相容）
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct LcdDisplayConfig {
+    pub title_text: String,
+    pub key_prefix: String,
+    pub icon: String,
+    pub bg_color: String,
+    pub st_header_color: String,
+    pub aoe_header_color: String,
+    pub pause_header_color: String,
+    pub key_color: String,
+    pub stat_color: String,
+    pub icon_color: String,
+    pub header_scale: u8,
+    pub key_scale: u8,
+    pub show_rate: bool,
+    pub show_counts: bool,
+    pub show_footer: bool,
+    pub key_history: bool,
+    pub keep_combat: bool,
+    pub key_blink: bool,
     pub show_dps: bool,
     pub dps_slot_1: String,
     pub dps_slot_2: String,
@@ -138,6 +156,24 @@ pub struct LcdDisplayConfig {
 impl Default for LcdDisplayConfig {
     fn default() -> Self {
         Self {
+            title_text: String::new(),
+            key_prefix: "KEY:".to_owned(),
+            icon: "dagger".to_owned(),
+            bg_color: "#0A0D14".to_owned(),
+            st_header_color: "#1E3A8A".to_owned(),
+            aoe_header_color: "#D97706".to_owned(),
+            pause_header_color: "#4B5563".to_owned(),
+            key_color: "#FACC15".to_owned(),
+            stat_color: "#38BDF8".to_owned(),
+            icon_color: "#F59E0B".to_owned(),
+            header_scale: 2,
+            key_scale: 0,
+            show_rate: true,
+            show_counts: true,
+            show_footer: true,
+            key_history: true,
+            keep_combat: true,
+            key_blink: true,
             show_dps: true,
             dps_slot_1: "dps".to_owned(),
             dps_slot_2: "total".to_owned(),
@@ -151,9 +187,33 @@ impl Default for LcdDisplayConfig {
     }
 }
 
+fn sanitize_lcd_ascii(raw: &str, max_len: usize) -> String {
+    raw.chars()
+        .filter(|c| *c >= ' ' && *c <= '~')
+        .collect::<String>()
+        .trim()
+        .chars()
+        .take(max_len)
+        .collect()
+}
+
+fn sanitize_hex_color(raw: &str, fallback: &str) -> String {
+    let s = raw.trim().to_ascii_uppercase();
+    let bytes = s.as_bytes();
+    if bytes.len() == 7
+        && bytes[0] == b'#'
+        && bytes[1..].iter().all(|b| b.is_ascii_hexdigit())
+    {
+        s
+    } else {
+        fallback.to_owned()
+    }
+}
+
 impl LcdDisplayConfig {
     /// 正規化所有欄位至合法範圍，確保不合法字元不會送入 ESP32 或設定檔
     pub fn normalized(&self) -> Self {
+        let def = Self::default();
         let norm_slot = |s: &str, fallback: &str| -> String {
             match s.trim() {
                 "none" | "dps" | "total" | "crit_pct" | "in_dodge" | "in_parry" | "in_block"
@@ -161,12 +221,43 @@ impl LcdDisplayConfig {
                 _ => fallback.to_owned(),
             }
         };
+        let icon = match self.icon.trim() {
+            "none" | "dagger" | "swords" | "shield" | "flame" | "skull" | "star" | "fish" => {
+                self.icon.trim().to_owned()
+            }
+            _ => def.icon,
+        };
+        let key_scale = match self.key_scale {
+            0 | 2 | 3 | 4 => self.key_scale,
+            _ => 0,
+        };
         let mode = match self.skill_summary_mode.trim() {
             "off" | "count_dmg" | "count" | "dmg" => self.skill_summary_mode.trim().to_owned(),
             _ => "count_dmg".to_owned(),
         };
         let show_skill_summary = self.show_skill_summary && mode != "off";
         Self {
+            title_text: sanitize_lcd_ascii(&self.title_text, 15),
+            key_prefix: sanitize_lcd_ascii(&self.key_prefix, 8),
+            icon,
+            bg_color: sanitize_hex_color(&self.bg_color, &def.bg_color),
+            st_header_color: sanitize_hex_color(&self.st_header_color, &def.st_header_color),
+            aoe_header_color: sanitize_hex_color(&self.aoe_header_color, &def.aoe_header_color),
+            pause_header_color: sanitize_hex_color(
+                &self.pause_header_color,
+                &def.pause_header_color,
+            ),
+            key_color: sanitize_hex_color(&self.key_color, &def.key_color),
+            stat_color: sanitize_hex_color(&self.stat_color, &def.stat_color),
+            icon_color: sanitize_hex_color(&self.icon_color, &def.icon_color),
+            header_scale: self.header_scale.clamp(1, 3),
+            key_scale,
+            show_rate: self.show_rate,
+            show_counts: self.show_counts,
+            show_footer: self.show_footer,
+            key_history: self.key_history,
+            keep_combat: self.keep_combat,
+            key_blink: self.key_blink,
             show_dps: self.show_dps,
             dps_slot_1: norm_slot(&self.dps_slot_1, "dps"),
             dps_slot_2: norm_slot(&self.dps_slot_2, "total"),
@@ -485,6 +576,7 @@ pub struct ProfileSummary {
     pub party_support: PartySupportConfig,
     pub profession_assist: ProfessionAssistConfig,
     pub lcd_display: LcdDisplayConfig,
+    pub lcd_power: LcdPower,
     pub active_nodes: Vec<(String, ColorNode)>,
 }
 
@@ -680,6 +772,7 @@ impl AppConfigDoc {
             party_support,
             profession_assist: prof.global.profession_assist.clone(),
             lcd_display: prof.lcd_display.normalized(),
+            lcd_power: prof.global.lcd_power.clone(),
             active_nodes,
         })
     }
@@ -1225,6 +1318,24 @@ pub fn save_lcd_display_safely(
         .ok_or_else(|| format!("設定檔中找不到角色「{}」", profile_name))?;
 
     let ld = ensure_object_mut(prof_obj, "lcd_display");
+    ld.insert("title_text".to_owned(), json!(norm.title_text));
+    ld.insert("key_prefix".to_owned(), json!(norm.key_prefix));
+    ld.insert("icon".to_owned(), json!(norm.icon));
+    ld.insert("bg_color".to_owned(), json!(norm.bg_color));
+    ld.insert("st_header_color".to_owned(), json!(norm.st_header_color));
+    ld.insert("aoe_header_color".to_owned(), json!(norm.aoe_header_color));
+    ld.insert("pause_header_color".to_owned(), json!(norm.pause_header_color));
+    ld.insert("key_color".to_owned(), json!(norm.key_color));
+    ld.insert("stat_color".to_owned(), json!(norm.stat_color));
+    ld.insert("icon_color".to_owned(), json!(norm.icon_color));
+    ld.insert("header_scale".to_owned(), json!(norm.header_scale));
+    ld.insert("key_scale".to_owned(), json!(norm.key_scale));
+    ld.insert("show_rate".to_owned(), json!(norm.show_rate));
+    ld.insert("show_counts".to_owned(), json!(norm.show_counts));
+    ld.insert("show_footer".to_owned(), json!(norm.show_footer));
+    ld.insert("key_history".to_owned(), json!(norm.key_history));
+    ld.insert("keep_combat".to_owned(), json!(norm.keep_combat));
+    ld.insert("key_blink".to_owned(), json!(norm.key_blink));
     ld.insert("show_dps".to_owned(), json!(norm.show_dps));
     ld.insert("dps_slot_1".to_owned(), json!(norm.dps_slot_1));
     ld.insert("dps_slot_2".to_owned(), json!(norm.dps_slot_2));
@@ -1250,6 +1361,70 @@ pub fn save_lcd_display_safely(
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let tmp_path = parent.join(format!("config.rust-lcd-{}.tmp", ts));
+
+    {
+        let mut f = std::fs::File::create(&tmp_path)
+            .map_err(|e| format!("建立暫存檔失敗：{}", e))?;
+        f.write_all(formatted.as_bytes())
+            .and_then(|_| f.sync_all())
+            .map_err(|e| format!("寫入暫存檔失敗：{}", e))?;
+    }
+
+    if let Err(err) = atomic_replace_file(&tmp_path, config_path) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(err);
+    }
+
+    Ok(backup_path)
+}
+
+/// 無損局部修補並安全儲存「LCD 螢幕保護與自動休眠 (`global.lcd_power`)」至 `python/config.json`
+pub fn save_lcd_power_safely(
+    config_path: &Path,
+    backup_dir: &Path,
+    profile_name: &str,
+    power: &LcdPower,
+) -> Result<PathBuf, String> {
+    let raw = std::fs::read_to_string(config_path)
+        .map_err(|e| format!("讀取設定檔失敗：{}", e))?;
+    let mut root: Value =
+        serde_json::from_str(&raw).map_err(|e| format!("解析設定檔 JSON 失敗：{}", e))?;
+
+    if root.get("schema_version").and_then(|v| v.as_u64()) != Some(4) {
+        return Err("僅支援安全寫入 schema_version = 4 的設定檔".to_owned());
+    }
+
+    let backup_path = crate::hardware::create_safe_config_backup(config_path, backup_dir)?;
+
+    let prof_obj = root
+        .get_mut("profiles")
+        .and_then(|v| v.as_object_mut())
+        .and_then(|m| m.get_mut(profile_name))
+        .and_then(|v| v.as_object_mut())
+        .ok_or_else(|| format!("設定檔中找不到角色「{}」", profile_name))?;
+
+    let global_obj = ensure_object_mut(prof_obj, "global");
+    let lp = ensure_object_mut(global_obj, "lcd_power");
+    lp.insert("screensaver_enabled".to_owned(), json!(power.screensaver_enabled));
+    lp.insert(
+        "screensaver_seconds".to_owned(),
+        json!(power.screensaver_seconds.clamp(5, 86400)),
+    );
+    lp.insert("sleep_enabled".to_owned(), json!(power.sleep_enabled));
+    lp.insert(
+        "sleep_seconds".to_owned(),
+        json!(power.sleep_seconds.clamp(5, 86400)),
+    );
+
+    let formatted = serde_json::to_string_pretty(&root)
+        .map_err(|e| format!("序列化更新後 JSON 失敗：{}", e))?;
+
+    let parent = config_path.parent().ok_or("無效的設定檔路徑")?;
+    let ts = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_path = parent.join(format!("config.rust-lcdpwr-{}.tmp", ts));
 
     {
         let mut f = std::fs::File::create(&tmp_path)

@@ -427,11 +427,158 @@ pub fn icon_bitmap(icon: &str) -> Option<&'static [&'static str; 16]> {
         "................",
         "................",
     ];
+    static SHIELD: [&str; 16] = [
+        "......####......",
+        "...##########...",
+        "..############..",
+        "..###..##..###..",
+        "..###..##..###..",
+        "..###..##..###..",
+        "..############..",
+        "..###..##..###..",
+        "...###.##.###...",
+        "...###.##.###...",
+        "....########....",
+        ".....######.....",
+        "......####......",
+        ".......##.......",
+        "................",
+        "................",
+    ];
+    static FLAME: [&str; 16] = [
+        ".......##.......",
+        "......###.......",
+        "......####......",
+        ".....#####......",
+        "....###.###.....",
+        "...###...###....",
+        "...##..#..##....",
+        "..###.###.###...",
+        "..###.###.###...",
+        "..###.###.###...",
+        "..####...####...",
+        "...#########....",
+        "....#######.....",
+        ".....#####......",
+        "................",
+        "................",
+    ];
+    static SKULL: [&str; 16] = [
+        "....########....",
+        "..############..",
+        ".##############.",
+        ".##############.",
+        ".###...##...###.",
+        ".###...##...###.",
+        ".##############.",
+        "..#####..#####..",
+        "..############..",
+        "...##########...",
+        "....##.##.##....",
+        "....##.##.##....",
+        "....########....",
+        "................",
+        "................",
+        "................",
+    ];
+    static STAR: [&str; 16] = [
+        ".......##.......",
+        ".......##.......",
+        "......####......",
+        "......####......",
+        ".##############.",
+        "..############..",
+        "...##########...",
+        "....########....",
+        "....########....",
+        "...####..####...",
+        "...###....###...",
+        "..###......###..",
+        "..##........##..",
+        "................",
+        "................",
+        "................",
+    ];
+    static FISH: [&str; 16] = [
+        "................",
+        "................",
+        "......#####.....",
+        "....#########...",
+        "..###########...",
+        ".#####..######..",
+        "##############..",
+        "###############.",
+        "##############..",
+        ".#############..",
+        "..###########...",
+        "....#########...",
+        "......#####.....",
+        "................",
+        "................",
+        "................",
+    ];
     match icon {
         "dagger" => Some(&DAGGER),
         "swords" => Some(&SWORDS),
+        "shield" => Some(&SHIELD),
+        "flame" => Some(&FLAME),
+        "skull" => Some(&SKULL),
+        "star" => Some(&STAR),
+        "fish" => Some(&FISH),
         _ => None,
     }
+}
+
+/// 8 種 ESP32 LCD 圖示選項（對齊 Python `lcd_settings.ICON_CHOICES`）
+pub const LCD_ICON_CHOICES: &[(&str, &str)] = &[
+    ("none", "無圖案"),
+    ("dagger", "匕首 (盜賊)"),
+    ("swords", "雙劍 (近戰)"),
+    ("shield", "盾牌 (保命)"),
+    ("flame", "火焰 (AoE)"),
+    ("skull", "骷髏 (王戰)"),
+    ("star", "星星 (重點)"),
+    ("fish", "魚 (釣魚)"),
+];
+
+pub fn icon_label(key: &str) -> &'static str {
+    LCD_ICON_CHOICES
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, l)| *l)
+        .unwrap_or("無圖案")
+}
+
+/// 將完整 `LcdDisplayConfig` 轉為 ESP32 韌體 `lcd_style` UDP JSON 指令（與 Python `lcd_settings.to_udp_command` 欄位 1:1 一致）
+pub fn lcd_display_to_udp_command(cfg: &crate::config::LcdDisplayConfig) -> Value {
+    let c = cfg.normalized();
+    json!({
+        "action": "lcd_style",
+        "title": c.title_text,
+        "key_prefix": c.key_prefix,
+        "icon": c.icon,
+        "bg": c.bg_color,
+        "hdr_st": c.st_header_color,
+        "hdr_aoe": c.aoe_header_color,
+        "hdr_pause": c.pause_header_color,
+        "key_col": c.key_color,
+        "stat_col": c.stat_color,
+        "icon_col": c.icon_color,
+        "hdr_scale": c.header_scale,
+        "key_scale": c.key_scale,
+        "show_rate": c.show_rate,
+        "show_counts": c.show_counts,
+        "show_footer": c.show_footer,
+        "key_history": c.key_history,
+        "keep_combat": c.keep_combat,
+        "key_blink": c.key_blink,
+        "show_dps": c.show_dps,
+        "dps_slot_1": c.dps_slot_1,
+        "dps_slot_2": c.dps_slot_2,
+        "dps_slot_3": c.dps_slot_3,
+        "dps_slot_4": c.dps_slot_4,
+        "summary_duration_s": c.summary_duration_s,
+    })
 }
 
 /// 內建 4 套與 Python `lcd_settings.py` 一致的 ESP32 ST7789 LCD 主題
@@ -807,5 +954,14 @@ mod tests {
         assert!(build_custom_combat_summary_commands(&cfg, &metrics).is_empty());
         cfg.skill_summary_mode = "off".to_owned();
         assert!(build_skill_summary_page_commands(&cfg, &metrics).is_empty());
+
+        let style_cmd = lcd_display_to_udp_command(&crate::config::LcdDisplayConfig::default());
+        assert_eq!(style_cmd["action"], "lcd_style");
+        assert_eq!(style_cmd["icon"], "dagger");
+        assert_eq!(style_cmd["show_rate"], true);
+        assert_eq!(style_cmd["key_blink"], true);
+        assert!(style_cmd.to_string().len() < 512);
+        assert!(icon_bitmap("shield").is_some());
+        assert!(icon_bitmap("fish").is_some());
     }
 }

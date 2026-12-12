@@ -114,17 +114,17 @@ impl ControllerApp {
     pub(crate) fn render_settings(&mut self, ui: &mut egui::Ui) {
         let can_send = self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
 
-        // 卡片 0（Phase 9）：ESP32 LCD 中文身分同步與主題樣式
+        // 卡片 0（Phase 9 + 完整 LCD 自訂樣式／戰鬥資訊／電源管理）：ESP32 LCD
         card_frame().show(ui, |ui| {
             ui.label(
-                RichText::new("🖥 ESP32 LCD 中文身分同步與主題樣式（240×135 ST7789）")
+                RichText::new("🖥 ESP32 LCD 中文身分、自訂樣式、戰鬥資訊與電源管理（240×135 ST7789）")
                     .size(14.0)
                     .strong()
                     .color(Palette::FG),
             );
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("快速套用主題：").size(12.0).color(Palette::FG_MUTED));
+                ui.label(RichText::new("快速套用預設主題：").size(12.0).color(Palette::FG_MUTED));
                 for (idx, preset) in LCD_THEME_PRESETS.iter().enumerate() {
                     let selected = self.lcd_theme_idx == idx;
                     if ui
@@ -132,29 +132,32 @@ impl ControllerApp {
                         .clicked()
                     {
                         self.lcd_theme_idx = idx;
+                        // 套用預設主題到自訂草稿，方便立即預覽與微調
+                        self.lcd_display_draft.icon = preset.icon.to_owned();
+                        self.lcd_display_draft.title_text = preset.title_text.to_owned();
+                        self.lcd_display_draft.key_prefix = preset.key_prefix.to_owned();
+                        self.lcd_display_draft.bg_color = preset.bg_color.to_owned();
+                        self.lcd_display_draft.st_header_color = preset.st_header_color.to_owned();
+                        self.lcd_display_draft.aoe_header_color = preset.aoe_header_color.to_owned();
+                        self.lcd_display_draft.pause_header_color =
+                            preset.pause_header_color.to_owned();
+                        self.lcd_display_draft.key_color = preset.key_color.to_owned();
+                        self.lcd_display_draft.stat_color = preset.stat_color.to_owned();
+                        self.lcd_display_draft.icon_color = preset.icon_color.to_owned();
+                        self.lcd_display_draft.header_scale = preset.header_scale;
+                        self.lcd_display_draft.key_scale = preset.key_scale;
                     }
                 }
                 if ui
                     .add_enabled(
                         can_send,
-                        egui::Button::new("推送主題至 ESP32")
+                        egui::Button::new("推送目前樣式至 ESP32")
                             .fill(Palette::ACCENT)
                             .corner_radius(CornerRadius::same(6)),
                     )
                     .clicked()
                 {
-                    let preset = &LCD_THEME_PRESETS[self.lcd_theme_idx];
-                    let cmd = theme_to_udp_command(preset);
-                    match self.transport.send_command(&cmd, "LCD 主題同步") {
-                        Ok(_) => {
-                            self.hardware_hint = format!("已送出 LCD 主題「{}」。", preset.label);
-                            self.push_log(format!("[LCD 同步] {}", self.hardware_hint));
-                        }
-                        Err(e) => {
-                            self.hardware_hint = format!("推送 LCD 主題失敗：{}", e);
-                            self.push_log(format!("[LCD 錯誤] {}", e));
-                        }
-                    }
+                    self.push_lcd_style_now();
                 }
                 if ui
                     .add_enabled(
@@ -169,11 +172,162 @@ impl ControllerApp {
                 }
             });
             ui.label(
-                RichText::new("提示：戰鬥循環開啟並連線 ESP32 時，若插件 v4.3 身分色條驗證通過或不符，會自動同步中文點陣至 LCD。")
+                RichText::new("提示：啟動戰鬥循環時會自動同步目前 LCD 樣式；若插件身分色條驗證通過或不符，也會自動同步中文點陣至 LCD。")
                     .size(11.5)
                     .color(Palette::FG_MUTED),
             );
-            ui.add_space(8.0);
+            ui.add_space(6.0);
+
+            // 自訂 LCD 樣式、配色、圖示與 6 項螢幕顯示開關
+            egui::CollapsingHeader::new(
+                RichText::new("🎨 自訂 LCD 樣式、配色、圖示與顯示開關（即時預覽）")
+                    .size(12.5)
+                    .strong()
+                    .color(Palette::GOLD),
+            )
+            .default_open(false)
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("標題文字 (ASCII≤15)：").size(12.0).color(Palette::FG_MUTED));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.lcd_display_draft.title_text)
+                            .desired_width(110.0)
+                            .hint_text("如 ROGUE"),
+                    );
+                    ui.label(RichText::new("按鍵前綴 (≤8)：").size(12.0).color(Palette::FG_MUTED));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.lcd_display_draft.key_prefix)
+                            .desired_width(70.0)
+                            .hint_text("KEY:"),
+                    );
+                    ui.label(RichText::new("圖示：").size(12.0).color(Palette::FG_MUTED));
+                    egui::ComboBox::from_id_salt("lcd_icon_choice_cb")
+                        .selected_text(icon_label(&self.lcd_display_draft.icon))
+                        .width(120.0)
+                        .show_ui(ui, |ui| {
+                            for (k, lbl) in LCD_ICON_CHOICES {
+                                ui.selectable_value(
+                                    &mut self.lcd_display_draft.icon,
+                                    (*k).to_owned(),
+                                    *lbl,
+                                );
+                            }
+                        });
+                });
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("標題縮放：").size(12.0).color(Palette::FG_MUTED));
+                    ui.add(
+                        egui::DragValue::new(&mut self.lcd_display_draft.header_scale)
+                            .range(1..=3),
+                    );
+                    ui.label(RichText::new("按鍵字體：").size(12.0).color(Palette::FG_MUTED));
+                    let ks_label = match self.lcd_display_draft.key_scale {
+                        2 => "小 (2x)",
+                        3 => "中 (3x)",
+                        4 => "大 (4x)",
+                        _ => "自動縮放",
+                    };
+                    egui::ComboBox::from_id_salt("lcd_key_scale_cb")
+                        .selected_text(ks_label)
+                        .width(96.0)
+                        .show_ui(ui, |ui| {
+                            for (v, lbl) in [(0u8, "自動縮放"), (2, "小 (2x)"), (3, "中 (3x)"), (4, "大 (4x)")] {
+                                ui.selectable_value(&mut self.lcd_display_draft.key_scale, v, lbl);
+                            }
+                        });
+                });
+                ui.add_space(4.0);
+                // 7 組色盤調色器
+                let edit_hex = |ui: &mut egui::Ui, label: &str, hex: &mut String| {
+                    let (r, g, b) = parse_hex_rgb(hex);
+                    let mut c = Color32::from_rgb(r, g, b);
+                    ui.label(RichText::new(label).size(11.5).color(Palette::FG_MUTED));
+                    if ui.color_edit_button_srgba(&mut c).changed() {
+                        *hex = format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b());
+                    }
+                };
+                ui.horizontal_wrapped(|ui| {
+                    edit_hex(ui, "背景:", &mut self.lcd_display_draft.bg_color);
+                    edit_hex(ui, "單體標:", &mut self.lcd_display_draft.st_header_color);
+                    edit_hex(ui, "AoE標:", &mut self.lcd_display_draft.aoe_header_color);
+                    edit_hex(ui, "暫停標:", &mut self.lcd_display_draft.pause_header_color);
+                    edit_hex(ui, "按鍵:", &mut self.lcd_display_draft.key_color);
+                    edit_hex(ui, "統計:", &mut self.lcd_display_draft.stat_color);
+                    edit_hex(ui, "圖示:", &mut self.lcd_display_draft.icon_color);
+                });
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut self.lcd_display_draft.show_rate, "顯示頻率 (Hz)");
+                    ui.checkbox(&mut self.lcd_display_draft.show_counts, "顯示送鍵計數");
+                    ui.checkbox(&mut self.lcd_display_draft.show_footer, "顯示底部列");
+                    ui.checkbox(&mut self.lcd_display_draft.key_history, "按鍵歷史軌跡");
+                    ui.checkbox(&mut self.lcd_display_draft.keep_combat, "保持戰鬥畫面");
+                    ui.checkbox(&mut self.lcd_display_draft.key_blink, "送鍵閃爍提示");
+                });
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    if ui
+                        .add(
+                            egui::Button::new("💾 儲存樣式並推送至 ESP32")
+                                .fill(Palette::ACCENT)
+                                .corner_radius(CornerRadius::same(6)),
+                        )
+                        .clicked()
+                    {
+                        self.save_lcd_display_config();
+                        if can_send {
+                            self.push_lcd_style_now();
+                        }
+                    }
+                });
+            });
+
+            ui.add_space(6.0);
+            ui.separator();
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new("🔋 LCD 螢幕保護與自動休眠（lcd_power）")
+                    .size(13.0)
+                    .strong()
+                    .color(Palette::GREEN),
+            );
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.checkbox(&mut self.lcd_power_draft.screensaver_enabled, "啟用螢幕保護");
+                ui.label(RichText::new("閒置：").size(12.0).color(Palette::FG_MUTED));
+                ui.add(
+                    egui::DragValue::new(&mut self.lcd_power_draft.screensaver_seconds)
+                        .range(5..=86400)
+                        .suffix(" 秒"),
+                );
+                ui.separator();
+                ui.checkbox(&mut self.lcd_power_draft.sleep_enabled, "啟用自動休眠（關背光）");
+                ui.label(RichText::new("閒置：").size(12.0).color(Palette::FG_MUTED));
+                ui.add(
+                    egui::DragValue::new(&mut self.lcd_power_draft.sleep_seconds)
+                        .range(5..=86400)
+                        .suffix(" 秒"),
+                );
+                if ui
+                    .add(
+                        egui::Button::new("💾 儲存並推送電源設定")
+                            .fill(Palette::BG_BTN)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    self.save_and_push_lcd_power();
+                }
+            });
+            if !self.lcd_power_hint.is_empty() {
+                ui.label(
+                    RichText::new(&self.lcd_power_hint)
+                        .size(11.5)
+                        .color(Palette::GREEN),
+                );
+            }
+            ui.add_space(6.0);
             ui.separator();
             ui.add_space(6.0);
             ui.label(
@@ -314,22 +468,22 @@ impl ControllerApp {
                 ui.selectable_value(&mut self.lcd_preview_mode, 2, "暫停 PAUSED");
             });
             ui.add_space(4.0);
-            let preset = &LCD_THEME_PRESETS[self.lcd_theme_idx];
+            let cfg_p = &self.lcd_display_draft;
             let (rect, _) = ui.allocate_exact_size(Vec2::new(360.0, 202.0), egui::Sense::hover());
             let painter = ui.painter();
             let to_col = |hex: &str| {
                 let (r, g, b) = parse_hex_rgb(hex);
                 Color32::from_rgb(r, g, b)
             };
-            let bg_c = to_col(preset.bg_color);
+            let bg_c = to_col(&cfg_p.bg_color);
             let hdr_c = match self.lcd_preview_mode {
-                1 => to_col(preset.aoe_header_color),
-                2 => to_col(preset.pause_header_color),
-                _ => to_col(preset.st_header_color),
+                1 => to_col(&cfg_p.aoe_header_color),
+                2 => to_col(&cfg_p.pause_header_color),
+                _ => to_col(&cfg_p.st_header_color),
             };
-            let key_c = to_col(preset.key_color);
-            let stat_c = to_col(preset.stat_color);
-            let icon_c = to_col(preset.icon_color);
+            let key_c = to_col(&cfg_p.key_color);
+            let stat_c = to_col(&cfg_p.stat_color);
+            let icon_c = to_col(&cfg_p.icon_color);
 
             painter.rect_filled(rect, CornerRadius::same(6), bg_c);
             painter.rect_stroke(
@@ -345,19 +499,24 @@ impl ControllerApp {
                 2 => "PAUSED",
                 _ => "ST COMBAT",
             };
-            let title_str = if preset.title_text.is_empty() {
+            let title_str = if cfg_p.title_text.trim().is_empty() {
                 mode_tag.to_owned()
             } else {
-                format!("{}  ·  {}", preset.title_text, mode_tag)
+                format!("{}  ·  {}", cfg_p.title_text.trim(), mode_tag)
+            };
+            let hdr_font_sz = match cfg_p.header_scale {
+                1 => 11.5,
+                3 => 17.0,
+                _ => 14.0,
             };
             painter.text(
                 egui::pos2(rect.min.x + 12.0, rect.min.y + 19.0),
                 egui::Align2::LEFT_CENTER,
                 title_str,
-                egui::FontId::proportional(14.0),
+                egui::FontId::proportional(hdr_font_sz),
                 Color32::WHITE,
             );
-            if let Some(bm) = icon_bitmap(preset.icon) {
+            if let Some(bm) = icon_bitmap(&cfg_p.icon) {
                 let px_sz = 2.0_f32;
                 let ox = rect.max.x - 44.0;
                 let oy = rect.min.y + 52.0;
@@ -373,28 +532,48 @@ impl ControllerApp {
                     }
                 }
             }
-            let key_display = format!("{}3", preset.key_prefix);
+            let key_display = format!("{}3", cfg_p.key_prefix);
+            let key_font_sz = match cfg_p.key_scale {
+                2 => 26.0,
+                3 => 32.0,
+                4 => 40.0,
+                _ => 36.0,
+            };
             painter.text(
                 egui::pos2(rect.min.x + 18.0, rect.min.y + 98.0),
                 egui::Align2::LEFT_CENTER,
                 key_display,
-                egui::FontId::monospace(36.0),
+                egui::FontId::monospace(key_font_sz),
                 key_c,
             );
-            painter.text(
-                egui::pos2(rect.min.x + 18.0, rect.max.y - 36.0),
-                egui::Align2::LEFT_CENTER,
-                "APM: 48   RATE: 40Hz   OK: 128",
-                egui::FontId::monospace(12.0),
-                stat_c,
-            );
-            painter.text(
-                egui::pos2(rect.min.x + 18.0, rect.max.y - 16.0),
-                egui::Align2::LEFT_CENTER,
-                "ESP32-S3 ST7789 240x135 PREVIEW",
-                egui::FontId::monospace(10.0),
-                Palette::FG_MUTED,
-            );
+            let mut stat_parts: Vec<&str> = Vec::new();
+            if cfg_p.show_rate {
+                stat_parts.push("RATE:40Hz");
+            }
+            if cfg_p.show_counts {
+                stat_parts.push("OK:128");
+            }
+            if cfg_p.key_history {
+                stat_parts.push("HIST:6>3>2");
+            }
+            if !stat_parts.is_empty() {
+                painter.text(
+                    egui::pos2(rect.min.x + 18.0, rect.max.y - 36.0),
+                    egui::Align2::LEFT_CENTER,
+                    stat_parts.join("  "),
+                    egui::FontId::monospace(12.0),
+                    stat_c,
+                );
+            }
+            if cfg_p.show_footer {
+                painter.text(
+                    egui::pos2(rect.min.x + 18.0, rect.max.y - 16.0),
+                    egui::Align2::LEFT_CENTER,
+                    "ESP32-S3 ST7789 240x135 LIVE PREVIEW",
+                    egui::FontId::monospace(10.0),
+                    Palette::FG_MUTED,
+                );
+            }
         });
         ui.add_space(10.0);
 
