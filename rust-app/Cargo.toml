@@ -1,0 +1,8 @@
+[package]
+name = "esp32-rust-controller"
+version = "0.1.0"
+edition = "2021"
+description = "ESP32 WoW HID Controller — Rust 原生高效能商業風主控台"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }

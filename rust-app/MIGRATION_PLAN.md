@@ -1,0 +1,51 @@
+# Rust 遷移進度總表 (`rust` 分支)
+
+- **基準版本（Baseline）**：Python `v4.4.0`（Git commit `58d4200`）
+- **UI 框架**：純 Rust 原生 `eframe / egui`（GPU 硬體加速）
+- **工作目錄**：`rust-app/`（建議以 `git worktree` 獨立檢出，避免干擾 `main`）
+
+---
+
+## 階段進度
+
+### Phase 0：環境準備與商業風 UI 骨架
+- [x] 建立 `rust` 分支與獨立 `git worktree`
+- [x] 建立 `rust-app/README.md` 與 `rust-app/MIGRATION_PLAN.md`
+- [x] 安裝本機 Rust 工具鏈（`rustup` / `cargo`）
+- [x] 建立 `Cargo.toml` 與深色商業風主題（載入 Windows 微軟正黑體，支援繁體中文）
+- [x] 建立 7 分頁左側導覽列、頂部標題與狀態徽章、底部狀態列（含即時幀率顯示）
+- [x] 完成 `cargo build --release` 與 `cargo test` 驗證並推送至 `origin/rust`
+
+### Phase 1：設定檔相容與「版本資訊」分頁
+- [ ] 唯讀解析既有 `python/config.json`（Profile、UDP 端點、節點結構）
+- [ ] 移植「版本資訊」分頁（Rust 程式版本、ESP32 `project_description.json` / `lcd_version`、魔獸插件 `.toc` 與遊戲目錄比對）
+- [ ] 支援一鍵複製版本摘要與單元測試
+
+### Phase 2：ESP32 UDP 通訊層與「戰鬥主控台」基本控制
+- [ ] 移植 `transport.py`（獨立 UDP 執行緒、佇列、Dry Run 安全鎖、JSONL 紀錄）
+- [ ] 移植 `firmware_replies.py`（連續錯誤自動停止保護）
+- [ ] 串接「初始化 UDP / 中斷連線 / 停止全部 / 連線狀態徽章」
+
+### Phase 3：DXGI 高速截圖與視覺採色引擎
+- [ ] 實作 Windows DXGI / `Windows.Graphics.Capture` 螢幕擷取模組（取代 `mss` GDI）
+- [ ] 移植像素節點比對、容差判定與 `F8` 採色校準
+- [ ] 顯示即時 `avg_grab_ms` / `max_grab_ms` 效能監控
+
+### Phase 4：戰鬥決策核心與職業邏輯
+- [ ] 移植 `decision.py` / `detector.py` 監控迴圈（無 GIL 25ms 穩定節拍）
+- [ ] 實作 Windows 全域熱鍵（`Delete` 啟停、AOE 切換）
+- [ ] 讀取 `eab_sync`（魔獸 SavedVariables）與常用職業預設
+
+### Phase 5：其餘分頁逐一補齊
+- [ ] 自動釣魚（含 UAC 音訊監控）
+- [ ] 硬體與進階（LCD 設定、Wi-Fi、設定備份還原）
+- [ ] 戰鬥報告（`/combatlog` 分析）
+- [ ] 生活專業
+
+---
+
+## Python `main` 差異待補清單（收尾階段再統一對齊）
+
+> Phase 0～4 期間不中途追 `main` 新功能；若有重要變更可先記在此處，或收尾時用 `git log 58d4200..main` 一次檢視。
+
+- （目前無待補項目，基準點為 `58d4200`）
