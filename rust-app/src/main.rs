@@ -19,6 +19,7 @@ mod fishing;
 mod global_hotkeys;
 mod hardware;
 mod hotkey_f8;
+mod lcd_sync;
 mod profession;
 mod safety_guards;
 mod theme;
@@ -45,8 +46,9 @@ use hardware::{
     LanDiscoverer,
 };
 use hotkey_f8::{F8Event, F8HotkeyListener};
+use lcd_sync::{identity_commands, mismatch_commands, theme_to_udp_command, LCD_THEME_PRESETS};
 use profession::{BatchCraftRunner, PROFESSION_PRESETS};
-use safety_guards::{HeartbeatState, IdentityState};
+use safety_guards::{class_key_zh, HeartbeatState, IdentityState};
 use serde_json::json;
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
@@ -154,6 +156,11 @@ struct ControllerApp {
     prof_interval_str: String,
     prof_runner: BatchCraftRunner,
     prof_hint: String,
+    // Phase 9：Mini HUD 懸浮小視窗與 ESP32 LCD 同步
+    mini_hud_open: bool,
+    mini_hud_expanded: bool,
+    lcd_theme_idx: usize,
+    lcd_last_identity_key: String,
 }
 
 impl ControllerApp {
@@ -251,6 +258,10 @@ impl ControllerApp {
             prof_interval_str: PROFESSION_PRESETS[0].default_interval_ms.to_string(),
             prof_runner: BatchCraftRunner::new(),
             prof_hint: String::new(),
+            mini_hud_open: false,
+            mini_hud_expanded: true,
+            lcd_theme_idx: 0,
+            lcd_last_identity_key: String::new(),
         }
     }
 
@@ -819,6 +830,28 @@ impl ControllerApp {
                 .min_size(Vec2::new(104.0, 34.0));
                 if ui.add(stop_btn).clicked() {
                     self.stop_all();
+                }
+
+                ui.add_space(8.0);
+                let hud_btn = egui::Button::new(
+                    RichText::new(if self.mini_hud_open {
+                        "📌 關閉迷你列"
+                    } else {
+                        "📌 迷你列"
+                    })
+                    .size(12.5)
+                    .strong()
+                    .color(Color32::WHITE),
+                )
+                .fill(if self.mini_hud_open {
+                    Palette::ACCENT
+                } else {
+                    Palette::BG_BTN
+                })
+                .corner_radius(CornerRadius::same(6))
+                .min_size(Vec2::new(104.0, 34.0));
+                if ui.add(hud_btn).clicked() {
+                    self.mini_hud_open = !self.mini_hud_open;
                 }
 
                 ui.add_space(8.0);
@@ -2300,6 +2333,68 @@ impl ControllerApp {
     fn render_settings(&mut self, ui: &mut egui::Ui) {
         let can_send = self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
 
+        // 卡片 0（Phase 9）：ESP32 LCD 中文身分同步與主題樣式
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("🖥️ ESP32 LCD 中文身分同步與主題樣式（240×135 ST7789）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("快速套用主題：").size(12.0).color(Palette::FG_MUTED));
+                for (idx, preset) in LCD_THEME_PRESETS.iter().enumerate() {
+                    let selected = self.lcd_theme_idx == idx;
+                    if ui
+                        .selectable_label(selected, RichText::new(preset.label).size(12.0))
+                        .clicked()
+                    {
+                        self.lcd_theme_idx = idx;
+                    }
+                }
+                if ui
+                    .add_enabled(
+                        can_send,
+                        egui::Button::new("推送主題至 ESP32")
+                            .fill(Palette::ACCENT)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    let preset = &LCD_THEME_PRESETS[self.lcd_theme_idx];
+                    let cmd = theme_to_udp_command(preset);
+                    match self.transport.send_command(&cmd, "LCD 主題同步") {
+                        Ok(_) => {
+                            self.hardware_hint = format!("已送出 LCD 主題「{}」。", preset.label);
+                            self.push_log(format!("[LCD 同步] {}", self.hardware_hint));
+                        }
+                        Err(e) => {
+                            self.hardware_hint = format!("推送 LCD 主題失敗：{}", e);
+                            self.push_log(format!("[LCD 錯誤] {}", e));
+                        }
+                    }
+                }
+                if ui
+                    .add_enabled(
+                        can_send,
+                        egui::Button::new("同步目前角色中文至 LCD")
+                            .fill(Palette::BG_BTN)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    self.push_profile_identity_to_lcd();
+                }
+            });
+            ui.label(
+                RichText::new("提示：戰鬥循環開啟並連線 ESP32 時，若插件 v4.3 身分色條驗證通過或不符，會自動同步中文點陣至 LCD。")
+                    .size(11.5)
+                    .color(Palette::FG_MUTED),
+            );
+        });
+        ui.add_space(10.0);
+
         // 卡片 1：區網探索 ESP32 裝置
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -2603,6 +2698,243 @@ impl ControllerApp {
             Page::Versions => self.render_versions(ctx, ui),
         }
     }
+
+    /// 手動將目前選中的設定檔角色名稱／職業／專精渲染為中文點陣並送至 ESP32 LCD
+    fn push_profile_identity_to_lcd(&mut self) {
+        let Some(sum) = self.active_profile_summary() else {
+            self.hardware_hint = "尚未載入任何設定檔，無法同步 LCD。".to_owned();
+            return;
+        };
+        let cls_zh = class_key_zh(&sum.selected_class);
+        let cmds = identity_commands(&sum.profile_name, cls_zh, &sum.selected_spec, "");
+        let mut sent = 0usize;
+        for cmd in &cmds {
+            if let Err(e) = self.transport.send_command(cmd, "LCD 角色點陣") {
+                self.hardware_hint = format!("同步中文角色至 LCD 失敗：{}", e);
+                self.push_log(format!("[LCD 錯誤] {}", e));
+                return;
+            }
+            sent += 1;
+        }
+        self.hardware_hint = format!(
+            "已同步角色「{}（{}／{}）」至 ESP32 LCD（{} 筆點陣指令）。",
+            sum.profile_name, cls_zh, sum.selected_spec, sent
+        );
+        self.push_log(format!("[LCD 同步] {}", self.hardware_hint));
+    }
+
+    /// 戰鬥中依 IdentityGuard 狀態自動同步中文角色或「職業不符」警示至 ESP32 LCD（具去重快取）
+    fn sync_lcd_identity_if_needed(&mut self) {
+        if !self.transport.is_open() || !self.vision.is_combat_running() {
+            return;
+        }
+        let snap = self.vision.snapshot();
+        let sf = &snap.safety;
+        match sf.identity_state {
+            IdentityState::Match if !sf.identity_summary.is_empty() => {
+                let key = format!("match:{}", sf.identity_summary);
+                if self.lcd_last_identity_key == key {
+                    return;
+                }
+                self.lcd_last_identity_key = key;
+                let parts: Vec<&str> = sf.identity_summary.split('／').collect();
+                let name = parts.first().copied().unwrap_or("");
+                let cls_zh = parts.get(1).copied().unwrap_or("");
+                let spec_zh = parts.get(2).copied().unwrap_or("");
+                let hero = parts.get(3).copied().unwrap_or("");
+                for cmd in identity_commands(name, cls_zh, spec_zh, hero) {
+                    let _ = self.transport.send_command(&cmd, "LCD 自動同步身分");
+                }
+                self.push_log(format!("[LCD 自動同步] 已推送角色：{}", sf.identity_summary));
+            }
+            IdentityState::Mismatch => {
+                let key = format!("mismatch:{}", sf.identity_summary);
+                if self.lcd_last_identity_key == key {
+                    return;
+                }
+                self.lcd_last_identity_key = key;
+                let expected = self
+                    .active_profile_summary()
+                    .map(|s| format!("{}／{}", class_key_zh(&s.selected_class), s.selected_spec))
+                    .unwrap_or_else(|| "未知設定".to_owned());
+                for cmd in mismatch_commands(&sf.identity_summary, &expected) {
+                    let _ = self.transport.send_command(&cmd, "LCD 身分不符警示");
+                }
+                self.push_log("[LCD 自動同步] 已推送「職業不符」紅色警示至 ESP32 螢幕。");
+            }
+            _ => {}
+        }
+    }
+
+    /// 繪製實戰置頂懸浮小視窗（Mini HUD，原生無邊框置頂 Immediate Viewport）
+    fn render_mini_hud_viewport(&mut self, ctx: &egui::Context) {
+        if !self.mini_hud_open {
+            return;
+        }
+        let expanded = self.mini_hud_expanded;
+        let width = if expanded { 420.0 } else { 155.0 };
+        let height = if expanded { 68.0 } else { 38.0 };
+
+        let vp_id = egui::ViewportId::from_hash_of("esp32_rust_mini_hud");
+        let builder = egui::ViewportBuilder::default()
+            .with_title("ESP32 迷你控制列")
+            .with_decorations(false)
+            .with_always_on_top()
+            .with_resizable(false)
+            .with_taskbar(false)
+            .with_inner_size([width, height]);
+
+        ctx.show_viewport_immediate(vp_id, builder, |hud_ctx, _class| {
+            let running = self.vision.is_combat_running();
+            let is_dry = self.transport.output_mode() == OutputMode::DryRun;
+            let aoe_on = self.vision.is_aoe_active();
+            let vsnap = self.vision.snapshot();
+
+            let (mon_text, mon_bg, border_col) = if running {
+                if is_dry {
+                    ("● DRY", Color32::from_rgb(0x7f, 0x1d, 0x1d), Palette::RED)
+                } else if aoe_on {
+                    ("🔥 AoE", Color32::from_rgb(0xc2, 0x41, 0x0c), Palette::GOLD)
+                } else {
+                    ("● 監控中", Color32::from_rgb(0x15, 0x80, 0x3d), Palette::GREEN)
+                }
+            } else {
+                ("▶ 監控", Palette::BG_BTN, Palette::BORDER)
+            };
+
+            egui::CentralPanel::default()
+                .frame(
+                    egui::Frame::new()
+                        .fill(Color32::from_rgb(0x16, 0x1b, 0x26))
+                        .stroke(Stroke::new(2.0_f32, border_col))
+                        .inner_margin(egui::Margin::symmetric(6, 5)),
+                )
+                .show(hud_ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        // 左側拖曳把手（按住拖曳移動懸浮列）
+                        let grip = ui.add(
+                            egui::Label::new(
+                                RichText::new("⠿").size(13.0).strong().color(Palette::FG_MUTED),
+                            )
+                            .sense(egui::Sense::drag()),
+                        );
+                        if grip.drag_started() {
+                            hud_ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                        }
+
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    RichText::new(mon_text)
+                                        .size(11.5)
+                                        .strong()
+                                        .color(Color32::WHITE),
+                                )
+                                .fill(mon_bg)
+                                .corner_radius(CornerRadius::same(4)),
+                            )
+                            .clicked()
+                        {
+                            self.toggle_combat_loop();
+                        }
+
+                        if expanded {
+                            let aoe_btn_txt = if aoe_on { "🔥 AoE" } else { "🎯 單體" };
+                            let aoe_btn_bg = if aoe_on {
+                                Color32::from_rgb(0xc2, 0x41, 0x0c)
+                            } else {
+                                Palette::BG_BTN
+                            };
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new(aoe_btn_txt)
+                                            .size(11.0)
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(aoe_btn_bg)
+                                    .corner_radius(CornerRadius::same(4)),
+                                )
+                                .clicked()
+                            {
+                                let next = self.vision.toggle_aoe();
+                                self.push_log(format!(
+                                    "[迷你列] 已切換為：{}",
+                                    if next { "群怪 AoE" } else { "單體模式" }
+                                ));
+                            }
+
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("⛔ 急停")
+                                            .size(11.0)
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(Palette::RED)
+                                    .corner_radius(CornerRadius::same(4)),
+                                )
+                                .clicked()
+                            {
+                                self.stop_all();
+                            }
+                        }
+
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("✕").size(11.0).color(Palette::FG_MUTED),
+                                    )
+                                    .frame(false),
+                                )
+                                .clicked()
+                            {
+                                self.mini_hud_open = false;
+                            }
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new(if expanded { "◂" } else { "▸" })
+                                            .size(12.0)
+                                            .color(Palette::FG_MUTED),
+                                    )
+                                    .frame(false),
+                                )
+                                .clicked()
+                            {
+                                self.mini_hud_expanded = !self.mini_hud_expanded;
+                            }
+                        });
+                    });
+
+                    if expanded {
+                        ui.add_space(2.0);
+                        let status_line = if running {
+                            let boss_tag = if vsnap.tactics.boss_mode_active {
+                                "｜王戰"
+                            } else {
+                                ""
+                            };
+                            format!(
+                                "心跳:{} ｜ 身分:{} {} ｜ Grab:{:.1}ms",
+                                vsnap.safety.heartbeat_state.label(),
+                                vsnap.safety.identity_state.label(),
+                                boss_tag,
+                                vsnap.avg_grab_ms
+                            )
+                        } else {
+                            "待命中（拖曳 ⠿ 移動，點 ▶ 立即啟動戰鬥循環）".to_owned()
+                        };
+                        ui.label(RichText::new(status_line).size(10.5).color(Palette::FG_MUTED));
+                    }
+                });
+
+            if hud_ctx.input(|i| i.viewport().close_requested()) {
+                self.mini_hud_open = false;
+            }
+        });
+    }
 }
 
 impl eframe::App for ControllerApp {
@@ -2610,6 +2942,7 @@ impl eframe::App for ControllerApp {
         self.last_frame_ms = ctx.input(|i| i.stable_dt * 1000.0);
         self.poll_transport_events();
         self.poll_vision_and_f8_events();
+        self.sync_lcd_identity_if_needed();
         let _ = self.lan_discoverer.poll();
         if let Some((key, idx, total)) = self.prof_runner.poll_due(Instant::now()) {
             let payload = json!({ "action": "tap", "key": key });
@@ -2651,13 +2984,15 @@ impl eframe::App for ControllerApp {
                     self.render_page_body(ctx, ui);
                 });
             });
+
+        self.render_mini_hud_viewport(ctx);
     }
 }
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 6 完整版)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 9 完整版)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()

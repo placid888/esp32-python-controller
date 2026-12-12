@@ -60,6 +60,11 @@
 - [x] 移植 `priority_boost.py`（條件式觸發技插隊，最多 5 條規則，嚴守 `require_base` 與 AoE 白名單）
 - [x] 移植 `mark_opener.py`（獵人印記開場重試計時器，依 `Node_Mark` 視覺訊號與換目標自動重設）
 
+### Phase 9：實戰懸浮小視窗（Mini HUD）與 ESP32 LCD 中文同步
+- [x] 實作 `eframe` 原生置頂無邊框 Mini HUD 懸浮控制列（可拖曳、收合／展開、監控啟停、單體／AoE 切換、急停與狀態列）
+- [x] 實作 `lcd_sync.rs`（Windows 原生 GDI 1-bit 微軟正黑體中文點陣圖＋Base64、1024-byte 封包保護）
+- [x] 串接角色身分相符／不符自動推送中文點陣至 ESP32 LCD，並於「硬體與進階」提供 4 套 LCD 主題與手動一鍵同步
+
 ---
 
 ## Python `main` 差異待補清單（收尾階段再統一對齊）
