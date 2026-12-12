@@ -91,15 +91,89 @@ pub struct SharedClassConfig {
     pub nodes: BTreeMap<String, ColorNode>,
 }
 
+fn default_aoe_hotkey() -> String {
+    "F7".to_owned()
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_ooc_exit_delay_ms() -> u64 {
+    8000
+}
+
+/// 單一專精的 AoE 群怪模式設定（對齊 `python/aoe_mode.py`）
+#[derive(Debug, Clone, Deserialize)]
+#[allow(dead_code)]
+pub struct AoeModeConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default = "default_aoe_hotkey")]
+    pub hotkey: String,
+    #[serde(default)]
+    pub skill_priority: Vec<String>,
+    #[serde(default = "default_true")]
+    pub auto_exit_on_ooc: bool,
+    #[serde(default = "default_ooc_exit_delay_ms")]
+    pub ooc_exit_delay_ms: u64,
+}
+
+impl Default for AoeModeConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            hotkey: default_aoe_hotkey(),
+            skill_priority: Vec::new(),
+            auto_exit_on_ooc: true,
+            ooc_exit_delay_ms: default_ooc_exit_delay_ms(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct SpecConfig {
     #[serde(default)]
     pub nodes: BTreeMap<String, ColorNode>,
     #[serde(default)]
     pub skill_priority: Vec<String>,
+    #[serde(default)]
+    pub aoe_mode: AoeModeConfig,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+fn default_node_mode() -> String {
+    "color".to_owned()
+}
+
+fn default_node_threshold() -> u16 {
+    200
+}
+
+fn default_sample_mode() -> String {
+    "single_pixel".to_owned()
+}
+
+fn default_match_ratio() -> f32 {
+    0.30
+}
+
+fn default_coordinate_mode() -> String {
+    "desktop_absolute".to_owned()
+}
+
+fn default_min_delay() -> u32 {
+    25
+}
+
+fn default_max_delay() -> u32 {
+    60
+}
+
+fn default_post_dispatch_cooldown_ms() -> u32 {
+    400
+}
+
+#[derive(Debug, Clone, Deserialize)]
 #[allow(dead_code)]
 pub struct ColorNode {
     #[serde(default)]
@@ -108,7 +182,7 @@ pub struct ColorNode {
     pub x: i32,
     #[serde(default)]
     pub y: i32,
-    #[serde(default)]
+    #[serde(default = "default_node_mode")]
     pub mode: String,
     #[serde(default)]
     pub r: u8,
@@ -118,8 +192,45 @@ pub struct ColorNode {
     pub b: u8,
     #[serde(default)]
     pub tolerance: u16,
+    #[serde(default = "default_node_threshold")]
+    pub threshold: u16,
+    #[serde(default = "default_sample_mode")]
+    pub sample_mode: String,
+    #[serde(default = "default_match_ratio")]
+    pub match_ratio: f32,
+    #[serde(default = "default_coordinate_mode")]
+    pub coordinate_mode: String,
+    #[serde(default = "default_min_delay")]
+    pub min_delay: u32,
+    #[serde(default = "default_max_delay")]
+    pub max_delay: u32,
+    #[serde(default = "default_post_dispatch_cooldown_ms")]
+    pub post_dispatch_cooldown_ms: u32,
     #[serde(default)]
     pub command: Option<NodeCommand>,
+}
+
+impl Default for ColorNode {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            x: 0,
+            y: 0,
+            mode: default_node_mode(),
+            r: 0,
+            g: 0,
+            b: 0,
+            tolerance: 25,
+            threshold: default_node_threshold(),
+            sample_mode: default_sample_mode(),
+            match_ratio: default_match_ratio(),
+            coordinate_mode: default_coordinate_mode(),
+            min_delay: default_min_delay(),
+            max_delay: default_max_delay(),
+            post_dispatch_cooldown_ms: default_post_dispatch_cooldown_ms(),
+            command: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -142,6 +253,7 @@ pub struct ProfileSummary {
     pub enabled_shared_nodes: usize,
     pub enabled_skill_nodes: usize,
     pub skill_priority: Vec<String>,
+    pub aoe_mode: AoeModeConfig,
     pub active_nodes: Vec<(String, ColorNode)>,
 }
 
@@ -264,6 +376,7 @@ impl AppConfigDoc {
         let mut enabled_shared = 0usize;
         let mut enabled_skills = 0usize;
         let mut skill_priority = Vec::new();
+        let mut aoe_mode = AoeModeConfig::default();
         let mut active_nodes = Vec::new();
 
         if let Some(cls) = prof.classes.get(&prof.selected_class) {
@@ -278,6 +391,7 @@ impl AppConfigDoc {
             }
             if let Some(spec) = cls.specs.get(&prof.selected_spec) {
                 skill_priority = spec.skill_priority.clone();
+                aoe_mode = spec.aoe_mode.clone();
                 for (name, node) in &spec.nodes {
                     if node.enabled {
                         enabled_skills += 1;
@@ -297,6 +411,7 @@ impl AppConfigDoc {
             enabled_shared_nodes: enabled_shared,
             enabled_skill_nodes: enabled_skills,
             skill_priority,
+            aoe_mode,
             active_nodes,
         })
     }

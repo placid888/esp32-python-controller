@@ -1,0 +1,548 @@
+//! 戰鬥決策核心（1:1 對齊 `python/decision.py` 與 `python/skill_model.py`）。
+//!
+//! 職責單一：
+//! - 依 `Node_Target` / `Node_Combat` 與 `combat_mode` 判定 `Skill_Gate`。
+//! - 依單體／群怪 AoE 優先序與戰術格規則選出最高順位技能。
+//! - 套用隨機反應延遲（`min_delay..=max_delay`）、單一 `in-flight` 鎖與送出後 400ms 防連發冷卻鎖。
+//! - 支援群怪模式脫戰逾時自動退回單體模式。
+
+use crate::config::{AoeModeConfig, ColorNode};
+use std::collections::BTreeMap;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+/// 預設送出後防連發冷卻鎖（毫秒，對應 WoW `SpellQueueWindow=400`）
+pub const DEFAULT_POST_DISPATCH_COOLDOWN_MS: u32 = 400;
+
+/// 第一排主輸出技能順位預設
+pub const SKILL_PRIORITY: [&str; 10] = [
+    "Skill_1", "Skill_2", "Skill_3", "Skill_4", "Skill_5", "Skill_6", "Skill_7", "Skill_8",
+    "Skill_9", "Skill_0",
+];
+
+/// 第二排戰術技能格（Shift+1..Shift+0）
+pub const TACTICAL_SKILL_SLOTS: [&str; 10] = [
+    "Skill_S1", "Skill_S2", "Skill_S3", "Skill_S4", "Skill_S5", "Skill_S6", "Skill_S7",
+    "Skill_S8", "Skill_S9", "Skill_S0",
+];
+
+/// AoE 專區格位（S1~S3）：單體時不自動按，僅群怪模式白名單帶出
+pub const AOE_ZONE_SLOTS: [&str; 3] = ["Skill_S1", "Skill_S2", "Skill_S3"];
+
+/// 準備送出的戰鬥按鍵指令
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CombatDispatch {
+    pub node_name: String,
+    pub action: String,
+    pub key: String,
+    pub delay_ms: u32,
+}
+
+/// 決策引擎對外快照（供 UI 顯示燈號與仲裁結果）
+#[derive(Debug, Clone, Default)]
+#[allow(dead_code)]
+pub struct DecisionSnapshot {
+    pub node_target: bool,
+    pub node_combat: bool,
+    pub skill_gate: bool,
+    pub aoe_active: bool,
+    pub chosen_skill: Option<String>,
+    pub pending_skill: Option<String>,
+    pub gate_reason: String,
+    pub dispatch_count: u64,
+}
+
+#[derive(Debug, Clone)]
+struct PendingArm {
+    node_name: String,
+    deadline: Instant,
+    action: String,
+    key: String,
+    delay_ms: u32,
+}
+
+/// 極輕量 Xorshift64 亂數產生器（零外部 crate 依賴，支援測試固定種子）
+struct FastRng {
+    state: u64,
+}
+
+impl FastRng {
+    fn from_time() -> Self {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0x9E37_79B9_7F4A_7C15);
+        Self::with_seed(nanos ^ 0xA076_1D64_78BD_642F)
+    }
+
+    fn with_seed(seed: u64) -> Self {
+        Self {
+            state: if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed },
+        }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        let mut x = self.state;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.state = x;
+        x
+    }
+
+    fn range_inclusive(&mut self, low: u32, high: u32) -> u32 {
+        if high <= low {
+            return low;
+        }
+        let span = u64::from(high - low) + 1;
+        low + (self.next_u64() % span) as u32
+    }
+}
+
+/// 解析技能格位對應的 HID 指令（優先使用節點內設定，否則對照固定鍵位表）
+pub fn resolve_skill_command(name: &str, node: &ColorNode) -> Option<(String, String)> {
+    if let Some(cmd) = &node.command {
+        let key = cmd.key.trim();
+        if !key.is_empty() {
+            let action = if cmd.action.trim().is_empty() {
+                "tap".to_owned()
+            } else {
+                cmd.action.trim().to_owned()
+            };
+            return Some((action, key.to_owned()));
+        }
+    }
+    if let Some(digit) = name.strip_prefix("Skill_S") {
+        if digit.len() == 1 && digit.chars().all(|c| c.is_ascii_digit()) {
+            return Some(("tap".to_owned(), format!("shift+{}", digit)));
+        }
+    }
+    if let Some(digit) = name.strip_prefix("Skill_") {
+        if digit.len() == 1 && digit.chars().all(|c| c.is_ascii_digit()) {
+            return Some(("tap".to_owned(), digit.to_owned()));
+        }
+    }
+    None
+}
+
+/// 正規化第一排技能優先序，補齊未列出的 `Skill_1..Skill_0`
+pub fn normalize_skill_priority(raw: &[String]) -> Vec<String> {
+    let mut out = Vec::with_capacity(10);
+    for item in raw {
+        let trimmed = item.trim();
+        let canonical = if SKILL_PRIORITY.contains(&trimmed) || TACTICAL_SKILL_SLOTS.contains(&trimmed) {
+            trimmed.to_owned()
+        } else if trimmed.len() == 1 && trimmed.chars().all(|c| c.is_ascii_digit()) {
+            format!("Skill_{}", trimmed)
+        } else {
+            continue;
+        };
+        if !out.contains(&canonical) {
+            out.push(canonical);
+        }
+    }
+    for slot in SKILL_PRIORITY {
+        if !out.iter().any(|s| s == slot) {
+            out.push(slot.to_owned());
+        }
+    }
+    out
+}
+
+pub struct DecisionEngine {
+    rng: FastRng,
+    pending: Option<PendingArm>,
+    inflight: Option<String>,
+    chosen_skill: Option<String>,
+    cooldown_until: BTreeMap<String, Instant>,
+    cooldown_ms_map: BTreeMap<String, u32>,
+    skill_gate: bool,
+    node_target: bool,
+    node_combat: bool,
+    ooc_since: Option<Instant>,
+    dispatch_count: u64,
+}
+
+impl DecisionEngine {
+    pub fn new() -> Self {
+        Self::with_rng(FastRng::from_time())
+    }
+
+    #[cfg(test)]
+    pub fn with_seed(seed: u64) -> Self {
+        Self::with_rng(FastRng::with_seed(seed))
+    }
+
+    fn with_rng(rng: FastRng) -> Self {
+        Self {
+            rng,
+            pending: None,
+            inflight: None,
+            chosen_skill: None,
+            cooldown_until: BTreeMap::new(),
+            cooldown_ms_map: BTreeMap::new(),
+            skill_gate: false,
+            node_target: false,
+            node_combat: false,
+            ooc_since: None,
+            dispatch_count: 0,
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.pending = None;
+        self.inflight = None;
+        self.chosen_skill = None;
+        self.cooldown_until.clear();
+        self.cooldown_ms_map.clear();
+        self.skill_gate = false;
+        self.node_target = false;
+        self.node_combat = false;
+        self.ooc_since = None;
+    }
+
+    fn cooldown_remaining_ms(&self, name: &str, now: Instant) -> u32 {
+        match self.cooldown_until.get(name) {
+            Some(&until) if until > now => until.duration_since(now).as_millis().max(1) as u32,
+            _ => 0,
+        }
+    }
+
+    fn sanitize_delay_bounds(node: &ColorNode) -> (u32, u32) {
+        let low = node.min_delay;
+        let high = node.max_delay;
+        // 禁止零延遲或上下界顛倒，避免 HID 異常連發
+        if low < 1 || high < low || high > 5000 {
+            (25, 60)
+        } else {
+            (low, high)
+        }
+    }
+
+    fn arm(&mut self, now: Instant, name: &str, node: &ColorNode) {
+        let Some((action, key)) = resolve_skill_command(name, node) else {
+            return;
+        };
+        let (low, high) = Self::sanitize_delay_bounds(node);
+        let delay_ms = self.rng.range_inclusive(low, high);
+        self.pending = Some(PendingArm {
+            node_name: name.to_owned(),
+            deadline: now + Duration::from_millis(u64::from(delay_ms)),
+            action,
+            key,
+            delay_ms,
+        });
+    }
+
+    /// 觀察本輪視覺採色結果並更新決策狀態。
+    /// 若 AoE 模式因脫戰逾時自動退出，回傳 `true` 通知外層同步切換 AoE 旗標。
+    pub fn observe(
+        &mut self,
+        now: Instant,
+        conditions: &BTreeMap<String, bool>,
+        nodes: &BTreeMap<String, ColorNode>,
+        combat_mode: &str,
+        base_priority: &[String],
+        aoe_active: bool,
+        aoe_cfg: &AoeModeConfig,
+    ) -> bool {
+        let target_enabled = nodes.get("Node_Target").map(|n| n.enabled).unwrap_or(false);
+        let target_hit = target_enabled && *conditions.get("Node_Target").unwrap_or(&false);
+        self.node_target = target_hit;
+
+        let combat_enabled = nodes.get("Node_Combat").map(|n| n.enabled).unwrap_or(false);
+        let combat_hit = combat_enabled && *conditions.get("Node_Combat").unwrap_or(&false);
+        self.node_combat = combat_hit;
+
+        let gate = target_hit && (combat_mode == "auto" || (combat_mode == "manual_first_hit" && combat_hit));
+        self.skill_gate = gate;
+
+        // 檢查群怪 AoE 脫戰自動回單體
+        let mut aoe_auto_exited = false;
+        let mut effective_aoe = aoe_active;
+        if aoe_active && aoe_cfg.auto_exit_on_ooc {
+            let in_fight = if combat_enabled { combat_hit } else { target_hit };
+            if in_fight {
+                self.ooc_since = None;
+            } else {
+                let since = *self.ooc_since.get_or_insert(now);
+                if now.duration_since(since).as_millis() as u64 >= aoe_cfg.ooc_exit_delay_ms {
+                    aoe_auto_exited = true;
+                    effective_aoe = false;
+                    self.ooc_since = None;
+                }
+            }
+        } else {
+            self.ooc_since = None;
+        }
+
+        // 決定本輪優先序（對齊 Python decision.py 與 aoe_mode.py）
+        let priority: Vec<String> = if effective_aoe && !aoe_cfg.skill_priority.is_empty() {
+            aoe_cfg.skill_priority.clone()
+        } else {
+            let normalized = normalize_skill_priority(base_priority);
+            let mut list = Vec::with_capacity(normalized.len() + 7);
+            for slot in TACTICAL_SKILL_SLOTS {
+                if !AOE_ZONE_SLOTS.contains(&slot)
+                    && !normalized.iter().any(|s| s == slot)
+                    && nodes.get(slot).map(|n| n.enabled).unwrap_or(false)
+                {
+                    list.push(slot.to_owned());
+                }
+            }
+            list.extend(normalized);
+            list
+        };
+
+        let mut chosen: Option<String> = None;
+        for name in &priority {
+            let Some(node) = nodes.get(name) else {
+                continue;
+            };
+            let cd_ms = if node.post_dispatch_cooldown_ms <= 60_000 {
+                node.post_dispatch_cooldown_ms
+            } else {
+                DEFAULT_POST_DISPATCH_COOLDOWN_MS
+            };
+            self.cooldown_ms_map.insert(name.clone(), cd_ms);
+
+            let rem = self.cooldown_remaining_ms(name, now);
+            let cond = *conditions.get(name).unwrap_or(&false);
+            if gate && node.enabled && cond && rem == 0 && chosen.is_none() {
+                chosen = Some(name.clone());
+            }
+        }
+
+        // 若目標技能改變或無可施放技能，立即取消舊排程
+        let pending_matches_chosen = match (&self.pending, &chosen) {
+            (Some(p), Some(c)) => &p.node_name == c,
+            (None, None) => true,
+            _ => false,
+        };
+        if !pending_matches_chosen {
+            self.pending = None;
+        }
+
+        self.chosen_skill = chosen.clone();
+        if let Some(skill_name) = &chosen {
+            if self.pending.is_none() && self.inflight.is_none() {
+                if let Some(node) = nodes.get(skill_name) {
+                    self.arm(now, skill_name, node);
+                }
+            }
+        }
+
+        aoe_auto_exited
+    }
+
+    /// 檢查是否有已到期的排程指令（每次最多送出一筆，避免並發連發）
+    pub fn poll_due(&mut self, now: Instant) -> Option<CombatDispatch> {
+        if self.inflight.is_some() {
+            return None;
+        }
+        let due = self.pending.as_ref().map(|p| now >= p.deadline).unwrap_or(false);
+        if !due {
+            return None;
+        }
+        let armed = self.pending.take()?;
+        if !self.skill_gate || self.chosen_skill.as_deref() != Some(armed.node_name.as_str()) {
+            return None;
+        }
+        self.inflight = Some(armed.node_name.clone());
+        self.dispatch_count += 1;
+        Some(CombatDispatch {
+            node_name: armed.node_name,
+            action: armed.action,
+            key: armed.key,
+            delay_ms: armed.delay_ms,
+        })
+    }
+
+    /// 指令排入傳輸層後呼叫：解除 in-flight 並啟動該技能的防連發冷卻鎖
+    pub fn complete_dispatch(&mut self, now: Instant, node_name: &str) {
+        if self.inflight.as_deref() != Some(node_name) {
+            return;
+        }
+        self.inflight = None;
+        let cd_ms = *self
+            .cooldown_ms_map
+            .get(node_name)
+            .unwrap_or(&DEFAULT_POST_DISPATCH_COOLDOWN_MS);
+        if cd_ms > 0 {
+            self.cooldown_until.insert(
+                node_name.to_owned(),
+                now + Duration::from_millis(u64::from(cd_ms)),
+            );
+        }
+    }
+
+    /// 產出目前決策狀態快照
+    pub fn snapshot(&self, aoe_active: bool) -> DecisionSnapshot {
+        let gate_reason = if self.skill_gate {
+            "放行（可輸出）".to_owned()
+        } else if !self.node_target {
+            "等待敵對目標 (Node_Target)".to_owned()
+        } else {
+            "等待進戰狀態 (Node_Combat)".to_owned()
+        };
+        DecisionSnapshot {
+            node_target: self.node_target,
+            node_combat: self.node_combat,
+            skill_gate: self.skill_gate,
+            aoe_active,
+            chosen_skill: self.chosen_skill.clone(),
+            pending_skill: self.pending.as_ref().map(|p| p.node_name.clone()),
+            gate_reason,
+            dispatch_count: self.dispatch_count,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn enabled_node(key: &str) -> ColorNode {
+        ColorNode {
+            enabled: true,
+            min_delay: 25,
+            max_delay: 25,
+            post_dispatch_cooldown_ms: 400,
+            command: if key.is_empty() {
+                None
+            } else {
+                Some(crate::config::NodeCommand {
+                    action: "tap".to_owned(),
+                    key: key.to_owned(),
+                })
+            },
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn gate_blocks_without_target_or_combat_in_manual_first_hit() {
+        let mut engine = DecisionEngine::with_seed(42);
+        let t0 = Instant::now();
+        let mut nodes = BTreeMap::new();
+        nodes.insert("Node_Target".to_owned(), enabled_node(""));
+        nodes.insert("Node_Combat".to_owned(), enabled_node(""));
+        nodes.insert("Skill_1".to_owned(), enabled_node("1"));
+
+        let mut cond = BTreeMap::new();
+        cond.insert("Node_Target".to_owned(), true);
+        cond.insert("Node_Combat".to_owned(), false);
+        cond.insert("Skill_1".to_owned(), true);
+
+        let aoe = AoeModeConfig::default();
+        engine.observe(t0, &cond, &nodes, "manual_first_hit", &[], false, &aoe);
+        assert!(!engine.snapshot(false).skill_gate);
+        assert!(engine.poll_due(t0 + Duration::from_millis(50)).is_none());
+
+        cond.insert("Node_Combat".to_owned(), true);
+        engine.observe(t0, &cond, &nodes, "manual_first_hit", &[], false, &aoe);
+        assert!(engine.snapshot(false).skill_gate);
+        let disp = engine
+            .poll_due(t0 + Duration::from_millis(30))
+            .expect("進戰且達延遲後應送出 Skill_1");
+        assert_eq!(disp.node_name, "Skill_1");
+        assert_eq!(disp.key, "1");
+    }
+
+    #[test]
+    fn tactical_slot_beats_row1_while_aoe_zone_waits_for_aoe_mode() {
+        let mut engine = DecisionEngine::with_seed(7);
+        let t0 = Instant::now();
+        let mut nodes = BTreeMap::new();
+        nodes.insert("Node_Target".to_owned(), enabled_node(""));
+        nodes.insert("Skill_1".to_owned(), enabled_node("1"));
+        nodes.insert("Skill_S1".to_owned(), enabled_node("shift+1"));
+        nodes.insert("Skill_S4".to_owned(), enabled_node("shift+4"));
+
+        let mut cond = BTreeMap::new();
+        cond.insert("Node_Target".to_owned(), true);
+        cond.insert("Skill_1".to_owned(), true);
+        cond.insert("Skill_S1".to_owned(), true);
+        cond.insert("Skill_S4".to_owned(), true);
+
+        let aoe_cfg = AoeModeConfig {
+            enabled: true,
+            skill_priority: vec!["Skill_S1".to_owned(), "Skill_1".to_owned()],
+            ..Default::default()
+        };
+
+        // 單體模式：非 AoE 專區的戰術格 Skill_S4 應優先於第一排 Skill_1，且不選 S1
+        engine.observe(t0, &cond, &nodes, "auto", &[], false, &aoe_cfg);
+        assert_eq!(engine.snapshot(false).chosen_skill.as_deref(), Some("Skill_S4"));
+
+        // 群怪模式：使用 AoE 白名單，優先選 Skill_S1
+        engine.observe(t0, &cond, &nodes, "auto", &[], true, &aoe_cfg);
+        assert_eq!(engine.snapshot(true).chosen_skill.as_deref(), Some("Skill_S1"));
+    }
+
+    #[test]
+    fn cooldown_locks_dispatched_skill_and_falls_through_to_next() {
+        let mut engine = DecisionEngine::with_seed(99);
+        let t0 = Instant::now();
+        let mut nodes = BTreeMap::new();
+        nodes.insert("Node_Target".to_owned(), enabled_node(""));
+        nodes.insert("Skill_1".to_owned(), enabled_node("1"));
+        nodes.insert("Skill_2".to_owned(), enabled_node("2"));
+
+        let mut cond = BTreeMap::new();
+        cond.insert("Node_Target".to_owned(), true);
+        cond.insert("Skill_1".to_owned(), true);
+        cond.insert("Skill_2".to_owned(), true);
+
+        let aoe = AoeModeConfig::default();
+        engine.observe(t0, &cond, &nodes, "auto", &[], false, &aoe);
+        let t1 = t0 + Duration::from_millis(30);
+        let disp = engine.poll_due(t1).expect("應先送出 Skill_1");
+        assert_eq!(disp.node_name, "Skill_1");
+        engine.complete_dispatch(t1, &disp.node_name);
+
+        // 冷卻鎖 400ms 期間，Skill_1 被鎖住，應改選第二順位的 Skill_2
+        let t2 = t1 + Duration::from_millis(50);
+        engine.observe(t2, &cond, &nodes, "auto", &[], false, &aoe);
+        assert_eq!(engine.snapshot(false).chosen_skill.as_deref(), Some("Skill_2"));
+    }
+
+    #[test]
+    fn aoe_auto_exits_after_ooc_delay() {
+        let mut engine = DecisionEngine::with_seed(1);
+        let t0 = Instant::now();
+        let mut nodes = BTreeMap::new();
+        nodes.insert("Node_Target".to_owned(), enabled_node(""));
+        nodes.insert("Node_Combat".to_owned(), enabled_node(""));
+
+        let mut cond = BTreeMap::new();
+        cond.insert("Node_Target".to_owned(), false);
+        cond.insert("Node_Combat".to_owned(), false);
+
+        let aoe_cfg = AoeModeConfig {
+            enabled: true,
+            auto_exit_on_ooc: true,
+            ooc_exit_delay_ms: 2000,
+            ..Default::default()
+        };
+
+        assert!(!engine.observe(t0, &cond, &nodes, "auto", &[], true, &aoe_cfg));
+        assert!(!engine.observe(
+            t0 + Duration::from_millis(1500),
+            &cond,
+            &nodes,
+            "auto",
+            &[],
+            true,
+            &aoe_cfg
+        ));
+        assert!(engine.observe(
+            t0 + Duration::from_millis(2100),
+            &cond,
+            &nodes,
+            "auto",
+            &[],
+            true,
+            &aoe_cfg
+        ));
+    }
+}

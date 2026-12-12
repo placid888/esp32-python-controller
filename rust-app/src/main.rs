@@ -1,20 +1,47 @@
-//! ESP32 Controller — Rust 原生商業風主控台進入點（Phase 2）。
+//! ESP32 Controller — Rust 原生商業風主控台進入點（Phase 5 全分頁完成）。
 //!
 //! 目標：
 //! - Phase 0：商業深色主題、繁體中文字型與 7 分頁左側導覽骨架。
 //! - Phase 1：唯讀解析既有 `python/config.json` 與完整「版本資訊」分頁。
 //! - Phase 2：有界非同步 UDP 傳輸層、Dry Run 安全鎖、韌體錯誤保護與「戰鬥主控台」基本控制。
+//! - Phase 3：Windows DXGI 高速截圖（含 GDI 自動回退）、節點即時比對、F8 採色校準與 `avg_grab_ms` 效能監控。
+//! - Phase 4：無 GIL 25ms 戰鬥決策核心、全域熱鍵（Delete / AoE）與 `/eab` SavedVariables 唯讀解析。
+//! - Phase 5：自動釣魚（UAC）、硬體與進階（LCD/Wi-Fi/備份）、戰鬥報告（fight_*.jsonl）與生活專業全面補齊。
 
+mod combat_report;
 mod config;
+mod decision;
+mod eab_sync;
 mod firmware_replies;
+mod fishing;
+mod global_hotkeys;
+mod hardware;
+mod hotkey_f8;
+mod profession;
 mod theme;
 mod transport;
 mod version_info;
+mod vision;
 
-use config::{load_default_config, LoadedConfig, ProfileSummary};
+use combat_report::{analyze_fight_file, format_report_text, list_fight_files, CombatReportSummary};
+use config::{load_default_config, ColorNode, LoadedConfig, ProfileSummary};
+use eab_sync::{load_default_eab_summary, EabSyncSummary};
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 use firmware_replies::ReplyWatch;
-use std::collections::VecDeque;
+use fishing::{
+    cmd_fish_action, cmd_fish_config, cmd_fish_reset_stats, cmd_fish_status, cmd_fish_stop,
+    FishingConfig, FishingTelemetry, FISHING_MACROS,
+};
+use global_hotkeys::{GlobalHotkeyEvent, GlobalHotkeyManager};
+use hardware::{
+    backup_directory, cmd_lcd_test, cmd_wifi_set, create_safe_config_backup, list_backups,
+    LanDiscoverer,
+};
+use hotkey_f8::{F8Event, F8HotkeyListener};
+use profession::{BatchCraftRunner, PROFESSION_PRESETS};
+use serde_json::json;
+use std::collections::{BTreeMap, VecDeque};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use theme::{apply_dark_visuals, card_frame, install_cjk_fonts, Palette};
 use transport::{OutputMode, TransportEvent, UdpTransport};
@@ -22,6 +49,7 @@ use version_info::{
     collect_all_versions, format_version_summary, VersionSnapshot, PYTHON_BASELINE,
     RUST_APP_VERSION,
 };
+use vision::{CombatConfig, VisionMonitor};
 
 const MAX_LOG_LINES: usize = 120;
 
@@ -74,6 +102,15 @@ struct ControllerApp {
     conn_state: ConnState,
     transport: UdpTransport,
     reply_watch: ReplyWatch,
+    vision: VisionMonitor,
+    hotkeys: GlobalHotkeyManager,
+    eab_summary: EabSyncSummary,
+    f8_listener: F8HotkeyListener,
+    f8_ready: bool,
+    f8_selected_node: String,
+    f8_last_sample: Option<(i32, i32, (u8, u8, u8))>,
+    f8_status_hint: String,
+    session_node_overrides: BTreeMap<String, ColorNode>,
     udp_host: String,
     udp_port_str: String,
     connected_host: String,
@@ -85,6 +122,29 @@ struct ControllerApp {
     version_hint: String,
     logs: VecDeque<String>,
     last_frame_ms: f32,
+    // Phase 5：自動釣魚
+    fishing_cfg: FishingConfig,
+    fishing_telemetry: FishingTelemetry,
+    fishing_hint: String,
+    // Phase 5：硬體與進階
+    lan_discoverer: LanDiscoverer,
+    lcd_test_msg: String,
+    wifi_ssid: String,
+    wifi_password: String,
+    hardware_hint: String,
+    backup_files: Vec<PathBuf>,
+    // Phase 5：戰鬥報告
+    fight_files: Vec<PathBuf>,
+    selected_fight_idx: usize,
+    current_report: Option<CombatReportSummary>,
+    report_hint: String,
+    // Phase 5：生活專業
+    prof_preset_idx: usize,
+    prof_key: String,
+    prof_count_str: String,
+    prof_interval_str: String,
+    prof_runner: BatchCraftRunner,
+    prof_hint: String,
 }
 
 impl ControllerApp {
@@ -113,14 +173,44 @@ impl ControllerApp {
             .map(|s| s.udp_port.to_string())
             .unwrap_or_else(|| "8888".to_owned());
 
+        let f8_selected_node = initial_summary
+            .as_ref()
+            .and_then(|s| s.active_nodes.first().map(|(n, _)| n.clone()))
+            .unwrap_or_default();
+        let initial_class = initial_summary
+            .as_ref()
+            .map(|s| s.selected_class.as_str())
+            .unwrap_or("hunter");
+        let initial_aoe_hotkey = initial_summary
+            .as_ref()
+            .map(|s| s.aoe_mode.hotkey.as_str())
+            .unwrap_or("F7");
+
+        let mut hotkeys = GlobalHotkeyManager::new();
+        hotkeys.start(initial_aoe_hotkey);
+        let eab_summary = load_default_eab_summary(initial_class);
+
         let mut logs = VecDeque::with_capacity(MAX_LOG_LINES);
         logs.push_back("主控台已啟動（預設 Dry Run 安全模式；實機測試請切換為 UDP 實機輸出）。".to_owned());
+
+        let backup_files = list_backups();
+        let fight_files = list_fight_files();
+        let current_report = fight_files.first().map(|p| analyze_fight_file(p));
 
         Self {
             active_page: Page::Dashboard,
             conn_state: ConnState::Idle,
             transport: UdpTransport::new(OutputMode::DryRun),
             reply_watch: ReplyWatch::new(15.0, 8),
+            vision: VisionMonitor::new(),
+            hotkeys,
+            eab_summary,
+            f8_listener: F8HotkeyListener::new(),
+            f8_ready: false,
+            f8_selected_node,
+            f8_last_sample: None,
+            f8_status_hint: "選取節點後啟用 F8 採集，切到遊戲畫面將滑鼠移至目標色塊按 F8 即可抓點。".to_owned(),
+            session_node_overrides: BTreeMap::new(),
             udp_host,
             udp_port_str,
             connected_host: String::new(),
@@ -132,6 +222,25 @@ impl ControllerApp {
             version_hint: String::new(),
             logs,
             last_frame_ms: 0.0,
+            fishing_cfg: FishingConfig::default(),
+            fishing_telemetry: FishingTelemetry::default(),
+            fishing_hint: String::new(),
+            lan_discoverer: LanDiscoverer::new(),
+            lcd_test_msg: "ESP32 Rust OK".to_owned(),
+            wifi_ssid: String::new(),
+            wifi_password: String::new(),
+            hardware_hint: String::new(),
+            backup_files,
+            fight_files,
+            selected_fight_idx: 0,
+            current_report,
+            report_hint: String::new(),
+            prof_preset_idx: 0,
+            prof_key: "0".to_owned(),
+            prof_count_str: "20".to_owned(),
+            prof_interval_str: PROFESSION_PRESETS[0].default_interval_ms.to_string(),
+            prof_runner: BatchCraftRunner::new(),
+            prof_hint: String::new(),
         }
     }
 
@@ -174,6 +283,178 @@ impl ControllerApp {
             .and_then(|doc| doc.summarize_profile(&self.selected_profile))
     }
 
+    /// 取得套用「本次試測覆寫」後的啟用節點清單（絕不修改硬碟上的 config.json）
+    fn effective_active_nodes(&self) -> Vec<(String, ColorNode)> {
+        let Some(sum) = self.active_profile_summary() else {
+            return Vec::new();
+        };
+        sum.active_nodes
+            .into_iter()
+            .map(|(name, node)| {
+                let effective = self
+                    .session_node_overrides
+                    .get(&name)
+                    .cloned()
+                    .unwrap_or(node);
+                (name, effective)
+            })
+            .collect()
+    }
+
+    fn start_vision_monitor(&mut self) {
+        let nodes = self.effective_active_nodes();
+        if nodes.is_empty() {
+            self.push_log("[視覺引擎] 目前角色沒有啟用的節點可供擷取。");
+            return;
+        }
+        match self.vision.start(nodes, 25) {
+            Ok(()) => {}
+            Err(err) => self.push_log(format!("[視覺錯誤] {}", err)),
+        }
+    }
+
+    fn stop_vision_monitor(&mut self) {
+        if self.vision.is_running() {
+            self.vision.stop();
+        }
+    }
+
+    fn toggle_combat_loop(&mut self) {
+        if self.vision.is_combat_running() {
+            self.vision.stop();
+            self.push_log("[戰鬥循環] 已停止戰鬥決策監控。");
+            return;
+        }
+        if self.transport.output_mode() == OutputMode::Normal && !self.transport.is_open() {
+            self.push_log("[阻擋] 實機輸出模式請先按「初始化 UDP」連線後，再啟動戰鬥循環！");
+            return;
+        }
+        let Some(sum) = self.active_profile_summary() else {
+            self.push_log("[戰鬥錯誤] 尚未載入有效的角色設定檔。");
+            return;
+        };
+        let nodes = self.effective_active_nodes();
+        if nodes.is_empty() {
+            self.push_log("[戰鬥錯誤] 目前角色沒有已啟用的採色節點。");
+            return;
+        }
+        let combat_cfg = CombatConfig {
+            combat_mode: sum.combat_mode,
+            skill_priority: sum.skill_priority,
+            aoe_mode: sum.aoe_mode,
+        };
+        match self.vision.start_combat(nodes, 25, combat_cfg) {
+            Ok(()) => {
+                let mode_tag = if self.transport.output_mode() == OutputMode::DryRun {
+                    "Dry Run 模擬（安全攔截）"
+                } else {
+                    "UDP 實機輸出"
+                };
+                self.push_log(format!("[戰鬥循環] 已啟動（{}，25ms 無 GIL 節拍）。", mode_tag));
+            }
+            Err(err) => self.push_log(format!("[戰鬥錯誤] {}", err)),
+        }
+    }
+
+    fn toggle_aoe_mode(&mut self, source: &str) {
+        let now_active = self.vision.toggle_aoe();
+        self.push_log(format!(
+            "[AoE 切換 ({})] 目前切換為：{}",
+            source,
+            if now_active { "群怪 AoE 模式" } else { "單體輸出模式" }
+        ));
+    }
+
+    fn refresh_eab_summary(&mut self) {
+        let cls = self
+            .active_profile_summary()
+            .map(|s| s.selected_class)
+            .unwrap_or_else(|| "hunter".to_owned());
+        self.eab_summary = load_default_eab_summary(&cls);
+    }
+
+    fn toggle_f8_capture(&mut self) {
+        if self.f8_listener.is_running() {
+            self.f8_listener.stop();
+            self.f8_ready = false;
+            self.f8_status_hint = "已停止 F8 全域採集並解除系統熱鍵。".to_owned();
+            self.push_log("[F8 採集] 已停止並解除系統熱鍵。");
+            return;
+        }
+        match self.f8_listener.start() {
+            Ok(()) => {
+                self.f8_status_hint = "正在註冊 Windows 全域 F8 熱鍵…".to_owned();
+            }
+            Err(err) => {
+                self.f8_status_hint = format!("啟動失敗：{}", err);
+                self.push_log(format!("[F8 錯誤] {}", err));
+            }
+        }
+    }
+
+    fn poll_vision_and_f8_events(&mut self) {
+        for line in self.vision.poll_logs(32) {
+            self.push_log(line);
+        }
+        for cmd in self.vision.poll_dispatches(16) {
+            let payload = json!({
+                "action": cmd.action,
+                "key": cmd.key,
+            });
+            let src = format!("{} ({}ms)", cmd.node_name, cmd.delay_ms);
+            if let Err(err) = self.transport.send_command(&payload, &src) {
+                self.push_log(format!("[送鍵失敗 {}] {}", cmd.node_name, err));
+            }
+        }
+        for ev in self.hotkeys.poll_events(16) {
+            match ev {
+                GlobalHotkeyEvent::ToggleCombat => self.toggle_combat_loop(),
+                GlobalHotkeyEvent::ToggleAoe => self.toggle_aoe_mode("全域熱鍵"),
+                GlobalHotkeyEvent::Status(msg) => self.push_log(format!("[熱鍵] {}", msg)),
+                GlobalHotkeyEvent::Warning(msg) => self.push_log(format!("[熱鍵警告] {}", msg)),
+            }
+        }
+        for ev in self.f8_listener.poll_events(16) {
+            match ev {
+                F8Event::Ready => {
+                    self.f8_ready = true;
+                    self.f8_status_hint =
+                        "F8 全域採集已就緒！切回遊戲將滑鼠對準色塊按 F8（僅取樣、不送鍵）。"
+                            .to_owned();
+                    self.push_log("[F8 採集] 全域熱鍵已就緒（僅取樣、不送出 HID）。");
+                }
+                F8Event::Captured { x, y, rgb } => {
+                    self.f8_last_sample = Some((x, y, rgb));
+                    let target_label = if self.f8_selected_node.is_empty() {
+                        "未指定節點"
+                    } else {
+                        self.f8_selected_node.as_str()
+                    };
+                    self.f8_status_hint = format!(
+                        "F8 已抓點 → ({}, {}) RGB({}, {}, {})",
+                        x, y, rgb.0, rgb.1, rgb.2
+                    );
+                    self.push_log(format!(
+                        "[F8 採集] 目標「{}」抓得 X={}, Y={}, RGB=({}, {}, {})",
+                        target_label, x, y, rgb.0, rgb.1, rgb.2
+                    ));
+                }
+                F8Event::CaptureError(msg) => {
+                    self.f8_status_hint = format!("F8 像素擷取失敗：{}", msg);
+                    self.push_log(format!("[F8 擷取失敗] {}", msg));
+                }
+                F8Event::Error(msg) => {
+                    self.f8_ready = false;
+                    self.f8_status_hint = msg.clone();
+                    self.push_log(format!("[F8 錯誤] {}", msg));
+                }
+                F8Event::Stopped => {
+                    self.f8_ready = false;
+                }
+            }
+        }
+    }
+
     fn connect_udp(&mut self) {
         let port: u16 = match self.udp_port_str.trim().parse() {
             Ok(p) if p > 0 => p,
@@ -200,16 +481,38 @@ impl ControllerApp {
     }
 
     fn stop_all(&mut self) {
+        self.stop_vision_monitor();
+        self.vision.set_aoe_active(false);
+        self.prof_runner.stop();
+        if self.f8_listener.is_running() {
+            self.f8_listener.stop();
+            self.f8_ready = false;
+        }
         if self.transport.is_open() {
             self.transport.disconnect();
-            self.push_log("[安全停止] 已請求中斷 UDP 並送出 release_all。");
+            self.push_log("[安全停止] 已停止視覺／F8 並請求中斷 UDP 送出 release_all。");
         } else {
-            self.push_log("[安全停止] 目前未開啟 UDP 連線，狀態已歸零。");
+            self.push_log("[安全停止] 已停止視覺／F8，UDP 未連線，狀態已歸零。");
         }
         self.conn_state = ConnState::Idle;
         self.last_ack_at = None;
         self.connected_host.clear();
         self.reply_watch.reset();
+    }
+
+    /// 遮蔽日誌中任何含密碼機密的 JSON 欄位，防止明文外洩
+    fn redact_payload_for_log(payload: &str) -> String {
+        if payload.contains("\"password\"") {
+            if let Ok(mut v) = serde_json::from_str::<serde_json::Value>(payload) {
+                if let Some(obj) = v.as_object_mut() {
+                    if obj.contains_key("password") {
+                        obj.insert("password".to_owned(), json!("***"));
+                        return v.to_string();
+                    }
+                }
+            }
+        }
+        payload.to_owned()
     }
 
     fn poll_transport_events(&mut self) {
@@ -221,14 +524,17 @@ impl ControllerApp {
                     payload,
                     bytes,
                 } => {
-                    self.push_log(format!("[TX {}] {} ({} B)", source, payload, bytes));
+                    let safe = Self::redact_payload_for_log(&payload);
+                    self.push_log(format!("[TX {}] {} ({} B)", source, safe, bytes));
                 }
                 TransportEvent::DryBlocked { source, payload } => {
-                    self.push_log(format!("[DRY RUN 攔截 {}] {}", source, payload));
+                    let safe = Self::redact_payload_for_log(&payload);
+                    self.push_log(format!("[DRY RUN 攔截 {}] {}", source, safe));
                 }
                 TransportEvent::Ack { reply, received_at } => {
                     self.last_ack_at = Some(received_at);
                     self.conn_state = ConnState::Connected;
+                    let _ = self.fishing_telemetry.observe_reply(&reply);
                     let obs = self.reply_watch.observe(&reply, received_at);
                     if obs.is_error {
                         self.push_log(format!("[ESP32 錯誤] {}", obs.text));
@@ -389,6 +695,36 @@ impl ControllerApp {
                     let (conn_text, conn_color) = self.conn_badge_info();
                     ui.label(RichText::new(conn_text).size(11.5).color(conn_color));
 
+                    let vsnap = self.vision.snapshot();
+                    if vsnap.running {
+                        ui.separator();
+                        if vsnap.combat_active {
+                            let (c_text, c_col) = if self.vision.is_aoe_active() {
+                                ("● 戰鬥循環中 [群怪 AoE]", Palette::GOLD)
+                            } else {
+                                ("● 戰鬥循環中 [單體]", Palette::GREEN)
+                            };
+                            ui.label(RichText::new(c_text).size(11.5).strong().color(c_col));
+                            ui.separator();
+                        }
+                        let grab_color = if vsnap.avg_grab_ms <= 5.0 {
+                            Palette::GREEN
+                        } else if vsnap.avg_grab_ms <= 12.0 {
+                            Palette::GOLD
+                        } else {
+                            Palette::RED
+                        };
+                        ui.label(
+                            RichText::new(format!(
+                                "● Grab {:.2} / {:.2} ms ({:.0} Hz)",
+                                vsnap.avg_grab_ms, vsnap.max_grab_ms, vsnap.scan_hz
+                            ))
+                            .size(11.5)
+                            .strong()
+                            .color(grab_color),
+                        );
+                    }
+
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(
                             RichText::new(format!(
@@ -547,6 +883,106 @@ impl ControllerApp {
 
         ui.add_space(10.0);
 
+        // 卡片 1.5：戰鬥決策循環與全域熱鍵控制（Phase 4）
+        let vsnap = self.vision.snapshot();
+        let combat_running = self.vision.is_combat_running();
+        let aoe_active = self.vision.is_aoe_active();
+        let aoe_key_label = self.hotkeys.active_aoe_label().to_owned();
+
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("戰鬥決策循環與全域熱鍵控制（25ms 無 GIL）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let aoe_btn = egui::Button::new(
+                        RichText::new(if aoe_active {
+                            format!("● 群怪 AoE 中 ({})", aoe_key_label)
+                        } else {
+                            format!("單體模式 ({})", aoe_key_label)
+                        })
+                        .strong()
+                        .color(if aoe_active { Color32::BLACK } else { Palette::FG }),
+                    )
+                    .fill(if aoe_active {
+                        Palette::GOLD
+                    } else {
+                        Palette::BG_BTN
+                    });
+                    if ui.add(aoe_btn).clicked() {
+                        self.toggle_aoe_mode("按鈕");
+                    }
+
+                    ui.add_space(6.0);
+                    let combat_btn = egui::Button::new(
+                        RichText::new(if combat_running {
+                            "■  停止戰鬥循環 (Delete)"
+                        } else {
+                            "▶  啟動戰鬥循環 (Delete)"
+                        })
+                        .strong()
+                        .color(Color32::WHITE),
+                    )
+                    .fill(if combat_running {
+                        Palette::RED
+                    } else {
+                        Palette::GREEN
+                    });
+                    if ui.add(combat_btn).clicked() {
+                        self.toggle_combat_loop();
+                    }
+                });
+            });
+            ui.add_space(8.0);
+
+            if let Some(dec) = &vsnap.decision {
+                ui.horizontal(|ui| {
+                    let badge = |ui: &mut egui::Ui, label: &str, ok: bool| {
+                        let col = if ok { Palette::GREEN } else { Palette::FG_MUTED };
+                        ui.label(
+                            RichText::new(format!("{} {}", if ok { "●" } else { "○" }, label))
+                                .strong()
+                                .color(col),
+                        );
+                        ui.add_space(10.0);
+                    };
+                    badge(ui, "敵對目標", dec.node_target);
+                    badge(ui, "進戰狀態", dec.node_combat);
+                    badge(ui, "輸出閘門 Gate", dec.skill_gate);
+                    ui.label(
+                        RichText::new(format!(
+                            "｜ 選中技能：{}  ｜ 累計送出：{} 次  ｜ Grab：{:.2}/{:.2} ms",
+                            dec.chosen_skill.as_deref().unwrap_or("—"),
+                            dec.dispatch_count,
+                            vsnap.avg_grab_ms,
+                            vsnap.max_grab_ms
+                        ))
+                        .size(12.0)
+                        .color(Palette::CYAN),
+                    );
+                });
+                ui.label(
+                    RichText::new(format!("閘門狀態：{}", dec.gate_reason))
+                        .size(11.5)
+                        .color(Palette::FG_MUTED),
+                );
+            } else {
+                ui.label(
+                    RichText::new(format!(
+                        "待命中：按「啟動戰鬥循環」或於遊戲內按 Delete 一鍵啟停；按 {} 切換單體／群怪 AoE。（Dry Run 模式下會自動攔截送鍵供安全驗證）",
+                        aoe_key_label
+                    ))
+                    .size(12.0)
+                    .color(Palette::FG_MUTED),
+                );
+            }
+        });
+
+        ui.add_space(10.0);
+
         let profile_names: Vec<String> = self
             .loaded_config
             .doc
@@ -603,6 +1039,10 @@ impl ControllerApp {
                 });
                 if self.selected_profile != prev_profile {
                     self.sync_endpoint_from_profile();
+                    self.refresh_eab_summary();
+                    if let Some(next_sum) = self.active_profile_summary() {
+                        self.hotkeys.start(&next_sum.aoe_mode.hotkey);
+                    }
                 }
 
                 ui.add_space(4.0);
@@ -879,25 +1319,990 @@ impl ControllerApp {
         });
     }
 
+    fn render_skills(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        let snap = self.vision.snapshot();
+        let active_nodes = self.effective_active_nodes();
+
+        if (self.f8_selected_node.is_empty()
+            || !active_nodes.iter().any(|(n, _)| n == &self.f8_selected_node))
+            && !active_nodes.is_empty()
+        {
+            self.f8_selected_node = active_nodes[0].0.clone();
+        }
+
+        // 卡片 1：DXGI 高速截圖與即時效能監控
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("DXGI 高速截圖與即時效能監控（僅讀取螢幕、不送出按鍵）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if self.vision.is_running() {
+                        let stop_btn = egui::Button::new(
+                            RichText::new("停止視覺監控").strong().color(Color32::WHITE),
+                        )
+                        .fill(Palette::RED);
+                        if ui.add(stop_btn).clicked() {
+                            self.stop_vision_monitor();
+                        }
+                    } else {
+                        let start_btn = egui::Button::new(
+                            RichText::new("啟動即時視覺監控").strong().color(Color32::WHITE),
+                        )
+                        .fill(Palette::ACCENT);
+                        if ui.add_enabled(!active_nodes.is_empty(), start_btn).clicked() {
+                            self.start_vision_monitor();
+                        }
+                    }
+                });
+            });
+            ui.add_space(8.0);
+
+            let backend_color = if snap.backend_label.starts_with("DXGI") {
+                Palette::GREEN
+            } else if snap.running {
+                Palette::GOLD
+            } else {
+                Palette::FG_MUTED
+            };
+            Self::render_kv_row(ui, "目前擷取後端", &snap.backend_label, backend_color, false);
+
+            let rect_text = match snap.frame_rect {
+                Some(r) => format!(
+                    "({}, {})  {} × {} px（共 {} px）",
+                    r.left,
+                    r.top,
+                    r.width,
+                    r.height,
+                    i64::from(r.width) * i64::from(r.height)
+                ),
+                None => "尚未計算".to_owned(),
+            };
+            Self::render_kv_row(ui, "最小外接擷取區", &rect_text, Palette::FG, false);
+
+            let perf_color = if !snap.running {
+                Palette::FG_MUTED
+            } else if snap.avg_grab_ms <= 5.0 {
+                Palette::GREEN
+            } else if snap.avg_grab_ms <= 12.0 {
+                Palette::GOLD
+            } else {
+                Palette::RED
+            };
+            Self::render_kv_row(
+                ui,
+                "擷取耗時 avg / max",
+                &format!(
+                    "{:.2} ms  /  {:.2} ms  （節點比對 {:.2} ms · {:.1} Hz · 累計 {} 輪）",
+                    snap.avg_grab_ms,
+                    snap.max_grab_ms,
+                    snap.avg_scan_ms,
+                    snap.scan_hz,
+                    snap.total_scans
+                ),
+                perf_color,
+                true,
+            );
+
+            if let Some(err) = &snap.last_error {
+                Self::render_kv_row(ui, "最近錯誤", err, Palette::RED, false);
+            }
+        });
+
+        ui.add_space(10.0);
+
+        // 卡片 2：F8 全域採色校準
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("F8 全域座標與顏色採集校準")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let running_f8 = self.f8_listener.is_running();
+                    let label = if running_f8 {
+                        "停止 F8 採集"
+                    } else {
+                        "啟用 F8 全域採集"
+                    };
+                    let fill = if running_f8 {
+                        Palette::RED
+                    } else {
+                        Palette::ACCENT
+                    };
+                    if ui
+                        .add(
+                            egui::Button::new(RichText::new(label).strong().color(Color32::WHITE))
+                                .fill(fill),
+                        )
+                        .clicked()
+                    {
+                        self.toggle_f8_capture();
+                    }
+                });
+            });
+            ui.add_space(6.0);
+
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("校準目標節點：").color(Palette::FG_MUTED));
+                egui::ComboBox::from_id_salt("f8_node_selector")
+                    .selected_text(if self.f8_selected_node.is_empty() {
+                        "（無啟用節點）"
+                    } else {
+                        &self.f8_selected_node
+                    })
+                    .show_ui(ui, |ui| {
+                        for (name, _) in &active_nodes {
+                            ui.selectable_value(&mut self.f8_selected_node, name.clone(), name);
+                        }
+                    });
+
+                let state_color = if self.f8_ready {
+                    Palette::CYAN
+                } else {
+                    Palette::FG_MUTED
+                };
+                ui.label(RichText::new(&self.f8_status_hint).size(12.0).color(state_color));
+            });
+
+            if let Some((sx, sy, (sr, sg, sb))) = self.f8_last_sample {
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    let swatch = Color32::from_rgb(sr, sg, sb);
+                    let (rect, _) =
+                        ui.allocate_exact_size(Vec2::new(22.0, 22.0), egui::Sense::hover());
+                    ui.painter().rect_filled(rect, CornerRadius::same(4), swatch);
+                    ui.label(
+                        RichText::new(format!(
+                            "最近 F8 抓點：X={}  Y={}  RGB=({}, {}, {})",
+                            sx, sy, sr, sg, sb
+                        ))
+                        .strong()
+                        .color(Palette::FG),
+                    );
+
+                    if let Some((_, target_node)) =
+                        active_nodes.iter().find(|(n, _)| n == &self.f8_selected_node)
+                    {
+                        let dr = i32::from(sr) - i32::from(target_node.r);
+                        let dg = i32::from(sg) - i32::from(target_node.g);
+                        let db = i32::from(sb) - i32::from(target_node.b);
+                        ui.label(
+                            RichText::new(format!("（與目標色差 ΔR:{:+} ΔG:{:+} ΔB:{:+}）", dr, dg, db))
+                                .size(11.5)
+                                .color(Palette::FG_MUTED),
+                        );
+                    }
+                });
+
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    if ui
+                        .add_enabled(
+                            !self.f8_selected_node.is_empty(),
+                            egui::Button::new("套用至本次試測（不寫入 config.json）"),
+                        )
+                        .clicked()
+                    {
+                        if let Some((_, base_node)) =
+                            active_nodes.iter().find(|(n, _)| n == &self.f8_selected_node)
+                        {
+                            let mut updated = base_node.clone();
+                            updated.x = sx;
+                            updated.y = sy;
+                            updated.r = sr;
+                            updated.g = sg;
+                            updated.b = sb;
+                            self.session_node_overrides
+                                .insert(self.f8_selected_node.clone(), updated);
+                            self.push_log(format!(
+                                "[F8 試測] 已將「{}」暫時覆寫為 ({}, {}) RGB({}, {}, {})（未修改 config.json）。",
+                                self.f8_selected_node, sx, sy, sr, sg, sb
+                            ));
+                            if self.vision.is_running() {
+                                self.start_vision_monitor();
+                            }
+                        }
+                    }
+
+                    if ui.button("複製座標與 RGB").clicked() {
+                        ctx.copy_text(format!("x={}, y={}, r={}, g={}, b={}", sx, sy, sr, sg, sb));
+                        self.f8_status_hint = "已複製座標與 RGB 至剪貼簿。".to_owned();
+                    }
+
+                    if !self.session_node_overrides.is_empty()
+                        && ui.button("還原全部試測覆寫").clicked()
+                    {
+                        self.session_node_overrides.clear();
+                        self.push_log("[F8 試測] 已還原為 config.json 原始節點設定。");
+                        if self.vision.is_running() {
+                            self.start_vision_monitor();
+                        }
+                    }
+                });
+            }
+        });
+
+        ui.add_space(10.0);
+
+        // 卡片 3：已啟用節點即時比對監控表
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("啟用節點即時採色比對表")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(8.0);
+
+            if active_nodes.is_empty() {
+                ui.label(
+                    RichText::new("目前設定檔沒有已啟用的採色節點。")
+                        .color(Palette::FG_MUTED),
+                );
+                return;
+            }
+
+            egui::Grid::new("skills_live_nodes_grid")
+                .num_columns(6)
+                .spacing([14.0, 6.0])
+                .striped(true)
+                .show(ui, |ui| {
+                    for h in [
+                        "節點名稱",
+                        "座標 / 取樣",
+                        "目標色 / 容差",
+                        "即時實測色 RGB",
+                        "命中率",
+                        "狀態",
+                    ] {
+                        ui.label(RichText::new(h).strong().color(Palette::FG_MUTED));
+                    }
+                    ui.end_row();
+
+                    if snap.running && !snap.node_states.is_empty() {
+                        for st in &snap.node_states {
+                            let is_overridden = self.session_node_overrides.contains_key(&st.name);
+                            let name_label = if is_overridden {
+                                format!("{} [試測]", st.name)
+                            } else {
+                                st.name.clone()
+                            };
+                            ui.label(RichText::new(name_label).color(Palette::FG));
+                            ui.label(format!("({}, {}) · {}", st.target_x, st.target_y, st.sample_mode));
+
+                            ui.horizontal(|ui| {
+                                let sw = Color32::from_rgb(st.target_rgb.0, st.target_rgb.1, st.target_rgb.2);
+                                let (rect, _) = ui
+                                    .allocate_exact_size(Vec2::new(14.0, 14.0), egui::Sense::hover());
+                                ui.painter().rect_filled(rect, CornerRadius::same(3), sw);
+                                ui.label(format!(
+                                    "({}, {}, {}) ±{}",
+                                    st.target_rgb.0, st.target_rgb.1, st.target_rgb.2, st.tolerance
+                                ));
+                            });
+
+                            ui.horizontal(|ui| {
+                                let sw = Color32::from_rgb(st.actual_rgb.0, st.actual_rgb.1, st.actual_rgb.2);
+                                let (rect, _) = ui
+                                    .allocate_exact_size(Vec2::new(14.0, 14.0), egui::Sense::hover());
+                                ui.painter().rect_filled(rect, CornerRadius::same(3), sw);
+                                ui.label(format!(
+                                    "({}, {}, {})",
+                                    st.actual_rgb.0, st.actual_rgb.1, st.actual_rgb.2
+                                ));
+                            });
+
+                            ui.label(format!(
+                                "{}/{} ({:.0}%)",
+                                st.matching_pixels,
+                                st.total_pixels,
+                                st.ratio * 100.0
+                            ));
+
+                            if !st.note.is_empty() {
+                                ui.label(RichText::new(&st.note).color(Palette::GOLD));
+                            } else if st.matched {
+                                ui.label(RichText::new("● 命中").strong().color(Palette::GREEN));
+                            } else {
+                                ui.label(RichText::new("○ 未命中").color(Palette::FG_MUTED));
+                            }
+                            ui.end_row();
+                        }
+                    } else {
+                        for (name, node) in &active_nodes {
+                            ui.label(RichText::new(name).color(Palette::FG));
+                            ui.label(format!("({}, {}) · {}", node.x, node.y, node.sample_mode));
+                            ui.horizontal(|ui| {
+                                let sw = Color32::from_rgb(node.r, node.g, node.b);
+                                let (rect, _) = ui
+                                    .allocate_exact_size(Vec2::new(14.0, 14.0), egui::Sense::hover());
+                                ui.painter().rect_filled(rect, CornerRadius::same(3), sw);
+                                ui.label(format!("({}, {}, {}) ±{}", node.r, node.g, node.b, node.tolerance));
+                            });
+                            ui.label(RichText::new("（尚未啟動）").color(Palette::FG_DISABLED));
+                            ui.label("—");
+                            ui.label(RichText::new("待命").color(Palette::FG_MUTED));
+                            ui.end_row();
+                        }
+                    }
+                });
+        });
+
+        ui.add_space(10.0);
+
+        // 卡片 4：魔獸 /eab SavedVariables 唯讀同步摘要（Phase 4）
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("魔獸 /eab SavedVariables 唯讀讀取（ESP32AssistBlocks.lua）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("重新掃描 /eab 存檔").clicked() {
+                        self.refresh_eab_summary();
+                        self.push_log("[/eab 同步] 已重新掃描本機魔獸 SavedVariables。");
+                    }
+                });
+            });
+            ui.add_space(6.0);
+
+            if let Some(path) = &self.eab_summary.source_path {
+                Self::render_kv_row(
+                    ui,
+                    "偵測存檔路徑",
+                    &path.display().to_string(),
+                    Palette::CYAN,
+                    false,
+                );
+            }
+            Self::render_kv_row(ui, "對應魔獸職業", &self.eab_summary.wow_class, Palette::FG, false);
+            if let Some(err) = &self.eab_summary.error {
+                Self::render_kv_row(ui, "讀取狀態", err, Palette::GOLD, false);
+            } else {
+                let (sx, sy, step) = self.eab_summary.bar_origin;
+                Self::render_kv_row(
+                    ui,
+                    "已存職業清單",
+                    &if self.eab_summary.available_classes.is_empty() {
+                        "（無）".to_owned()
+                    } else {
+                        self.eab_summary.available_classes.join(", ")
+                    },
+                    Palette::FG,
+                    false,
+                );
+                Self::render_kv_row(
+                    ui,
+                    "快捷欄綠燈條",
+                    &format!(
+                        "起點 ({}, {}) · 間距 {} px · 第二排戰術格：{} · 解析節點 {} 個",
+                        sx,
+                        sy,
+                        step,
+                        if self.eab_summary.row2_enabled { "已啟用" } else { "未啟用" },
+                        self.eab_summary.nodes.len()
+                    ),
+                    Palette::GREEN,
+                    false,
+                );
+            }
+        });
+    }
+
+    fn render_fishing(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        let tel = &self.fishing_telemetry;
+        let can_send = self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+
+        // 卡片 1：ESP32-S3 UAC 釣魚即時狀態與遠端控制
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("ESP32-S3 UAC 音訊釣魚監控與遠端控制")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let badge_col = if tel.armed { Palette::GREEN } else { Palette::FG_MUTED };
+                    ui.label(
+                        RichText::new(if tel.armed { "● 釣魚啟動中" } else { "○ 待命中" })
+                            .strong()
+                            .color(badge_col),
+                    );
+                });
+            });
+            ui.add_space(8.0);
+
+            Self::render_kv_row(ui, "目前狀態", &tel.state, Palette::CYAN, true);
+            Self::render_kv_row(
+                ui,
+                "統計進度",
+                &format!(
+                    "拋竿 {} 次 ｜ 上鉤 {} 次 ｜ 漏竿 {} 次 ｜ 目標 {} 次",
+                    tel.casts, tel.catches, tel.misses, tel.goal
+                ),
+                Palette::FG,
+                false,
+            );
+            Self::render_kv_row(
+                ui,
+                "水花音訊峰值 / 閾值",
+                &format!(
+                    "{} / {}（最近事件：{}）",
+                    tel.peak,
+                    tel.threshold,
+                    if tel.last_event.is_empty() { "—" } else { &tel.last_event }
+                ),
+                Palette::FG_MUTED,
+                false,
+            );
+
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                if ui.add_enabled(can_send, egui::Button::new("刷新釣魚狀態")).clicked() {
+                    let _ = self.transport.send_command(&cmd_fish_status(), "Fishing.status");
+                }
+                let stop_btn = egui::Button::new(
+                    RichText::new("■ 遠端急停 (fish_stop)").strong().color(Color32::WHITE),
+                )
+                .fill(Palette::RED);
+                if ui.add_enabled(can_send, stop_btn).clicked() {
+                    let _ = self.transport.send_command(&cmd_fish_stop(), "Fishing.stop");
+                }
+                if ui.add_enabled(can_send, egui::Button::new("歸零統計")).clicked() {
+                    let _ = self
+                        .transport
+                        .send_command(&cmd_fish_reset_stats(), "Fishing.reset");
+                }
+                if ui.add_enabled(can_send, egui::Button::new("測試：上釣餌")).clicked() {
+                    let _ = self
+                        .transport
+                        .send_command(&cmd_fish_action("lure"), "Fishing.lure");
+                }
+                if ui.add_enabled(can_send, egui::Button::new("測試：開物品")).clicked() {
+                    let _ = self
+                        .transport
+                        .send_command(&cmd_fish_action("open"), "Fishing.open");
+                }
+                if ui.add_enabled(can_send, egui::Button::new("測試：清廢物")).clicked() {
+                    let _ = self
+                        .transport
+                        .send_command(&cmd_fish_action("trash"), "Fishing.trash");
+                }
+            });
+        });
+
+        ui.add_space(10.0);
+
+        // 卡片 2：推送 UAC 釣魚參數（fish_config）
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("釣魚參數推送（fish_config）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.label("拋竿鍵：");
+                ui.add(egui::TextEdit::singleline(&mut self.fishing_cfg.cast_key).desired_width(48.0));
+                ui.label("水花閾值：");
+                ui.add(egui::DragValue::new(&mut self.fishing_cfg.threshold).range(100..=32767));
+                ui.label("目標上鉤（0=不限）：");
+                ui.add(egui::DragValue::new(&mut self.fishing_cfg.goal_catches).range(0..=9999));
+                ui.label("上餌間隔(秒)：");
+                ui.add(egui::DragValue::new(&mut self.fishing_cfg.lure_interval_sec).range(0..=3600));
+            });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let push_btn = egui::Button::new(
+                    RichText::new("推送設定至 ESP32").strong().color(Color32::WHITE),
+                )
+                .fill(Palette::ACCENT);
+                if ui.add_enabled(can_send, push_btn).clicked() {
+                    match cmd_fish_config(&self.fishing_cfg) {
+                        Ok(cmd) => match self.transport.send_command(&cmd, "Fishing.config") {
+                            Ok(_) => self.fishing_hint = "已排入 fish_config 指令。".to_owned(),
+                            Err(e) => self.fishing_hint = format!("送出失敗：{}", e),
+                        },
+                        Err(e) => self.fishing_hint = format!("參數錯誤：{}", e),
+                    }
+                }
+                if !self.fishing_hint.is_empty() {
+                    ui.label(RichText::new(&self.fishing_hint).color(Palette::GREEN));
+                }
+            });
+        });
+
+        ui.add_space(10.0);
+
+        // 卡片 3：魔獸釣魚與音效巨集範本
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("魔獸釣魚與音效切換巨集（一鍵複製）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            for (title, body) in FISHING_MACROS {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(title).strong().color(Palette::CYAN));
+                    if ui.button("複製巨集").clicked() {
+                        ctx.copy_text(body.to_owned());
+                        self.fishing_hint = format!("已複製「{}」至剪貼簿。", title);
+                    }
+                });
+                ui.label(RichText::new(body).size(11.5).monospace().color(Palette::FG_MUTED));
+                ui.add_space(4.0);
+            }
+        });
+    }
+
+    fn render_profession(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        let preset = &PROFESSION_PRESETS[self.prof_preset_idx];
+        let running = self.prof_runner.is_running();
+        let (sent, total) = self.prof_runner.progress();
+
+        // 卡片 1：批量加工節拍器
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("非阻塞批量加工／分解／開箱節拍器")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if running {
+                        let stop_btn = egui::Button::new(
+                            RichText::new("■ 停止節拍器").strong().color(Color32::WHITE),
+                        )
+                        .fill(Palette::RED);
+                        if ui.add(stop_btn).clicked() {
+                            self.prof_runner.stop();
+                            self.prof_hint = "已手動停止批量加工節拍器。".to_owned();
+                        }
+                    } else {
+                        let start_btn = egui::Button::new(
+                            RichText::new("▶ 開始批量節拍").strong().color(Color32::WHITE),
+                        )
+                        .fill(Palette::ACCENT);
+                        if ui.add(start_btn).clicked() {
+                            if self.transport.output_mode() == OutputMode::Normal
+                                && !self.transport.is_open()
+                            {
+                                self.prof_hint =
+                                    "實機模式請先至「戰鬥主控台」按「初始化 UDP」再啟動。".to_owned();
+                            } else {
+                                let cnt = self.prof_count_str.trim().parse::<u32>().unwrap_or(0);
+                                let ms = self.prof_interval_str.trim().parse::<u32>().unwrap_or(0);
+                                match self.prof_runner.start(Instant::now(), &self.prof_key, cnt, ms) {
+                                    Ok(()) => {
+                                        self.prof_hint = format!(
+                                            "已啟動批量節拍：按鍵 [{}]，共 {} 次，間隔 {} ms。",
+                                            self.prof_key, cnt, ms
+                                        );
+                                        self.push_log(format!("[生活專業] {}", self.prof_hint));
+                                    }
+                                    Err(e) => self.prof_hint = format!("參數錯誤：{}", e),
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+            ui.add_space(8.0);
+
+            ui.horizontal(|ui| {
+                ui.label("觸發按鍵：");
+                ui.add_enabled(
+                    !running,
+                    egui::TextEdit::singleline(&mut self.prof_key).desired_width(56.0),
+                );
+                ui.label("總次數 (1~500)：");
+                ui.add_enabled(
+                    !running,
+                    egui::TextEdit::singleline(&mut self.prof_count_str).desired_width(60.0),
+                );
+                ui.label("間隔 ms (500~30000)：");
+                ui.add_enabled(
+                    !running,
+                    egui::TextEdit::singleline(&mut self.prof_interval_str).desired_width(72.0),
+                );
+                if running {
+                    ui.label(
+                        RichText::new(format!("● 執行進度：{}/{}", sent, total))
+                            .strong()
+                            .color(Palette::GREEN),
+                    );
+                }
+            });
+            if !self.prof_hint.is_empty() {
+                ui.add_space(4.0);
+                ui.label(RichText::new(&self.prof_hint).size(12.0).color(Palette::CYAN));
+            }
+        });
+
+        ui.add_space(10.0);
+
+        // 卡片 2：常用專業巨集範本
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("常用生活專業巨集範本")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(8.0);
+
+            let prev_idx = self.prof_preset_idx;
+            ui.horizontal(|ui| {
+                ui.label("選擇專業：");
+                egui::ComboBox::from_id_salt("prof_preset_combo")
+                    .selected_text(preset.label)
+                    .show_ui(ui, |ui| {
+                        for (idx, item) in PROFESSION_PRESETS.iter().enumerate() {
+                            ui.selectable_value(&mut self.prof_preset_idx, idx, item.label);
+                        }
+                    });
+                if ui.button("複製巨集").clicked() {
+                    ctx.copy_text(preset.macro_text.to_owned());
+                    self.prof_hint = format!("已複製「{}」巨集至剪貼簿。", preset.label);
+                }
+            });
+            if self.prof_preset_idx != prev_idx && !running {
+                self.prof_interval_str =
+                    PROFESSION_PRESETS[self.prof_preset_idx].default_interval_ms.to_string();
+            }
+
+            let cur = &PROFESSION_PRESETS[self.prof_preset_idx];
+            ui.add_space(6.0);
+            ui.label(RichText::new(cur.note).size(12.0).color(Palette::FG_MUTED));
+            ui.add_space(4.0);
+            egui::Frame::new()
+                .fill(Palette::BG_INPUT)
+                .stroke(Stroke::new(1.0_f32, Palette::BORDER))
+                .corner_radius(CornerRadius::same(6))
+                .inner_margin(egui::Margin::same(8))
+                .show(ui, |ui| {
+                    ui.label(RichText::new(cur.macro_text).monospace().color(Palette::FG));
+                });
+        });
+    }
+
+    fn render_settings(&mut self, ui: &mut egui::Ui) {
+        let can_send = self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+
+        // 卡片 1：區網探索 ESP32 裝置
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("區網自動探索 ESP32（UDP Discover）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let scan_btn = egui::Button::new(
+                        RichText::new(if self.lan_discoverer.scanning {
+                            "掃描中…"
+                        } else {
+                            "掃描區網 ESP32"
+                        })
+                        .strong()
+                        .color(Color32::WHITE),
+                    )
+                    .fill(Palette::ACCENT);
+                    if ui
+                        .add_enabled(!self.lan_discoverer.scanning, scan_btn)
+                        .clicked()
+                    {
+                        let port = self.udp_port_str.trim().parse::<u16>().unwrap_or(8888);
+                        self.lan_discoverer.start_scan(port);
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new(&self.lan_discoverer.status)
+                    .size(12.0)
+                    .color(Palette::FG_MUTED),
+            );
+            let mut apply_ip: Option<(String, u16)> = None;
+            for dev in &self.lan_discoverer.devices {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(format!("● {}:{} — {}", dev.ip, dev.port, dev.summary))
+                            .color(Palette::GREEN),
+                    );
+                    if ui
+                        .add_enabled(!self.transport.is_open(), egui::Button::new("套用此 IP"))
+                        .clicked()
+                    {
+                        apply_ip = Some((dev.ip.clone(), dev.port));
+                    }
+                });
+            }
+            if let Some((ip, port)) = apply_ip {
+                self.udp_host = ip.clone();
+                self.udp_port_str = port.to_string();
+                self.hardware_hint = format!("已套用 ESP32 IP：{}:{}", ip, port);
+            }
+        });
+
+        ui.add_space(10.0);
+
+        // 卡片 2：LCD 顯示測試與 Wi-Fi 設定推送
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("ESP32 LCD 測試與 Wi-Fi 設定（密碼不寫入日誌）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.label("LCD 測試訊息：");
+                ui.add(egui::TextEdit::singleline(&mut self.lcd_test_msg).desired_width(220.0));
+                if ui.add_enabled(can_send, egui::Button::new("發送 LCD 測試")).clicked() {
+                    match cmd_lcd_test(&self.lcd_test_msg) {
+                        Ok(cmd) => match self.transport.send_command(&cmd, "Hardware.lcd_test") {
+                            Ok(_) => self.hardware_hint = "已發送 LCD 測試訊息。".to_owned(),
+                            Err(e) => self.hardware_hint = format!("送出失敗：{}", e),
+                        },
+                        Err(e) => self.hardware_hint = format!("格式錯誤：{}", e),
+                    }
+                }
+            });
+
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.label("Wi-Fi SSID：");
+                ui.add(egui::TextEdit::singleline(&mut self.wifi_ssid).desired_width(150.0));
+                ui.label("密碼：");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.wifi_password)
+                        .password(true)
+                        .desired_width(150.0),
+                );
+                if ui.add_enabled(can_send, egui::Button::new("推送 Wi-Fi 設定")).clicked() {
+                    match cmd_wifi_set(&self.wifi_ssid, &self.wifi_password) {
+                        Ok(cmd) => match self.transport.send_command(&cmd, "Hardware.wifi_set") {
+                            Ok(_) => {
+                                self.wifi_password.clear();
+                                self.hardware_hint =
+                                    "已排入 Wi-Fi 設定（密碼已從記憶體清除且未記錄於日誌）。".to_owned();
+                            }
+                            Err(e) => self.hardware_hint = format!("送出失敗：{}", e),
+                        },
+                        Err(e) => self.hardware_hint = format!("格式錯誤：{}", e),
+                    }
+                }
+            });
+
+            if !self.hardware_hint.is_empty() {
+                ui.add_space(6.0);
+                ui.label(RichText::new(&self.hardware_hint).color(Palette::CYAN));
+            }
+        });
+
+        ui.add_space(10.0);
+
+        // 卡片 3：設定檔安全備份（不覆寫原檔）
+        card_frame().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("python/config.json 安全備份快照（唯讀建立新檔）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("重新整理備份清單").clicked() {
+                        self.backup_files = list_backups();
+                    }
+                    if ui.button("立即建立備份快照").clicked() {
+                        if let (Some(src), Some(dir)) =
+                            (&self.loaded_config.source_path, backup_directory())
+                        {
+                            match create_safe_config_backup(src, &dir) {
+                                Ok(out) => {
+                                    self.backup_files = list_backups();
+                                    self.hardware_hint =
+                                        format!("已建立備份：{}", out.display());
+                                    self.push_log(format!("[備份] 已建立 {}", out.display()));
+                                }
+                                Err(e) => self.hardware_hint = format!("備份失敗：{}", e),
+                            }
+                        } else {
+                            self.hardware_hint = "找不到 python/config.json 來源檔案。".to_owned();
+                        }
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            if self.backup_files.is_empty() {
+                ui.label(RichText::new("目前備份目錄尚無備份檔。").color(Palette::FG_MUTED));
+            } else {
+                for p in self.backup_files.iter().take(8) {
+                    ui.label(
+                        RichText::new(format!("  • {}", p.display()))
+                            .size(11.5)
+                            .monospace()
+                            .color(Palette::FG_MUTED),
+                    );
+                }
+            }
+        });
+    }
+
+    fn render_reports(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            let refresh_btn = egui::Button::new(
+                RichText::new("重新掃描戰鬥紀錄").strong().color(Color32::WHITE),
+            )
+            .fill(Palette::ACCENT);
+            if ui.add(refresh_btn).clicked() {
+                self.fight_files = list_fight_files();
+                self.selected_fight_idx = 0;
+                self.current_report = self.fight_files.first().map(|p| analyze_fight_file(p));
+                self.report_hint = format!("已掃描到 {} 筆戰鬥紀錄。", self.fight_files.len());
+            }
+
+            if !self.fight_files.is_empty() {
+                let prev = self.selected_fight_idx;
+                let cur_name = self.fight_files[self.selected_fight_idx]
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("fight");
+                egui::ComboBox::from_id_salt("fight_report_selector")
+                    .selected_text(cur_name)
+                    .show_ui(ui, |ui| {
+                        for (idx, p) in self.fight_files.iter().enumerate() {
+                            let label = p.file_name().and_then(|n| n.to_str()).unwrap_or("fight");
+                            ui.selectable_value(&mut self.selected_fight_idx, idx, label);
+                        }
+                    });
+                if self.selected_fight_idx != prev {
+                    self.current_report = Some(analyze_fight_file(&self.fight_files[self.selected_fight_idx]));
+                }
+            }
+
+            if let Some(rep) = &self.current_report {
+                if ui.button("複製戰報摘要").clicked() {
+                    ctx.copy_text(format_report_text(rep));
+                    self.report_hint = "已複製戰鬥報告摘要至剪貼簿。".to_owned();
+                }
+            }
+            if !self.report_hint.is_empty() {
+                ui.label(RichText::new(&self.report_hint).color(Palette::GREEN));
+            }
+        });
+
+        ui.add_space(10.0);
+
+        let Some(rep) = &self.current_report else {
+            card_frame().show(ui, |ui| {
+                ui.label(
+                    RichText::new("尚未在 python/combat_logs/ 偵測到 fight_*.jsonl 戰鬥紀錄檔。")
+                        .color(Palette::FG_MUTED),
+                );
+            });
+            return;
+        };
+
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new(format!("戰鬥效能總覽 — {}", rep.file_name))
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            if let Some(err) = &rep.error {
+                Self::render_kv_row(ui, "解析錯誤", err, Palette::RED, false);
+                return;
+            }
+            Self::render_kv_row(ui, "職業 / 專精", &rep.class_spec, Palette::FG, false);
+            Self::render_kv_row(
+                ui,
+                "時長 / 送鍵 / APM",
+                &format!(
+                    "{:.1} 秒  ｜  {} 次  ｜  {:.1} APM",
+                    rep.duration_s, rep.total_dispatches, rep.apm
+                ),
+                Palette::ACCENT,
+                true,
+            );
+            Self::render_kv_row(
+                ui,
+                "ESP32 ACK 統計",
+                &format!("成功 {} 次  ／  錯誤 {} 次", rep.ack_ok, rep.ack_err),
+                if rep.ack_err == 0 { Palette::GREEN } else { Palette::GOLD },
+                false,
+            );
+            Self::render_kv_row(
+                ui,
+                "空轉區段 (>1.8s)",
+                &format!(
+                    "{} 次（最長空轉 {:.2} 秒 · 總掃描幀 {} · 略過壞行 {}）",
+                    rep.idle_gaps, rep.max_idle_gap_s, rep.total_frames, rep.skipped_lines
+                ),
+                if rep.idle_gaps == 0 { Palette::GREEN } else { Palette::GOLD },
+                false,
+            );
+        });
+
+        if !rep.per_key.is_empty() {
+            ui.add_space(10.0);
+            card_frame().show(ui, |ui| {
+                ui.label(
+                    RichText::new("各鍵位送出次數與佔比")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                ui.add_space(8.0);
+                for (key, cnt) in &rep.per_key {
+                    let ratio = if rep.total_dispatches > 0 {
+                        (*cnt as f32) / (rep.total_dispatches as f32)
+                    } else {
+                        0.0
+                    };
+                    ui.horizontal(|ui| {
+                        ui.add_sized(
+                            [90.0, 18.0],
+                            egui::Label::new(RichText::new(format!("鍵 [{}]", key)).strong()),
+                        );
+                        ui.add(
+                            egui::ProgressBar::new(ratio)
+                                .desired_width(280.0)
+                                .text(format!("{} 次 ({:.1}%)", cnt, ratio * 100.0)),
+                        );
+                    });
+                }
+            });
+        }
+    }
+
     fn render_page_body(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         match self.active_page {
             Page::Dashboard => self.render_dashboard(ui),
+            Page::Fishing => self.render_fishing(ctx, ui),
+            Page::Profession => self.render_profession(ctx, ui),
+            Page::Skills => self.render_skills(ctx, ui),
+            Page::Settings => self.render_settings(ui),
+            Page::Reports => self.render_reports(ctx, ui),
             Page::Versions => self.render_versions(ctx, ui),
-            other => {
-                let (_, title, subtitle) = other.meta();
-                card_frame().show(ui, |ui| {
-                    ui.label(
-                        RichText::new(format!("{} — 排程遷移中", title))
-                            .size(15.0)
-                            .strong()
-                            .color(Palette::ACCENT),
-                    );
-                    ui.add_space(6.0);
-                    ui.label(RichText::new(subtitle).color(Palette::FG_MUTED));
-                    ui.add_space(6.0);
-                    ui.label("詳細進度與各階段驗收條件請見 rust-app/MIGRATION_PLAN.md。");
-                });
-            }
         }
     }
 }
@@ -906,9 +2311,31 @@ impl eframe::App for ControllerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.last_frame_ms = ctx.input(|i| i.stable_dt * 1000.0);
         self.poll_transport_events();
-        if self.transport.is_open() {
-            // 連線中定期更新畫面，確保 ACK 與時間即時刷新
-            ctx.request_repaint_after(Duration::from_millis(100));
+        self.poll_vision_and_f8_events();
+        let _ = self.lan_discoverer.poll();
+        if let Some((key, idx, total)) = self.prof_runner.poll_due(Instant::now()) {
+            let payload = json!({ "action": "tap", "key": key });
+            let src = format!("Profession ({}/{})", idx, total);
+            if let Err(err) = self.transport.send_command(&payload, &src) {
+                self.push_log(format!("[生活專業錯誤] {}", err));
+                self.prof_runner.stop();
+            }
+            if idx >= total {
+                self.prof_hint = format!("批量節拍已完成（共 {} 次）。", total);
+                self.push_log(format!("[生活專業] {}", self.prof_hint));
+            }
+        }
+
+        if self.vision.is_running()
+            || self.f8_listener.is_running()
+            || self.prof_runner.is_running()
+            || self.lan_discoverer.scanning
+        {
+            // 視覺監控、戰鬥循環、批量加工或區網掃描運作中，每 50ms 刷新一次
+            ctx.request_repaint_after(Duration::from_millis(50));
+        } else {
+            // 維持輕量輪詢（150ms），確保全域 Delete / AoE 熱鍵在背景未聚焦時也能即時響應
+            ctx.request_repaint_after(Duration::from_millis(150));
         }
 
         self.render_sidebar(ctx);
@@ -932,7 +2359,7 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 2)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 5 全功能)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()

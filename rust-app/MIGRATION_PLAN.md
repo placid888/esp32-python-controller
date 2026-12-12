@@ -27,20 +27,20 @@
 - [x] 串接「初始化 UDP / 發送 Ping / 全部放開 / 中斷連線 / 停止全部 / 連線狀態徽章 / 即時通訊紀錄」
 
 ### Phase 3：DXGI 高速截圖與視覺採色引擎
-- [ ] 實作 Windows DXGI / `Windows.Graphics.Capture` 螢幕擷取模組（取代 `mss` GDI）
-- [ ] 移植像素節點比對、容差判定與 `F8` 採色校準
-- [ ] 顯示即時 `avg_grab_ms` / `max_grab_ms` 效能監控
+- [x] 實作 Windows DXGI / `Windows.Graphics.Capture` 螢幕擷取模組（取代 `mss` GDI，含 GDI BitBlt 自動回退）
+- [x] 移植像素節點比對、容差判定與 `F8` 採色校準
+- [x] 顯示即時 `avg_grab_ms` / `max_grab_ms` 效能監控
 
 ### Phase 4：戰鬥決策核心與職業邏輯
-- [ ] 移植 `decision.py` / `detector.py` 監控迴圈（無 GIL 25ms 穩定節拍）
-- [ ] 實作 Windows 全域熱鍵（`Delete` 啟停、AOE 切換）
-- [ ] 讀取 `eab_sync`（魔獸 SavedVariables）與常用職業預設
+- [x] 移植 `decision.py` / `detector.py` 監控迴圈（無 GIL 25ms 穩定節拍）
+- [x] 實作 Windows 全域熱鍵（`Delete` 啟停、AOE 切換）
+- [x] 讀取 `eab_sync`（魔獸 SavedVariables）與常用職業預設
 
 ### Phase 5：其餘分頁逐一補齊
-- [ ] 自動釣魚（含 UAC 音訊監控）
-- [ ] 硬體與進階（LCD 設定、Wi-Fi、設定備份還原）
-- [ ] 戰鬥報告（`/combatlog` 分析）
-- [ ] 生活專業
+- [x] 自動釣魚（含 UAC 音訊監控）
+- [x] 硬體與進階（LCD 設定、Wi-Fi、設定備份還原）
+- [x] 戰鬥報告（`/combatlog` / `fight_*.jsonl` 分析）
+- [x] 生活專業
 
 ---
 
