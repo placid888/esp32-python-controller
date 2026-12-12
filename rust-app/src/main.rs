@@ -166,6 +166,108 @@ enum ConnState {
     Connected,
 }
 
+/// 設定頁安全防護／戰術／小隊血條 ROI 的獨立 F8 抓點目標
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SettingsPickTarget {
+    Heartbeat,
+    Identity,
+    CastGuard,
+    BossPriority,
+    DispelGuard,
+    PartyRoiTopLeft,
+    PartyRoiBottomRight,
+}
+
+impl SettingsPickTarget {
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Heartbeat => "心跳監控色塊",
+            Self::Identity => "角色身分色條起點",
+            Self::CastGuard => "施法防打斷色塊",
+            Self::BossPriority => "王戰判定色塊",
+            Self::DispelGuard => "優先驅散色塊",
+            Self::PartyRoiTopLeft => "小隊血條 ROI 左上角",
+            Self::PartyRoiBottomRight => "小隊血條 ROI 右下角",
+        }
+    }
+}
+
+/// 將 egui 按鍵＋修飾鍵轉為標準熱鍵字串（如 `ctrl+shift+f10`、`alt+q`、`f7`、`1`）
+fn format_egui_hotkey(key: egui::Key, mods: egui::Modifiers) -> Option<String> {
+    let base = match key {
+        egui::Key::A => "a",
+        egui::Key::B => "b",
+        egui::Key::C => "c",
+        egui::Key::D => "d",
+        egui::Key::E => "e",
+        egui::Key::F => "f",
+        egui::Key::G => "g",
+        egui::Key::H => "h",
+        egui::Key::I => "i",
+        egui::Key::J => "j",
+        egui::Key::K => "k",
+        egui::Key::L => "l",
+        egui::Key::M => "m",
+        egui::Key::N => "n",
+        egui::Key::O => "o",
+        egui::Key::P => "p",
+        egui::Key::Q => "q",
+        egui::Key::R => "r",
+        egui::Key::S => "s",
+        egui::Key::T => "t",
+        egui::Key::U => "u",
+        egui::Key::V => "v",
+        egui::Key::W => "w",
+        egui::Key::X => "x",
+        egui::Key::Y => "y",
+        egui::Key::Z => "z",
+        egui::Key::Num0 => "0",
+        egui::Key::Num1 => "1",
+        egui::Key::Num2 => "2",
+        egui::Key::Num3 => "3",
+        egui::Key::Num4 => "4",
+        egui::Key::Num5 => "5",
+        egui::Key::Num6 => "6",
+        egui::Key::Num7 => "7",
+        egui::Key::Num8 => "8",
+        egui::Key::Num9 => "9",
+        egui::Key::F1 => "f1",
+        egui::Key::F2 => "f2",
+        egui::Key::F3 => "f3",
+        egui::Key::F4 => "f4",
+        egui::Key::F5 => "f5",
+        egui::Key::F6 => "f6",
+        egui::Key::F7 => "f7",
+        egui::Key::F8 => "f8",
+        egui::Key::F9 => "f9",
+        egui::Key::F10 => "f10",
+        egui::Key::F11 => "f11",
+        egui::Key::Minus => "-",
+        egui::Key::Equals => "=",
+        egui::Key::Backtick => "`",
+        egui::Key::Tab => "tab",
+        egui::Key::Space => "space",
+        egui::Key::Insert => "insert",
+        egui::Key::Home => "home",
+        egui::Key::End => "end",
+        egui::Key::PageUp => "pageup",
+        egui::Key::PageDown => "pagedown",
+        _ => return None,
+    };
+    let mut parts: Vec<&str> = Vec::new();
+    if mods.ctrl {
+        parts.push("ctrl");
+    }
+    if mods.alt {
+        parts.push("alt");
+    }
+    if mods.shift {
+        parts.push("shift");
+    }
+    parts.push(base);
+    Some(parts.join("+"))
+}
+
 struct ControllerApp {
     active_page: Page,
     conn_state: ConnState,
@@ -289,6 +391,11 @@ struct ControllerApp {
     cal_bright_rgb: Option<(u8, u8, u8)>,
     cal_result: Option<BrightnessCalResult>,
     show_guide_modal: bool,
+    // 維護與便利工具：戰報保留上限、快捷鍵直接錄入、設定頁 F8 獨立抓點
+    combat_log_keep_files: usize,
+    hotkey_capture_slot: Option<String>,
+    hotkey_capture_hint: String,
+    settings_pick_target: Option<SettingsPickTarget>,
 }
 
 impl ControllerApp {
@@ -476,6 +583,10 @@ impl ControllerApp {
             cal_bright_rgb: None,
             cal_result: None,
             show_guide_modal: false,
+            combat_log_keep_files: 50,
+            hotkey_capture_slot: None,
+            hotkey_capture_hint: String::new(),
+            settings_pick_target: None,
         }
     }
 
@@ -1135,12 +1246,20 @@ impl ControllerApp {
                 if let Some(dir) = self.loaded_config.source_path.as_ref().and_then(|p| p.parent()).map(|d| d.join("diagnostics")) {
                     self.diag.begin(dir, is_dry, &diag_info.0, &class_for_rec, &spec_for_rec, &diag_info.1, &diag_info.2);
                 }
-                match self
-                    .recorder
-                    .start_default(&class_for_rec, &spec_for_rec, is_dry)
-                {
-                    Ok(rec_path) => {
+                match self.recorder.start_default_with_retention(
+                    &class_for_rec,
+                    &spec_for_rec,
+                    is_dry,
+                    self.combat_log_keep_files,
+                ) {
+                    Ok((rec_path, pruned)) => {
                         self.push_log(format!("[戰鬥紀錄] 開始寫入：{}", rec_path.display()));
+                        if pruned > 0 {
+                            self.push_log(format!(
+                                "[戰鬥紀錄] 已依保留上限 ({}) 自動清理 {} 筆舊紀錄。",
+                                self.combat_log_keep_files, pruned
+                            ));
+                        }
                     }
                     Err(e) => {
                         self.push_log(format!("[戰鬥紀錄警告] 無法建立紀錄檔（不影響戰鬥）：{}", e));
@@ -1293,6 +1412,9 @@ impl ControllerApp {
                     self.push_log("[F8 採集] 全域熱鍵已就緒（僅取樣、不送出 HID）。");
                 }
                 F8Event::Captured { x, y, rgb } => {
+                    if self.apply_settings_f8_pick(x, y, rgb) {
+                        continue;
+                    }
                     if self.cs_on_f8(x, y) {
                         continue;
                     }
@@ -1482,6 +1604,154 @@ impl ControllerApp {
         } else {
             self.fishing_hint = save_msg;
             self.push_log(format!("[釣魚設定] {}", self.fishing_hint));
+        }
+    }
+
+    /// 啟動設定頁某個欄位的 F8 獨立抓點（若 F8 監聽尚未開啟會自動啟動）
+    pub(crate) fn arm_settings_f8_pick(&mut self, target: SettingsPickTarget) {
+        if !self.f8_listener.is_running() {
+            if let Err(err) = self.f8_listener.start() {
+                self.settings_save_hint = format!("無法啟動 F8 抓點：{}", err);
+                return;
+            }
+        }
+        self.settings_pick_target = Some(target);
+        self.settings_save_hint = format!(
+            "🎯 抓點待命中（{}）— 請切到遊戲畫面將滑鼠移至目標色塊按 F8！",
+            target.label()
+        );
+    }
+
+    /// 收到 F8 抓點時回填至設定頁草稿對應欄位（回傳 true 代表已消費此次 F8）
+    fn apply_settings_f8_pick(&mut self, x: i32, y: i32, rgb: (u8, u8, u8)) -> bool {
+        let Some(target) = self.settings_pick_target.take() else {
+            return false;
+        };
+        match target {
+            SettingsPickTarget::Heartbeat => {
+                self.settings_draft.heartbeat_guard.x = x;
+                self.settings_draft.heartbeat_guard.y = y;
+            }
+            SettingsPickTarget::Identity => {
+                self.settings_draft.identity_guard.x = x;
+                self.settings_draft.identity_guard.y = y;
+            }
+            SettingsPickTarget::CastGuard => {
+                self.settings_draft.cast_guard.x = x;
+                self.settings_draft.cast_guard.y = y;
+                self.settings_draft.cast_guard.r = rgb.0;
+                self.settings_draft.cast_guard.g = rgb.1;
+                self.settings_draft.cast_guard.b = rgb.2;
+            }
+            SettingsPickTarget::BossPriority => {
+                self.settings_draft.boss_priority.x = x;
+                self.settings_draft.boss_priority.y = y;
+                self.settings_draft.boss_priority.r = rgb.0;
+                self.settings_draft.boss_priority.g = rgb.1;
+                self.settings_draft.boss_priority.b = rgb.2;
+            }
+            SettingsPickTarget::DispelGuard => {
+                self.settings_draft.dispel_guard.x = x;
+                self.settings_draft.dispel_guard.y = y;
+                self.settings_draft.dispel_guard.r = rgb.0;
+                self.settings_draft.dispel_guard.g = rgb.1;
+                self.settings_draft.dispel_guard.b = rgb.2;
+            }
+            SettingsPickTarget::PartyRoiTopLeft => {
+                let parts: Vec<i32> = self
+                    .settings_draft
+                    .party_scanner
+                    .roi
+                    .split(',')
+                    .filter_map(|s| s.trim().parse::<i32>().ok())
+                    .collect();
+                let w = parts.get(2).copied().unwrap_or(200).max(20);
+                let h = parts.get(3).copied().unwrap_or(240).max(20);
+                self.settings_draft.party_scanner.roi = format!("{},{},{},{}", x, y, w, h);
+            }
+            SettingsPickTarget::PartyRoiBottomRight => {
+                let parts: Vec<i32> = self
+                    .settings_draft
+                    .party_scanner
+                    .roi
+                    .split(',')
+                    .filter_map(|s| s.trim().parse::<i32>().ok())
+                    .collect();
+                let left = parts.first().copied().unwrap_or(0);
+                let top = parts.get(1).copied().unwrap_or(0);
+                let w = (x - left).max(20);
+                let h = (y - top).max(20);
+                self.settings_draft.party_scanner.roi = format!("{},{},{},{}", left, top, w, h);
+                self.settings_draft.party_scanner.roi_calibrated = true;
+            }
+        }
+        self.settings_save_hint = format!(
+            "✅ 已透過 F8 回填「{}」：({}, {}) RGB({},{},{})（請記得按儲存設定）。",
+            target.label(),
+            x,
+            y,
+            rgb.0,
+            rgb.1,
+            rgb.2
+        );
+        self.push_log(format!("[F8 設定抓點] {}", self.settings_save_hint));
+        true
+    }
+
+    /// 共用快捷鍵「直接按下錄入」按鈕（點擊後直接按鍵盤組合鍵即可填入，Esc 取消）
+    pub(crate) fn render_hotkey_capture_btn(
+        ui: &mut egui::Ui,
+        active_slot: &mut Option<String>,
+        hint: &mut String,
+        slot_id: &str,
+        target: &mut String,
+    ) {
+        let is_armed = active_slot.as_deref() == Some(slot_id);
+        let label = if is_armed {
+            RichText::new("⌨ 請按鍵…(Esc)").color(Palette::GOLD).strong()
+        } else {
+            RichText::new("⌨ 錄入").size(11.5)
+        };
+        if ui
+            .button(label)
+            .on_hover_text("點擊後直接按下鍵盤按鍵或組合鍵即可自動填入（按 Esc 取消）")
+            .clicked()
+        {
+            if is_armed {
+                *active_slot = None;
+            } else {
+                *active_slot = Some(slot_id.to_owned());
+                hint.clear();
+            }
+        }
+        if is_armed {
+            let captured = ui.ctx().input(|i| {
+                for ev in &i.events {
+                    if let egui::Event::Key {
+                        key,
+                        pressed: true,
+                        modifiers,
+                        ..
+                    } = ev
+                    {
+                        return Some((*key, *modifiers));
+                    }
+                }
+                None
+            });
+            if let Some((key, mods)) = captured {
+                if key == egui::Key::Escape {
+                    *active_slot = None;
+                    *hint = "已取消熱鍵錄入。".to_owned();
+                } else if matches!(key, egui::Key::Delete | egui::Key::F12) {
+                    *active_slot = None;
+                    *hint = "Delete 與 F12 為系統保留急停鍵，請改用其他按鍵。".to_owned();
+                } else if let Some(spec) = format_egui_hotkey(key, mods) {
+                    *target = spec.clone();
+                    *active_slot = None;
+                    *hint = format!("已錄入按鍵：{}", spec);
+                }
+            }
         }
     }
 

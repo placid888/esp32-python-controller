@@ -121,7 +121,26 @@ impl CombatRecorder {
         Ok(path)
     }
 
+    /// 於預設 `python/combat_logs/` 開始新場戰鬥紀錄，並依 `keep_files` 自動清理超額舊檔（0=不限）
+    pub fn start_default_with_retention(
+        &mut self,
+        class_name: &str,
+        spec_name: &str,
+        dry_run: bool,
+        keep_files: usize,
+    ) -> Result<(PathBuf, usize), String> {
+        let dir = combat_logs_directory().ok_or("找不到 python/combat_logs 目錄")?;
+        let path = self.start_in_dir(&dir, class_name, spec_name, dry_run)?;
+        let pruned = if keep_files > 0 {
+            prune_old_fight_logs(&dir, keep_files, Some(&path))
+        } else {
+            0
+        };
+        Ok((path, pruned))
+    }
+
     /// 於預設 `python/combat_logs/` 開始新場戰鬥紀錄
+    #[allow(dead_code)]
     pub fn start_default(
         &mut self,
         class_name: &str,
@@ -256,6 +275,47 @@ impl Drop for CombatRecorder {
     }
 }
 
+/// 依保留上限清理 `combat_logs/` 內最舊的 `fight_*.jsonl`（`keep_files == 0` 則不清理；`protect` 為正在寫入的檔案絕不刪除）
+pub fn prune_old_fight_logs(dir: &Path, keep_files: usize, protect: Option<&Path>) -> usize {
+    if keep_files == 0 {
+        return 0;
+    }
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    let mut files: Vec<(std::time::SystemTime, PathBuf)> = entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_file()
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|n| n.starts_with("fight_") && n.ends_with(".jsonl"))
+                    .unwrap_or(false)
+        })
+        .map(|p| {
+            let mtime = std::fs::metadata(&p)
+                .and_then(|m| m.modified())
+                .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+            (mtime, p)
+        })
+        .collect();
+    if files.len() <= keep_files {
+        return 0;
+    }
+    files.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+    let mut removed = 0usize;
+    for (_, p) in files.into_iter().skip(keep_files) {
+        if protect.is_some_and(|prot| prot == p.as_path()) {
+            continue;
+        }
+        if std::fs::remove_file(&p).is_ok() {
+            removed += 1;
+        }
+    }
+    removed
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -284,6 +344,27 @@ mod tests {
         assert_eq!(report.ack_ok, 1);
         assert_eq!(report.total_frames, 1);
 
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn prune_old_fight_logs_keeps_newest_and_protects_active_file() {
+        let dir = std::env::temp_dir().join("esp32_rust_prune_test");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut paths = Vec::new();
+        for i in 1..=5 {
+            let p = dir.join(format!("fight_rust_000{}.jsonl", i));
+            std::fs::write(&p, "{}\n").unwrap();
+            paths.push(p);
+        }
+        let keep_other = dir.join("notes.txt");
+        std::fs::write(&keep_other, "keep").unwrap();
+
+        let removed = prune_old_fight_logs(&dir, 2, Some(&paths[0]));
+        assert_eq!(removed, 2);
+        assert!(paths[0].exists());
+        assert!(keep_other.exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

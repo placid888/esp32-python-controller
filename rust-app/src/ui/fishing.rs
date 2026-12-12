@@ -192,7 +192,7 @@ impl ControllerApp {
             painter.rect_stroke(
                 rect,
                 CornerRadius::same(6),
-                Stroke::new(1.0, Palette::BORDER),
+                Stroke::new(1.0_f32, Palette::BORDER),
                 egui::StrokeKind::Inside,
             );
             let max_sample = tel
@@ -211,7 +211,7 @@ impl ControllerApp {
             let thr_y = y_for(thr_val);
             painter.line_segment(
                 [egui::pos2(rect.min.x + 4.0, thr_y), egui::pos2(rect.max.x - 4.0, thr_y)],
-                Stroke::new(1.2, Palette::RED),
+                Stroke::new(1.2_f32, Palette::RED),
             );
             painter.text(
                 egui::pos2(rect.max.x - 8.0, (thr_y - 8.0).max(rect.min.y + 8.0)),
@@ -239,8 +239,8 @@ impl ControllerApp {
                     pk_pts.push(egui::pos2(x, y_for(s.peak as f32)));
                 }
                 if lvl_pts.len() >= 2 {
-                    painter.add(egui::Shape::line(lvl_pts, Stroke::new(1.5, Palette::CYAN)));
-                    painter.add(egui::Shape::line(pk_pts, Stroke::new(1.8, Palette::GOLD)));
+                    painter.add(egui::Shape::line(lvl_pts, Stroke::new(1.5_f32, Palette::CYAN)));
+                    painter.add(egui::Shape::line(pk_pts, Stroke::new(1.8_f32, Palette::GOLD)));
                 }
                 painter.text(
                     egui::pos2(rect.min.x + 8.0, rect.min.y + 10.0),
@@ -340,8 +340,22 @@ impl ControllerApp {
                 ui.add(egui::DragValue::new(&mut self.fishing_cfg.threshold).range(1..=32767));
                 ui.label("甩竿鍵：");
                 ui.add(egui::TextEdit::singleline(&mut self.fishing_cfg.cast_key).desired_width(48.0));
+                Self::render_hotkey_capture_btn(
+                    ui,
+                    &mut self.hotkey_capture_slot,
+                    &mut self.hotkey_capture_hint,
+                    "fish_cast_key",
+                    &mut self.fishing_cfg.cast_key,
+                );
                 ui.label("互動鍵：");
                 ui.add(egui::TextEdit::singleline(&mut self.fishing_cfg.interact_key).desired_width(48.0));
+                Self::render_hotkey_capture_btn(
+                    ui,
+                    &mut self.hotkey_capture_slot,
+                    &mut self.hotkey_capture_hint,
+                    "fish_interact_key",
+                    &mut self.fishing_cfg.interact_key,
+                );
                 ui.label("目標竿數(0=不限)：");
                 ui.add(egui::DragValue::new(&mut self.fishing_cfg.max_casts).range(0..=9999));
                 ui.label("目標上鉤(0=不限)：");
@@ -375,6 +389,13 @@ impl ControllerApp {
                 ui.add(
                     egui::TextEdit::singleline(&mut self.fishing_cfg.game_sound_hotkey)
                         .desired_width(110.0),
+                );
+                Self::render_hotkey_capture_btn(
+                    ui,
+                    &mut self.hotkey_capture_slot,
+                    &mut self.hotkey_capture_hint,
+                    "fish_game_sound_hotkey",
+                    &mut self.fishing_cfg.game_sound_hotkey,
                 );
             });
             ui.add_space(6.0);

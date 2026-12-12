@@ -510,6 +510,13 @@ impl ControllerApp {
                     ui.checkbox(&mut a.enabled, "啟用 AoE 模式");
                     ui.label("切換熱鍵：");
                     ui.add(egui::TextEdit::singleline(&mut a.hotkey).desired_width(80.0).hint_text("如 Alt+Q"));
+                    Self::render_hotkey_capture_btn(
+                        ui,
+                        &mut self.hotkey_capture_slot,
+                        &mut self.hotkey_capture_hint,
+                        "combat_aoe_hotkey",
+                        &mut a.hotkey,
+                    );
                     ui.label("白名單：");
                     ui.add(egui::TextEdit::singleline(&mut self.cs.aoe_prio).desired_width(150.0).hint_text("如 4,2,S1"));
                     ui.checkbox(&mut a.sound_enabled, "提示音");

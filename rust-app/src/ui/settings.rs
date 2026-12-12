@@ -619,6 +619,9 @@ impl ControllerApp {
                     ui.add(egui::DragValue::new(&mut self.settings_draft.heartbeat_guard.x).range(-100000..=100000));
                     ui.label("Y:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.heartbeat_guard.y).range(-100000..=100000));
+                    if ui.button("🎯 抓點").on_hover_text("點擊後切回遊戲按 F8 抓取心跳色塊座標").clicked() {
+                        self.arm_settings_f8_pick(SettingsPickTarget::Heartbeat);
+                    }
                     ui.label("容差:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.heartbeat_guard.tolerance).range(0..=100));
                     ui.label("逾時(ms):");
@@ -630,6 +633,9 @@ impl ControllerApp {
                     ui.add(egui::DragValue::new(&mut self.settings_draft.identity_guard.x).range(-100000..=100000));
                     ui.label("Y:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.identity_guard.y).range(-100000..=100000));
+                    if ui.button("🎯 抓點").on_hover_text("點擊後切回遊戲按 F8 抓取角色身分色條起點").clicked() {
+                        self.arm_settings_f8_pick(SettingsPickTarget::Identity);
+                    }
                     ui.label("容差:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.identity_guard.tolerance).range(0..=42));
                     ui.label("確認次數:");
@@ -653,6 +659,9 @@ impl ControllerApp {
                     ui.add(egui::DragValue::new(&mut self.settings_draft.cast_guard.x).range(-100000..=100000));
                     ui.label("Y:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.cast_guard.y).range(-100000..=100000));
+                    if ui.button("🎯 抓點").on_hover_text("點擊後切回遊戲按 F8 抓取施法防打斷座標與顏色").clicked() {
+                        self.arm_settings_f8_pick(SettingsPickTarget::CastGuard);
+                    }
                     ui.label("門檻:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.cast_guard.threshold).range(0..=255));
                     ui.label("穿插鍵:");
@@ -680,6 +689,13 @@ impl ControllerApp {
                         egui::TextEdit::singleline(&mut self.settings_draft.reflex_guard.lowhp_key)
                             .desired_width(48.0),
                     );
+                    Self::render_hotkey_capture_btn(
+                        ui,
+                        &mut self.hotkey_capture_slot,
+                        &mut self.hotkey_capture_hint,
+                        "settings_lowhp_key",
+                        &mut self.settings_draft.reflex_guard.lowhp_key,
+                    );
                     ui.label("冷卻(ms):");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.reflex_guard.lowhp_cooldown_ms).range(200..=30000));
                     ui.separator();
@@ -688,6 +704,13 @@ impl ControllerApp {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.settings_draft.reflex_guard.interrupt_key)
                             .desired_width(48.0),
+                    );
+                    Self::render_hotkey_capture_btn(
+                        ui,
+                        &mut self.hotkey_capture_slot,
+                        &mut self.hotkey_capture_hint,
+                        "settings_interrupt_key",
+                        &mut self.settings_draft.reflex_guard.interrupt_key,
                     );
                     ui.label("冷卻(ms):");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.reflex_guard.interrupt_cooldown_ms).range(200..=30000));
@@ -699,6 +722,16 @@ impl ControllerApp {
                         egui::TextEdit::singleline(&mut self.settings_draft.dispel_guard.key)
                             .desired_width(48.0),
                     );
+                    Self::render_hotkey_capture_btn(
+                        ui,
+                        &mut self.hotkey_capture_slot,
+                        &mut self.hotkey_capture_hint,
+                        "settings_dispel_key",
+                        &mut self.settings_draft.dispel_guard.key,
+                    );
+                    if ui.button("🎯 抓驅散點").on_hover_text("切回遊戲按 F8 抓取驅散色塊座標與顏色").clicked() {
+                        self.arm_settings_f8_pick(SettingsPickTarget::DispelGuard);
+                    }
                     ui.label("冷卻(ms):");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.dispel_guard.cooldown_ms).range(300..=15000));
                     ui.separator();
@@ -707,6 +740,9 @@ impl ControllerApp {
                     ui.add(egui::DragValue::new(&mut self.settings_draft.boss_priority.x).range(-100000..=100000));
                     ui.label("Y:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.boss_priority.y).range(-100000..=100000));
+                    if ui.button("🎯 抓王戰點").on_hover_text("切回遊戲按 F8 抓取王戰判定色塊座標與顏色").clicked() {
+                        self.arm_settings_f8_pick(SettingsPickTarget::BossPriority);
+                    }
                 });
                 ui.horizontal_wrapped(|ui| {
                     // 印記模式與偵測方式在下方「🎯 獵人印記與鋒銳射擊節奏」（僅獵人顯示）
@@ -714,6 +750,13 @@ impl ControllerApp {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.settings_draft.hunter_mark.hunter_mark_key)
                             .desired_width(36.0),
+                    );
+                    Self::render_hotkey_capture_btn(
+                        ui,
+                        &mut self.hotkey_capture_slot,
+                        &mut self.hotkey_capture_hint,
+                        "settings_hunter_mark_key",
+                        &mut self.settings_draft.hunter_mark.hunter_mark_key,
                     );
                     ui.label("重試(ms):");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.hunter_mark.hunter_mark_retry_ms).range(1..=60000));
@@ -775,11 +818,20 @@ impl ControllerApp {
                         egui::TextEdit::singleline(&mut self.settings_draft.party_scanner.roi)
                             .desired_width(140.0),
                     );
+                    if ui.button("🎯 抓左上").on_hover_text("切回遊戲將滑鼠移到小隊框架左上角按 F8").clicked() {
+                        self.arm_settings_f8_pick(SettingsPickTarget::PartyRoiTopLeft);
+                    }
+                    if ui.button("🎯 抓右下").on_hover_text("切回遊戲將滑鼠移到小隊框架右下角按 F8 自動計算寬高").clicked() {
+                        self.arm_settings_f8_pick(SettingsPickTarget::PartyRoiBottomRight);
+                    }
                     ui.label("標題列(px):");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.party_scanner.header_px).range(0..=120));
                     ui.label("指定槽位(0=自動):");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.party_support.support_slot).range(0..=5));
                 });
+                if !self.hotkey_capture_hint.is_empty() {
+                    ui.label(RichText::new(&self.hotkey_capture_hint).size(11.5).color(Palette::GOLD));
+                }
             });
 
             self.render_combat_settings_extra(ui);

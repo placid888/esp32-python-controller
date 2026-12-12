@@ -94,6 +94,38 @@ impl ControllerApp {
                         self.opt_text = format!("{}\n{}", self.opt_text, self.profile_admin_hint);
                     }
                 }
+                ui.separator();
+                ui.label(RichText::new("自動保留上限(0=不限):").size(12.0).color(Palette::FG_MUTED));
+                ui.add(
+                    egui::DragValue::new(&mut self.combat_log_keep_files)
+                        .range(0..=500)
+                        .suffix(" 筆"),
+                );
+                if ui
+                    .button("🧹 立即清理舊紀錄")
+                    .on_hover_text("依保留上限刪除最舊的 fight_*.jsonl，保留最新 N 筆")
+                    .clicked()
+                {
+                    if self.combat_log_keep_files == 0 {
+                        self.opt_text = "目前保留上限為 0（不限），不會刪除舊紀錄。".to_owned();
+                    } else if let Some(dir) = combat_recorder::combat_logs_directory() {
+                        let removed = combat_recorder::prune_old_fight_logs(
+                            &dir,
+                            self.combat_log_keep_files,
+                            None,
+                        );
+                        self.fight_files = list_fight_files();
+                        self.selected_fight_idx = 0;
+                        self.current_report =
+                            self.fight_files.first().map(|p| analyze_fight_file(p));
+                        self.opt_text = format!(
+                            "已清理 {} 筆過舊戰鬥紀錄（目前保留最新 {} 筆）。",
+                            removed,
+                            self.fight_files.len()
+                        );
+                        self.push_log(format!("[戰鬥紀錄] {}", self.opt_text));
+                    }
+                }
                 let clear_label = if self.opt_clear_armed {
                     RichText::new("確定刪除全部戰鬥紀錄？再按一次（無法復原）").color(Palette::GOLD)
                 } else {
