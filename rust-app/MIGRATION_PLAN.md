@@ -83,6 +83,11 @@
 - [x] 移植 `combat_efficiency.py` 核心（依職業專精判定 1.0s / 1.3s GCD、過濾無效連按估算有效施放與利用率、偵測重按浪費鍵與白話優化建議）
 - [x] 移植 `combat_summary` 全螢幕 4 格中文點陣結算推播至 ESP32 LCD（支援手動一鍵推播與戰後自動推播開關）
 
+### Phase 14：自動判別群怪 AoE、一鍵採集上坐騎與 ST7789 即時預覽畫布
+- [x] 移植 `aoe_mode.py::observe_auto`（`AutoAoeDetector` 防抖動自動切換 AoE，尊重手動 F7 切換並於亮燈手動關時自動壓制）
+- [x] 移植 `GatherMountRunner` 非阻塞兩段式「採集互動鍵 → 等待讀條 → 自動上坐騎」（支援隨時急停）
+- [x] 於「硬體與進階」分頁以 `egui::Painter` 實作 ESP32-S3 ST7789（240×135）所見即所得即時預覽畫布（含 16×16 像素圖案與三狀態切換）
+
 ---
 
 ## Python `main` 差異待補清單（收尾階段再統一對齊）

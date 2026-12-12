@@ -338,6 +338,65 @@ impl PostCombatLootController {
     }
 }
 
+/// Phase 14：非阻塞「一鍵採礦／採草 → 等待讀條 → 自動上坐騎」兩段式排程器
+#[derive(Debug, Clone)]
+pub struct GatherMountRunner {
+    pending_mount: Option<(Instant, String)>,
+}
+
+impl GatherMountRunner {
+    pub fn new() -> Self {
+        Self {
+            pending_mount: None,
+        }
+    }
+
+    pub fn is_pending(&self) -> bool {
+        self.pending_mount.is_some()
+    }
+
+    pub fn stop(&mut self) {
+        self.pending_mount = None;
+    }
+
+    /// 啟動採集流程：驗證按鍵與讀條時間（800..=6000ms），立即回傳第一段互動鍵並排程第二段坐騎鍵
+    pub fn trigger(
+        &mut self,
+        now: Instant,
+        interact_key: &str,
+        mount_key: &str,
+        cast_ms: u64,
+    ) -> Result<(String, bool), String> {
+        let ik = interact_key.trim().to_ascii_lowercase();
+        if ik.is_empty() || ik.len() > 15 {
+            return Err("採集互動鍵不可為空且不可超過 15 字元".to_owned());
+        }
+        if !(800..=6000).contains(&cast_ms) {
+            return Err("採集讀條等待時間需介於 800–6000 ms".to_owned());
+        }
+        let mk = mount_key.trim().to_ascii_lowercase();
+        if mk.len() > 15 {
+            return Err("坐騎按鍵不可超過 15 字元".to_owned());
+        }
+        if mk.is_empty() {
+            self.pending_mount = None;
+            Ok((ik, false))
+        } else {
+            self.pending_mount = Some((now + Duration::from_millis(cast_ms), mk));
+            Ok((ik, true))
+        }
+    }
+
+    /// 檢查讀條等待是否到期，到期回傳坐騎鍵並清除排程
+    pub fn poll_mount(&mut self, now: Instant) -> Option<String> {
+        let (due, _) = self.pending_mount.as_ref()?;
+        if now < *due {
+            return None;
+        }
+        self.pending_mount.take().map(|(_, key)| key)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -397,5 +456,26 @@ mod tests {
         assert!(ctrl.step(true, t0 + Duration::from_millis(2200)).is_none());
         assert!(ctrl.step(false, t0 + Duration::from_millis(2300)).is_none()); // 短戰 < 1.0s 不觸發
         assert!(ctrl.step(false, t0 + Duration::from_millis(4000)).is_none());
+    }
+
+    #[test]
+    fn gather_mount_runner_schedules_mount_and_respects_stop() {
+        let mut gm = GatherMountRunner::new();
+        let t0 = Instant::now();
+        let (ik, will_mount) = gm.trigger(t0, "f", "x", 2400).expect("應啟動採集上坐騎");
+        assert_eq!(ik, "f");
+        assert!(will_mount);
+        assert!(gm.is_pending());
+        assert!(gm.poll_mount(t0 + Duration::from_millis(2000)).is_none());
+        assert_eq!(
+            gm.poll_mount(t0 + Duration::from_millis(2500)),
+            Some("x".to_owned())
+        );
+        assert!(!gm.is_pending());
+
+        // 中途停止會清除待按坐騎鍵
+        let _ = gm.trigger(t0, "f", "x", 1500).unwrap();
+        gm.stop();
+        assert!(gm.poll_mount(t0 + Duration::from_millis(2000)).is_none());
     }
 }

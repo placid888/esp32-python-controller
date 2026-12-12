@@ -12,7 +12,7 @@ use crate::combat_tactics::{
     PriorityBoostRule, ReflexGuardConfig, ReflexGuardEngine,
 };
 use crate::config::{AoeModeConfig, ColorNode};
-use crate::decision::{CombatDispatch, DecisionEngine, DecisionSnapshot};
+use crate::decision::{AutoAoeDetector, CombatDispatch, DecisionEngine, DecisionSnapshot};
 use crate::party_healer::{
     format_party_status, parse_roi, scan_party_bgra, PartyHealerEngine, PartyHealerSnapshot,
     PartyScannerConfig, PartySlotScan, PartySupportConfig,
@@ -352,6 +352,14 @@ fn expand_rect_for_guards(base: Rect, combat: Option<&CombatConfig>, desktop: Re
             );
         }
     }
+    if cfg.aoe_mode.enabled && cfg.aoe_mode.auto_detect && cfg.aoe_mode.auto_x >= 0 {
+        include_box(
+            cfg.aoe_mode.auto_x - 1,
+            cfg.aoe_mode.auto_y - 1,
+            cfg.aoe_mode.auto_x + 2,
+            cfg.aoe_mode.auto_y + 2,
+        );
+    }
 
     Rect {
         left: x0,
@@ -667,6 +675,7 @@ fn run_vision_loop(
     let mut post_loot = combat_cfg
         .as_ref()
         .map(|c| PostCombatLootController::new(c.profession_assist.clone()));
+    let mut auto_aoe = AutoAoeDetector::new();
 
     // 初始化進階戰鬥輔助引擎（緊急反射／優先驅散／獵人印記開場）
     let mut reflex_engine = combat_cfg
@@ -799,9 +808,15 @@ fn run_vision_loop(
                     }
                 });
 
-                // 同步取樣進階戰鬥輔助色塊（緊急反射／優先驅散／王血切換／條件插隊，0 額外截圖）
-                let (lowhp_matched, interrupt_matched, dispel_matched, boss_matched, boost_matches) =
-                    if let Some(c) = &combat_cfg {
+                // 同步取樣進階戰鬥輔助色塊（緊急反射／優先驅散／王血切換／條件插隊／自動群怪，0 額外截圖）
+                let (
+                    lowhp_matched,
+                    interrupt_matched,
+                    dispel_matched,
+                    boss_matched,
+                    boost_matches,
+                    auto_aoe_lit,
+                ) = if let Some(c) = &combat_cfg {
                         let rg = &c.reflex_guard;
                         let lowhp = if rg.lowhp_enabled {
                             let px = frame.region_rgb(rg.lowhp_x, rg.lowhp_y, rg.sample_size());
@@ -856,9 +871,23 @@ fn run_vision_loop(
                                 )
                             })
                             .collect();
-                        (lowhp, interrupt, dispel, boss, boosts)
+                        let aoe_lit = if c.aoe_mode.enabled
+                            && c.aoe_mode.auto_detect
+                            && c.aoe_mode.auto_x >= 0
+                        {
+                            let px = frame.region_rgb(c.aoe_mode.auto_x, c.aoe_mode.auto_y, 3);
+                            match_color_region(
+                                &px,
+                                (c.aoe_mode.auto_r, c.aoe_mode.auto_g, c.aoe_mode.auto_b),
+                                c.aoe_mode.auto_tolerance,
+                                0.30,
+                            )
+                        } else {
+                            false
+                        };
+                        (lowhp, interrupt, dispel, boss, boosts, aoe_lit)
                     } else {
-                        (false, false, false, false, Vec::new())
+                        (false, false, false, false, Vec::new(), false)
                     };
 
                 let scan_ms = scan_t.elapsed().as_secs_f32() * 1000.0;
@@ -874,6 +903,7 @@ fn run_vision_loop(
                     dispel_matched,
                     boss_matched,
                     boost_matches,
+                    auto_aoe_lit,
                 ))
             }
             Err(err) => Err(err),
@@ -901,6 +931,7 @@ fn run_vision_loop(
                 dispel_matched,
                 boss_matched,
                 boost_matches,
+                auto_aoe_lit,
             )) => {
 
                 grab_samples_ms.push(grab_ms);
@@ -937,6 +968,21 @@ fn run_vision_loop(
                 let decision_snap = if let Some(cfg) = &combat_cfg {
                     let now = Instant::now();
                     let mut aoe_now = aoe_active_flag.load(Ordering::Relaxed);
+                    // Phase 14：自動判別群怪 AoE（尊重手動切換，防抖動進出）
+                    if let Some(next_aoe) =
+                        auto_aoe.observe(&cfg.aoe_mode, auto_aoe_lit, aoe_now, now)
+                    {
+                        aoe_active_flag.store(next_aoe, Ordering::SeqCst);
+                        aoe_now = next_aoe;
+                        push_worker_log(
+                            &log_tx,
+                            if next_aoe {
+                                "[自動群怪] 偵測到多隻敵人，已自動切換為 AoE 模式。"
+                            } else {
+                                "[自動群怪] 附近敵人減少，已自動切回單體模式。"
+                            },
+                        );
+                    }
 
                     // 50ms（20Hz）節流掃描 5 人小隊血條（僅在 party_support.enabled 時執行）
                     if let Some(p_rect) = party_roi_rect {

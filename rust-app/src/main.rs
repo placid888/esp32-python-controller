@@ -52,10 +52,10 @@ use hardware::{
 };
 use hotkey_f8::{F8Event, F8HotkeyListener};
 use lcd_sync::{
-    combat_summary_commands, identity_commands, mismatch_commands, theme_to_udp_command,
-    LCD_THEME_PRESETS,
+    combat_summary_commands, icon_bitmap, identity_commands, mismatch_commands, parse_hex_rgb,
+    theme_to_udp_command, LCD_THEME_PRESETS,
 };
-use profession::{BatchCraftRunner, PROFESSION_PRESETS};
+use profession::{BatchCraftRunner, GatherMountRunner, PROFESSION_PRESETS};
 use safety_guards::{class_key_zh, HeartbeatState, IdentityState};
 use scene_modes::{apply_scene_to_patch, find_scene, SCENE_MODES};
 use serde_json::json;
@@ -179,6 +179,11 @@ struct ControllerApp {
     require_wow_foreground: bool,
     // Phase 13：戰鬥結束自動推播結算至 ESP32 LCD
     auto_push_summary_lcd: bool,
+    // Phase 14：一鍵採集＋自動上坐騎與 ST7789 預覽模式
+    gather_mount_key: String,
+    gather_cast_ms: u64,
+    gather_runner: GatherMountRunner,
+    lcd_preview_mode: u8, // 0=ST, 1=AOE, 2=PAUSED
 }
 
 impl ControllerApp {
@@ -292,6 +297,10 @@ impl ControllerApp {
             active_scene_id: String::new(),
             require_wow_foreground: false,
             auto_push_summary_lcd: true,
+            gather_mount_key: String::new(),
+            gather_cast_ms: 2400,
+            gather_runner: GatherMountRunner::new(),
+            lcd_preview_mode: 0,
         }
     }
 
@@ -710,6 +719,7 @@ impl ControllerApp {
         self.finish_combat_recording();
         self.vision.set_aoe_active(false);
         self.prof_runner.stop();
+        self.gather_runner.stop();
         if self.f8_listener.is_running() {
             self.f8_listener.stop();
             self.f8_ready = false;
@@ -2517,6 +2527,66 @@ impl ControllerApp {
                     .size(11.5)
                     .color(Palette::FG_MUTED),
             );
+            ui.add_space(6.0);
+            ui.separator();
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new("⛏️ 採礦／採草＋自動上坐騎：")
+                        .size(12.0)
+                        .strong()
+                        .color(Palette::CYAN),
+                );
+                ui.label("坐騎鍵:");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.gather_mount_key)
+                        .desired_width(48.0)
+                        .hint_text("如 x"),
+                );
+                ui.label("讀條等待(ms):");
+                ui.add(egui::DragValue::new(&mut self.gather_cast_ms).range(800..=6000));
+                let can_send =
+                    self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+                if ui
+                    .add_enabled(
+                        can_send && !self.gather_runner.is_pending(),
+                        egui::Button::new("⛏️ 立即採集並上坐騎")
+                            .fill(Palette::GREEN)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    let ik = self.settings_draft.profession_assist.interact_key.clone();
+                    match self.gather_runner.trigger(
+                        Instant::now(),
+                        &ik,
+                        &self.gather_mount_key,
+                        self.gather_cast_ms,
+                    ) {
+                        Ok((key, will_mount)) => {
+                            let payload = json!({ "action": "tap", "key": key });
+                            if let Err(err) = self.transport.send_command(&payload, "採集互動鍵") {
+                                self.gather_runner.stop();
+                                self.prof_hint = format!("送出採集鍵失敗：{}", err);
+                            } else if will_mount {
+                                self.prof_hint = format!(
+                                    "已送出採集鍵 [{}]，將於 {}ms 後自動上坐騎…",
+                                    key, self.gather_cast_ms
+                                );
+                            } else {
+                                self.prof_hint = format!(
+                                    "已送出採集鍵 [{}]（坐騎鍵留空，略過自動上坐騎）。",
+                                    key
+                                );
+                            }
+                            self.push_log(format!("[採集輔助] {}", self.prof_hint));
+                        }
+                        Err(err) => {
+                            self.prof_hint = format!("❌ {}", err);
+                        }
+                    }
+                }
+            });
         });
         ui.add_space(10.0);
 
@@ -2708,6 +2778,96 @@ impl ControllerApp {
                 RichText::new("提示：戰鬥循環開啟並連線 ESP32 時，若插件 v4.3 身分色條驗證通過或不符，會自動同步中文點陣至 LCD。")
                     .size(11.5)
                     .color(Palette::FG_MUTED),
+            );
+            ui.add_space(6.0);
+            // Phase 14：ESP32-S3 ST7789 (240×135) 所見即所得即時預覽畫布
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("📺 ST7789 預覽狀態：").size(11.5).color(Palette::FG_MUTED));
+                ui.selectable_value(&mut self.lcd_preview_mode, 0, "單體 ST");
+                ui.selectable_value(&mut self.lcd_preview_mode, 1, "群怪 AoE");
+                ui.selectable_value(&mut self.lcd_preview_mode, 2, "暫停 PAUSED");
+            });
+            ui.add_space(4.0);
+            let preset = &LCD_THEME_PRESETS[self.lcd_theme_idx];
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(360.0, 202.0), egui::Sense::hover());
+            let painter = ui.painter();
+            let to_col = |hex: &str| {
+                let (r, g, b) = parse_hex_rgb(hex);
+                Color32::from_rgb(r, g, b)
+            };
+            let bg_c = to_col(preset.bg_color);
+            let hdr_c = match self.lcd_preview_mode {
+                1 => to_col(preset.aoe_header_color),
+                2 => to_col(preset.pause_header_color),
+                _ => to_col(preset.st_header_color),
+            };
+            let key_c = to_col(preset.key_color);
+            let stat_c = to_col(preset.stat_color);
+            let icon_c = to_col(preset.icon_color);
+
+            painter.rect_filled(rect, CornerRadius::same(6), bg_c);
+            painter.rect_stroke(
+                rect,
+                CornerRadius::same(6),
+                Stroke::new(2.0_f32, Palette::BORDER),
+                egui::StrokeKind::Outside,
+            );
+            let hdr_rect = egui::Rect::from_min_size(rect.min, Vec2::new(rect.width(), 38.0));
+            painter.rect_filled(hdr_rect, CornerRadius::same(4), hdr_c);
+            let mode_tag = match self.lcd_preview_mode {
+                1 => "AOE MODE",
+                2 => "PAUSED",
+                _ => "ST COMBAT",
+            };
+            let title_str = if preset.title_text.is_empty() {
+                mode_tag.to_owned()
+            } else {
+                format!("{}  ·  {}", preset.title_text, mode_tag)
+            };
+            painter.text(
+                egui::pos2(rect.min.x + 12.0, rect.min.y + 19.0),
+                egui::Align2::LEFT_CENTER,
+                title_str,
+                egui::FontId::proportional(14.0),
+                Color32::WHITE,
+            );
+            if let Some(bm) = icon_bitmap(preset.icon) {
+                let px_sz = 2.0_f32;
+                let ox = rect.max.x - 44.0;
+                let oy = rect.min.y + 52.0;
+                for (row_i, row) in bm.iter().enumerate() {
+                    for (col_i, ch) in row.chars().enumerate() {
+                        if ch == '#' {
+                            let dot = egui::Rect::from_min_size(
+                                egui::pos2(ox + col_i as f32 * px_sz, oy + row_i as f32 * px_sz),
+                                Vec2::splat(px_sz),
+                            );
+                            painter.rect_filled(dot, 0.0, icon_c);
+                        }
+                    }
+                }
+            }
+            let key_display = format!("{}3", preset.key_prefix);
+            painter.text(
+                egui::pos2(rect.min.x + 18.0, rect.min.y + 98.0),
+                egui::Align2::LEFT_CENTER,
+                key_display,
+                egui::FontId::monospace(36.0),
+                key_c,
+            );
+            painter.text(
+                egui::pos2(rect.min.x + 18.0, rect.max.y - 36.0),
+                egui::Align2::LEFT_CENTER,
+                "APM: 48   RATE: 40Hz   OK: 128",
+                egui::FontId::monospace(12.0),
+                stat_c,
+            );
+            painter.text(
+                egui::pos2(rect.min.x + 18.0, rect.max.y - 16.0),
+                egui::Align2::LEFT_CENTER,
+                "ESP32-S3 ST7789 240x135 PREVIEW",
+                egui::FontId::monospace(10.0),
+                Palette::FG_MUTED,
             );
         });
         ui.add_space(10.0);
@@ -3655,9 +3815,24 @@ impl eframe::App for ControllerApp {
             }
         }
 
+        if let Some(mount_key) = self.gather_runner.poll_mount(Instant::now()) {
+            let payload = json!({ "action": "tap", "key": mount_key });
+            match self.transport.send_command(&payload, "採集自動上坐騎") {
+                Ok(_) => {
+                    self.prof_hint = format!("✅ 讀條結束，已送出坐騎鍵 [{}]！", mount_key);
+                    self.push_log(format!("[採集輔助] {}", self.prof_hint));
+                }
+                Err(err) => {
+                    self.prof_hint = format!("送出坐騎鍵失敗：{}", err);
+                    self.push_log(format!("[採集錯誤] {}", err));
+                }
+            }
+        }
+
         if self.vision.is_running()
             || self.f8_listener.is_running()
             || self.prof_runner.is_running()
+            || self.gather_runner.is_pending()
             || self.lan_discoverer.scanning
         {
             // 視覺監控、戰鬥循環、批量加工或區網掃描運作中，每 50ms 刷新一次
@@ -3690,7 +3865,7 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 13 完整版)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 14 完整版)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()

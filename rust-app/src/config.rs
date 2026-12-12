@@ -131,8 +131,23 @@ fn default_true() -> bool {
 fn default_ooc_exit_delay_ms() -> u64 {
     8000
 }
+fn default_auto_enter_ms() -> u64 {
+    500
+}
+fn default_auto_exit_ms() -> u64 {
+    3000
+}
+fn default_auto_coord() -> i32 {
+    -1
+}
+fn default_auto_b() -> u8 {
+    255
+}
+fn default_auto_tol() -> u16 {
+    40
+}
 
-/// 單一專精的 AoE 群怪模式設定（對齊 `python/aoe_mode.py`）
+/// 單一專精的 AoE 群怪模式設定（對齊 `python/aoe_mode.py`，含 Phase 14 自動判別群怪欄位）
 #[derive(Debug, Clone, Deserialize)]
 #[allow(dead_code)]
 pub struct AoeModeConfig {
@@ -146,6 +161,24 @@ pub struct AoeModeConfig {
     pub auto_exit_on_ooc: bool,
     #[serde(default = "default_ooc_exit_delay_ms")]
     pub ooc_exit_delay_ms: u64,
+    #[serde(default)]
+    pub auto_detect: bool,
+    #[serde(default = "default_auto_enter_ms")]
+    pub auto_enter_ms: u64,
+    #[serde(default = "default_auto_exit_ms")]
+    pub auto_exit_ms: u64,
+    #[serde(default = "default_auto_coord")]
+    pub auto_x: i32,
+    #[serde(default = "default_auto_coord")]
+    pub auto_y: i32,
+    #[serde(default)]
+    pub auto_r: u8,
+    #[serde(default)]
+    pub auto_g: u8,
+    #[serde(default = "default_auto_b")]
+    pub auto_b: u8,
+    #[serde(default = "default_auto_tol")]
+    pub auto_tolerance: u16,
 }
 
 impl Default for AoeModeConfig {
@@ -156,6 +189,15 @@ impl Default for AoeModeConfig {
             skill_priority: Vec::new(),
             auto_exit_on_ooc: true,
             ooc_exit_delay_ms: default_ooc_exit_delay_ms(),
+            auto_detect: false,
+            auto_enter_ms: default_auto_enter_ms(),
+            auto_exit_ms: default_auto_exit_ms(),
+            auto_x: default_auto_coord(),
+            auto_y: default_auto_coord(),
+            auto_r: 0,
+            auto_g: 0,
+            auto_b: default_auto_b(),
+            auto_tolerance: default_auto_tol(),
         }
     }
 }

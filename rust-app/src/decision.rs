@@ -397,6 +397,77 @@ impl DecisionEngine {
     }
 }
 
+/// Phase 14：自動判別群怪 AoE 狀態機（1:1 移植自 Python `aoe_mode.py::observe_auto`）。
+///
+/// 規則：
+/// - 連續亮滿 `auto_enter_ms` → 自動切進 AoE（標記 `auto_owned = true`）
+/// - 連續熄滿 `auto_exit_ms` → 只自動關閉自己開的 AoE（尊重玩家手動按 F7）
+/// - 色塊亮著時被手動關掉 → 設定 `auto_suppressed = true`，等色塊熄過一次才恢復自動開
+pub struct AutoAoeDetector {
+    auto_owned: bool,
+    auto_suppressed: bool,
+    lit_since: Option<Instant>,
+    dark_since: Option<Instant>,
+    last_active_seen: bool,
+}
+
+impl AutoAoeDetector {
+    pub fn new() -> Self {
+        Self {
+            auto_owned: false,
+            auto_suppressed: false,
+            lit_since: None,
+            dark_since: None,
+            last_active_seen: false,
+        }
+    }
+
+    /// 回傳 `Some(true)` 代表自動開啟 AoE、`Some(false)` 代表自動切回單體、`None` 代表維持現狀
+    pub fn observe(
+        &mut self,
+        cfg: &AoeModeConfig,
+        lit: bool,
+        current_active: bool,
+        now: Instant,
+    ) -> Option<bool> {
+        if !(cfg.enabled && cfg.auto_detect && cfg.auto_x >= 0) {
+            self.last_active_seen = current_active;
+            return None;
+        }
+        if current_active != self.last_active_seen {
+            self.auto_owned = false;
+            if !current_active && lit {
+                self.auto_suppressed = true;
+            }
+            self.last_active_seen = current_active;
+        }
+
+        if lit {
+            self.dark_since = None;
+            let since = *self.lit_since.get_or_insert(now);
+            let held =
+                now.saturating_duration_since(since) >= Duration::from_millis(cfg.auto_enter_ms);
+            if held && !current_active && !self.auto_suppressed {
+                self.auto_owned = true;
+                self.last_active_seen = true;
+                return Some(true);
+            }
+        } else {
+            self.lit_since = None;
+            self.auto_suppressed = false;
+            let since = *self.dark_since.get_or_insert(now);
+            let held =
+                now.saturating_duration_since(since) >= Duration::from_millis(cfg.auto_exit_ms);
+            if held && current_active && self.auto_owned {
+                self.auto_owned = false;
+                self.last_active_seen = false;
+                return Some(false);
+            }
+        }
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -544,5 +615,50 @@ mod tests {
             true,
             &aoe_cfg
         ));
+    }
+
+    #[test]
+    fn auto_aoe_detector_debounces_and_respects_manual_override() {
+        let mut det = AutoAoeDetector::new();
+        let cfg = AoeModeConfig {
+            enabled: true,
+            auto_detect: true,
+            auto_x: 100,
+            auto_y: 100,
+            auto_enter_ms: 500,
+            auto_exit_ms: 2000,
+            ..Default::default()
+        };
+        let t0 = Instant::now();
+
+        assert_eq!(det.observe(&cfg, true, false, t0), None);
+        assert_eq!(
+            det.observe(&cfg, true, false, t0 + Duration::from_millis(550)),
+            Some(true)
+        );
+        assert_eq!(
+            det.observe(&cfg, true, false, t0 + Duration::from_millis(1200)),
+            None
+        );
+        assert_eq!(
+            det.observe(&cfg, false, false, t0 + Duration::from_millis(1400)),
+            None
+        );
+        assert_eq!(
+            det.observe(&cfg, true, false, t0 + Duration::from_millis(1500)),
+            None
+        );
+        assert_eq!(
+            det.observe(&cfg, true, false, t0 + Duration::from_millis(2050)),
+            Some(true)
+        );
+        assert_eq!(
+            det.observe(&cfg, false, true, t0 + Duration::from_millis(2100)),
+            None
+        );
+        assert_eq!(
+            det.observe(&cfg, false, true, t0 + Duration::from_millis(4200)),
+            Some(false)
+        );
     }
 }
