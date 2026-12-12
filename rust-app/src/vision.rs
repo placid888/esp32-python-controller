@@ -17,10 +17,11 @@ use crate::party_healer::{
     format_party_status, parse_roi, scan_party_bgra, PartyHealerEngine, PartyHealerSnapshot,
     PartyScannerConfig, PartySlotScan, PartySupportConfig,
 };
+use crate::profession::{PostCombatLootController, ProfessionAssistConfig};
 use crate::safety_guards::{
-    evaluate_cast_guard, quantize_rgb, CastGuardConfig, GuardEvent, HeartbeatGuardConfig,
-    HeartbeatMonitor, IdentityGuardConfig, IdentityMonitor, SafetyGuardSnapshot, IDENTITY_CELLS,
-    IDENTITY_CELL_W,
+    evaluate_cast_guard, quantize_rgb, CastGuardConfig, ForegroundGuard, GuardEvent,
+    HeartbeatGuardConfig, HeartbeatMonitor, IdentityGuardConfig, IdentityMonitor,
+    SafetyGuardSnapshot, IDENTITY_CELLS, IDENTITY_CELL_W,
 };
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -46,6 +47,8 @@ pub struct CombatConfig {
     pub hunter_mark: HunterMarkConfig,
     pub party_scanner: PartyScannerConfig,
     pub party_support: PartySupportConfig,
+    pub profession_assist: ProfessionAssistConfig,
+    pub require_wow_foreground: bool,
 }
 
 /// 螢幕矩形區域（座標可為負值，以支援多螢幕虛擬桌面）
@@ -545,6 +548,7 @@ impl VisionMonitor {
                 let _ = cfg.party_scanner.validate()?;
                 cfg.party_support.validate(&cfg.party_scanner)?;
             }
+            cfg.profession_assist.validate()?;
         }
         let desktop = platform::virtual_desktop_rect()?;
         let Some(base_rect) = compute_frame_rect(&nodes, desktop) else {
@@ -656,6 +660,13 @@ fn run_vision_loop(
     let mut heartbeat_hold_count: u64 = 0;
     let mut identity_hold_count: u64 = 0;
     let mut cast_hold_count: u64 = 0;
+    let mut fg_guard = combat_cfg
+        .as_ref()
+        .map(|c| ForegroundGuard::new(c.require_wow_foreground));
+    let mut foreground_hold_count: u64 = 0;
+    let mut post_loot = combat_cfg
+        .as_ref()
+        .map(|c| PostCombatLootController::new(c.profession_assist.clone()));
 
     // 初始化進階戰鬥輔助引擎（緊急反射／優先驅散／獵人印記開場）
     let mut reflex_engine = combat_cfg
@@ -981,9 +992,22 @@ fn run_vision_loop(
 
                     let hb_alive = hb_obs.as_ref().map(|o| o.alive).unwrap_or(true);
                     let id_blocked = id_obs.as_ref().map(|o| o.blocked).unwrap_or(false);
+                    let fg_ok = fg_guard.as_mut().map(|g| g.check(now)).unwrap_or(true);
                     let mut active_boosts_labels: Vec<String> = Vec::new();
 
-                    let mut snap = if !hb_alive {
+                    let mut snap = if !fg_ok {
+                        foreground_hold_count = foreground_hold_count.saturating_add(1);
+                        engine.reset();
+                        if let Some(pe) = &mut party_engine {
+                            pe.reset();
+                        }
+                        if let Some(pl) = &mut post_loot {
+                            pl.reset();
+                        }
+                        let mut s = engine.snapshot(aoe_now);
+                        s.gate_reason = "魔獸世界非前景視窗（已暫停送鍵防誤按）".to_owned();
+                        s
+                    } else if !hb_alive {
                         heartbeat_hold_count = heartbeat_hold_count.saturating_add(1);
                         engine.reset();
                         if let Some(pe) = &mut party_engine {
@@ -1187,6 +1211,19 @@ fn run_vision_loop(
                                         s.gate_reason =
                                             "施法防打斷攔截中（僅放行容許穿插鍵）".to_owned();
                                     }
+                                    // 脫戰後自動拾取與自動剝皮（進戰立刻清空，絕不搶輸出）
+                                    if let Some(pl) = &mut post_loot {
+                                        if let Some(loot_disp) = pl.step(in_combat, now) {
+                                            let tag = loot_disp.node_name.clone();
+                                            let key = loot_disp.key.clone();
+                                            let _ = dispatch_tx.try_send(loot_disp);
+                                            push_worker_log(
+                                                &log_tx,
+                                                format!("[戰後輔助] {} 送出 [{}]", tag, key),
+                                            );
+                                            s.gate_reason = format!("戰後自動輔助：{} [{}]", tag, key);
+                                        }
+                                    }
                                     s
                                 }
                             }
@@ -1212,6 +1249,10 @@ fn run_vision_loop(
                     safety_snap.cast_guard_enabled = cfg.cast_guard.enabled;
                     safety_snap.cast_guard_active = cast_obs.is_casting;
                     safety_snap.cast_hold_count = cast_hold_count;
+                    safety_snap.foreground_guard_enabled =
+                        fg_guard.as_ref().map(|g| g.enabled()).unwrap_or(false);
+                    safety_snap.foreground_ok = fg_ok;
+                    safety_snap.foreground_hold_count = foreground_hold_count;
 
                     tactics_snap.boss_mode_enabled = cfg.boss_priority.enabled;
                     tactics_snap.boss_mode_active = boss_matched;

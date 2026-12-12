@@ -4,6 +4,9 @@
 //! - 全程非阻塞（純 `Instant` 時間戳推進），絕不 sleep 卡住 UI 主執行緒。
 //! - 每次送鍵皆走 `UdpTransport`，完全受 Dry Run 安全鎖與「停止全部」保護。
 
+use crate::decision::CombatDispatch;
+use serde::Deserialize;
+use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 /// 單一生活專業巨集範本
@@ -154,6 +157,187 @@ impl BatchCraftRunner {
     }
 }
 
+// ============================================================================
+// Phase 12：戰後自動拾取與自動剝皮狀態機（1:1 移植自 Python `profession_assist.py`）
+// ============================================================================
+
+fn default_interact_key() -> String {
+    "f".to_owned()
+}
+fn default_loot_delay_ms() -> u64 {
+    650
+}
+fn default_skin_delay_ms() -> u64 {
+    950
+}
+fn default_skin_interval_ms() -> u64 {
+    1850
+}
+fn default_skin_attempts() -> u32 {
+    1
+}
+fn default_min_combat_s() -> f32 {
+    1.5
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ProfessionAssistConfig {
+    #[serde(default)]
+    pub auto_loot: bool,
+    #[serde(default)]
+    pub auto_skin: bool,
+    #[serde(default = "default_interact_key")]
+    pub interact_key: String,
+    #[serde(default)]
+    pub skin_key: String,
+    #[serde(default = "default_loot_delay_ms")]
+    pub loot_delay_ms: u64,
+    #[serde(default = "default_skin_delay_ms")]
+    pub skin_delay_ms: u64,
+    #[serde(default = "default_skin_interval_ms")]
+    pub skin_interval_ms: u64,
+    #[serde(default = "default_skin_attempts")]
+    pub skin_attempts: u32,
+    #[serde(default = "default_min_combat_s")]
+    pub min_combat_s: f32,
+}
+
+impl Default for ProfessionAssistConfig {
+    fn default() -> Self {
+        Self {
+            auto_loot: false,
+            auto_skin: false,
+            interact_key: default_interact_key(),
+            skin_key: String::new(),
+            loot_delay_ms: default_loot_delay_ms(),
+            skin_delay_ms: default_skin_delay_ms(),
+            skin_interval_ms: default_skin_interval_ms(),
+            skin_attempts: default_skin_attempts(),
+            min_combat_s: default_min_combat_s(),
+        }
+    }
+}
+
+impl ProfessionAssistConfig {
+    pub fn validate(&self) -> Result<(), String> {
+        let ik = self.interact_key.trim();
+        if ik.is_empty() || ik.len() > 15 {
+            return Err("互動拾取鍵不可為空且不可超過 15 字元".to_owned());
+        }
+        if self.skin_key.trim().len() > 15 {
+            return Err("剝皮鍵不可超過 15 字元".to_owned());
+        }
+        if !(150..=5000).contains(&self.loot_delay_ms) {
+            return Err("拾取延遲 loot_delay_ms 需介於 150–5000 ms".to_owned());
+        }
+        if !(300..=5000).contains(&self.skin_delay_ms) {
+            return Err("剝皮延遲 skin_delay_ms 需介於 300–5000 ms".to_owned());
+        }
+        if !(600..=6000).contains(&self.skin_interval_ms) {
+            return Err("剝皮間隔 skin_interval_ms 需介於 600–6000 ms".to_owned());
+        }
+        if !(1..=5).contains(&self.skin_attempts) {
+            return Err("剝皮次數 skin_attempts 需介於 1–5".to_owned());
+        }
+        if !(0.2..=30.0).contains(&self.min_combat_s) {
+            return Err("最短戰鬥時間 min_combat_s 需介於 0.2–30.0 秒".to_owned());
+        }
+        Ok(())
+    }
+}
+
+/// 戰後自動拾取與剝皮非阻塞排程器（重進戰立刻取消，絕不搶戰鬥鍵）
+pub struct PostCombatLootController {
+    cfg: ProfessionAssistConfig,
+    in_combat: bool,
+    combat_started_at: Option<Instant>,
+    queue: VecDeque<(Instant, &'static str, String)>,
+}
+
+impl PostCombatLootController {
+    pub fn new(cfg: ProfessionAssistConfig) -> Self {
+        Self {
+            cfg,
+            in_combat: false,
+            combat_started_at: None,
+            queue: VecDeque::new(),
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.in_combat = false;
+        self.combat_started_at = None;
+        self.queue.clear();
+    }
+
+    fn schedule_post_combat(&mut self, now: Instant) {
+        self.queue.clear();
+        if !(self.cfg.auto_loot || self.cfg.auto_skin) {
+            return;
+        }
+        let ik = self.cfg.interact_key.trim().to_ascii_lowercase();
+        let sk = if self.cfg.skin_key.trim().is_empty() {
+            ik.clone()
+        } else {
+            self.cfg.skin_key.trim().to_ascii_lowercase()
+        };
+        let mut cursor = now + Duration::from_millis(self.cfg.loot_delay_ms);
+        if self.cfg.auto_loot {
+            self.queue.push_back((cursor, "PROF_LOOT", ik));
+            cursor += Duration::from_millis(self.cfg.skin_delay_ms);
+        }
+        if self.cfg.auto_skin {
+            for i in 0..self.cfg.skin_attempts {
+                let due = cursor + Duration::from_millis(self.cfg.skin_interval_ms * u64::from(i));
+                self.queue.push_back((due, "PROF_SKIN", sk.clone()));
+            }
+        }
+    }
+
+    /// 推進狀態機：僅在脫戰且戰鬥持續 >= min_combat_s 後排程送出拾取／剝皮鍵
+    pub fn step(&mut self, in_combat: bool, now: Instant) -> Option<CombatDispatch> {
+        if in_combat {
+            if !self.in_combat {
+                self.in_combat = true;
+                self.combat_started_at = Some(now);
+            }
+            if !self.queue.is_empty() {
+                self.queue.clear();
+            }
+            return None;
+        }
+
+        // 偵測戰鬥結束（true -> false）
+        if self.in_combat && !in_combat {
+            let dur = self
+                .combat_started_at
+                .map(|t| now.saturating_duration_since(t).as_secs_f32())
+                .unwrap_or(0.0);
+            self.in_combat = false;
+            self.combat_started_at = None;
+            if dur >= self.cfg.min_combat_s {
+                self.schedule_post_combat(now);
+            }
+        }
+
+        let (due, _, _) = self.queue.front()?;
+        if now.saturating_duration_since(*due) > Duration::from_secs(8) {
+            self.queue.clear();
+            return None;
+        }
+        if now < *due {
+            return None;
+        }
+        let (_, kind, key) = self.queue.pop_front()?;
+        Some(CombatDispatch {
+            node_name: kind.to_owned(),
+            action: "tap".to_owned(),
+            key,
+            delay_ms: 0,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -181,5 +365,37 @@ mod tests {
             .expect("第 2 次應到期");
         assert_eq!(second, ("0".to_owned(), 2, 2));
         assert!(!runner.is_running());
+    }
+
+    #[test]
+    fn post_combat_loot_schedules_after_min_duration_and_cancels_on_recombat() {
+        let mut cfg = ProfessionAssistConfig::default();
+        cfg.auto_loot = true;
+        cfg.auto_skin = true;
+        cfg.interact_key = "f".to_owned();
+        cfg.loot_delay_ms = 500;
+        cfg.skin_delay_ms = 800;
+        cfg.skin_attempts = 1;
+        cfg.min_combat_s = 1.0;
+        cfg.validate().expect("專業輔助設定應合法");
+
+        let mut ctrl = PostCombatLootController::new(cfg);
+        let t0 = Instant::now();
+
+        // 進入戰鬥持續 1.5s 後脫戰
+        assert!(ctrl.step(true, t0).is_none());
+        assert!(ctrl.step(false, t0 + Duration::from_millis(1500)).is_none());
+
+        // 等 550ms 後送出拾取鍵 f
+        let loot = ctrl
+            .step(false, t0 + Duration::from_millis(2050))
+            .expect("應送出戰後拾取鍵");
+        assert_eq!(loot.node_name, "PROF_LOOT");
+        assert_eq!(loot.key, "f");
+
+        // 尚未到剝皮時間突然重新進戰 → 立即清空排程
+        assert!(ctrl.step(true, t0 + Duration::from_millis(2200)).is_none());
+        assert!(ctrl.step(false, t0 + Duration::from_millis(2300)).is_none()); // 短戰 < 1.0s 不觸發
+        assert!(ctrl.step(false, t0 + Duration::from_millis(4000)).is_none());
     }
 }

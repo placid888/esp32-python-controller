@@ -6,6 +6,7 @@ use crate::combat_tactics::{
     BossPriorityConfig, DispelGuardConfig, HunterMarkConfig, PriorityBoostRule, ReflexGuardConfig,
 };
 use crate::party_healer::{PartyScannerConfig, PartySupportConfig};
+use crate::profession::ProfessionAssistConfig;
 use crate::safety_guards::{CastGuardConfig, HeartbeatGuardConfig, IdentityGuardConfig};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -63,6 +64,8 @@ pub struct GlobalSettings {
     pub reflex_guard: Option<ReflexGuardConfig>,
     #[serde(default)]
     pub party_scanner: PartyScannerConfig,
+    #[serde(default)]
+    pub profession_assist: ProfessionAssistConfig,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -296,6 +299,7 @@ pub struct ProfileSummary {
     pub hunter_mark: HunterMarkConfig,
     pub party_scanner: PartyScannerConfig,
     pub party_support: PartySupportConfig,
+    pub profession_assist: ProfessionAssistConfig,
     pub active_nodes: Vec<(String, ColorNode)>,
 }
 
@@ -485,6 +489,7 @@ impl AppConfigDoc {
             hunter_mark,
             party_scanner: prof.global.party_scanner.clone(),
             party_support,
+            profession_assist: prof.global.profession_assist.clone(),
             active_nodes,
         })
     }
@@ -647,9 +652,11 @@ pub fn save_node_patches_safely(
     Ok((backup_path, updated))
 }
 
-/// 實戰安全防護、進階戰術與小隊補師的無損局部修補規格（Phase 11）
+/// 實戰安全防護、進階戰術與小隊補師的無損局部修補規格（Phase 11 + Phase 12 場景／專業輔助）
 #[derive(Debug, Clone)]
 pub struct RuntimeSettingsPatch {
+    pub combat_mode: Option<String>,
+    pub aoe_ooc_exit_delay_ms: Option<u64>,
     pub heartbeat_guard: HeartbeatGuardConfig,
     pub identity_guard: IdentityGuardConfig,
     pub cast_guard: CastGuardConfig,
@@ -659,11 +666,17 @@ pub struct RuntimeSettingsPatch {
     pub hunter_mark: HunterMarkConfig,
     pub party_scanner: PartyScannerConfig,
     pub party_support: PartySupportConfig,
+    pub profession_assist: ProfessionAssistConfig,
 }
 
 impl RuntimeSettingsPatch {
     /// 儲存前一次驗證全部參數（包含按鍵衝突、範圍、ROI 格式），任一不合法即中止寫入
     pub fn validate(&self) -> Result<(), String> {
+        if let Some(cm) = &self.combat_mode {
+            if !matches!(cm.as_str(), "auto" | "manual_first_hit") {
+                return Err(format!("無效的開戰模式：「{}」", cm));
+            }
+        }
         self.heartbeat_guard.validate()?;
         self.identity_guard.validate()?;
         self.cast_guard.validate()?;
@@ -673,6 +686,7 @@ impl RuntimeSettingsPatch {
         self.hunter_mark.validate()?;
         let _ = self.party_scanner.validate()?;
         self.party_support.validate(&self.party_scanner)?;
+        self.profession_assist.validate()?;
         Ok(())
     }
 }
@@ -803,9 +817,30 @@ pub fn save_runtime_settings_safely(
         let ps = ensure_object_mut(global_obj, "party_scanner");
         ps.insert("roi".to_owned(), json!(patch.party_scanner.roi));
         ps.insert("header_px".to_owned(), json!(patch.party_scanner.header_px));
+
+        let pa = ensure_object_mut(global_obj, "profession_assist");
+        pa.insert("auto_loot".to_owned(), json!(patch.profession_assist.auto_loot));
+        pa.insert("auto_skin".to_owned(), json!(patch.profession_assist.auto_skin));
+        pa.insert(
+            "interact_key".to_owned(),
+            json!(patch.profession_assist.interact_key),
+        );
+        pa.insert("skin_key".to_owned(), json!(patch.profession_assist.skin_key));
+        pa.insert(
+            "loot_delay_ms".to_owned(),
+            json!(patch.profession_assist.loot_delay_ms),
+        );
+        pa.insert(
+            "skin_delay_ms".to_owned(),
+            json!(patch.profession_assist.skin_delay_ms),
+        );
+        pa.insert(
+            "skin_attempts".to_owned(),
+            json!(patch.profession_assist.skin_attempts),
+        );
     }
 
-    // 3. classes[selected_class] 層：shared（獵人印記）與 specs[selected_spec]（優先驅散／小隊支援）
+    // 3. classes[selected_class] 層：shared（開戰模式／獵人印記）與 specs[selected_spec]（優先驅散／小隊支援／AoE 脫戰延遲）
     {
         let cls_obj = prof_obj
             .get_mut("classes")
@@ -815,6 +850,9 @@ pub fn save_runtime_settings_safely(
             .ok_or_else(|| format!("找不到職業設定「{}」", selected_class))?;
 
         let shared_obj = ensure_object_mut(cls_obj, "shared");
+        if let Some(cm) = &patch.combat_mode {
+            shared_obj.insert("combat_mode".to_owned(), json!(cm));
+        }
         shared_obj.insert(
             "hunter_mark_mode".to_owned(),
             json!(patch.hunter_mark.hunter_mark_mode),
@@ -874,6 +912,11 @@ pub fn save_runtime_settings_safely(
         );
         sup.insert("heal_pct".to_owned(), json!(patch.party_support.heal_pct));
         sup.insert("aoe_pct".to_owned(), json!(patch.party_support.aoe_pct));
+
+        if let Some(ooc_ms) = patch.aoe_ooc_exit_delay_ms {
+            let aoe = ensure_object_mut(spec_obj, "aoe_mode");
+            aoe.insert("ooc_exit_delay_ms".to_owned(), json!(ooc_ms));
+        }
     }
 
     let formatted = serde_json::to_string_pretty(&root)
@@ -1062,6 +1105,8 @@ mod tests {
         std::fs::write(&cfg, sample).unwrap();
 
         let mut patch = RuntimeSettingsPatch {
+            combat_mode: Some("manual_first_hit".to_owned()),
+            aoe_ooc_exit_delay_ms: Some(10000),
             heartbeat_guard: HeartbeatGuardConfig::default(),
             identity_guard: IdentityGuardConfig::default(),
             cast_guard: CastGuardConfig::default(),
@@ -1071,6 +1116,7 @@ mod tests {
             hunter_mark: HunterMarkConfig::default(),
             party_scanner: PartyScannerConfig::default(),
             party_support: PartySupportConfig::default(),
+            profession_assist: ProfessionAssistConfig::default(),
         };
         patch.heartbeat_guard.timeout_ms = 1200;
         patch.reflex_guard.lowhp_enabled = true;

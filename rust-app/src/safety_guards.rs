@@ -1001,6 +1001,9 @@ pub struct SafetyGuardSnapshot {
     pub cast_guard_enabled: bool,
     pub cast_guard_active: bool,
     pub cast_hold_count: u64,
+    pub foreground_guard_enabled: bool,
+    pub foreground_ok: bool,
+    pub foreground_hold_count: u64,
 }
 
 impl Default for SafetyGuardSnapshot {
@@ -1016,7 +1019,79 @@ impl Default for SafetyGuardSnapshot {
             cast_guard_enabled: false,
             cast_guard_active: false,
             cast_hold_count: 0,
+            foreground_guard_enabled: false,
+            foreground_ok: true,
+            foreground_hold_count: 0,
         }
+    }
+}
+
+// ============================================================================
+// 4. Foreground Guard（魔獸世界前景視窗防呆守衛，250ms 節流）
+// ============================================================================
+
+/// 判斷前景視窗標題是否屬於魔獸世界（支援繁中／簡中／英文用戶端）
+pub fn is_wow_window_title(title: &str) -> bool {
+    let lower = title.trim().to_ascii_lowercase();
+    lower.contains("world of warcraft") || title.contains("魔獸世界") || title.contains("魔兽世界")
+}
+
+#[cfg(windows)]
+pub fn is_wow_foreground_now() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW};
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.0.is_null() {
+            return false;
+        }
+        let mut buf = [0u16; 256];
+        let len = GetWindowTextW(hwnd, &mut buf);
+        if len <= 0 {
+            return false;
+        }
+        let title = String::from_utf16_lossy(&buf[..len as usize]);
+        is_wow_window_title(&title)
+    }
+}
+
+#[cfg(not(windows))]
+pub fn is_wow_foreground_now() -> bool {
+    true
+}
+
+/// 250ms 節流的前景視窗檢查器（避免每輪 25ms 頻繁呼叫 Win32 API）
+pub struct ForegroundGuard {
+    enabled: bool,
+    last_checked: Option<Instant>,
+    last_ok: bool,
+}
+
+impl ForegroundGuard {
+    pub fn new(enabled: bool) -> Self {
+        Self {
+            enabled,
+            last_checked: None,
+            last_ok: true,
+        }
+    }
+
+    pub fn enabled(&self) -> bool {
+        self.enabled
+    }
+
+    pub fn check(&mut self, now: Instant) -> bool {
+        if !self.enabled {
+            return true;
+        }
+        let need_poll = self
+            .last_checked
+            .map(|t| now.saturating_duration_since(t) >= Duration::from_millis(250))
+            .unwrap_or(true);
+        if need_poll {
+            self.last_ok = is_wow_foreground_now();
+            self.last_checked = Some(now);
+        }
+        self.last_ok
     }
 }
 

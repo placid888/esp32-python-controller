@@ -23,6 +23,7 @@ mod lcd_sync;
 mod party_healer;
 mod profession;
 mod safety_guards;
+mod scene_modes;
 mod theme;
 mod transport;
 mod version_info;
@@ -50,6 +51,7 @@ use hotkey_f8::{F8Event, F8HotkeyListener};
 use lcd_sync::{identity_commands, mismatch_commands, theme_to_udp_command, LCD_THEME_PRESETS};
 use profession::{BatchCraftRunner, PROFESSION_PRESETS};
 use safety_guards::{class_key_zh, HeartbeatState, IdentityState};
+use scene_modes::{apply_scene_to_patch, find_scene, SCENE_MODES};
 use serde_json::json;
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
@@ -166,6 +168,9 @@ struct ControllerApp {
     settings_draft: RuntimeSettingsPatch,
     settings_draft_profile: String,
     settings_save_hint: String,
+    // Phase 12：一鍵場景模式與魔獸前景守衛
+    active_scene_id: String,
+    require_wow_foreground: bool,
 }
 
 impl ControllerApp {
@@ -276,11 +281,15 @@ impl ControllerApp {
             settings_draft,
             settings_draft_profile,
             settings_save_hint: String::new(),
+            active_scene_id: String::new(),
+            require_wow_foreground: false,
         }
     }
 
     fn default_draft() -> RuntimeSettingsPatch {
         RuntimeSettingsPatch {
+            combat_mode: None,
+            aoe_ooc_exit_delay_ms: None,
             heartbeat_guard: Default::default(),
             identity_guard: Default::default(),
             cast_guard: Default::default(),
@@ -290,11 +299,14 @@ impl ControllerApp {
             hunter_mark: Default::default(),
             party_scanner: Default::default(),
             party_support: Default::default(),
+            profession_assist: Default::default(),
         }
     }
 
     fn draft_from_summary(s: &ProfileSummary) -> RuntimeSettingsPatch {
         RuntimeSettingsPatch {
+            combat_mode: Some(s.combat_mode.clone()),
+            aoe_ooc_exit_delay_ms: Some(s.aoe_mode.ooc_exit_delay_ms),
             heartbeat_guard: s.heartbeat_guard.clone(),
             identity_guard: s.identity_guard.clone(),
             cast_guard: s.cast_guard.clone(),
@@ -304,6 +316,7 @@ impl ControllerApp {
             hunter_mark: s.hunter_mark.clone(),
             party_scanner: s.party_scanner.clone(),
             party_support: s.party_support.clone(),
+            profession_assist: s.profession_assist.clone(),
         }
     }
 
@@ -312,6 +325,66 @@ impl ControllerApp {
         if let Some(sum) = self.active_profile_summary() {
             self.settings_draft = Self::draft_from_summary(&sum);
             self.settings_draft_profile = sum.profile_name;
+        }
+    }
+
+    /// 一鍵套用場景模式（單刷 / 5人副本 / 打木樁 / 自動釣魚），並無損存檔至 config.json
+    fn apply_scene_mode(&mut self, scene_id: &str) {
+        let Some(scene) = find_scene(scene_id) else {
+            self.push_log(format!("[場景錯誤] 未知的場景模式：{}", scene_id));
+            return;
+        };
+        self.active_scene_id = scene.id.to_owned();
+
+        if scene.switch_to_fishing_tab {
+            if self.vision.is_combat_running() {
+                self.vision.stop();
+                self.finish_combat_recording();
+            }
+            self.active_page = Page::Fishing;
+            self.push_log(format!("🎯 已切換場景：【{}】— {}", scene.label, scene.description));
+            return;
+        }
+
+        if self.settings_draft_profile != self.selected_profile {
+            self.sync_settings_draft_from_active();
+        }
+        let class_id = self
+            .active_profile_summary()
+            .map(|s| s.selected_class)
+            .unwrap_or_else(|| "hunter".to_owned());
+        apply_scene_to_patch(scene, &class_id, &mut self.settings_draft);
+        if let Some(aoe_en) = scene.aoe_enabled {
+            self.vision.set_aoe_active(aoe_en);
+        }
+
+        if let (Some(cfg_path), Some(bdir)) = (self.loaded_config.source_path.clone(), backup_directory()) {
+            match save_runtime_settings_safely(
+                &cfg_path,
+                &bdir,
+                &self.settings_draft_profile,
+                &self.settings_draft,
+            ) {
+                Ok(_) => {
+                    self.backup_files = list_backups();
+                    self.reload_config();
+                    self.push_log(format!(
+                        "🎯 已切換場景：【{}】並完成無損存檔 — {}",
+                        scene.label, scene.description
+                    ));
+                }
+                Err(err) => {
+                    self.push_log(format!(
+                        "[場景存檔警告] 已套用至記憶體草稿，但寫入設定檔失敗：{}",
+                        err
+                    ));
+                }
+            }
+        } else {
+            self.push_log(format!(
+                "🎯 已切換場景：【{}】（未找到 config.json，僅套用於目前草稿）",
+                scene.label
+            ));
         }
     }
 
@@ -438,6 +511,8 @@ impl ControllerApp {
             hunter_mark: sum.hunter_mark,
             party_scanner: sum.party_scanner,
             party_support: sum.party_support,
+            profession_assist: sum.profession_assist,
+            require_wow_foreground: self.require_wow_foreground,
         };
         match self.vision.start_combat(nodes, 25, combat_cfg) {
             Ok(()) => {
@@ -1081,6 +1156,39 @@ impl ControllerApp {
                         self.toggle_combat_loop();
                     }
                 });
+
+                // Phase 12：一鍵場景模式快速切換列 ＋ 魔獸前景守衛開關
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new("🎯 一鍵場景：")
+                            .size(11.5)
+                            .strong()
+                            .color(Palette::FG_MUTED),
+                    );
+                    for sc in SCENE_MODES {
+                        let is_cur = self.active_scene_id == sc.id;
+                        let btn = egui::Button::new(
+                            RichText::new(sc.label).size(11.5).color(if is_cur {
+                                Color32::WHITE
+                            } else {
+                                Palette::FG
+                            }),
+                        )
+                        .fill(if is_cur {
+                            Palette::ACCENT
+                        } else {
+                            Palette::BG_BTN
+                        })
+                        .corner_radius(CornerRadius::same(5));
+                        if ui.add(btn).on_hover_text(sc.description).clicked() {
+                            self.apply_scene_mode(sc.id);
+                        }
+                    }
+                    ui.separator();
+                    ui.checkbox(&mut self.require_wow_foreground, "🪟 僅在魔獸前景時送鍵")
+                        .on_hover_text("勾選後若切換視窗離開魔獸世界，將自動暫停送鍵防止誤按聊天框（重啟戰鬥循環生效）");
+                });
             });
             ui.add_space(8.0);
 
@@ -1190,6 +1298,21 @@ impl ControllerApp {
                         .size(11.5)
                         .color(cast_color),
                     );
+                    if sf.foreground_guard_enabled {
+                        ui.label(RichText::new("｜").size(11.5).color(Palette::FG_MUTED));
+                        let (fg_txt, fg_col) = if sf.foreground_ok {
+                            (
+                                format!("前景:魔獸[攔截 {}]", sf.foreground_hold_count),
+                                Palette::GREEN,
+                            )
+                        } else {
+                            (
+                                format!("前景:已暫停[攔截 {}]", sf.foreground_hold_count),
+                                Palette::RED,
+                            )
+                        };
+                        ui.label(RichText::new(fg_txt).size(11.5).color(fg_col));
+                    }
                 });
                 // 進階職業與戰鬥輔助狀態（王戰順位／條件插隊／緊急反射／優先驅散／獵人印記）
                 ui.add_space(2.0);
@@ -2284,6 +2407,84 @@ impl ControllerApp {
         let running = self.prof_runner.is_running();
         let (sent, total) = self.prof_runner.progress();
 
+        if self.settings_draft_profile != self.selected_profile {
+            self.sync_settings_draft_from_active();
+        }
+
+        // 卡片 0（Phase 12）：戰後自動拾取與自動剝皮（非阻塞狀態機，進戰立刻中止）
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("🔪 戰後自動拾取與自動剝皮（脫戰觸發、重進戰立刻讓位）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.checkbox(
+                    &mut self.settings_draft.profession_assist.auto_loot,
+                    "戰後自動互動拾取",
+                );
+                ui.checkbox(
+                    &mut self.settings_draft.profession_assist.auto_skin,
+                    "拾取後順便自動剝皮",
+                );
+                ui.label("互動鍵:");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.settings_draft.profession_assist.interact_key)
+                        .desired_width(42.0),
+                );
+                ui.label("剝皮鍵(留空同互動):");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.settings_draft.profession_assist.skin_key)
+                        .desired_width(42.0),
+                );
+                ui.label("次數:");
+                ui.add(
+                    egui::DragValue::new(&mut self.settings_draft.profession_assist.skin_attempts)
+                        .range(1..=5),
+                );
+                if ui
+                    .add(
+                        egui::Button::new("💾 儲存戰後輔助設定")
+                            .fill(Palette::ACCENT)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    if let (Some(cfg_path), Some(bdir)) =
+                        (self.loaded_config.source_path.clone(), backup_directory())
+                    {
+                        match save_runtime_settings_safely(
+                            &cfg_path,
+                            &bdir,
+                            &self.settings_draft_profile,
+                            &self.settings_draft,
+                        ) {
+                            Ok(_) => {
+                                self.prof_hint = "✅ 已無損儲存戰後自動拾取／剝皮設定（重啟戰鬥循環生效）。".to_owned();
+                                self.push_log(format!("[生活專業] {}", self.prof_hint));
+                                self.backup_files = list_backups();
+                                self.reload_config();
+                            }
+                            Err(err) => {
+                                self.prof_hint = format!("❌ 儲存失敗：{}", err);
+                                self.push_log(format!("[生活專業錯誤] {}", err));
+                            }
+                        }
+                    } else {
+                        self.prof_hint = "找不到 config.json 或備份目錄，無法存檔。".to_owned();
+                    }
+                }
+            });
+            ui.label(
+                RichText::new("安全原則：需於遊戲「系統 → 控制」開啟互動鍵與自動拾取；僅在戰鬥持續 ≥ 1.5 秒後脫戰才觸發，中途引到新怪立刻取消。")
+                    .size(11.5)
+                    .color(Palette::FG_MUTED),
+            );
+        });
+        ui.add_space(10.0);
+
         // 卡片 1：批量加工節拍器
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -3142,7 +3343,7 @@ impl ControllerApp {
             return;
         }
         let expanded = self.mini_hud_expanded;
-        let width = if expanded { 420.0 } else { 155.0 };
+        let width = if expanded { 520.0 } else { 155.0 };
         let height = if expanded { 68.0 } else { 38.0 };
 
         let vp_id = egui::ViewportId::from_hash_of("esp32_rust_mini_hud");
@@ -3232,6 +3433,31 @@ impl ControllerApp {
                                     "[迷你列] 已切換為：{}",
                                     if next { "群怪 AoE" } else { "單體模式" }
                                 ));
+                            }
+
+                            // 迷你列一鍵場景快選（單刷／副本／木樁）
+                            for sc_id in ["solo", "dungeon", "dummy"] {
+                                if let Some(sc) = find_scene(sc_id) {
+                                    let is_cur = self.active_scene_id == sc.id;
+                                    if ui
+                                        .add(
+                                            egui::Button::new(
+                                                RichText::new(sc.short_label)
+                                                    .size(10.5)
+                                                    .color(Color32::WHITE),
+                                            )
+                                            .fill(if is_cur {
+                                                Palette::ACCENT
+                                            } else {
+                                                Palette::BG_BTN
+                                            })
+                                            .corner_radius(CornerRadius::same(4)),
+                                        )
+                                        .clicked()
+                                    {
+                                        self.apply_scene_mode(sc.id);
+                                    }
+                                }
                             }
 
                             if ui
@@ -3362,7 +3588,7 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 11 完整版)")
+            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 12 完整版)")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([960.0, 600.0]),
         ..Default::default()
