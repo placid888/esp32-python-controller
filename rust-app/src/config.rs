@@ -39,6 +39,8 @@ pub struct ProfileEntry {
     #[serde(default)]
     pub cast_guard: CastGuardConfig,
     #[serde(default)]
+    pub lcd_display: LcdDisplayConfig,
+    #[serde(default)]
     pub boss_priority: Option<BossPriorityConfig>,
     #[serde(default)]
     pub reflex_guard: Option<ReflexGuardConfig>,
@@ -115,6 +117,80 @@ impl LcdPower {
             "sleep_enabled": self.sleep_enabled,
             "sleep_seconds": self.sleep_seconds.clamp(5, 86400),
         })
+    }
+}
+
+/// ESP32 LCD 戰後戰鬥資訊顯示設定（與 Python `lcd_settings.py` 的 `lcd_display` 欄位完全相容）
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct LcdDisplayConfig {
+    pub show_dps: bool,
+    pub dps_slot_1: String,
+    pub dps_slot_2: String,
+    pub dps_slot_3: String,
+    pub dps_slot_4: String,
+    pub summary_duration_s: u32,
+    pub summary_delay_s: u32,
+    pub show_skill_summary: bool,
+    pub skill_summary_mode: String,
+}
+
+impl Default for LcdDisplayConfig {
+    fn default() -> Self {
+        Self {
+            show_dps: true,
+            dps_slot_1: "dps".to_owned(),
+            dps_slot_2: "total".to_owned(),
+            dps_slot_3: "crit_pct".to_owned(),
+            dps_slot_4: "in_dodge".to_owned(),
+            summary_duration_s: 6,
+            summary_delay_s: 1,
+            show_skill_summary: true,
+            skill_summary_mode: "count_dmg".to_owned(),
+        }
+    }
+}
+
+impl LcdDisplayConfig {
+    /// 正規化所有欄位至合法範圍，確保不合法字元不會送入 ESP32 或設定檔
+    pub fn normalized(&self) -> Self {
+        let norm_slot = |s: &str, fallback: &str| -> String {
+            match s.trim() {
+                "none" | "dps" | "total" | "crit_pct" | "in_dodge" | "in_parry" | "in_block"
+                | "interrupts" | "out_miss" => s.trim().to_owned(),
+                _ => fallback.to_owned(),
+            }
+        };
+        let mode = match self.skill_summary_mode.trim() {
+            "off" | "count_dmg" | "count" | "dmg" => self.skill_summary_mode.trim().to_owned(),
+            _ => "count_dmg".to_owned(),
+        };
+        let show_skill_summary = self.show_skill_summary && mode != "off";
+        Self {
+            show_dps: self.show_dps,
+            dps_slot_1: norm_slot(&self.dps_slot_1, "dps"),
+            dps_slot_2: norm_slot(&self.dps_slot_2, "total"),
+            dps_slot_3: norm_slot(&self.dps_slot_3, "crit_pct"),
+            dps_slot_4: norm_slot(&self.dps_slot_4, "in_dodge"),
+            summary_duration_s: self.summary_duration_s.clamp(1, 30),
+            summary_delay_s: self.summary_delay_s.clamp(0, 10),
+            show_skill_summary,
+            skill_summary_mode: mode,
+        }
+    }
+
+    pub fn slots(&self) -> [&str; 4] {
+        [
+            self.dps_slot_1.as_str(),
+            self.dps_slot_2.as_str(),
+            self.dps_slot_3.as_str(),
+            self.dps_slot_4.as_str(),
+        ]
+    }
+
+    /// 是否啟用戰後 LCD 戰鬥結算（開關開啟且至少有 1 格非「不顯示」）
+    pub fn is_summary_enabled(&self) -> bool {
+        self.show_dps && self.slots().iter().any(|s| *s != "none")
     }
 }
 
@@ -408,6 +484,7 @@ pub struct ProfileSummary {
     pub party_scanner: PartyScannerConfig,
     pub party_support: PartySupportConfig,
     pub profession_assist: ProfessionAssistConfig,
+    pub lcd_display: LcdDisplayConfig,
     pub active_nodes: Vec<(String, ColorNode)>,
 }
 
@@ -602,6 +679,7 @@ impl AppConfigDoc {
             party_scanner: prof.global.party_scanner.clone(),
             party_support,
             profession_assist: prof.global.profession_assist.clone(),
+            lcd_display: prof.lcd_display.normalized(),
             active_nodes,
         })
     }
@@ -1102,6 +1180,76 @@ pub fn save_runtime_settings_safely(
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let tmp_path = parent.join(format!("config.rust-settings-{}.tmp", ts));
+
+    {
+        let mut f = std::fs::File::create(&tmp_path)
+            .map_err(|e| format!("建立暫存檔失敗：{}", e))?;
+        f.write_all(formatted.as_bytes())
+            .and_then(|_| f.sync_all())
+            .map_err(|e| format!("寫入暫存檔失敗：{}", e))?;
+    }
+
+    if let Err(err) = atomic_replace_file(&tmp_path, config_path) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(err);
+    }
+
+    Ok(backup_path)
+}
+
+/// 無損局部修補並安全儲存「LCD 戰後戰鬥資訊設定 (`lcd_display`)」至 `python/config.json`：
+/// 保留原本 `lcd_display` 中的主題配色與其他欄位，僅更新戰鬥結算相關設定。
+pub fn save_lcd_display_safely(
+    config_path: &Path,
+    backup_dir: &Path,
+    profile_name: &str,
+    cfg: &LcdDisplayConfig,
+) -> Result<PathBuf, String> {
+    let norm = cfg.normalized();
+    let raw = std::fs::read_to_string(config_path)
+        .map_err(|e| format!("讀取設定檔失敗：{}", e))?;
+    let mut root: Value =
+        serde_json::from_str(&raw).map_err(|e| format!("解析設定檔 JSON 失敗：{}", e))?;
+
+    if root.get("schema_version").and_then(|v| v.as_u64()) != Some(4) {
+        return Err("僅支援安全寫入 schema_version = 4 的設定檔".to_owned());
+    }
+
+    let backup_path = crate::hardware::create_safe_config_backup(config_path, backup_dir)?;
+
+    let prof_obj = root
+        .get_mut("profiles")
+        .and_then(|v| v.as_object_mut())
+        .and_then(|m| m.get_mut(profile_name))
+        .and_then(|v| v.as_object_mut())
+        .ok_or_else(|| format!("設定檔中找不到角色「{}」", profile_name))?;
+
+    let ld = ensure_object_mut(prof_obj, "lcd_display");
+    ld.insert("show_dps".to_owned(), json!(norm.show_dps));
+    ld.insert("dps_slot_1".to_owned(), json!(norm.dps_slot_1));
+    ld.insert("dps_slot_2".to_owned(), json!(norm.dps_slot_2));
+    ld.insert("dps_slot_3".to_owned(), json!(norm.dps_slot_3));
+    ld.insert("dps_slot_4".to_owned(), json!(norm.dps_slot_4));
+    ld.insert("summary_duration_s".to_owned(), json!(norm.summary_duration_s));
+    ld.insert("summary_delay_s".to_owned(), json!(norm.summary_delay_s));
+    ld.insert(
+        "show_skill_summary".to_owned(),
+        json!(norm.show_skill_summary),
+    );
+    ld.insert(
+        "skill_summary_mode".to_owned(),
+        json!(norm.skill_summary_mode),
+    );
+
+    let formatted = serde_json::to_string_pretty(&root)
+        .map_err(|e| format!("序列化更新後 JSON 失敗：{}", e))?;
+
+    let parent = config_path.parent().ok_or("無效的設定檔路徑")?;
+    let ts = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_path = parent.join(format!("config.rust-lcd-{}.tmp", ts));
 
     {
         let mut f = std::fs::File::create(&tmp_path)

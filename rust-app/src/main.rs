@@ -91,8 +91,10 @@ use hardware::{
 };
 use hotkey_f8::{F8Event, F8HotkeyListener};
 use lcd_sync::{
+    build_custom_combat_summary_commands, build_skill_summary_page_commands,
     combat_summary_commands, icon_bitmap, identity_commands, mismatch_commands, parse_hex_rgb,
-    theme_to_udp_command, LCD_THEME_PRESETS,
+    skill_summary_mode_label, summary_slot_label, theme_to_udp_command, LcdCombatMetrics,
+    LCD_SKILL_SUMMARY_MODES, LCD_SUMMARY_SLOT_CHOICES, LCD_THEME_PRESETS,
 };
 use profession::{BatchCraftRunner, GatherMountRunner, PROFESSION_PRESETS};
 use safety_guards::{
@@ -255,8 +257,16 @@ struct ControllerApp {
     // Phase 12：一鍵場景模式與魔獸前景守衛
     active_scene_id: String,
     require_wow_foreground: bool,
-    // Phase 13：戰鬥結束自動推播結算至 ESP32 LCD
+    // Phase 13：戰鬥結束自動推播結算至 ESP32 LCD（支援自訂 4 格＋第 2 頁技能統計）
     auto_push_summary_lcd: bool,
+    lcd_display_draft: config::LcdDisplayConfig,
+    lcd_display_hint: String,
+    dispatch_seq: u64,
+    combat_had_dispatch: bool,
+    was_in_combat: bool,
+    last_lcd_summary_at: Option<Instant>,
+    pending_lcd_page1: Option<(Instant, u64, LcdCombatMetrics)>,
+    pending_lcd_page2: Option<(Instant, u64, LcdCombatMetrics)>,
     // Phase 14：一鍵採集＋自動上坐騎與 ST7789 預覽模式
     gather_mount_key: String,
     gather_cast_ms: u64,
@@ -347,6 +357,12 @@ impl ControllerApp {
             .unwrap_or_else(Self::default_draft);
         let settings_draft_profile = selected_profile.clone();
 
+        let initial_lcd_display = initial_summary
+            .as_ref()
+            .map(|s| s.lcd_display.clone())
+            .unwrap_or_default();
+        let initial_auto_push_lcd = initial_lcd_display.show_dps;
+
         Self {
             active_page: Page::Dashboard,
             conn_state: ConnState::Idle,
@@ -427,7 +443,15 @@ impl ControllerApp {
             settings_save_hint: String::new(),
             active_scene_id: String::new(),
             require_wow_foreground: false,
-            auto_push_summary_lcd: true,
+            auto_push_summary_lcd: initial_auto_push_lcd,
+            lcd_display_draft: initial_lcd_display,
+            lcd_display_hint: String::new(),
+            dispatch_seq: 0,
+            combat_had_dispatch: false,
+            was_in_combat: false,
+            last_lcd_summary_at: None,
+            pending_lcd_page1: None,
+            pending_lcd_page2: None,
             gather_mount_key: String::new(),
             gather_cast_ms: 2400,
             gather_runner: GatherMountRunner::new(),
@@ -487,6 +511,8 @@ impl ControllerApp {
     fn sync_settings_draft_from_active(&mut self) {
         if let Some(sum) = self.active_profile_summary() {
             self.settings_draft = Self::draft_from_summary(&sum);
+            self.lcd_display_draft = sum.lcd_display.clone();
+            self.auto_push_summary_lcd = sum.lcd_display.show_dps;
             self.cs.dirty = true;
             // AoE 提示音跟著專精的 aoe_mode.sound_enabled（Python「提示音」勾選）
             self.aoe_beep_enabled = sum.aoe_mode.sound_enabled;
@@ -775,17 +801,196 @@ impl ControllerApp {
                 summary.total, summary.duration_s, dps
             ));
         } else {
-            self.push_log("💥 本場傷害結算讀不到（遊戲把數值設成秘密值）；之後改用戰鬥紀錄檔。");
+            self.push_log("💥 本場傷害結算讀不到（遊戲把數值設成秘密值）；將改用 WoWCombatLog 補齊 LCD 結算。");
         }
+        // 實戰中每場脫戰收齊傷害結算後立即排程推播 ESP32 LCD（不再卡 !is_recording()）
+        let metrics = self.build_live_lcd_metrics(Some(&summary));
+        self.schedule_lcd_combat_summary(metrics);
+
         if let Some(path) = written {
             if !self.recorder.is_recording() {
                 let rep = analyze_fight_file(&path);
-                if summary.readable && self.auto_push_summary_lcd && self.transport.is_open() {
-                    self.push_report_to_lcd(&rep);
-                }
                 self.fight_files = list_fight_files();
                 self.selected_fight_idx = 0;
                 self.current_report = Some(rep);
+            }
+        }
+    }
+
+    /// 合併插件 `damage_strip` 與最新 `WoWCombatLog` 產出 LCD 戰鬥結算指標
+    fn build_live_lcd_metrics(&self, dmg: Option<&damage_strip::DamageSummary>) -> LcdCombatMetrics {
+        let cl = find_latest_combatlog_file()
+            .map(|p| analyze_combatlog_file(&p))
+            .filter(|c| c.error.is_none());
+        let mut m = LcdCombatMetrics::default();
+        if let Some(c) = &cl {
+            m.dps = c.dps;
+            m.total = c.total_damage;
+            m.crit_pct = c.crit_pct;
+            m.in_dodge = c.in_dodge;
+            m.in_parry = c.in_parry;
+            m.in_block = c.in_block;
+            m.interrupts = c.interrupts_done;
+            m.out_miss = c.out_miss;
+            m.top_spells = c.top_spells.clone();
+        }
+        if let Some(s) = dmg {
+            if s.readable {
+                if let Some(d) = s.dps {
+                    if d > 0.0 {
+                        m.dps = d;
+                    }
+                }
+                if s.total > 0 {
+                    m.total = s.total as f64;
+                }
+                if m.top_spells.is_empty() && !s.spells.is_empty() {
+                    m.top_spells = s
+                        .spells
+                        .iter()
+                        .take(4)
+                        .map(|sp| (format!("技能{}", sp.id), sp.amount as f64, 0))
+                        .collect();
+                }
+            }
+        }
+        m
+    }
+
+    /// 排程推播第 1 頁戰後 LCD 戰鬥結算（含去重與脫戰延遲）
+    fn schedule_lcd_combat_summary(&mut self, metrics: LcdCombatMetrics) {
+        if !self.auto_push_summary_lcd || !self.lcd_display_draft.is_summary_enabled() {
+            return;
+        }
+        let can_send =
+            self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+        if !can_send {
+            return;
+        }
+        let now = Instant::now();
+        if self
+            .last_lcd_summary_at
+            .is_some_and(|t| now.duration_since(t) < Duration::from_secs(3))
+        {
+            return;
+        }
+        let delay = Duration::from_secs(self.lcd_display_draft.summary_delay_s.clamp(0, 10) as u64);
+        self.pending_lcd_page1 = Some((now + delay, self.dispatch_seq, metrics));
+        self.pending_lcd_page2 = None;
+    }
+
+    /// 每幀檢查到期的第 1 頁／第 2 頁 LCD 戰鬥結算排程（若下一波已開打則自動取消）
+    fn poll_pending_lcd_summaries(&mut self) {
+        let now = Instant::now();
+        if let Some((due, expected_seq, _)) = &self.pending_lcd_page1 {
+            if self.dispatch_seq != *expected_seq {
+                self.pending_lcd_page1 = None;
+            } else if now >= *due {
+                let (_, seq, mut metrics) = self.pending_lcd_page1.take().unwrap();
+                // 若當下尚未讀到最新 WoWCombatLog（寫盤延遲），推播前補讀一次
+                if metrics.dps <= 0.0 || metrics.top_spells.is_empty() {
+                    let refreshed = self.build_live_lcd_metrics(None);
+                    if metrics.dps <= 0.0 {
+                        metrics.dps = refreshed.dps;
+                    }
+                    if metrics.total <= 0.0 {
+                        metrics.total = refreshed.total;
+                    }
+                    if metrics.crit_pct <= 0.0 {
+                        metrics.crit_pct = refreshed.crit_pct;
+                    }
+                    if metrics.top_spells.is_empty() {
+                        metrics.top_spells = refreshed.top_spells;
+                    }
+                    metrics.in_dodge = metrics.in_dodge.max(refreshed.in_dodge);
+                    metrics.in_parry = metrics.in_parry.max(refreshed.in_parry);
+                    metrics.in_block = metrics.in_block.max(refreshed.in_block);
+                    metrics.interrupts = metrics.interrupts.max(refreshed.interrupts);
+                    metrics.out_miss = metrics.out_miss.max(refreshed.out_miss);
+                }
+                self.push_custom_lcd_summary_now(&metrics, Some(seq));
+            }
+        }
+        if let Some((due, expected_seq, _)) = &self.pending_lcd_page2 {
+            if self.dispatch_seq != *expected_seq {
+                self.pending_lcd_page2 = None;
+            } else if now >= *due {
+                let (_, _, metrics) = self.pending_lcd_page2.take().unwrap();
+                let cmds = build_skill_summary_page_commands(&self.lcd_display_draft, &metrics);
+                if !cmds.is_empty() {
+                    let mut ok = true;
+                    for cmd in &cmds {
+                        if let Err(err) = self.transport.send_command(cmd, "LCD 技能統計") {
+                            self.push_log(format!("[LCD 第 2 頁錯誤] {}", err));
+                            ok = false;
+                            break;
+                        }
+                    }
+                    if ok {
+                        self.push_log(format!(
+                            "[LCD 結算] 已切換第 2 頁技能統計至 ESP32 LCD（{} 筆指令）。",
+                            cmds.len()
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
+    /// 立即推播第 1 頁 4 格自訂戰鬥結算，並視設定排程第 2 頁技能統計
+    pub(crate) fn push_custom_lcd_summary_now(
+        &mut self,
+        metrics: &LcdCombatMetrics,
+        guard_seq: Option<u64>,
+    ) {
+        let cmds = build_custom_combat_summary_commands(&self.lcd_display_draft, metrics);
+        if cmds.is_empty() {
+            return;
+        }
+        for cmd in &cmds {
+            if let Err(err) = self.transport.send_command(cmd, "LCD 戰鬥結算") {
+                self.lcd_display_hint = format!("推播 LCD 結算失敗：{}", err);
+                self.push_log(format!("[LCD 結算錯誤] {}", err));
+                return;
+            }
+        }
+        self.last_lcd_summary_at = Some(Instant::now());
+        self.lcd_display_hint = format!("已推播第 1 頁戰鬥結算至 ESP32 LCD（{} 筆指令）。", cmds.len());
+        self.push_log(format!("[LCD 結算] {}", self.lcd_display_hint));
+
+        let norm = self.lcd_display_draft.normalized();
+        if norm.show_skill_summary && norm.skill_summary_mode != "off" && !metrics.top_spells.is_empty() {
+            let dur = Duration::from_secs(norm.summary_duration_s.clamp(2, 30) as u64);
+            let seq = guard_seq.unwrap_or(self.dispatch_seq);
+            self.pending_lcd_page2 = Some((Instant::now() + dur, seq, metrics.clone()));
+        }
+    }
+
+    /// 無損儲存目前角色的 LCD 戰鬥資訊設定至 `python/config.json`
+    pub(crate) fn save_lcd_display_config(&mut self) {
+        let Some(cfg_path) = self.loaded_config.source_path.clone() else {
+            self.lcd_display_hint = "找不到 python/config.json，無法儲存。".to_owned();
+            return;
+        };
+        let Some(bdir) = backup_directory() else {
+            self.lcd_display_hint = "找不到 backups 目錄，為確保安全已中止寫入。".to_owned();
+            return;
+        };
+        let norm = self.lcd_display_draft.normalized();
+        self.lcd_display_draft = norm.clone();
+        self.auto_push_summary_lcd = norm.show_dps;
+        match config::save_lcd_display_safely(&cfg_path, &bdir, &self.selected_profile, &norm) {
+            Ok(backup) => {
+                self.loaded_config = load_default_config();
+                self.lcd_display_hint = format!(
+                    "已安全儲存 LCD 戰鬥資訊設定（備份：{}）。",
+                    backup.file_name().and_then(|n| n.to_str()).unwrap_or("backup")
+                );
+                self.push_log(format!("[LCD 設定] {}", self.lcd_display_hint));
+            }
+            Err(err) => {
+                self.lcd_display_hint = format!("儲存失敗：{}", err);
+                self.push_log(format!("[LCD 設定錯誤] {}", err));
             }
         }
     }
@@ -930,12 +1135,24 @@ impl ControllerApp {
                 .find(|n| n.name == "Node_Combat")
                 .map(|n| n.matched)
                 .or_else(|| snap.decision.as_ref().map(|d| d.node_target));
+            let in_combat_now = active.unwrap_or(false);
+            // 偵測脫戰（true -> false）且該波有送鍵：備援排程 LCD 戰後結算（避免未啟用 damage_strip 時漏推播）
+            if self.was_in_combat && !in_combat_now && self.combat_had_dispatch {
+                self.combat_had_dispatch = false;
+                if self.pending_lcd_page1.is_none() {
+                    let metrics = self.build_live_lcd_metrics(None);
+                    self.schedule_lcd_combat_summary(metrics);
+                }
+            }
+            self.was_in_combat = in_combat_now;
             self.recorder.record_frame_throttled(active, diagnostics::is_moving());
             self.diag.scan(&snap.node_states, snap.decision.as_ref());
         }
         // 按鍵已由戰鬥執行緒直接送出，這裡只做記錄
         for out in self.vision.poll_dispatches(64) {
             let cmd = &out.cmd;
+            self.dispatch_seq = self.dispatch_seq.wrapping_add(1);
+            self.combat_had_dispatch = true;
             self.diag.dispatch(cmd, &out.result);
             match &out.result {
                 Ok(_) => self.recorder.record_dispatch(&cmd.node_name, &cmd.key, true),
@@ -1318,6 +1535,7 @@ impl eframe::App for ControllerApp {
         self.poll_transport_events();
         self.poll_vision_and_f8_events();
         self.poll_damage_strip();
+        self.poll_pending_lcd_summaries();
         self.poll_loot();
         self.sync_lcd_identity_if_needed();
         let _ = self.lan_discoverer.poll();

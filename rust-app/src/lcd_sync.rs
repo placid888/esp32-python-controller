@@ -177,6 +177,206 @@ pub fn combat_summary_commands(
     cmds
 }
 
+/// 4 格全螢幕戰鬥結算可選項目（與 Python `lcd_settings.LCD_SUMMARY_ITEMS` 完全一致）
+pub const LCD_SUMMARY_SLOT_CHOICES: &[(&str, &str)] = &[
+    ("none", "不顯示"),
+    ("dps", "每秒傷害 (DPS)"),
+    ("total", "總傷害 (TOT)"),
+    ("crit_pct", "爆擊率 (CRT%)"),
+    ("in_dodge", "被閃躲 (DOD)"),
+    ("in_parry", "被招架 (PAR)"),
+    ("in_block", "被格檔 (BLK)"),
+    ("interrupts", "斷法數 (INT)"),
+    ("out_miss", "未命中 (MIS)"),
+];
+
+/// 第 2 頁技能統計模式（與 Python `lcd_settings.LCD_SKILL_SUMMARY_MODES` 完全一致）
+pub const LCD_SKILL_SUMMARY_MODES: &[(&str, &str)] = &[
+    ("off", "不顯示第 2 頁"),
+    ("count_dmg", "技能＋次數＋傷害"),
+    ("count", "技能＋次數"),
+    ("dmg", "技能＋傷害"),
+];
+
+pub fn summary_slot_label(key: &str) -> &'static str {
+    LCD_SUMMARY_SLOT_CHOICES
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, l)| *l)
+        .unwrap_or("不顯示")
+}
+
+pub fn skill_summary_mode_label(key: &str) -> &'static str {
+    LCD_SKILL_SUMMARY_MODES
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, l)| *l)
+        .unwrap_or("技能＋次數＋傷害")
+}
+
+/// 統一的戰後 LCD 推播指標（可由插件 `damage_strip` 與 `WoWCombatLog` 合併組成）
+#[derive(Debug, Clone, Default)]
+pub struct LcdCombatMetrics {
+    pub dps: f64,
+    pub total: f64,
+    pub crit_pct: f64,
+    pub in_dodge: u32,
+    pub in_parry: u32,
+    pub in_block: u32,
+    pub interrupts: u32,
+    pub out_miss: u32,
+    pub top_spells: Vec<(String, f64, u32)>, // (技能名, 總傷害, 命中次數)
+}
+
+fn short_num(v: f64) -> String {
+    if v >= 1_000_000.0 {
+        format!("{:.1}M", v / 1_000_000.0)
+    } else if v >= 1_000.0 {
+        format!("{:.1}K", v / 1_000.0)
+    } else {
+        format!("{:.0}", v.max(0.0))
+    }
+}
+
+fn truncate_chars(s: &str, max_chars: usize) -> String {
+    s.chars().take(max_chars).collect()
+}
+
+/// 依 `LcdDisplayConfig` 產生第 1 頁「4 格自訂戰鬥結算」UDP 指令清單；若關閉或無資料則回傳空集合
+pub fn build_custom_combat_summary_commands(
+    cfg: &crate::config::LcdDisplayConfig,
+    m: &LcdCombatMetrics,
+) -> Vec<Value> {
+    let norm = cfg.normalized();
+    if !norm.is_summary_enabled() {
+        return Vec::new();
+    }
+    let mut zh_items: Vec<(String, &'static str)> = Vec::new();
+    let mut ascii_lines: Vec<String> = Vec::new();
+    let mut seen: Vec<&str> = Vec::new();
+
+    for slot in norm.slots() {
+        if slot == "none" || seen.contains(&slot) {
+            continue;
+        }
+        let formatted: Option<(String, &'static str, String)> = match slot {
+            "dps" if m.dps > 0.0 => {
+                let v = short_num(m.dps);
+                Some((format!("秒傷 {}", v), "#22C55E", format!("DPS:{}", v)))
+            }
+            "total" => {
+                let v = short_num(m.total);
+                Some((format!("總傷 {}", v), "#38BDF8", format!("TOT:{}", v)))
+            }
+            "crit_pct" => Some((
+                format!("爆擊 {:.0}%", m.crit_pct),
+                "#FACC15",
+                format!("CRT:{:.0}%", m.crit_pct),
+            )),
+            "in_dodge" => Some((
+                format!("閃躲 {}", m.in_dodge),
+                "#F472B6",
+                format!("DOD:{}", m.in_dodge),
+            )),
+            "in_parry" => Some((
+                format!("招架 {}", m.in_parry),
+                "#FB923C",
+                format!("PAR:{}", m.in_parry),
+            )),
+            "in_block" => Some((
+                format!("格檔 {}", m.in_block),
+                "#A78BFA",
+                format!("BLK:{}", m.in_block),
+            )),
+            "interrupts" => Some((
+                format!("斷法 {}", m.interrupts),
+                "#2DD4BF",
+                format!("INT:{}", m.interrupts),
+            )),
+            "out_miss" => Some((
+                format!("未中 {}", m.out_miss),
+                "#94A3B8",
+                format!("MIS:{}", m.out_miss),
+            )),
+            _ => None,
+        };
+        if let Some((zh, col, asc)) = formatted {
+            seen.push(slot);
+            zh_items.push((zh, col));
+            ascii_lines.push(asc);
+        }
+    }
+    if zh_items.is_empty() {
+        return Vec::new();
+    }
+    let dur_ms = (norm.summary_duration_s * 1000).clamp(2000, 30_000);
+    combat_summary_commands(&zh_items, &ascii_lines, "戰鬥結算", dur_ms)
+}
+
+/// 依 `LcdDisplayConfig` 產生第 2 頁「前 4 招技能統計／傷害」UDP 指令清單；若關閉或無技能則回傳空集合
+pub fn build_skill_summary_page_commands(
+    cfg: &crate::config::LcdDisplayConfig,
+    m: &LcdCombatMetrics,
+) -> Vec<Value> {
+    let norm = cfg.normalized();
+    if !norm.show_skill_summary || norm.skill_summary_mode == "off" || m.top_spells.is_empty() {
+        return Vec::new();
+    }
+    let colors = ["#22C55E", "#38BDF8", "#FACC15", "#F472B6"];
+    let non_swing: Vec<&(String, f64, u32)> = m
+        .top_spells
+        .iter()
+        .filter(|(n, _, _)| n != "普通攻擊")
+        .collect();
+    let picked: Vec<&(String, f64, u32)> = if non_swing.is_empty() {
+        m.top_spells.iter().take(4).collect()
+    } else {
+        non_swing.into_iter().take(4).collect()
+    };
+
+    let mut zh_items: Vec<(String, &'static str)> = Vec::new();
+    let mut ascii_lines: Vec<String> = Vec::new();
+    for (idx, (name, dmg, hits)) in picked.iter().enumerate() {
+        if *hits == 0 && *dmg <= 0.0 {
+            continue;
+        }
+        let txt = match norm.skill_summary_mode.as_str() {
+            "count_dmg" => {
+                if *hits > 0 {
+                    format!("{} ×{} {}", truncate_chars(name, 3), hits, short_num(*dmg))
+                } else {
+                    format!("{} {}", truncate_chars(name, 4), short_num(*dmg))
+                }
+            }
+            "dmg" => format!("{} {}", truncate_chars(name, 4), short_num(*dmg)),
+            _ => {
+                if *hits > 0 {
+                    format!("{} ×{}", truncate_chars(name, 5), hits)
+                } else {
+                    format!("{} {}", truncate_chars(name, 4), short_num(*dmg))
+                }
+            }
+        };
+        let asc = if *hits > 0 {
+            format!("S{}:{}", idx + 1, hits)
+        } else {
+            format!("S{}:{}", idx + 1, short_num(*dmg))
+        };
+        zh_items.push((txt, colors[idx % colors.len()]));
+        ascii_lines.push(asc);
+    }
+    if zh_items.is_empty() {
+        return Vec::new();
+    }
+    let title = if norm.skill_summary_mode == "dmg" {
+        "技能傷害"
+    } else {
+        "技能統計"
+    };
+    let dur_ms = (norm.summary_duration_s * 1000).clamp(2000, 30_000);
+    combat_summary_commands(&zh_items, &ascii_lines, title, dur_ms)
+}
+
 /// 將 `#RRGGBB` 轉換為 RGB 三元組（供 egui ST7789 預覽畫布使用）
 pub fn parse_hex_rgb(hex: &str) -> (u8, u8, u8) {
     let s = hex.trim().trim_start_matches('#');
@@ -572,5 +772,40 @@ mod tests {
         for c in &cmds {
             assert!(c.to_string().len() <= 1024);
         }
+    }
+
+    #[test]
+    fn custom_summary_and_skill_page_respect_config_and_packet_limit() {
+        let mut cfg = crate::config::LcdDisplayConfig::default();
+        let metrics = LcdCombatMetrics {
+            dps: 125_400.0,
+            total: 1_500_000.0,
+            crit_pct: 42.0,
+            in_dodge: 3,
+            interrupts: 2,
+            top_spells: vec![
+                ("邪惡攻擊".to_owned(), 620_000.0, 24),
+                ("剔骨".to_owned(), 410_000.0, 8),
+            ],
+            ..Default::default()
+        };
+        let p1 = build_custom_combat_summary_commands(&cfg, &metrics);
+        assert_eq!(p1.len(), 6);
+        assert_eq!(p1[5]["duration_ms"], 6000);
+        for c in &p1 {
+            assert!(c.to_string().len() <= 1024);
+        }
+
+        let p2 = build_skill_summary_page_commands(&cfg, &metrics);
+        assert_eq!(p2.len(), 6);
+        assert_eq!(p2[5]["action"], "combat_summary");
+        for c in &p2 {
+            assert!(c.to_string().len() <= 1024);
+        }
+
+        cfg.show_dps = false;
+        assert!(build_custom_combat_summary_commands(&cfg, &metrics).is_empty());
+        cfg.skill_summary_mode = "off".to_owned();
+        assert!(build_skill_summary_page_commands(&cfg, &metrics).is_empty());
     }
 }

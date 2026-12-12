@@ -24,6 +24,10 @@ pub struct WowCombatLogSummary {
     pub crit_hits: u64,
     pub crit_pct: f64,
     pub interrupts_done: u32,
+    pub in_dodge: u32,
+    pub in_parry: u32,
+    pub in_block: u32,
+    pub out_miss: u32,
     pub top_spells: Vec<(String, f64, u32)>, // (技能名稱, 總傷害, 命中次數)
     pub error: Option<String>,
 }
@@ -141,10 +145,15 @@ fn split_csv_fields(line: &str) -> Vec<String> {
 struct ParsedEvent {
     ts: f64,
     source_name: String,
+    dest_name: String,
     spell_name: String,
     damage: f64,
     is_crit: bool,
     is_interrupt: bool,
+    in_dodge: bool,
+    in_parry: bool,
+    in_block: bool,
+    out_miss: bool,
 }
 
 /// 純文字解析 `WoWCombatLog` 並萃取最後一場戰鬥摘要（便於單元測試與實機共用）
@@ -169,48 +178,109 @@ pub fn analyze_combatlog_text(text: &str) -> WowCombatLogSummary {
         }
         let ev = fields[0].as_str();
         let src_guid = fields[1].as_str();
-        // 僅統計玩家本人或寵物事件（Player- / Pet-）
-        if !(src_guid.starts_with("Player-") || src_guid.starts_with("Pet-")) {
+        let dst_guid = fields.get(5).map(|s| s.as_str()).unwrap_or("");
+        let is_src_player = src_guid.starts_with("Player-") || src_guid.starts_with("Pet-");
+        let is_dst_player = dst_guid.starts_with("Player-");
+        if !is_src_player && !is_dst_player {
             continue;
         }
         let src_name = fields[2].clone();
+        let dst_name = fields.get(6).cloned().unwrap_or_default();
 
         match ev {
-            "SPELL_DAMAGE" | "SPELL_PERIODIC_DAMAGE" | "RANGE_DAMAGE" => {
+            "SPELL_DAMAGE" | "SPELL_PERIODIC_DAMAGE" | "RANGE_DAMAGE" if is_src_player => {
                 // 標準格式：spellName 在 index 10；先進日誌含 16 個前綴欄位，傷害數值位在尾端倒數區間
                 let spell_name = fields.get(10).cloned().unwrap_or_else(|| "技能".to_owned());
                 if let Some((dmg, crit)) = extract_damage_and_crit(&fields, 12) {
                     events.push(ParsedEvent {
                         ts,
                         source_name: src_name,
+                        dest_name: dst_name,
                         spell_name,
                         damage: dmg,
                         is_crit: crit,
                         is_interrupt: false,
+                        in_dodge: false,
+                        in_parry: false,
+                        in_block: false,
+                        out_miss: false,
                     });
                 }
             }
-            "SWING_DAMAGE" => {
+            "SWING_DAMAGE" if is_src_player => {
                 if let Some((dmg, crit)) = extract_damage_and_crit(&fields, 9) {
                     events.push(ParsedEvent {
                         ts,
                         source_name: src_name,
+                        dest_name: dst_name,
                         spell_name: "普通攻擊".to_owned(),
                         damage: dmg,
                         is_crit: crit,
                         is_interrupt: false,
+                        in_dodge: false,
+                        in_parry: false,
+                        in_block: false,
+                        out_miss: false,
                     });
                 }
             }
-            "SPELL_INTERRUPT" => {
+            "SPELL_INTERRUPT" if is_src_player => {
                 events.push(ParsedEvent {
                     ts,
                     source_name: src_name,
+                    dest_name: dst_name,
                     spell_name: String::new(),
                     damage: 0.0,
                     is_crit: false,
                     is_interrupt: true,
+                    in_dodge: false,
+                    in_parry: false,
+                    in_block: false,
+                    out_miss: false,
                 });
+            }
+            "SWING_MISSED" | "SPELL_MISSED" | "RANGE_MISSED" => {
+                let min_idx = if ev == "SWING_MISSED" { 9 } else { 12 };
+                let miss_type = fields
+                    .iter()
+                    .skip(min_idx)
+                    .find(|f| {
+                        matches!(
+                            f.as_str(),
+                            "DODGE" | "PARRY" | "BLOCK" | "MISS" | "IMMUNE" | "EVADE" | "RESIST"
+                        )
+                    })
+                    .map(|s| s.as_str())
+                    .unwrap_or("");
+                if is_dst_player && matches!(miss_type, "DODGE" | "PARRY" | "BLOCK") {
+                    events.push(ParsedEvent {
+                        ts,
+                        source_name: src_name,
+                        dest_name: dst_name,
+                        spell_name: String::new(),
+                        damage: 0.0,
+                        is_crit: false,
+                        is_interrupt: false,
+                        in_dodge: miss_type == "DODGE",
+                        in_parry: miss_type == "PARRY",
+                        in_block: miss_type == "BLOCK",
+                        out_miss: false,
+                    });
+                } else if is_src_player && miss_type == "MISS" {
+                    events.push(ParsedEvent {
+                        ts,
+                        source_name: src_name,
+                        dest_name: dst_name,
+                        spell_name: String::new(),
+                        damage: 0.0,
+                        is_crit: false,
+                        is_interrupt: false,
+                        in_dodge: false,
+                        in_parry: false,
+                        in_block: false,
+                        out_miss: true,
+                    });
+                }
             }
             _ => {}
         }
@@ -253,9 +323,28 @@ pub fn analyze_combatlog_text(text: &str) -> WowCombatLogSummary {
     let mut total_hits = 0u64;
     let mut crit_hits = 0u64;
     let mut interrupts_done = 0u32;
+    let mut in_dodge = 0u32;
+    let mut in_parry = 0u32;
+    let mut in_block = 0u32;
+    let mut out_miss = 0u32;
     let mut spells: BTreeMap<String, (f64, u32)> = BTreeMap::new();
 
     for ev in slice {
+        if ev.in_dodge || ev.in_parry || ev.in_block {
+            if !main_player.is_empty() && ev.dest_name != main_player {
+                continue;
+            }
+            if ev.in_dodge {
+                in_dodge += 1;
+            }
+            if ev.in_parry {
+                in_parry += 1;
+            }
+            if ev.in_block {
+                in_block += 1;
+            }
+            continue;
+        }
         if !main_player.is_empty() && ev.source_name != main_player {
             continue;
         }
@@ -267,6 +356,10 @@ pub fn analyze_combatlog_text(text: &str) -> WowCombatLogSummary {
         }
         if ev.is_interrupt {
             interrupts_done += 1;
+            continue;
+        }
+        if ev.out_miss {
+            out_miss += 1;
             continue;
         }
         if ev.damage > 0.0 {
@@ -306,6 +399,10 @@ pub fn analyze_combatlog_text(text: &str) -> WowCombatLogSummary {
         crit_hits,
         crit_pct,
         interrupts_done,
+        in_dodge,
+        in_parry,
+        in_block,
+        out_miss,
         top_spells,
         error: None,
     }

@@ -173,6 +173,138 @@ impl ControllerApp {
                     .size(11.5)
                     .color(Palette::FG_MUTED),
             );
+            ui.add_space(8.0);
+            ui.separator();
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new("📊 戰後 LCD 戰鬥資訊顯示設定（4 格自訂＋第 2 頁技能統計）")
+                    .size(13.0)
+                    .strong()
+                    .color(Palette::CYAN),
+            );
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if ui
+                    .checkbox(
+                        &mut self.lcd_display_draft.show_dps,
+                        "脫戰後自動推播戰鬥結算至 ESP32 LCD",
+                    )
+                    .changed()
+                {
+                    self.auto_push_summary_lcd = self.lcd_display_draft.show_dps;
+                }
+                ui.label(RichText::new("顯示秒數：").size(12.0).color(Palette::FG_MUTED));
+                ui.add(
+                    egui::DragValue::new(&mut self.lcd_display_draft.summary_duration_s)
+                        .range(1..=30)
+                        .suffix(" 秒"),
+                );
+                ui.label(RichText::new("脫戰延遲：").size(12.0).color(Palette::FG_MUTED));
+                ui.add(
+                    egui::DragValue::new(&mut self.lcd_display_draft.summary_delay_s)
+                        .range(0..=10)
+                        .suffix(" 秒"),
+                );
+            });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut slots = [
+                    self.lcd_display_draft.dps_slot_1.clone(),
+                    self.lcd_display_draft.dps_slot_2.clone(),
+                    self.lcd_display_draft.dps_slot_3.clone(),
+                    self.lcd_display_draft.dps_slot_4.clone(),
+                ];
+                for (idx, val) in slots.iter_mut().enumerate() {
+                    ui.label(
+                        RichText::new(format!("第{}格：", idx + 1))
+                            .size(12.0)
+                            .color(Palette::FG_MUTED),
+                    );
+                    egui::ComboBox::from_id_salt(format!("lcd_dps_slot_{}", idx + 1))
+                        .selected_text(summary_slot_label(val))
+                        .width(126.0)
+                        .show_ui(ui, |ui| {
+                            for (k, lbl) in LCD_SUMMARY_SLOT_CHOICES {
+                                ui.selectable_value(val, (*k).to_owned(), *lbl);
+                            }
+                        });
+                }
+                self.lcd_display_draft.dps_slot_1 = slots[0].clone();
+                self.lcd_display_draft.dps_slot_2 = slots[1].clone();
+                self.lcd_display_draft.dps_slot_3 = slots[2].clone();
+                self.lcd_display_draft.dps_slot_4 = slots[3].clone();
+            });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new("第 2 頁技能統計：")
+                        .size(12.0)
+                        .color(Palette::FG_MUTED),
+                );
+                egui::ComboBox::from_id_salt("lcd_skill_summary_mode_cb")
+                    .selected_text(skill_summary_mode_label(
+                        &self.lcd_display_draft.skill_summary_mode,
+                    ))
+                    .width(150.0)
+                    .show_ui(ui, |ui| {
+                        for (k, lbl) in LCD_SKILL_SUMMARY_MODES {
+                            if ui
+                                .selectable_value(
+                                    &mut self.lcd_display_draft.skill_summary_mode,
+                                    (*k).to_owned(),
+                                    *lbl,
+                                )
+                                .changed()
+                            {
+                                self.lcd_display_draft.show_skill_summary = *k != "off";
+                            }
+                        }
+                    });
+                if ui
+                    .add(
+                        egui::Button::new("💾 儲存 LCD 戰鬥資訊設定")
+                            .fill(Palette::ACCENT)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    self.save_lcd_display_config();
+                }
+                if ui
+                    .add_enabled(
+                        can_send && self.lcd_display_draft.is_summary_enabled(),
+                        egui::Button::new("📺 測試推播戰鬥結算至 LCD")
+                            .fill(Palette::BG_BTN)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    let sample = LcdCombatMetrics {
+                        dps: 125_400.0,
+                        total: 1_520_000.0,
+                        crit_pct: 38.0,
+                        in_dodge: 3,
+                        in_parry: 1,
+                        in_block: 2,
+                        interrupts: 2,
+                        out_miss: 1,
+                        top_spells: vec![
+                            ("邪惡攻擊".to_owned(), 620_000.0, 24),
+                            ("剔骨".to_owned(), 410_000.0, 8),
+                            ("偷襲".to_owned(), 210_000.0, 5),
+                            ("毒藥".to_owned(), 180_000.0, 12),
+                        ],
+                    };
+                    self.push_custom_lcd_summary_now(&sample, None);
+                }
+            });
+            if !self.lcd_display_hint.is_empty() {
+                ui.label(
+                    RichText::new(&self.lcd_display_hint)
+                        .size(11.5)
+                        .color(Palette::GREEN),
+                );
+            }
             ui.add_space(6.0);
             // Phase 14：ESP32-S3 ST7789 (240×135) 所見即所得即時預覽畫布
             ui.horizontal(|ui| {
