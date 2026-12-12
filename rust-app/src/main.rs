@@ -81,7 +81,8 @@ use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 use firmware_replies::ReplyWatch;
 use fishing::{
     cmd_fish_action, cmd_fish_config, cmd_fish_reset_stats, cmd_fish_status, cmd_fish_stop,
-    FishingConfig, FishingTelemetry, FISHING_MACROS,
+    load_fishing_ui_config, save_fishing_ui_config, FishingConfig, FishingTelemetry,
+    FishingTransition, FISHING_MACROS,
 };
 use game_reload::{ReloadPrompter, ReloadTickResult};
 use global_hotkeys::{play_aoe_beep, GlobalHotkeyEvent, GlobalHotkeyManager, HotkeyHooks};
@@ -420,7 +421,7 @@ impl ControllerApp {
             version_hint: String::new(),
             logs,
             last_frame_ms: 0.0,
-            fishing_cfg: FishingConfig::default(),
+            fishing_cfg: load_fishing_ui_config(),
             fishing_telemetry: FishingTelemetry::default(),
             fishing_hint: String::new(),
             lan_discoverer: LanDiscoverer::new(),
@@ -1391,6 +1392,99 @@ impl ControllerApp {
         payload.to_owned()
     }
 
+    /// 處理 ESP32 釣魚啟動／停止邊緣事件：依設定自動切換 Windows 喇叭與遊戲音效熱鍵
+    fn handle_fishing_transition(&mut self, tr: FishingTransition) {
+        match tr {
+            FishingTransition::Start => {
+                if self.fishing_cfg.boot_auto_audio {
+                    self.audio_devices = list_active_playback_devices();
+                    if let Some(target) = find_esp32_speaker(&self.audio_devices).cloned() {
+                        if self.audio_prev_default_id.is_none() {
+                            if let Some(cur_id) = get_default_playback_id() {
+                                if !cur_id.eq_ignore_ascii_case(&target.id) {
+                                    self.audio_prev_default_id = Some(cur_id);
+                                }
+                            }
+                        }
+                        match set_default_playback_id(&target.id) {
+                            Ok(()) => {
+                                self.audio_current_default_id = Some(target.id.clone());
+                                self.push_log(format!(
+                                    "[釣魚自動音訊] 已切換預設播放至：{}",
+                                    target.label
+                                ));
+                            }
+                            Err(err) => {
+                                self.push_log(format!("[釣魚自動音訊錯誤] 切換失敗：{}", err));
+                            }
+                        }
+                    }
+                }
+                if self.fishing_cfg.sync_game_sound && self.transport.is_open() {
+                    let hk = self.fishing_cfg.normalized().game_sound_hotkey;
+                    let _ = self
+                        .transport
+                        .send_command(&json!({ "action": "tap", "key": hk }), "Fishing.sound_on");
+                }
+            }
+            FishingTransition::Stop => {
+                if self.fishing_cfg.boot_auto_audio {
+                    if let Some(prev_id) = self.audio_prev_default_id.clone() {
+                        match set_default_playback_id(&prev_id) {
+                            Ok(()) => {
+                                self.audio_current_default_id = Some(prev_id.clone());
+                                let lbl = label_for_id(&self.audio_devices, &prev_id).to_owned();
+                                self.push_log(format!(
+                                    "[釣魚自動音訊] 釣魚結束，已還原原本播放裝置：{}",
+                                    lbl
+                                ));
+                            }
+                            Err(err) => {
+                                self.push_log(format!("[釣魚自動音訊錯誤] 還原失敗：{}", err));
+                            }
+                        }
+                    }
+                }
+                if self.fishing_cfg.sync_game_sound && self.transport.is_open() {
+                    let hk = self.fishing_cfg.normalized().game_sound_hotkey;
+                    let _ = self
+                        .transport
+                        .send_command(&json!({ "action": "tap", "key": hk }), "Fishing.sound_off");
+                }
+            }
+        }
+    }
+
+    /// 儲存釣魚設定至共享 JSON，若已連線則同步推送 `fish_config` 給 ESP32
+    pub(crate) fn save_and_push_fishing_config(&mut self, also_push: bool) {
+        let norm = self.fishing_cfg.normalized();
+        self.fishing_cfg = norm.clone();
+        let save_msg = match save_fishing_ui_config(&norm) {
+            Ok(_) => "已儲存至 uac_fishing_ui_config.json".to_owned(),
+            Err(e) => format!("存檔失敗：{}", e),
+        };
+        if also_push {
+            match cmd_fish_config(&norm) {
+                Ok(cmd) => match self.transport.send_command(&cmd, "Fishing.config") {
+                    Ok(_) => {
+                        self.fishing_hint = format!("{}，並已推送 fish_config 至 ESP32。", save_msg);
+                        self.push_log(format!("[釣魚設定] {}", self.fishing_hint));
+                    }
+                    Err(e) => {
+                        self.fishing_hint = format!("{}；但推送失敗：{}", save_msg, e);
+                        self.push_log(format!("[釣魚錯誤] {}", self.fishing_hint));
+                    }
+                },
+                Err(e) => {
+                    self.fishing_hint = format!("參數錯誤：{}", e);
+                }
+            }
+        } else {
+            self.fishing_hint = save_msg;
+            self.push_log(format!("[釣魚設定] {}", self.fishing_hint));
+        }
+    }
+
     fn poll_transport_events(&mut self) {
         let events = self.transport.poll_events(64);
         for ev in events {
@@ -1410,7 +1504,9 @@ impl ControllerApp {
                 TransportEvent::Ack { reply, received_at } => {
                     self.last_ack_at = Some(received_at);
                     self.conn_state = ConnState::Connected;
-                    let _ = self.fishing_telemetry.observe_reply(&reply);
+                    if let Some(tr) = self.fishing_telemetry.observe_reply(&reply) {
+                        self.handle_fishing_transition(tr);
+                    }
                     let obs = self.reply_watch.observe(&reply, received_at);
                     self.recorder.record_ack(
                         !obs.is_error,
