@@ -2261,7 +2261,10 @@ impl eframe::App for ControllerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ESP32 Controller — Rust 原生主控台 (Phase 17 · 100% 完整版)")
+            .with_title(format!(
+                "ESP32 Macro Controller — Rust Native v{}",
+                RUST_APP_VERSION
+            ))
             .with_inner_size([1020.0, 680.0])
             .with_min_inner_size([720.0, 480.0]),
         ..Default::default()

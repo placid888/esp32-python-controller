@@ -2017,7 +2017,9 @@ pub fn apply_class_logic(
     let cls = obj_mut(obj_mut(prof, "classes"), class_id);
     {
         let shared = obj_mut(cls, "shared");
-        if let Some(mode) = defn.default_combat_mode.as_ref().filter(|m| !m.is_empty()) {
+        // 開戰模式只在還沒設定時套用職業預設；使用者在主控台選過的「自動開戰／手動第一下」不覆蓋
+        let has_mode = shared.get("combat_mode").and_then(Value::as_str).is_some_and(|m| !m.is_empty());
+        if let Some(mode) = defn.default_combat_mode.as_ref().filter(|m| !m.is_empty() && !has_mode) {
             shared.insert("combat_mode".into(), json!(mode));
         }
         if !defn.show_hunter_mark {

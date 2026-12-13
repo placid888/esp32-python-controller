@@ -663,6 +663,7 @@ pub const LCD_THEME_PRESETS: &[LcdThemePreset] = &[
 ];
 
 /// 將 LCD 主題轉換為 ESP32 韌體 `lcd_style` UDP JSON 指令（寫入 NVS 斷電記憶）
+#[cfg(test)]
 pub fn theme_to_udp_command(theme: &LcdThemePreset) -> Value {
     json!({
         "action": "lcd_style",

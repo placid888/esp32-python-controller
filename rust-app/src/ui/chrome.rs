@@ -57,8 +57,8 @@ impl ControllerApp {
                     };
 
                     let btn = egui::Button::new(
-                        RichText::new(format!("{}  {}", tag, label))
-                            .size(13.5)
+                        RichText::new(format!("  {}  {}", tag, label))
+                            .size(13.0)
                             .strong()
                             .color(text_color),
                     )
@@ -67,7 +67,18 @@ impl ControllerApp {
                     .corner_radius(CornerRadius::same(6))
                     .min_size(Vec2::new(ui.available_width(), 36.0));
 
-                    if ui.add(btn).clicked() {
+                    let resp = ui.add(btn).on_hover_cursor(egui::CursorIcon::PointingHand);
+                    if selected {
+                        // 左側商業級亮藍高亮指示條（Accent Bar）
+                        let r = resp.rect;
+                        let bar = egui::Rect::from_min_size(
+                            egui::pos2(r.left() + 2.5, r.top() + 7.0),
+                            Vec2::new(3.5, r.height() - 14.0),
+                        );
+                        ui.painter()
+                            .rect_filled(bar, CornerRadius::same(2), Palette::CYAN);
+                    }
+                    if resp.clicked() {
                         self.active_page = page;
                     }
                     ui.add_space(2.0);

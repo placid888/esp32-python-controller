@@ -72,32 +72,30 @@ impl ControllerApp {
 
         // 卡片 1：DXGI 高速截圖與即時效能監控
         card_frame().show(ui, |ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new("DXGI 高速截圖與即時效能監控（僅讀取螢幕、不送出按鍵）")
                         .size(14.0)
                         .strong()
                         .color(Palette::FG),
                 );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if self.vision.is_running() {
-                        let stop_btn = egui::Button::new(
-                            RichText::new("停止視覺監控").strong().color(Color32::WHITE),
-                        )
-                        .fill(Palette::RED);
-                        if ui.add(stop_btn).clicked() {
-                            self.stop_vision_monitor();
-                        }
-                    } else {
-                        let start_btn = egui::Button::new(
-                            RichText::new("啟動即時視覺監控").strong().color(Color32::WHITE),
-                        )
-                        .fill(Palette::ACCENT);
-                        if ui.add_enabled(!active_nodes.is_empty(), start_btn).clicked() {
-                            self.start_vision_monitor();
-                        }
+                if self.vision.is_running() {
+                    let stop_btn = egui::Button::new(
+                        RichText::new("停止視覺監控").strong().color(Color32::WHITE),
+                    )
+                    .fill(Palette::RED);
+                    if ui.add(stop_btn).clicked() {
+                        self.stop_vision_monitor();
                     }
-                });
+                } else {
+                    let start_btn = egui::Button::new(
+                        RichText::new("啟動即時視覺監控").strong().color(Color32::WHITE),
+                    )
+                    .fill(Palette::ACCENT);
+                    if ui.add_enabled(!active_nodes.is_empty(), start_btn).clicked() {
+                        self.start_vision_monitor();
+                    }
+                }
             });
             ui.add_space(8.0);
 
@@ -156,49 +154,49 @@ impl ControllerApp {
 
         // 卡片 2：F8 全域採色校準
         card_frame().show(ui, |ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new("F8 全域座標與顏色採集校準")
                         .size(14.0)
                         .strong()
                         .color(Palette::FG),
                 );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .button("🔬 離線 WA 測試")
-                        .on_hover_text("在指定螢幕座標顯示置頂純色方塊，不開魔獸也能測採色與送鍵")
-                        .clicked()
-                    {
-                        self.wa_sim_open();
-                    }
-                    let running_f8 = self.f8_listener.is_running();
-                    let label = if running_f8 {
-                        "停止 F8 採集"
-                    } else {
-                        "啟用 F8 全域採集"
-                    };
-                    let fill = if running_f8 {
-                        Palette::RED
-                    } else {
-                        Palette::ACCENT
-                    };
-                    if ui
-                        .add(
-                            egui::Button::new(RichText::new(label).strong().color(Color32::WHITE))
-                                .fill(fill),
-                        )
-                        .clicked()
-                    {
-                        self.toggle_f8_capture();
-                    }
-                });
+                let running_f8 = self.f8_listener.is_running();
+                let label = if running_f8 {
+                    "停止 F8 採集"
+                } else {
+                    "啟用 F8 全域採集"
+                };
+                let fill = if running_f8 {
+                    Palette::RED
+                } else {
+                    Palette::ACCENT
+                };
+                if ui
+                    .add(
+                        egui::Button::new(RichText::new(label).strong().color(Color32::WHITE))
+                            .fill(fill),
+                    )
+                    .clicked()
+                {
+                    self.toggle_f8_capture();
+                }
+                if ui
+                    .button("🔬 離線 WA 測試")
+                    .on_hover_text("在指定螢幕座標顯示置頂純色方塊，不開魔獸也能測採色與送鍵")
+                    .clicked()
+                {
+                    self.wa_sim_open();
+                }
             });
             ui.add_space(6.0);
 
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new("校準目標節點：").color(Palette::FG_MUTED));
                 let f8_label = crate::zh::node(&self.f8_selected_node);
                 egui::ComboBox::from_id_salt("f8_node_selector")
+                    .width(190.0)
+                    .truncate()
                     .selected_text(if self.f8_selected_node.is_empty() {
                         "（無啟用節點）"
                     } else {
@@ -215,12 +213,12 @@ impl ControllerApp {
                 } else {
                     Palette::FG_MUTED
                 };
-                ui.label(RichText::new(&self.f8_status_hint).size(12.0).color(state_color));
+                ui.add(egui::Label::new(RichText::new(&self.f8_status_hint).size(12.0).color(state_color)).wrap());
             });
 
             if let Some((sx, sy, (sr, sg, sb))) = self.f8_last_sample {
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     let swatch = Color32::from_rgb(sr, sg, sb);
                     let (rect, _) =
                         ui.allocate_exact_size(Vec2::new(22.0, 22.0), egui::Sense::hover());
@@ -249,7 +247,7 @@ impl ControllerApp {
                 });
 
                 ui.add_space(6.0);
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if ui
                         .add_enabled(
                             !self.f8_selected_node.is_empty(),
@@ -385,11 +383,14 @@ impl ControllerApp {
                 return;
             }
 
-            egui::Grid::new("skills_live_nodes_grid")
-                .num_columns(6)
-                .spacing([14.0, 6.0])
-                .striped(true)
+            egui::ScrollArea::horizontal()
+                .id_salt("skills_nodes_hscroll")
                 .show(ui, |ui| {
+                    egui::Grid::new("skills_live_nodes_grid")
+                        .num_columns(6)
+                        .spacing([14.0, 6.0])
+                        .striped(true)
+                        .show(ui, |ui| {
                     for h in [
                         "節點名稱",
                         "座標 / 取樣",
@@ -469,78 +470,77 @@ impl ControllerApp {
                         }
                     }
                 });
+                });
         });
 
         ui.add_space(10.0);
 
         // 卡片 4：魔獸 /eab SavedVariables 唯讀同步摘要（Phase 4）
         card_frame().show(ui, |ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new("魔獸 /eab SavedVariables 唯讀讀取（ESP32AssistBlocks.lua）")
                         .size(14.0)
                         .strong()
                         .color(Palette::FG),
                 );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("重新掃描 /eab 存檔").clicked() {
-                        self.refresh_eab_summary();
-                        self.push_log("[/eab 同步] 已重新掃描本機魔獸 SavedVariables。");
-                    }
-                    let sync_btn = egui::Button::new(
-                        RichText::new("一鍵同步 /eab 座標至 config.json（自動備份）")
-                            .strong()
-                            .color(Color32::WHITE),
+                let sync_btn = egui::Button::new(
+                    RichText::new("一鍵同步 /eab 座標至 config.json（自動備份）")
+                        .strong()
+                        .color(Color32::WHITE),
+                )
+                .fill(Palette::ACCENT);
+                if ui
+                    .add_enabled(
+                        self.eab_summary.error.is_none() && !self.eab_summary.nodes.is_empty(),
+                        sync_btn,
                     )
-                    .fill(Palette::ACCENT);
-                    if ui
-                        .add_enabled(
-                            self.eab_summary.error.is_none() && !self.eab_summary.nodes.is_empty(),
-                            sync_btn,
-                        )
-                        .clicked()
+                    .clicked()
+                {
+                    if let (Some(cfg_path), Some(bdir)) =
+                        (self.loaded_config.source_path.clone(), backup_directory())
                     {
-                        if let (Some(cfg_path), Some(bdir)) =
-                            (self.loaded_config.source_path.clone(), backup_directory())
-                        {
-                            let patches: Vec<NodePatch> = self
-                                .eab_summary
-                                .nodes
-                                .iter()
-                                .map(|n| NodePatch {
-                                    name: n.name.clone(),
-                                    x: n.x,
-                                    y: n.y,
-                                    rgb: None,
-                                    enabled: Some(n.enabled),
-                                })
-                                .collect();
-                            match save_node_patches_safely(
-                                &cfg_path,
-                                &bdir,
-                                &self.selected_profile,
-                                &patches,
-                            ) {
-                                Ok((bak, cnt)) => {
-                                    self.session_node_overrides.clear();
-                                    self.reload_config();
-                                    self.backup_files = list_backups();
-                                    self.push_log(format!(
-                                        "[/eab 同步完成] 已無損更新 {} 個節點座標；自動備份於 {}",
-                                        cnt,
-                                        bak.display()
-                                    ));
-                                    if self.vision.is_running() && !self.vision.is_combat_running() {
-                                        self.start_vision_monitor();
-                                    }
+                        let patches: Vec<NodePatch> = self
+                            .eab_summary
+                            .nodes
+                            .iter()
+                            .map(|n| NodePatch {
+                                name: n.name.clone(),
+                                x: n.x,
+                                y: n.y,
+                                rgb: None,
+                                enabled: Some(n.enabled),
+                            })
+                            .collect();
+                        match save_node_patches_safely(
+                            &cfg_path,
+                            &bdir,
+                            &self.selected_profile,
+                            &patches,
+                        ) {
+                            Ok((bak, cnt)) => {
+                                self.session_node_overrides.clear();
+                                self.reload_config();
+                                self.backup_files = list_backups();
+                                self.push_log(format!(
+                                    "[/eab 同步完成] 已無損更新 {} 個節點座標；自動備份於 {}",
+                                    cnt,
+                                    bak.display()
+                                ));
+                                if self.vision.is_running() && !self.vision.is_combat_running() {
+                                    self.start_vision_monitor();
                                 }
-                                Err(e) => {
-                                    self.push_log(format!("[/eab 同步失敗] {}", e));
-                                }
+                            }
+                            Err(e) => {
+                                self.push_log(format!("[/eab 同步失敗] {}", e));
                             }
                         }
                     }
-                });
+                }
+                if ui.button("重新掃描 /eab 存檔").clicked() {
+                    self.refresh_eab_summary();
+                    self.push_log("[/eab 同步] 已重新掃描本機魔獸 SavedVariables。");
+                }
             });
             ui.add_space(6.0);
 

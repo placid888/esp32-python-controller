@@ -654,7 +654,11 @@ pub fn apply_draft(root: &mut Map<String, Value>, profile: &str, data: &Value, s
             cls.insert("shared".into(), json!({}));
         }
         let mode = draft.get("combat_mode").filter(|v| truthy(Some(v))).cloned().unwrap_or(json!("manual_first_hit"));
-        cls["shared"].as_object_mut().ok_or("shared 格式錯誤")?.insert("combat_mode".into(), mode);
+        // 使用者選過的開戰模式不覆蓋，只在還沒設定時寫入流派預設
+        let shared = cls["shared"].as_object_mut().ok_or("shared 格式錯誤")?;
+        if !shared.get("combat_mode").and_then(Value::as_str).is_some_and(|m| !m.is_empty()) {
+            shared.insert("combat_mode".into(), mode);
+        }
         let sp = cls
             .get_mut("specs")
             .and_then(|s| s.get_mut(&sp_id))

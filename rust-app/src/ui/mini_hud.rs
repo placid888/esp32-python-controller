@@ -17,11 +17,15 @@ impl ControllerApp {
             .with_title("ESP32 迷你控制列")
             .with_decorations(false)
             .with_always_on_top()
-            .with_resizable(false)
+            .with_resizable(true)
+            .with_min_inner_size([90.0, 26.0])
             .with_taskbar(false)
             .with_inner_size([width, height]);
 
         ctx.show_viewport_immediate(vp_id, builder, |hud_ctx, _class| {
+            // 依目前視窗大小等比例縮放文字（拖右下角調整大小時跟著變大變小）
+            let cur = hud_ctx.input(|i| i.viewport().inner_rect).map(|r| r.size());
+            let s = cur.map(|c| (c.x / width).min(c.y / height)).unwrap_or(1.0).clamp(0.6, 2.5);
             let running = self.vision.is_combat_running();
             let is_dry = self.transport.output_mode() == OutputMode::DryRun;
             let aoe_on = self.vision.is_aoe_active();
@@ -47,15 +51,20 @@ impl ControllerApp {
                         .inner_margin(egui::Margin::symmetric(6, 5)),
                 )
                 .show(hud_ctx, |ui| {
-                    ui.horizontal(|ui| {
+                    // 整個視窗空白處都能按住拖曳移動（按鈕仍可正常點）
+                    let bg = ui.interact(ui.max_rect(), egui::Id::new("mini_hud_bg_drag"), egui::Sense::click_and_drag());
+                    if bg.drag_started() || bg.is_pointer_button_down_on() && hud_ctx.input(|i| i.pointer.is_decidedly_dragging()) {
+                        hud_ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                    }
+                    ui.horizontal_wrapped(|ui| {
                         // 左側拖曳把手（按住拖曳移動懸浮列）
                         let grip = ui.add(
                             egui::Label::new(
-                                RichText::new("☰").size(13.0).strong().color(Palette::FG_MUTED),
+                                RichText::new("☰").size(13.0 * s).strong().color(Palette::FG_MUTED),
                             )
                             .sense(egui::Sense::drag()),
                         );
-                        if grip.drag_started() {
+                        if grip.drag_started() || grip.is_pointer_button_down_on() {
                             hud_ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
                         }
 
@@ -63,7 +72,7 @@ impl ControllerApp {
                             .add(
                                 egui::Button::new(
                                     RichText::new(mon_text)
-                                        .size(11.5)
+                                        .size(11.5 * s)
                                         .strong()
                                         .color(Color32::WHITE),
                                 )
@@ -86,7 +95,7 @@ impl ControllerApp {
                                 .add(
                                     egui::Button::new(
                                         RichText::new(aoe_btn_txt)
-                                            .size(11.0)
+                                            .size(11.0 * s)
                                             .color(Color32::WHITE),
                                     )
                                     .fill(aoe_btn_bg)
@@ -109,7 +118,7 @@ impl ControllerApp {
                                         .add(
                                             egui::Button::new(
                                                 RichText::new(sc.short_label)
-                                                    .size(10.5)
+                                                    .size(10.5 * s)
                                                     .color(Color32::WHITE),
                                             )
                                             .fill(if is_cur {
@@ -130,7 +139,7 @@ impl ControllerApp {
                                 .add(
                                     egui::Button::new(
                                         RichText::new("⟳ 重載")
-                                            .size(10.5)
+                                            .size(10.5 * s)
                                             .color(Color32::WHITE),
                                     )
                                     .fill(if self.reload_prompter.is_pending() {
@@ -159,7 +168,7 @@ impl ControllerApp {
                                 .add(
                                     egui::Button::new(
                                         RichText::new("⛔ 急停")
-                                            .size(11.0)
+                                            .size(11.0 * s)
                                             .color(Color32::WHITE),
                                     )
                                     .fill(Palette::RED)
@@ -175,26 +184,32 @@ impl ControllerApp {
                             if ui
                                 .add(
                                     egui::Button::new(
-                                        RichText::new("×").size(11.0).color(Palette::FG_MUTED),
+                                        RichText::new("×").size(11.0 * s).color(Palette::FG_MUTED),
                                     )
                                     .frame(false),
                                 )
                                 .clicked()
                             {
                                 self.mini_hud_open = false;
+                                self.save_ui_prefs();
                             }
                             if ui
                                 .add(
                                     egui::Button::new(
-                                        RichText::new(if expanded { "◂" } else { "▸" })
-                                            .size(12.0)
+                                        RichText::new(if expanded { "－" } else { "＋" })
+                                            .size(12.0 * s)
                                             .color(Palette::FG_MUTED),
                                     )
                                     .frame(false),
                                 )
+                                .on_hover_text(if expanded { "收合成小按鈕" } else { "展開完整控制列" })
                                 .clicked()
                             {
                                 self.mini_hud_expanded = !self.mini_hud_expanded;
+                                self.save_ui_prefs();
+                                // 切換時回到該模式的預設大小（之後仍可拖右下角調整）
+                                let (w, h) = if self.mini_hud_expanded { (575.0, 68.0) } else { (155.0, 38.0) };
+                                hud_ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(w, h)));
                             }
                         });
                     });
@@ -215,14 +230,35 @@ impl ControllerApp {
                                 vsnap.avg_grab_ms
                             )
                         } else {
-                            "待命中（拖曳 ☰ 移動，點 ▶ 立即啟動戰鬥循環）".to_owned()
+                            "待命中（按住空白處拖曳移動、拖右下角調整大小，點 ▶ 啟動戰鬥循環）".to_owned()
                         };
-                        ui.label(RichText::new(status_line).size(10.5).color(Palette::FG_MUTED));
+                        ui.label(RichText::new(status_line).size(10.5 * s).color(Palette::FG_MUTED));
+                    }
+                });
+
+            // 右下角縮放把手（無邊框視窗沒有系統邊框可拉，自己畫一個）
+            egui::Area::new(egui::Id::new("mini_hud_resize_grip"))
+                .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-1.0, -1.0))
+                .order(egui::Order::Foreground)
+                .show(hud_ctx, |ui| {
+                    let (rect, resp) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), egui::Sense::drag());
+                    let col = if resp.hovered() { Palette::FG } else { Palette::FG_MUTED };
+                    for k in 0..3 {
+                        let o = 3.0 + k as f32 * 3.0;
+                        ui.painter().line_segment(
+                            [egui::pos2(rect.right() - o, rect.bottom() - 1.0), egui::pos2(rect.right() - 1.0, rect.bottom() - o)],
+                            Stroke::new(1.0_f32, col),
+                        );
+                    }
+                    let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeNwSe).on_hover_text("拖曳調整大小");
+                    if resp.drag_started() || resp.is_pointer_button_down_on() {
+                        hud_ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(egui::viewport::ResizeDirection::SouthEast));
                     }
                 });
 
             if hud_ctx.input(|i| i.viewport().close_requested()) {
                 self.mini_hud_open = false;
+                self.save_ui_prefs();
             }
         });
     }

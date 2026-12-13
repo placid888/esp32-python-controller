@@ -189,7 +189,7 @@ impl ControllerApp {
             ui.add_space(8.0);
 
             if let Some(dec) = &vsnap.decision {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     let badge = |ui: &mut egui::Ui, label: &str, ok: bool| {
                         let col = if ok { Palette::GREEN } else { Palette::FG_MUTED };
                         ui.label(
@@ -402,18 +402,16 @@ impl ControllerApp {
 
         // 卡片 2：既有 config.json 唯讀相容狀態與角色切換
         card_frame().show(ui, |ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new("既有設定檔相容（唯讀載入 python/config.json）")
                         .size(14.0)
                         .strong()
                         .color(Palette::FG),
                 );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("重新讀取設定檔").clicked() {
-                        self.reload_config();
-                    }
-                });
+                if ui.button("重新讀取設定檔").clicked() {
+                    self.reload_config();
+                }
             });
             ui.add_space(8.0);
 
@@ -433,9 +431,9 @@ impl ControllerApp {
             if let Some(sum) = &summary {
                 ui.add_space(4.0);
                 let prev_profile = self.selected_profile.clone();
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.add_sized(
-                        [170.0, 20.0],
+                        [155.0, 20.0],
                         egui::Label::new(RichText::new("角色設定檔：").color(Palette::FG_MUTED)),
                     );
                     let labels: Vec<(String, String)> = profile_names
@@ -532,54 +530,72 @@ impl ControllerApp {
                         .color(Palette::FG),
                 );
                 ui.add_space(8.0);
-                egui::Grid::new("nodes_preview_grid")
-                    .num_columns(5)
-                    .spacing([16.0, 6.0])
-                    .striped(true)
+                egui::ScrollArea::horizontal()
+                    .id_salt("dash_nodes_hscroll")
                     .show(ui, |ui| {
-                        for h in ["節點名稱", "座標 (X, Y)", "目標色 RGB", "容差", "觸發按鍵"] {
-                            ui.label(RichText::new(h).strong().color(Palette::FG_MUTED));
-                        }
-                        ui.end_row();
+                        egui::Grid::new("nodes_preview_grid")
+                            .num_columns(5)
+                            .spacing([16.0, 6.0])
+                            .striped(true)
+                            .show(ui, |ui| {
+                                for h in ["節點名稱", "座標 (X, Y)", "目標色 RGB", "容差", "觸發按鍵"] {
+                                    ui.label(RichText::new(h).strong().color(Palette::FG_MUTED));
+                                }
+                                ui.end_row();
 
-                        for (name, node) in &sum.active_nodes {
-                            ui.label(RichText::new(crate::zh::node(name)).color(Palette::FG)).on_hover_text(name);
-                            ui.label(format!("({}, {})", node.x, node.y));
-                            ui.horizontal(|ui| {
-                                let swatch = Color32::from_rgb(node.r, node.g, node.b);
-                                let (rect, _) = ui
-                                    .allocate_exact_size(Vec2::new(14.0, 14.0), egui::Sense::hover());
-                                ui.painter().rect_filled(rect, CornerRadius::same(3), swatch);
-                                ui.label(format!("({}, {}, {})", node.r, node.g, node.b));
+                                for (name, node) in &sum.active_nodes {
+                                    ui.label(RichText::new(crate::zh::node(name)).color(Palette::FG)).on_hover_text(name);
+                                    ui.label(format!("({}, {})", node.x, node.y));
+                                    ui.horizontal(|ui| {
+                                        let swatch = Color32::from_rgb(node.r, node.g, node.b);
+                                        let (rect, _) = ui
+                                            .allocate_exact_size(Vec2::new(14.0, 14.0), egui::Sense::hover());
+                                        ui.painter().rect_filled(rect, CornerRadius::same(3), swatch);
+                                        ui.label(format!("({}, {}, {})", node.r, node.g, node.b));
+                                    });
+                                    ui.label(format!("±{}", node.tolerance));
+                                    let cmd_text = match &node.command {
+                                        Some(c) if !c.key.is_empty() => crate::zh::command(&c.action, &c.key),
+                                        _ => "狀態偵測".to_owned(),
+                                    };
+                                    ui.label(RichText::new(cmd_text).color(Palette::CYAN));
+                                    ui.end_row();
+                                }
                             });
-                            ui.label(format!("±{}", node.tolerance));
-                            let cmd_text = match &node.command {
-                                Some(c) if !c.key.is_empty() => crate::zh::command(&c.action, &c.key),
-                                _ => "狀態偵測".to_owned(),
-                            };
-                            ui.label(RichText::new(cmd_text).color(Palette::CYAN));
-                            ui.end_row();
-                        }
                     });
             });
         }
 
-        // 卡片 4：即時通訊與系統紀錄
+        // 卡片 4：即時通訊與系統紀錄（語意彩色分級＋一鍵複製）
         ui.add_space(10.0);
         card_frame().show(ui, |ui| {
-            ui.horizontal(|ui| {
+            let mut want_copy_logs = false;
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
-                    RichText::new("即時通訊與系統紀錄")
+                    RichText::new(format!("即時通訊與系統紀錄（{} 筆）", self.logs.len()))
                         .size(14.0)
                         .strong()
                         .color(Palette::FG),
                 );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("清除紀錄").clicked() {
-                        self.logs.clear();
-                    }
-                });
+                if ui
+                    .add_enabled(!self.logs.is_empty(), egui::Button::new("📋 複製紀錄"))
+                    .on_hover_text("複製目前所有系統紀錄至剪貼簿")
+                    .clicked()
+                {
+                    want_copy_logs = true;
+                }
+                if ui
+                    .add_enabled(!self.logs.is_empty(), egui::Button::new("🗑 清除紀錄"))
+                    .clicked()
+                {
+                    self.logs.clear();
+                }
             });
+            if want_copy_logs {
+                let text = self.logs.iter().cloned().collect::<Vec<_>>().join("\n");
+                ui.ctx().copy_text(text);
+                self.push_log("[系統紀錄] 已複製全部通訊與系統紀錄至剪貼簿。");
+            }
             ui.add_space(6.0);
             egui::Frame::new()
                 .fill(Palette::BG_INPUT)
@@ -589,16 +605,38 @@ impl ControllerApp {
                 .show(ui, |ui| {
                     egui::ScrollArea::vertical()
                         .id_salt("udp_log_scroll")
-                        .max_height(150.0)
+                        .max_height(165.0)
                         .stick_to_bottom(true)
                         .show(ui, |ui| {
                             for line in &self.logs {
-                                ui.label(
-                                    RichText::new(line)
-                                        .size(11.5)
-                                        .monospace()
-                                        .color(Palette::FG_MUTED),
-                                );
+                                let col = if line.contains("錯誤")
+                                    || line.contains("失敗")
+                                    || line.contains("阻擋")
+                                    || line.contains("❌")
+                                {
+                                    Palette::RED
+                                } else if line.contains("警告")
+                                    || line.contains("⚠")
+                                    || line.starts_with("[DRY RUN")
+                                {
+                                    Palette::GOLD
+                                } else if line.starts_with("💥")
+                                    || line.contains("✅")
+                                    || line.starts_with("[戰鬥循環]")
+                                {
+                                    Palette::GREEN
+                                } else if line.starts_with("[LCD")
+                                    || line.starts_with("[釣魚")
+                                    || line.starts_with("🎯")
+                                    || line.starts_with("[UDP]")
+                                {
+                                    Palette::CYAN
+                                } else if line.starts_with("[ACK]") || line.starts_with("[TX ") {
+                                    Palette::FG_DISABLED
+                                } else {
+                                    Palette::FG_MUTED
+                                };
+                                ui.label(RichText::new(line).size(11.5).monospace().color(col));
                             }
                         });
                 });

@@ -4,7 +4,7 @@ use crate::*;
 
 impl ControllerApp {
     pub(crate) fn render_versions(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let refresh_btn = egui::Button::new(
                 RichText::new("重新檢查版本").strong().color(Color32::WHITE),
             )
@@ -194,13 +194,16 @@ impl ControllerApp {
                     Palette::GOLD
                 };
                 let state = if item.matched { "一致" } else { "需同步" };
-                ui.label(
-                    RichText::new(format!(
-                        "  • [{}] v{}（{}） — {}",
-                        item.flavor, item.version, state, item.path
-                    ))
-                    .size(11.5)
-                    .color(c),
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(format!(
+                            "  • [{}] v{}（{}） — {}",
+                            item.flavor, item.version, state, item.path
+                        ))
+                        .size(11.5)
+                        .color(c),
+                    )
+                    .wrap(),
                 );
             }
             if let Some(err) = &addon.error {
