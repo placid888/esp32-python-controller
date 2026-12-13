@@ -3,7 +3,7 @@
 
 use crate::class_logic::{self, Item};
 use crate::skill_calc;
-use crate::theme::{card_frame, Palette};
+use crate::theme::{card_frame, pill_choice, Palette};
 use crate::transport::OutputMode;
 use crate::ControllerApp;
 use eframe::egui::{self, Color32, RichText};
@@ -277,12 +277,11 @@ impl ControllerApp {
                     grab_level = true;
                 }
                 let mut ver = self.cl.version.clone();
-                egui::ComboBox::from_id_salt("cl_version")
-                    .selected_text(if ver == "classic" { "經典服" } else { "正式服 12.1" })
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut ver, "retail".to_owned(), "正式服 12.1");
-                        ui.selectable_value(&mut ver, "classic".to_owned(), "經典服");
-                    });
+                for (vid, vlbl) in [("retail", "正式服 12.1"), ("classic", "經典服")] {
+                    if pill_choice(ui, ver == vid, vlbl).clicked() {
+                        ver = vid.to_owned();
+                    }
+                }
                 if ver == "classic" && data.class_def(&cid).map(|c| !c.classic_available).unwrap_or(false) {
                     ui.label(RichText::new(format!("⚠ 經典服沒有{}", cls_name)).size(12.0).color(Palette::GOLD));
                 }

@@ -478,6 +478,8 @@ impl ControllerApp {
             .map(|s| s.lcd_power.clone())
             .unwrap_or_default();
         let initial_auto_push_lcd = initial_lcd_display.show_dps;
+        let ui_prefs = config::load_rust_ui_prefs();
+        vision.set_require_wow_foreground(ui_prefs.require_wow_foreground);
 
         Self {
             active_page: Page::Dashboard,
@@ -548,8 +550,8 @@ impl ControllerApp {
             prof_interval_str: PROFESSION_PRESETS[0].default_interval_ms.to_string(),
             prof_runner: BatchCraftRunner::new(),
             prof_hint: String::new(),
-            mini_hud_open: false,
-            mini_hud_expanded: true,
+            mini_hud_open: ui_prefs.mini_hud_open,
+            mini_hud_expanded: ui_prefs.mini_hud_expanded,
             lcd_theme_idx: 0,
             lcd_last_identity_key: String::new(),
             character_levels: Default::default(),
@@ -557,8 +559,8 @@ impl ControllerApp {
             settings_draft,
             settings_draft_profile,
             settings_save_hint: String::new(),
-            active_scene_id: String::new(),
-            require_wow_foreground: false,
+            active_scene_id: ui_prefs.active_scene_id,
+            require_wow_foreground: ui_prefs.require_wow_foreground,
             auto_push_summary_lcd: initial_auto_push_lcd,
             lcd_display_draft: initial_lcd_display,
             lcd_power_draft: initial_lcd_power,
@@ -584,7 +586,7 @@ impl ControllerApp {
             cal_bright_rgb: None,
             cal_result: None,
             show_guide_modal: false,
-            combat_log_keep_files: 50,
+            combat_log_keep_files: ui_prefs.combat_log_keep_files,
             hotkey_capture_slot: None,
             hotkey_capture_hint: String::new(),
             settings_pick_target: None,
@@ -651,6 +653,7 @@ impl ControllerApp {
             return;
         };
         self.active_scene_id = scene.id.to_owned();
+        self.save_ui_prefs();
 
         if scene.switch_to_fishing_tab {
             if self.vision.is_combat_running() {
@@ -1405,16 +1408,19 @@ impl ControllerApp {
             self.recorder.record_frame_throttled(active, diagnostics::is_moving());
             self.diag.scan(&snap.node_states, snap.decision.as_ref());
         }
-        // 按鍵已由戰鬥執行緒直接送出，這裡只做記錄
+        // 按鍵已由戰鬥執行緒直接送出，這裡以戰鬥執行緒送出瞬間的精確時間戳記寫入紀錄
         for out in self.vision.poll_dispatches(64) {
             let cmd = &out.cmd;
             self.dispatch_seq = self.dispatch_seq.wrapping_add(1);
             self.combat_had_dispatch = true;
             self.diag.dispatch(cmd, &out.result);
             match &out.result {
-                Ok(_) => self.recorder.record_dispatch(&cmd.node_name, &cmd.key, true),
+                Ok(_) => self
+                    .recorder
+                    .record_dispatch_at(&cmd.node_name, &cmd.key, true, out.sent_at),
                 Err(err) => {
-                    self.recorder.record_dispatch(&cmd.node_name, &cmd.key, false);
+                    self.recorder
+                        .record_dispatch_at(&cmd.node_name, &cmd.key, false, out.sent_at);
                     self.push_log(format!("[送鍵失敗 {}] {}", cmd.node_name, err));
                 }
             }
@@ -1449,6 +1455,7 @@ impl ControllerApp {
                 }
                 GlobalHotkeyEvent::ToggleMiniHud => {
                     self.mini_hud_open = !self.mini_hud_open;
+                    self.save_ui_prefs();
                     self.push_log(format!(
                         "[全域熱鍵 Ctrl+Del] 迷你控制列：{}",
                         if self.mini_hud_open { "開啟" } else { "關閉" }
@@ -1841,6 +1848,32 @@ impl ControllerApp {
         }
     }
 
+    /// 將目前個人介面偏好設定同步寫入 `python/rust_ui_prefs.json`（失敗時寫入系統日誌，不靜默吞錯）
+    pub(crate) fn save_ui_prefs(&mut self) {
+        let prefs = config::RustUiPrefs {
+            require_wow_foreground: self.require_wow_foreground,
+            combat_log_keep_files: self.combat_log_keep_files,
+            active_scene_id: self.active_scene_id.clone(),
+            mini_hud_open: self.mini_hud_open,
+            mini_hud_expanded: self.mini_hud_expanded,
+        };
+        if let Err(err) = config::save_rust_ui_prefs(&prefs) {
+            self.push_log(format!("[偏好設定警告] 無法儲存 rust_ui_prefs.json：{}", err));
+        }
+    }
+
+    /// 以 Windows 檔案總管開啟指定資料夾（若目錄尚未建立則先自動建立）
+    pub(crate) fn open_folder_in_explorer(&mut self, dir: &std::path::Path, label: &str) {
+        if let Err(err) = std::fs::create_dir_all(dir) {
+            self.push_log(format!("[開啟目錄錯誤] 無法建立 {} ({})：{}", label, dir.display(), err));
+            return;
+        }
+        match std::process::Command::new("explorer.exe").arg(dir).spawn() {
+            Ok(_) => self.push_log(format!("[開啟目錄] 已打開 {}：{}", label, dir.display())),
+            Err(err) => self.push_log(format!("[開啟目錄錯誤] 無法開啟檔案總管：{}", err)),
+        }
+    }
+
     fn poll_transport_events(&mut self) {
         let events = self.transport.poll_events(64);
         for ev in events {
@@ -1869,13 +1902,14 @@ impl ControllerApp {
                         }
                     }
                     let obs = self.reply_watch.observe(&reply, received_at);
-                    self.recorder.record_ack(
+                    self.recorder.record_ack_at(
                         !obs.is_error,
                         if obs.is_error {
                             Some(obs.text.as_str())
                         } else {
                             None
                         },
+                        received_at,
                     );
                     if obs.is_error {
                         self.push_log(format!("[ESP32 錯誤] {}", obs.text));

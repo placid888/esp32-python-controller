@@ -215,6 +215,7 @@ impl ControllerApp {
             }
             if ui.add(hud_btn).clicked() {
                 app.mini_hud_open = !app.mini_hud_open;
+                app.save_ui_prefs();
             }
 
             let stop_btn = egui::Button::new(
@@ -274,6 +275,7 @@ impl ControllerApp {
                     }
                     if ui.add(hud_btn).clicked() {
                         self.mini_hud_open = !self.mini_hud_open;
+                        self.save_ui_prefs();
                     }
 
                     ui.add_space(6.0);

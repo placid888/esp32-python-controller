@@ -98,11 +98,16 @@ impl ControllerApp {
                 }
                 ui.separator();
                 ui.label(RichText::new("自動保留上限(0=不限):").size(12.0).color(Palette::FG_MUTED));
-                ui.add(
-                    egui::DragValue::new(&mut self.combat_log_keep_files)
-                        .range(0..=500)
-                        .suffix(" 筆"),
-                );
+                if ui
+                    .add(
+                        egui::DragValue::new(&mut self.combat_log_keep_files)
+                            .range(0..=500)
+                            .suffix(" 筆"),
+                    )
+                    .changed()
+                {
+                    self.save_ui_prefs();
+                }
                 if ui
                     .button("🧹 立即清理舊紀錄")
                     .on_hover_text("依保留上限刪除最舊的 fight_*.jsonl，保留最新 N 筆")
@@ -170,6 +175,15 @@ impl ControllerApp {
                 self.selected_fight_idx = 0;
                 self.current_report = self.fight_files.first().map(|p| analyze_fight_file(p));
                 self.report_hint = format!("已掃描到 {} 筆戰鬥紀錄。", self.fight_files.len());
+            }
+            if ui
+                .button("📂 開啟戰報目錄")
+                .on_hover_text("使用 Windows 檔案總管打開 python/combat_logs 目錄")
+                .clicked()
+            {
+                if let Some(dir) = combat_recorder::combat_logs_directory() {
+                    self.open_folder_in_explorer(&dir, "戰鬥紀錄目錄");
+                }
             }
 
             if !self.fight_files.is_empty() {

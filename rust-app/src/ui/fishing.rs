@@ -292,6 +292,18 @@ impl ControllerApp {
                         .transport
                         .send_command(&cmd_fish_action("trash"), "Fishing.trash");
                 }
+                if ui
+                    .button("📂 開啟釣魚紀錄目錄")
+                    .on_hover_text("打開 python/fishing_debug 目錄（內含 uac_fishing_log.csv 與設定檔）")
+                    .clicked()
+                {
+                    if let Some(cfg_p) = fishing::fishing_ui_config_path() {
+                        if let Some(dir) = cfg_p.parent() {
+                            let target = dir.to_path_buf();
+                            self.open_folder_in_explorer(&target, "釣魚紀錄目錄");
+                        }
+                    }
+                }
             });
 
             // 最近釣魚事件紀錄表（最多 40 筆）

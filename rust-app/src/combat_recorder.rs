@@ -157,6 +157,13 @@ impl CombatRecorder {
             .unwrap_or(0.0)
     }
 
+    /// 計算指定事件發生時刻（戰鬥／UDP 背景執行緒實際時刻）相對於錄製起點的秒數
+    fn elapsed_at(&self, at: Instant) -> f64 {
+        self.started_at
+            .map(|t| at.saturating_duration_since(t).as_secs_f64())
+            .unwrap_or(0.0)
+    }
+
     fn push_json(&self, val: &Value) {
         if let Some(tx) = &self.tx {
             let _ = tx.try_send(RecorderMsg::Line(val.to_string()));
@@ -186,14 +193,20 @@ impl CombatRecorder {
         self.push_json(&rec);
     }
 
-    /// 記錄一次送鍵（或 Dry Run 模擬送鍵）
+    /// 記錄一次送鍵（使用當下時間；供單元測試或同步路徑呼叫）
+    #[allow(dead_code)]
     pub fn record_dispatch(&self, source: &str, key: &str, queued: bool) {
+        self.record_dispatch_at(source, key, queued, Instant::now());
+    }
+
+    /// 以戰鬥執行緒實際送出的精確 `Instant` 記錄送鍵，避免背景 UI 幀率影響戰報連發統計
+    pub fn record_dispatch_at(&self, source: &str, key: &str, queued: bool, at: Instant) {
         if !self.is_recording() {
             return;
         }
         let rec = json!({
             "type": "dispatch",
-            "t": self.elapsed_s(),
+            "t": self.elapsed_at(at),
             "source": source,
             "key": key,
             "queued": queued,
@@ -201,22 +214,29 @@ impl CombatRecorder {
         self.push_json(&rec);
     }
 
-    /// 記錄一次 ESP32 ACK 回覆
+    /// 記錄一次 ESP32 ACK 回覆（使用當下時間）
+    #[allow(dead_code)]
     pub fn record_ack(&self, ok: bool, error_text: Option<&str>) {
+        self.record_ack_at(ok, error_text, Instant::now());
+    }
+
+    /// 以 UDP 執行緒實際收到封包的精確 `Instant` 記錄 ACK 回覆
+    pub fn record_ack_at(&self, ok: bool, error_text: Option<&str>, at: Instant) {
         if !self.is_recording() {
             return;
         }
+        let t = self.elapsed_at(at);
         let rec = if let Some(err) = error_text {
             json!({
                 "type": "ack",
-                "t": self.elapsed_s(),
+                "t": t,
                 "ok": ok,
                 "error": err,
             })
         } else {
             json!({
                 "type": "ack",
-                "t": self.elapsed_s(),
+                "t": t,
                 "ok": ok,
             })
         };
@@ -365,6 +385,30 @@ mod tests {
         assert_eq!(removed, 2);
         assert!(paths[0].exists());
         assert!(keep_other.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn record_dispatch_at_preserves_exact_combat_thread_intervals() {
+        let dir = std::env::temp_dir().join("esp32_rust_recorder_exact_ts_test");
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let mut rec = CombatRecorder::new();
+        let path = rec
+            .start_in_dir(&dir, "rogue", "assassination", true)
+            .expect("應成功建立戰鬥紀錄檔");
+        let base = rec.started_at.expect("應有錄製起點");
+        rec.record_dispatch_at("Skill_2", "2", true, base + std::time::Duration::from_millis(100));
+        rec.record_ack_at(true, None, base + std::time::Duration::from_millis(112));
+        rec.record_dispatch_at("Skill_6", "6", true, base + std::time::Duration::from_millis(1150));
+        let closed = rec.finish().expect("應回傳已關閉的檔案路徑");
+        assert_eq!(closed, path);
+
+        let report = analyze_fight_file(&path);
+        assert!(report.error.is_none());
+        assert_eq!(report.total_dispatches, 2);
+        assert_eq!(report.effective_casts, 2, "精確 1.05s 間隔兩次皆應計為有效 GCD");
+        assert!(report.spam_keys.is_empty(), "精確 1.05s 間隔不應被誤判為 GCD 內連發");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

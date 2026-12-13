@@ -1025,36 +1025,42 @@ impl ControllerApp {
 
         // 卡片 3：設定檔安全備份（不覆寫原檔）
         card_frame().show(ui, |ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new("python/config.json 安全備份快照（唯讀建立新檔）")
                         .size(14.0)
                         .strong()
                         .color(Palette::FG),
                 );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("重新整理備份清單").clicked() {
-                        self.backup_files = list_backups();
-                    }
-                    if ui.button("立即建立備份快照").clicked() {
-                        if let (Some(src), Some(dir)) =
-                            (self.loaded_config.source_path.clone(), self.settings_backup_dir())
-                        {
-                            // 與 Python 版相同的 .wowbackup.json 格式，兩版都能還原
-                            match profile_admin::create_envelope_backup(&src, &dir) {
-                                Ok(out) => {
-                                    self.backup_files = list_backups();
-                                    self.hardware_hint =
-                                        format!("已建立備份：{}", out.display());
-                                    self.push_log(format!("[備份] 已建立 {}", out.display()));
-                                }
-                                Err(e) => self.hardware_hint = format!("備份失敗：{}", e),
+                if ui.button("立即建立備份快照").clicked() {
+                    if let (Some(src), Some(dir)) =
+                        (self.loaded_config.source_path.clone(), self.settings_backup_dir())
+                    {
+                        // 與 Python 版相同的 .wowbackup.json 格式，兩版都能還原
+                        match profile_admin::create_envelope_backup(&src, &dir) {
+                            Ok(out) => {
+                                self.backup_files = list_backups();
+                                self.hardware_hint = format!("已建立備份：{}", out.display());
+                                self.push_log(format!("[備份] 已建立 {}", out.display()));
                             }
-                        } else {
-                            self.hardware_hint = "找不到 python/config.json 來源檔案。".to_owned();
+                            Err(e) => self.hardware_hint = format!("備份失敗：{}", e),
                         }
+                    } else {
+                        self.hardware_hint = "找不到 python/config.json 來源檔案。".to_owned();
                     }
-                });
+                }
+                if ui.button("重新整理備份清單").clicked() {
+                    self.backup_files = list_backups();
+                }
+                if ui
+                    .button("📂 開啟備份目錄")
+                    .on_hover_text("使用 Windows 檔案總管打開設定備份資料夾")
+                    .clicked()
+                {
+                    if let Some(dir) = self.settings_backup_dir() {
+                        self.open_folder_in_explorer(&dir, "設定備份目錄");
+                    }
+                }
             });
             ui.add_space(6.0);
             if self.backup_files.is_empty() {

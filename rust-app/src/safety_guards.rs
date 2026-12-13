@@ -1102,6 +1102,17 @@ impl ForegroundGuard {
         self.enabled
     }
 
+    /// 執行期間動態切換前景守衛開關；由關變開時立即重設節流計時以便下一輪馬上檢查
+    pub fn set_enabled(&mut self, enabled: bool) {
+        if self.enabled != enabled {
+            self.enabled = enabled;
+            self.last_checked = None;
+            if !enabled {
+                self.last_ok = true;
+            }
+        }
+    }
+
     pub fn check(&mut self, now: Instant) -> bool {
         if !self.enabled {
             return true;

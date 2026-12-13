@@ -1442,6 +1442,86 @@ pub fn save_lcd_power_safely(
     Ok(backup_path)
 }
 
+/// Rust 主控台專屬個人介面偏好設定（獨立存於 `python/rust_ui_prefs.json`，絕不污染 `config.json`）
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, Deserialize)]
+#[serde(default)]
+pub struct RustUiPrefs {
+    pub require_wow_foreground: bool,
+    pub combat_log_keep_files: usize,
+    pub active_scene_id: String,
+    pub mini_hud_open: bool,
+    pub mini_hud_expanded: bool,
+}
+
+impl Default for RustUiPrefs {
+    fn default() -> Self {
+        Self {
+            require_wow_foreground: false,
+            combat_log_keep_files: 50,
+            active_scene_id: String::new(),
+            mini_hud_open: false,
+            mini_hud_expanded: true,
+        }
+    }
+}
+
+impl RustUiPrefs {
+    pub fn normalized(&self) -> Self {
+        Self {
+            require_wow_foreground: self.require_wow_foreground,
+            combat_log_keep_files: self.combat_log_keep_files.min(500),
+            active_scene_id: self.active_scene_id.trim().chars().take(32).collect(),
+            mini_hud_open: self.mini_hud_open,
+            mini_hud_expanded: self.mini_hud_expanded,
+        }
+    }
+}
+
+/// 推算 `python/rust_ui_prefs.json` 路徑
+pub fn rust_ui_prefs_path() -> Option<PathBuf> {
+    for root in candidate_repo_roots() {
+        let py_dir = root.join("python");
+        if py_dir.is_dir() {
+            return Some(py_dir.join("rust_ui_prefs.json"));
+        }
+    }
+    None
+}
+
+/// 從指定路徑讀取個人偏好設定（不存在或損壞時安全退回預設值）
+pub fn load_rust_ui_prefs_from(path: &Path) -> RustUiPrefs {
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return RustUiPrefs::default();
+    };
+    serde_json::from_str::<RustUiPrefs>(&raw)
+        .map(|p| p.normalized())
+        .unwrap_or_default()
+}
+
+pub fn load_rust_ui_prefs() -> RustUiPrefs {
+    rust_ui_prefs_path()
+        .map(|p| load_rust_ui_prefs_from(&p))
+        .unwrap_or_default()
+}
+
+/// 安全儲存個人偏好設定至指定路徑
+pub fn save_rust_ui_prefs_to(path: &Path, prefs: &RustUiPrefs) -> Result<(), String> {
+    let norm = prefs.normalized();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("建立偏好設定目錄失敗：{}", e))?;
+    }
+    let formatted = serde_json::to_string_pretty(&norm)
+        .map_err(|e| format!("序列化偏好設定失敗：{}", e))?;
+    std::fs::write(path, formatted).map_err(|e| format!("寫入 rust_ui_prefs.json 失敗：{}", e))?;
+    Ok(())
+}
+
+pub fn save_rust_ui_prefs(prefs: &RustUiPrefs) -> Result<(), String> {
+    let path = rust_ui_prefs_path().ok_or("找不到 python 目錄，無法儲存偏好設定")?;
+    save_rust_ui_prefs_to(&path, prefs)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1458,6 +1538,28 @@ mod tests {
         let c = p.to_udp_command();
         assert_eq!(c["sleep_enabled"], false);
         assert_eq!(c["sleep_seconds"], 5);
+    }
+
+    #[test]
+    fn rust_ui_prefs_roundtrip_and_clamps_values() {
+        let dir = std::env::temp_dir().join("esp32_rust_ui_prefs_test");
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("rust_ui_prefs.json");
+        let prefs = RustUiPrefs {
+            require_wow_foreground: true,
+            combat_log_keep_files: 9999,
+            active_scene_id: "solo".to_owned(),
+            mini_hud_open: true,
+            mini_hud_expanded: false,
+        };
+        save_rust_ui_prefs_to(&path, &prefs).unwrap();
+        let loaded = load_rust_ui_prefs_from(&path);
+        assert!(loaded.require_wow_foreground);
+        assert_eq!(loaded.combat_log_keep_files, 500);
+        assert_eq!(loaded.active_scene_id, "solo");
+        assert!(loaded.mini_hud_open);
+        assert!(!loaded.mini_hud_expanded);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

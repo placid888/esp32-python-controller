@@ -170,8 +170,19 @@ impl ControllerApp {
                         }
                     }
                     ui.separator();
-                    ui.checkbox(&mut self.require_wow_foreground, "🖥 僅在魔獸前景時送鍵")
-                        .on_hover_text("勾選後若切換視窗離開魔獸世界，將自動暫停送鍵防止誤按聊天框（重啟戰鬥循環生效）");
+                    if ui
+                        .checkbox(&mut self.require_wow_foreground, "🖥 僅在魔獸前景時送鍵")
+                        .on_hover_text("勾選後若切換視窗離開魔獸世界，將自動暫停送鍵防止誤按聊天框（戰鬥進行中也可即時開關生效）")
+                        .changed()
+                    {
+                        self.vision
+                            .set_require_wow_foreground(self.require_wow_foreground);
+                        self.save_ui_prefs();
+                        self.push_log(format!(
+                            "[前景守衛] 僅在魔獸前景時送鍵：{}",
+                            if self.require_wow_foreground { "已啟用（即時生效）" } else { "已關閉（即時生效）" }
+                        ));
+                    }
                     ui.checkbox(&mut self.aoe_beep_enabled, "🔔 AoE 提示音");
                 });
             }
@@ -469,9 +480,9 @@ impl ControllerApp {
                     Palette::FG,
                     false,
                 );
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.add_sized(
-                        [170.0, 20.0],
+                        [155.0, 20.0],
                         egui::Label::new(RichText::new("開戰模式：").color(Palette::FG_MUTED)),
                     );
                     let is_manual = sum.combat_mode == "manual_first_hit";
@@ -480,7 +491,7 @@ impl ControllerApp {
                         ("auto", !is_manual, "偵測到敵對目標就自動開打"),
                         ("manual_first_hit", is_manual, "自己先打第一下（進入戰鬥）後才接手；適合盜賊潛行、防誤拉怪"),
                     ] {
-                        if ui.selectable_label(on, crate::zh::combat_mode(m)).on_hover_text(tip).clicked() && !on {
+                        if pill_choice(ui, on, crate::zh::combat_mode(m)).on_hover_text(tip).clicked() && !on {
                             picked = Some(m);
                         }
                     }

@@ -4,7 +4,7 @@
 //! 純邏輯在 `combat_settings.rs`。
 
 use crate::combat_settings as cs;
-use crate::theme::Palette;
+use crate::theme::{pill_choice, Palette};
 use crate::ControllerApp;
 use eframe::egui::{self, RichText};
 use serde_json::Value;
@@ -342,13 +342,11 @@ impl ControllerApp {
             ui.horizontal_wrapped(|ui| {
                 ui.label("開戰模式：");
                 let cur = self.settings_draft.combat_mode.clone().unwrap_or_else(|| "auto".into());
-                egui::ComboBox::from_id_salt("cs_combat_mode").selected_text(combat_mode_label(&cur)).show_ui(ui, |ui| {
-                    for m in ["auto", "manual_first_hit"] {
-                        if ui.selectable_label(cur == m, combat_mode_label(m)).clicked() {
-                            self.settings_draft.combat_mode = Some(m.to_owned());
-                        }
+                for m in ["auto", "manual_first_hit"] {
+                    if pill_choice(ui, cur == m, combat_mode_label(m)).clicked() {
+                        self.settings_draft.combat_mode = Some(m.to_owned());
                     }
-                });
+                }
                 if ui.button("👤 抓取遊戲人物").on_hover_text("讀遊戲即時身分色條（或 SavedVariables），切到同名 Profile 並選好職業專精與等級").clicked() {
                     self.cs_sync_character();
                 }

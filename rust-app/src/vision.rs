@@ -480,11 +480,12 @@ pub fn evaluate_node(frame: &FrameBuffer, name: &str, node: &ColorNode) -> NodeL
     }
 }
 
-/// 戰鬥執行緒已直接送出（或被擋下）的一筆按鍵指令，交給 UI 記錄與寫日誌
+/// 戰鬥執行緒已直接送出（或被擋下）的一筆按鍵指令，附帶送出瞬間的精確時間戳記
 #[derive(Debug, Clone)]
 pub struct DispatchOutcome {
     pub cmd: CombatDispatch,
     pub result: Result<usize, String>,
+    pub sent_at: Instant,
 }
 
 /// 戰鬥執行緒的送鍵出口：直接排入 UDP 佇列，不等 UI 畫面更新
@@ -505,6 +506,7 @@ impl DispatchOut {
         if self.halted() {
             return Err(());
         }
+        let sent_at = Instant::now();
         let result = match &self.sink {
             Some(sink) => sink.send(
                 &json!({ "action": cmd.action, "key": cmd.key }),
@@ -512,7 +514,11 @@ impl DispatchOut {
             ),
             None => Err("戰鬥執行緒沒有可用的送出口".to_owned()),
         };
-        let _ = self.ui_tx.try_send(DispatchOutcome { cmd, result });
+        let _ = self.ui_tx.try_send(DispatchOutcome {
+            cmd,
+            result,
+            sent_at,
+        });
         if let Some(ctx) = &self.repaint {
             ctx.request_repaint();
         }
@@ -533,6 +539,8 @@ impl Drop for LiveFlagGuard {
 pub struct VisionMonitor {
     stop_flag: Arc<AtomicBool>,
     aoe_active: Arc<AtomicBool>,
+    /// 實戰中可即時切換的「僅在魔獸前景時送鍵」原子開關（不需重啟戰鬥循環）
+    fg_required: Arc<AtomicBool>,
     /// 急停旗標：熱鍵執行緒可直接設定，戰鬥執行緒下一輪立刻停止送鍵並結束
     halt: Arc<AtomicBool>,
     /// 戰鬥執行緒是否仍在跑（執行緒結束時自動清除）
@@ -550,6 +558,7 @@ impl VisionMonitor {
         Self {
             stop_flag: Arc::new(AtomicBool::new(false)),
             aoe_active: Arc::new(AtomicBool::new(false)),
+            fg_required: Arc::new(AtomicBool::new(false)),
             halt: Arc::new(AtomicBool::new(false)),
             combat_live: Arc::new(AtomicBool::new(false)),
             combat_running: false,
@@ -559,6 +568,11 @@ impl VisionMonitor {
             handle: None,
             repaint: None,
         }
+    }
+
+    /// 實戰執行期間即時切換「僅在魔獸前景時送鍵」開關
+    pub fn set_require_wow_foreground(&self, req: bool) {
+        self.fg_required.store(req, Ordering::SeqCst);
     }
 
     /// 背景執行緒有新事件時喚醒 UI（不必等下一次定時重繪）
@@ -686,9 +700,14 @@ impl VisionMonitor {
         };
         let frame_rect = expand_rect_for_guards(base_rect, combat.as_ref(), desktop);
 
+        if let Some(cfg) = &combat {
+            self.fg_required
+                .store(cfg.require_wow_foreground, Ordering::SeqCst);
+        }
         let is_combat = combat.is_some();
         let stop_flag = Arc::new(AtomicBool::new(false));
         let aoe_flag = Arc::clone(&self.aoe_active);
+        let fg_flag = Arc::clone(&self.fg_required);
         let snapshot = Arc::clone(&self.snapshot);
         if let Ok(mut guard) = snapshot.lock() {
             *guard = VisionSnapshot {
@@ -730,6 +749,7 @@ impl VisionMonitor {
                     target_interval,
                     combat,
                     aoe_flag,
+                    fg_flag,
                     worker_stop,
                     worker_snap,
                     log_tx,
@@ -781,6 +801,7 @@ fn run_vision_loop(
     interval: Duration,
     combat_cfg: Option<CombatConfig>,
     aoe_active_flag: Arc<AtomicBool>,
+    fg_required_flag: Arc<AtomicBool>,
     stop_flag: Arc<AtomicBool>,
     snapshot: Arc<Mutex<VisionSnapshot>>,
     log_tx: mpsc::SyncSender<String>,
@@ -1197,6 +1218,9 @@ fn run_vision_loop(
 
                     let hb_alive = hb_obs.as_ref().map(|o| o.alive).unwrap_or(true);
                     let id_blocked = id_obs.as_ref().map(|o| o.blocked).unwrap_or(false);
+                    if let Some(g) = fg_guard.as_mut() {
+                        g.set_enabled(fg_required_flag.load(Ordering::Relaxed));
+                    }
                     let fg_ok = fg_guard.as_mut().map(|g| g.check(now)).unwrap_or(true);
                     let mut active_boosts_labels: Vec<String> = Vec::new();
 

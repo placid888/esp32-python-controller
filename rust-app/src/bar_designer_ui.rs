@@ -367,7 +367,20 @@ impl ControllerApp {
                         let prefix = if it.body.is_some() { "📜 " } else { "⚔ " };
                         let text = format!("{prefix}{}", if it.title.is_empty() { &it.name } else { &it.title });
                         let sel = self.bd.lib_sel.as_ref() == Some(it);
-                        let r = ui.selectable_label(sel, text);
+                        let item_btn = egui::Button::new(
+                            RichText::new(text)
+                                .size(12.0)
+                                .color(if sel { Color32::WHITE } else { Palette::FG }),
+                        )
+                        .fill(if sel { Palette::ACCENT } else { Palette::BG_BTN })
+                        .stroke(if sel {
+                            Stroke::new(1.5_f32, Palette::CYAN)
+                        } else {
+                            Stroke::new(1.0_f32, Palette::BORDER)
+                        })
+                        .corner_radius(CornerRadius::same(5))
+                        .min_size(Vec2::new(ui.available_width(), 24.0));
+                        let r = ui.add(item_btn);
                         if r.clicked() {
                             self.bd.lib_sel = Some(it.clone());
                         }
