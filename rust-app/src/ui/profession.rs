@@ -239,9 +239,11 @@ impl ControllerApp {
             ui.add_space(8.0);
 
             let prev_idx = self.prof_preset_idx;
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label("選擇專業：");
                 egui::ComboBox::from_id_salt("prof_preset_combo")
+                    .width(200.0)
+                    .truncate()
                     .selected_text(preset.label)
                     .show_ui(ui, |ui| {
                         for (idx, item) in PROFESSION_PRESETS.iter().enumerate() {

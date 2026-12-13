@@ -160,7 +160,7 @@ impl ControllerApp {
     }
 
     pub(crate) fn render_reports_single(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let refresh_btn = egui::Button::new(
                 RichText::new("重新掃描戰鬥紀錄").strong().color(Color32::WHITE),
             )
@@ -179,6 +179,8 @@ impl ControllerApp {
                     .and_then(|n| n.to_str())
                     .unwrap_or("fight");
                 egui::ComboBox::from_id_salt("fight_report_selector")
+                    .width(210.0)
+                    .truncate()
                     .selected_text(cur_name)
                     .show_ui(ui, |ui| {
                         for (idx, p) in self.fight_files.iter().enumerate() {

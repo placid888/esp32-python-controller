@@ -2152,11 +2152,13 @@ impl eframe::App for ControllerApp {
         self.render_sidebar(ctx);
         self.render_statusbar(ctx);
 
+        let narrow = ctx.screen_rect().width() < 860.0;
+        let pad_x = if narrow { 10 } else { 18 };
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
                     .fill(Palette::BG_APP)
-                    .inner_margin(egui::Margin::symmetric(24, 16)),
+                    .inner_margin(egui::Margin::symmetric(pad_x, 12)),
             )
             .show(ctx, |ui| {
                 self.render_header(ui);
@@ -2226,8 +2228,8 @@ fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("ESP32 Controller — Rust 原生主控台 (Phase 17 · 100% 完整版)")
-            .with_inner_size([1240.0, 820.0])
-            .with_min_inner_size([960.0, 600.0]),
+            .with_inner_size([1020.0, 680.0])
+            .with_min_inner_size([720.0, 480.0]),
         ..Default::default()
     };
     eframe::run_native(

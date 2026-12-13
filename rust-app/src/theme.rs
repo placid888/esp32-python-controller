@@ -107,13 +107,32 @@ pub fn apply_dark_visuals(ctx: &egui::Context) {
     visuals.widgets.active.corner_radius = CornerRadius::same(6);
     visuals.widgets.active.expansion = -0.5;
 
+    // 下拉式選單展開時（open）的高亮外框與深藍底色，並強化彈出清單邊框與立體陰影
+    visuals.widgets.open.bg_fill = Palette::ACCENT_TINT;
+    visuals.widgets.open.weak_bg_fill = Palette::ACCENT_TINT;
+    visuals.widgets.open.bg_stroke = Stroke::new(1.5_f32, Palette::CYAN);
+    visuals.widgets.open.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
+    visuals.widgets.open.corner_radius = CornerRadius::same(6);
+
+    visuals.window_stroke = Stroke::new(1.5_f32, Palette::BORDER_BTN);
+    visuals.window_corner_radius = CornerRadius::same(8);
+    visuals.menu_corner_radius = CornerRadius::same(8);
+    visuals.popup_shadow = egui::epaint::Shadow {
+        offset: [0, 6],
+        blur: 16,
+        spread: 2,
+        color: Color32::from_black_alpha(150),
+    };
+
     visuals.button_frame = true;
 
     ctx.set_visuals(visuals);
-    // 加大按鈕內距並開啟可點擊元件的手指游標（PointingHand），讓所有按鈕清楚立體、好按有感
+    // 加大按鈕內距、規範下拉選單高度與行高，讓各類元件在窄／寬視窗皆整齊對齊
     ctx.style_mut(|style| {
         style.spacing.button_padding = egui::vec2(10.0, 5.0);
         style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        style.spacing.combo_height = 240.0;
+        style.spacing.interact_size.y = 26.0;
         style.interaction.selectable_labels = false;
     });
 }

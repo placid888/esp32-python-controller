@@ -17,43 +17,37 @@ impl ControllerApp {
             );
             ui.add_space(8.0);
 
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new("輸出模式：").color(Palette::FG_MUTED));
-                let mut selected_mode = self.transport.output_mode();
+                let cur_mode = self.transport.output_mode();
                 ui.add_enabled_ui(!is_open, |ui| {
-                    if ui
-                        .selectable_value(&mut selected_mode, OutputMode::DryRun, "Dry Run 模擬")
-                        .clicked()
-                    {
+                    if pill_choice(ui, cur_mode == OutputMode::DryRun, "Dry Run 模擬").clicked() {
                         let _ = self.transport.set_output_mode(OutputMode::DryRun);
                         self.push_log("已切換為 Dry Run 安全模擬模式（不送出實體封包）。");
                     }
-                    if ui
-                        .selectable_value(&mut selected_mode, OutputMode::Normal, "UDP 實機輸出")
-                        .clicked()
-                    {
+                    if pill_choice(ui, cur_mode == OutputMode::Normal, "UDP 實機輸出").clicked() {
                         let _ = self.transport.set_output_mode(OutputMode::Normal);
                         self.push_log("已切換為 UDP 實機輸出模式。");
                     }
                 });
 
-                ui.add_space(12.0);
+                ui.add_space(8.0);
                 ui.label(RichText::new("IP：").color(Palette::FG_MUTED));
                 ui.add_enabled(
                     !is_open,
                     egui::TextEdit::singleline(&mut self.udp_host)
                         .hint_text("ESP32 的 IP")
-                        .desired_width(130.0),
+                        .desired_width(126.0),
                 );
                 ui.label(RichText::new("Port：").color(Palette::FG_MUTED));
                 ui.add_enabled(
                     !is_open,
-                    egui::TextEdit::singleline(&mut self.udp_port_str).desired_width(58.0),
+                    egui::TextEdit::singleline(&mut self.udp_port_str).desired_width(54.0),
                 );
             });
 
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let init_btn = egui::Button::new(
                     RichText::new("初始化 UDP").strong().color(Color32::WHITE),
                 )
@@ -103,51 +97,47 @@ impl ControllerApp {
         let aoe_key_label = self.hotkeys.active_aoe_label().to_owned();
 
         card_frame().show(ui, |ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new("戰鬥決策循環與全域熱鍵控制（每 25 毫秒判斷一次）")
                         .size(14.0)
                         .strong()
                         .color(Palette::FG),
                 );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let aoe_btn = egui::Button::new(
-                        RichText::new(if aoe_active {
-                            format!("● 群怪 AoE 中 ({})", aoe_key_label)
-                        } else {
-                            format!("單體模式 ({})", aoe_key_label)
-                        })
-                        .strong()
-                        .color(if aoe_active { Color32::BLACK } else { Palette::FG }),
-                    )
-                    .fill(if aoe_active {
-                        Palette::GOLD
+                ui.add_space(6.0);
+                let combat_btn = egui::Button::new(
+                    RichText::new(if combat_running {
+                        "■ 停止戰鬥循環 (Delete)"
                     } else {
-                        Palette::BG_BTN
-                    });
-                    if ui.add(aoe_btn).clicked() {
-                        self.toggle_aoe_mode("按鈕");
-                    }
-
-                    ui.add_space(6.0);
-                    let combat_btn = egui::Button::new(
-                        RichText::new(if combat_running {
-                            "■  停止戰鬥循環 (Delete)"
-                        } else {
-                            "▶  啟動戰鬥循環 (Delete)"
-                        })
-                        .strong()
-                        .color(Color32::WHITE),
-                    )
-                    .fill(if combat_running {
-                        Palette::RED
-                    } else {
-                        Palette::GREEN
-                    });
-                    if ui.add(combat_btn).clicked() {
-                        self.toggle_combat_loop();
-                    }
+                        "▶ 啟動戰鬥循環 (Delete)"
+                    })
+                    .strong()
+                    .color(Color32::WHITE),
+                )
+                .fill(if combat_running {
+                    Palette::RED
+                } else {
+                    Palette::GREEN
                 });
+                if ui.add(combat_btn).clicked() {
+                    self.toggle_combat_loop();
+                }
+
+                let mut aoe_btn = egui::Button::new(
+                    RichText::new(if aoe_active {
+                        format!("● 群怪 AoE 中 ({})", aoe_key_label)
+                    } else {
+                        format!("單體模式 ({})", aoe_key_label)
+                    })
+                    .strong()
+                    .color(if aoe_active { Color32::BLACK } else { Palette::FG }),
+                );
+                if aoe_active {
+                    aoe_btn = aoe_btn.fill(Palette::GOLD);
+                }
+                if ui.add(aoe_btn).clicked() {
+                    self.toggle_aoe_mode("按鈕");
+                }
             });
 
             // Phase 12：一鍵場景模式快速切換列 ＋ 魔獸前景守衛開關（獨立一列，避免被標題列右側按鈕擠成直排）
@@ -442,8 +432,10 @@ impl ControllerApp {
                         .map(|n| (n.clone(), self.profile_display_label(n)))
                         .collect();
                     let current = self.profile_display_label(&self.selected_profile.clone());
+                    let combo_w = ui.available_width().clamp(180.0, 280.0);
                     egui::ComboBox::from_id_salt("profile_selector")
-                        .width(320.0)
+                        .width(combo_w)
+                        .truncate()
                         .selected_text(current)
                         .show_ui(ui, |ui| {
                             for (name, label) in &labels {

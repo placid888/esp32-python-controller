@@ -4,19 +4,21 @@ use crate::*;
 
 impl ControllerApp {
     pub(crate) fn render_sidebar(&mut self, ctx: &egui::Context) {
+        let narrow = ctx.screen_rect().width() < 860.0;
+        let sb_width = if narrow { 148.0 } else { 182.0 };
         egui::SidePanel::left("sidebar")
             .resizable(false)
-            .exact_width(216.0)
+            .exact_width(sb_width)
             .frame(
                 egui::Frame::new()
                     .fill(Palette::BG_SIDEBAR)
                     .stroke(Stroke::new(1.0_f32, Palette::BORDER))
-                    .inner_margin(egui::Margin::symmetric(12, 16)),
+                    .inner_margin(egui::Margin::symmetric(if narrow { 8 } else { 10 }, 14)),
             )
             .show(ctx, |ui| {
                 ui.label(
-                    RichText::new("ESP32 Controller")
-                        .size(16.0)
+                    RichText::new(if narrow { "ESP32 Rust" } else { "ESP32 Controller" })
+                        .size(if narrow { 14.5 } else { 15.5 })
                         .strong()
                         .color(Palette::FG),
                 );
@@ -156,13 +158,18 @@ impl ControllerApp {
                     }
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            RichText::new(format!(
+                        let ver_txt = if ctx.screen_rect().width() < 860.0 {
+                            format!("v{} · {:.0}ms", RUST_APP_VERSION, self.last_frame_ms)
+                        } else {
+                            format!(
                                 "v{} · Baseline {} · {:.1} ms/frame",
                                 RUST_APP_VERSION, PYTHON_BASELINE, self.last_frame_ms
-                            ))
-                            .size(11.0)
-                            .color(Palette::FG_MUTED),
+                            )
+                        };
+                        ui.label(
+                            RichText::new(ver_txt)
+                                .size(11.0)
+                                .color(Palette::FG_MUTED),
                         );
                     });
                 });
@@ -171,89 +178,153 @@ impl ControllerApp {
 
     pub(crate) fn render_header(&mut self, ui: &mut egui::Ui) {
         let (_, title, subtitle) = self.active_page.meta();
-        ui.horizontal(|ui| {
-            ui.vertical(|ui| {
-                ui.label(RichText::new(title).size(22.0).strong().color(Palette::FG));
-                ui.label(RichText::new(subtitle).size(12.5).color(Palette::FG_MUTED));
-            });
+        let compact = ui.available_width() < 680.0;
 
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let stop_btn = egui::Button::new(
-                    RichText::new("■  停止全部")
-                        .size(13.0)
-                        .strong()
-                        .color(Color32::WHITE),
-                )
-                .fill(Palette::RED)
+        let render_actions = |app: &mut Self, ui: &mut egui::Ui| {
+            let (badge_text, badge_color) = app.conn_badge_info();
+            egui::Frame::new()
+                .fill(Palette::BG_CARD)
+                .stroke(Stroke::new(1.0_f32, badge_color))
                 .corner_radius(CornerRadius::same(6))
-                .min_size(Vec2::new(104.0, 34.0));
-                if ui.add(stop_btn).clicked() {
-                    self.stop_all();
-                }
+                .inner_margin(egui::Margin::symmetric(10, 6))
+                .show(ui, |ui| {
+                    ui.label(RichText::new(badge_text).size(12.0).strong().color(badge_color));
+                });
 
-                ui.add_space(8.0);
-                let hud_btn = egui::Button::new(
-                    RichText::new(if self.mini_hud_open {
-                        "📌 關閉迷你列"
-                    } else {
-                        "📌 迷你列"
-                    })
+            let guide_btn = egui::Button::new(RichText::new("❓ 導覽").size(12.0).color(Palette::FG))
+                .corner_radius(CornerRadius::same(6))
+                .min_size(Vec2::new(66.0, 30.0));
+            if ui.add(guide_btn).clicked() {
+                app.show_guide_modal = !app.show_guide_modal;
+            }
+
+            let mut hud_btn = egui::Button::new(
+                RichText::new(if app.mini_hud_open {
+                    "📌 關閉迷你列"
+                } else {
+                    "📌 迷你列"
+                })
+                .size(12.0)
+                .strong()
+                .color(Color32::WHITE),
+            )
+            .corner_radius(CornerRadius::same(6))
+            .min_size(Vec2::new(92.0, 30.0));
+            if app.mini_hud_open {
+                hud_btn = hud_btn.fill(Palette::ACCENT);
+            }
+            if ui.add(hud_btn).clicked() {
+                app.mini_hud_open = !app.mini_hud_open;
+            }
+
+            let stop_btn = egui::Button::new(
+                RichText::new("■ 停止全部")
                     .size(12.5)
                     .strong()
                     .color(Color32::WHITE),
-                )
-                .fill(if self.mini_hud_open {
-                    Palette::ACCENT
-                } else {
-                    Palette::BG_BTN
-                })
-                .corner_radius(CornerRadius::same(6))
-                .min_size(Vec2::new(104.0, 34.0));
-                if ui.add(hud_btn).clicked() {
-                    self.mini_hud_open = !self.mini_hud_open;
-                }
+            )
+            .fill(Palette::RED)
+            .corner_radius(CornerRadius::same(6))
+            .min_size(Vec2::new(92.0, 30.0));
+            if ui.add(stop_btn).clicked() {
+                app.stop_all();
+            }
+        };
 
-                ui.add_space(6.0);
-                let guide_btn = egui::Button::new(
-                    RichText::new("❓ 導覽")
-                        .size(12.0)
-                        .color(Palette::FG),
-                )
-                .fill(Palette::BG_BTN)
-                .corner_radius(CornerRadius::same(6))
-                .min_size(Vec2::new(72.0, 34.0));
-                if ui.add(guide_btn).clicked() {
-                    self.show_guide_modal = !self.show_guide_modal;
-                }
-
-                ui.add_space(8.0);
-                let (badge_text, badge_color) = self.conn_badge_info();
-                egui::Frame::new()
-                    .fill(Palette::BG_CARD)
-                    .stroke(Stroke::new(1.0_f32, badge_color))
+        if compact {
+            ui.label(RichText::new(title).size(19.0).strong().color(Palette::FG));
+            ui.add(egui::Label::new(RichText::new(subtitle).size(12.0).color(Palette::FG_MUTED)).wrap());
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| render_actions(self, ui));
+        } else {
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(RichText::new(title).size(20.0).strong().color(Palette::FG));
+                    ui.label(RichText::new(subtitle).size(12.0).color(Palette::FG_MUTED));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let stop_btn = egui::Button::new(
+                        RichText::new("■ 停止全部")
+                            .size(12.5)
+                            .strong()
+                            .color(Color32::WHITE),
+                    )
+                    .fill(Palette::RED)
                     .corner_radius(CornerRadius::same(6))
-                    .inner_margin(egui::Margin::symmetric(12, 7))
-                    .show(ui, |ui| {
-                        ui.label(RichText::new(badge_text).size(12.5).strong().color(badge_color));
-                    });
+                    .min_size(Vec2::new(94.0, 32.0));
+                    if ui.add(stop_btn).clicked() {
+                        self.stop_all();
+                    }
+
+                    ui.add_space(6.0);
+                    let mut hud_btn = egui::Button::new(
+                        RichText::new(if self.mini_hud_open {
+                            "📌 關閉迷你列"
+                        } else {
+                            "📌 迷你列"
+                        })
+                        .size(12.0)
+                        .strong()
+                        .color(Color32::WHITE),
+                    )
+                    .corner_radius(CornerRadius::same(6))
+                    .min_size(Vec2::new(92.0, 32.0));
+                    if self.mini_hud_open {
+                        hud_btn = hud_btn.fill(Palette::ACCENT);
+                    }
+                    if ui.add(hud_btn).clicked() {
+                        self.mini_hud_open = !self.mini_hud_open;
+                    }
+
+                    ui.add_space(6.0);
+                    let guide_btn = egui::Button::new(
+                        RichText::new("❓ 導覽")
+                            .size(12.0)
+                            .color(Palette::FG),
+                    )
+                    .corner_radius(CornerRadius::same(6))
+                    .min_size(Vec2::new(66.0, 32.0));
+                    if ui.add(guide_btn).clicked() {
+                        self.show_guide_modal = !self.show_guide_modal;
+                    }
+
+                    ui.add_space(6.0);
+                    let (badge_text, badge_color) = self.conn_badge_info();
+                    egui::Frame::new()
+                        .fill(Palette::BG_CARD)
+                        .stroke(Stroke::new(1.0_f32, badge_color))
+                        .corner_radius(CornerRadius::same(6))
+                        .inner_margin(egui::Margin::symmetric(10, 6))
+                        .show(ui, |ui| {
+                            ui.label(RichText::new(badge_text).size(12.0).strong().color(badge_color));
+                        });
+                });
             });
-        });
-        ui.add_space(10.0);
+        }
+        ui.add_space(8.0);
         ui.separator();
-        ui.add_space(10.0);
+        ui.add_space(8.0);
     }
 
     pub(crate) fn render_kv_row(ui: &mut egui::Ui, label: &str, value: &str, color: Color32, large: bool) {
-        ui.horizontal(|ui| {
-            ui.add_sized(
-                [170.0, 20.0],
-                egui::Label::new(RichText::new(format!("{}：", label)).color(Palette::FG_MUTED)),
-            );
-            let mut rt = RichText::new(value).color(color);
-            if large {
-                rt = rt.size(15.0).strong();
-            }
-            ui.label(rt);
-        });
+        let narrow = ui.available_width() < 520.0;
+        let mut rt = RichText::new(value).color(color);
+        if large {
+            rt = rt.size(14.5).strong();
+        }
+        if narrow {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(format!("{}：", label)).color(Palette::FG_MUTED));
+                ui.add(egui::Label::new(rt).wrap());
+            });
+        } else {
+            ui.horizontal(|ui| {
+                ui.add_sized(
+                    [155.0, 20.0],
+                    egui::Label::new(RichText::new(format!("{}：", label)).color(Palette::FG_MUTED)),
+                );
+                ui.add(egui::Label::new(rt).wrap());
+            });
+        }
     }
 }
