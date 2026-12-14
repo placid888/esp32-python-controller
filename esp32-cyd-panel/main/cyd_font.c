@@ -291,3 +291,14 @@ int cyd_font_blend_band(uint16_t *band_buf, int band_y0, int band_h,
     }
     return cur_x;
 }
+
+void cyd_font_blend_in_box_band(uint16_t *band_buf, int band_y0, int band_h,
+                                int box_x, int box_y, int box_w, int box_h,
+                                const char *utf8, uint16_t fg, bool large)
+{
+    int lh = large ? 20 : 16;
+    int tw = cyd_font_measure_utf8(utf8, large);
+    int tx = box_x + ((tw < box_w) ? (box_w - tw) / 2 : 2);
+    int ty = box_y + (box_h - lh) / 2;
+    cyd_font_blend_band(band_buf, band_y0, band_h, tx, ty, utf8, fg, large, box_w - 4);
+}

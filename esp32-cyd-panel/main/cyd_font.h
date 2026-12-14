@@ -22,6 +22,11 @@ int cyd_font_draw_utf8(int x, int y, const char *utf8, uint16_t fg, uint16_t bg,
 void cyd_font_draw_in_box(int box_x, int box_y, int box_w, int box_h,
                           const char *utf8, uint16_t fg, uint16_t bg, bool large);
 
-/* 將透明背景的抗鋸齒 UTF-8 字串直接混色疊繪至水平分帶緩衝區 (320 x band_h)，供無閃爍螢幕保護動畫使用 */
+/* 將透明背景的抗鋸齒 UTF-8 字串直接混色疊繪至水平分帶緩衝區 (320 x band_h)，供零閃爍渲染使用 */
 int cyd_font_blend_band(uint16_t *band_buf, int band_y0, int band_h,
                         int x, int y, const char *utf8, uint16_t fg, bool large, int max_w);
+
+/* 於分帶緩衝區內水平＋垂直置中繪製抗鋸齒 UTF-8 字串 */
+void cyd_font_blend_in_box_band(uint16_t *band_buf, int band_y0, int band_h,
+                                int box_x, int box_y, int box_w, int box_h,
+                                const char *utf8, uint16_t fg, bool large);

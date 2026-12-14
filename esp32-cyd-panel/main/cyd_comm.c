@@ -366,6 +366,58 @@ bool cyd_comm_set_wifi(const char *ssid, const char *pass, char *err_buf, size_t
     return true;
 }
 
+void cyd_comm_get_saved_ssid(char *out_ssid, size_t cap)
+{
+    if (!out_ssid || cap == 0) return;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    strncpy(out_ssid, s_ssid, cap - 1);
+    out_ssid[cap - 1] = '\0';
+    xSemaphoreGive(s_lock);
+}
+
+int cyd_comm_scan_wifi(cyd_wifi_ap_t *out_aps, int max_aps)
+{
+    if (!out_aps || max_aps <= 0) return 0;
+
+    wifi_scan_config_t sc = {
+        .show_hidden = false,
+        .scan_type = WIFI_SCAN_TYPE_ACTIVE,
+    };
+    if (esp_wifi_scan_start(&sc, true) != ESP_OK) {
+        return 0;
+    }
+
+    uint16_t ap_num = 0;
+    esp_wifi_scan_get_ap_num(&ap_num);
+    if (ap_num == 0) return 0;
+
+    uint16_t fetch_n = (ap_num > 16) ? 16 : ap_num;
+    wifi_ap_record_t recs[16];
+    if (esp_wifi_scan_get_ap_records(&fetch_n, recs) != ESP_OK) {
+        return 0;
+    }
+
+    int count = 0;
+    for (uint16_t i = 0; i < fetch_n && count < max_aps; i++) {
+        const char *name = (const char *)recs[i].ssid;
+        if (!name[0]) continue;
+        bool dup = false;
+        for (int j = 0; j < count; j++) {
+            if (strcmp(out_aps[j].ssid, name) == 0) {
+                dup = true;
+                break;
+            }
+        }
+        if (dup) continue;
+        strncpy(out_aps[count].ssid, name, sizeof(out_aps[count].ssid) - 1);
+        out_aps[count].ssid[sizeof(out_aps[count].ssid) - 1] = '\0';
+        out_aps[count].rssi = recs[i].rssi;
+        out_aps[count].open = (recs[i].authmode == WIFI_AUTH_OPEN);
+        count++;
+    }
+    return count;
+}
+
 void cyd_comm_get_status(cyd_comm_status_t *out)
 {
     if (!out) return;

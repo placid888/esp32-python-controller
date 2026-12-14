@@ -1,8 +1,37 @@
-# ESP32 Python Controller（魔獸世界硬體 HID 自動化控制台）
+# ESP32 WoW Controller Suite（四大核心專案整合版 · `rust` 分支）
 
-本專案結合 **ESP32-S3 原生 USB HID 韌體**、**Windows Python 圖形化控制台**，以及 **魔獸世界 12.1 (Midnight) 唯讀狀態色塊插件 (`ESP32AssistBlocks` / `/eab`)**，透過純畫面採色與區域網路 UDP JSON 指令，實現客製化的戰鬥輔助、5 人本自動補血、敵對目標優先驅散、AoE 群怪切換、施法條防打斷與 USB 音訊自動釣魚。
+本倉庫（`rust` 分支）目前已演進為 **四大核心專案** 協同運作的魔獸世界 12.1 (Midnight) 硬體輔助與雙螢幕生態系（舊版 `python/` 控制台已暫停新開發，保留作為相容資料與基準）：
 
-> **安全設計原則**：Python 端完全不讀取或修改魔獸記憶體；只透過畫面像素取樣與 WoW SavedVariables 唯讀檔案連動，並由獨立硬體 ESP32-S3 模擬 USB 鍵盤／滑鼠輸入。插件心跳、角色身分比對等多層保護在狀態不確定時一律「不按」。
+1. **`rust-app/` — Windows Rust 原生商業風主控台（主力控制核心）**
+   - `egui / eframe` 原生 60Hz 無卡頓介面 + DXGI 高速擷取 + 無 GIL 25ms 戰鬥決策引擎（128 項單元測試通過）。
+2. **`esp32-uac-fishing/` — 主按鍵器 ESP32-S3 韌體（USB HID + UAC 音訊釣魚 + 小螢幕）**
+   - 模擬原生 USB 鍵盤／滑鼠 HID、`UDP :8888` 指令接收、UAC2 喇叭水花音訊自動釣魚。
+3. **`esp32-cyd-panel/` — 第二台獨立 ESP32-2432S028 (CYD 2.8 吋) 雙模觸控戰術副螢幕**
+   - `320×240` 零閃爍分帶抗鋸齒繁中顯示、USB 有線 (`115200`) ＋ Wi-Fi (`UDP :8889`) 雙模通訊、XPT2046 開機 4 步驗收觸控校正、觸控小鍵盤配網、魔獸 13 職業對戰屏保。
+4. **`wow-addon/` — 魔獸世界 12.1 唯讀狀態色塊插件 (`ESP32AssistBlocks` / `/eab`)**
+   - 13 顆狀態色塊、心跳燈號、主快捷欄 1~0 單鍵條件燈、角色身分與拾取色塊編碼。
+
+> **安全設計原則**：電腦端完全不讀取或修改魔獸記憶體；只透過畫面像素取樣與 WoW SavedVariables 唯讀檔案連動，並由獨立硬體 ESP32-S3 模擬 USB 鍵盤／滑鼠輸入。插件心跳、角色身分比對等多層保護在狀態不確定時一律「不按」。
+
+---
+
+## 目前進度與未完成／待實測清單（2026-12-15）
+
+### 一、四大專案已完成進度
+
+| 專案 | 完成度 | 已完成項目 |
+| :--- | :---: | :--- |
+| **`rust-app/` (Rust 主控台)** | **100%** | 7 大主分頁（儀表板／自動釣魚／生活專業／技能與天賦／進階與硬體／戰鬥報告／版本資訊）、100% Python 功能移植、精確送鍵時間戳記、Mini HUD 懸浮列、CYD 雙模設定卡片與雙向觸控連動、`128 / 128` 單元測試通過。 |
+| **`esp32-cyd-panel/` (2.8 吋 CYD 副螢幕)** | **95%** | `16px+20px` 4-bit 抗鋸齒繁中字庫分區 (`2.47 MB`)、USB+Wi-Fi 雙模收發、開機 4 步含靶心驗收觸控校正 (`BOOT` 鍵隨時重校)、零閃爍分帶合成渲染、3 層 Wi-Fi 觸控小鍵盤與熱點掃描、魔獸 13 職業對戰屏保。 |
+| **`esp32-uac-fishing/` (ESP32-S3 主按鍵器)** | **100%** | USB HID 鍵鼠模擬、UAC 音訊釣魚、`UDP :8888`、ST7789 LCD 樣式／戰後結算／中文點陣顯示、電源休眠管理。 |
+| **`wow-addon/` (`/eab` 魔獸插件)** | **100%** | 12.1 (Midnight) 完整相容、13 狀態色塊＋心跳、1~0 快捷欄條件燈、身分／拾取色塊編碼與介面整理。 |
+
+### 二、尚未完成／待實機驗證項目（Next Todo）
+
+- [ ] **CYD 實機體驗驗收**：驗證零閃爍分帶渲染、系統頁「Wi-Fi 鍵盤設定」掃描／輸入家裡 Wi-Fi 密碼並切換 `UDP :8889` 無線模式。
+- [ ] **CYD 實戰與釣魚雙向聯動測試**：於魔獸實戰或木樁開啟 Rust 主控台，測試點擊副螢幕「啟動／停止戰鬥」、「單體／AoE」、「單刷／副本／木樁」、「緊急停止」與戰後前 4 招傷害長條圖自動彈出。
+- [ ] **CYD 雙螢幕分流模式實測**：勾選設定頁「僅由 CYD 顯示畫面」，確認主 ESP32-S3 專心零干擾高速送鍵。
+- [ ] **（可選）CYD 進階增強**：為 CYD 新增副螢幕專用的多配色主題切換，或透過副螢幕即時顯示小隊補血血條狀態。
 
 ---
 
@@ -13,7 +42,7 @@
 3. [快速上手](#快速上手)
 4. [ESP32 韌體（esp32-uac-fishing）](#esp32-韌體esp32-uac-fishing)
 5. [魔獸插件 ESP32AssistBlocks v4.3（/eab）](#魔獸插件-esp32assistblocks-v43eab)
-6. [Python 控制台模組說明（65 支）](#python-控制台模組說明65-支)
+6. [Python 控制台模組說明（65 支，舊版基準已暫停）](#python-控制台模組說明65-支)
 7. [資料檔](#資料檔)
 8. [UDP 通訊協定](#udp-通訊協定)
 9. [測試](#測試)
@@ -24,27 +53,23 @@
 ## 專案目錄結構
 
 ```text
-esp32-python-controller/
-├── README.md                          本說明文件
-├── VALIDATION.md                      歷次驗證與測試紀錄（含每項功能的實測狀態）
+esp32-python-controller/ (rust 分支)
+├── README.md                          本說明文件（四大專案總覽與進度紀錄）
+├── VALIDATION.md                      歷次驗證與測試紀錄
 ├── docs/                              進度與技術文件
-├── esp32-uac-fishing/                 ESP32-S3 韌體（ESP-IDF 5.5）：USB HID 鍵鼠 + UAC 音訊釣魚 + ST7789 LCD + Wi-Fi UDP
+├── rust-app/                          [專案 1] Windows Rust 原生主控台（主力）
+│   ├── Cargo.toml
+│   └── src/                           egui 介面、DXGI 擷取、25ms 決策、cyd_panel 雙模通訊
+├── esp32-uac-fishing/                 [專案 2] ESP32-S3 主按鍵器韌體（USB HID + UAC 釣魚 + LCD）
 │   └── main/
-│       ├── main.c                     主迴圈、釣魚狀態機、LCD 顯示切換、螢幕保護與睡眠
-│       ├── wifi_udp.c / .h            UDP 8888 指令伺服器（送鍵、LCD、釣魚、Wi-Fi 指令）
-│       ├── wifi_prov.c / .h           Wi-Fi 帳密（NVS）、自動重連、設定熱點 + 手機設定頁
-│       ├── lcd_ui.c / .h              釣魚／戰鬥／身分／拾取／Wi-Fi 設定畫面與中文點陣圖
-│       ├── wow_screensaver.c / .h     螢幕保護：聯盟 vs 部落全職業對戰動畫（中文招式與對話）
-│       ├── zh_phrases.h               螢幕保護用中文點陣字（由 python/tools 產生）
-│       ├── usb_descriptors.c / .h     TinyUSB 複合裝置（UAC2 喇叭 + HID 鍵盤 + HID 滑鼠）
-│       └── wifi_secrets.example.h     Wi-Fi 預設帳密範本（複製成 wifi_secrets.h，已被 .gitignore 排除）
-├── wow-addon/
-│   ├── ESP32AssistBlocks/             魔獸 12.1 插件（/eab）
+├── esp32-cyd-panel/                   [專案 3] ESP32-2432S028 CYD 2.8 吋雙模觸控戰術副螢幕
+│   ├── partitions.csv                 4MB Flash 分區表（含 0x160000 抗鋸齒繁中字庫分區）
+│   ├── tools/build_cyd_font.py        4-bit 抗鋸齒繁體中文雙字級字庫產生器
+│   └── main/                          零閃爍分帶 UI、XPT2046 4步校正、Wi-Fi 小鍵盤、魔獸屏保
+├── wow-addon/                         [專案 4] 魔獸 12.1 插件 ESP32AssistBlocks（/eab）
+│   ├── ESP32AssistBlocks/
 │   └── INSTALL_WOW_ADDON.cmd          一鍵安裝到 World of Warcraft\_retail_\Interface\AddOns
-└── python/                            Windows Python 控制台（65 支 .py、16 個測試檔）
-    ├── data/                          天賦頁資料（13 個職業）與 12.1 技能名稱參考表
-    ├── tests/                         unittest 測試
-    └── tools/                         開發工具（中文點陣字產生器等）
+└── python/                            [舊版基準] Windows Python 控制台（已暫停開發）
 ```
 
 ---

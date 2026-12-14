@@ -69,6 +69,8 @@ void cyd_display_power_tick(uint32_t dim_sec, uint32_t sleep_sec);
 /* 背面 5050 RGB 狀態燈 */
 void cyd_display_set_rgb(bool r_on, bool g_on, bool b_on);
 
+#define CYD_BAND_H      20
+
 /* 基礎繪圖 API */
 void cyd_fill_rect(int x, int y, int w, int h, uint16_t color);
 void cyd_draw_rect(int x, int y, int w, int h, uint16_t color);
@@ -76,3 +78,8 @@ void cyd_draw_card(int x, int y, int w, int h, uint16_t fill, uint16_t border);
 void cyd_draw_crosshair(int cx, int cy, int r, uint16_t color);
 void cyd_blit_pixels(int x, int y, int w, int h, const uint16_t *pixels);
 void cyd_draw_ascii_fallback(int x, int y, const char *str, uint16_t fg, uint16_t bg, uint8_t scale);
+
+/* 共用 320x20 零閃爍分帶合成緩衝區（主介面與螢幕保護共用，零額外記憶體浪費） */
+uint16_t *cyd_display_band_buf(void);
+void cyd_band_fill_rect(uint16_t *band, int band_y0, int x, int y, int w, int h, uint16_t color);
+void cyd_band_draw_card(uint16_t *band, int band_y0, int x, int y, int w, int h, uint16_t fill, uint16_t border);

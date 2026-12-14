@@ -94,7 +94,7 @@ typedef struct {
     int size;
 } ss_particle_t;
 
-static uint16_t s_band[CYD_SCREEN_W * BAND_H];
+static uint16_t *s_band = NULL;
 static uint16_t s_cls_colors[NUM_CLASSES];
 static bool s_colors_ready = false;
 static bool s_active = false;
@@ -213,6 +213,7 @@ static void start_new_round(void)
 
 void cyd_screensaver_start(void)
 {
+    s_band = cyd_display_band_buf();
     s_active = true;
     s_tick = 0;
     start_new_round();
@@ -632,6 +633,7 @@ static void step_simulation(void)
 void cyd_screensaver_tick_and_draw(void)
 {
     if (!s_active) return;
+    if (!s_band) s_band = cyd_display_band_buf();
     step_simulation();
 
     for (int band_y0 = 0; band_y0 < CYD_SCREEN_H; band_y0 += BAND_H) {

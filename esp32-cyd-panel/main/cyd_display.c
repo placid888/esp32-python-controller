@@ -32,6 +32,7 @@ static const char *TAG = "CYD_DISP";
 
 static esp_lcd_panel_handle_t s_panel = NULL;
 static uint16_t *s_dma_buf = NULL;
+static uint16_t s_shared_band[CYD_SCREEN_W * CYD_BAND_H];
 static SemaphoreHandle_t s_dma_sem = NULL;
 static SemaphoreHandle_t s_spi_lock = NULL;
 
@@ -346,6 +347,38 @@ void cyd_blit_pixels(int x, int y, int w, int h, const uint16_t *pixels)
     memcpy(s_dma_buf, pixels, (size_t)total * sizeof(uint16_t));
     draw_sync_locked(x, y, x + w, y + h, s_dma_buf);
     xSemaphoreGive(s_spi_lock);
+}
+
+uint16_t *cyd_display_band_buf(void)
+{
+    return s_shared_band;
+}
+
+void cyd_band_fill_rect(uint16_t *band, int band_y0, int x, int y, int w, int h, uint16_t color)
+{
+    if (!band || w <= 0 || h <= 0) return;
+    int y0 = (y < band_y0) ? band_y0 : y;
+    int y1 = (y + h > band_y0 + CYD_BAND_H) ? (band_y0 + CYD_BAND_H) : (y + h);
+    if (y0 >= y1) return;
+    int x0 = (x < 0) ? 0 : x;
+    int x1 = (x + w > CYD_SCREEN_W) ? CYD_SCREEN_W : (x + w);
+    if (x0 >= x1) return;
+
+    for (int py = y0; py < y1; py++) {
+        uint16_t *row = band + (py - band_y0) * CYD_SCREEN_W;
+        for (int px = x0; px < x1; px++) {
+            row[px] = color;
+        }
+    }
+}
+
+void cyd_band_draw_card(uint16_t *band, int band_y0, int x, int y, int w, int h, uint16_t fill, uint16_t border)
+{
+    cyd_band_fill_rect(band, band_y0, x, y, w, h, fill);
+    cyd_band_fill_rect(band, band_y0, x, y, w, 1, border);
+    cyd_band_fill_rect(band, band_y0, x, y + h - 1, w, 1, border);
+    cyd_band_fill_rect(band, band_y0, x, y, 1, h, border);
+    cyd_band_fill_rect(band, band_y0, x + w - 1, y, 1, h, border);
 }
 
 void cyd_draw_ascii_fallback(int x, int y, const char *str, uint16_t fg, uint16_t bg, uint8_t scale)
