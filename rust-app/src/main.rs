@@ -37,6 +37,7 @@ mod combat_report;
 mod combat_tactics;
 mod damage_strip;
 mod config;
+mod cyd_panel;
 mod decision;
 mod eab_sync;
 mod firmware_replies;
@@ -75,6 +76,11 @@ use combat_report::{
 use config::{
     load_default_config, save_node_patches_safely, save_runtime_settings_safely, ColorNode,
     LoadedConfig, NodePatch, ProfileSummary, RuntimeSettingsPatch,
+};
+use cyd_panel::{
+    build_cyd_report_json, build_cyd_wifi_set_command, cmd_cyd_bright, cmd_cyd_orient,
+    cmd_cyd_power, list_serial_ports, redact_cyd_json_for_log, CydEvent, CydFishState,
+    CydLanScanner, CydLinkMode, CydLiveState, CydPanelClient, CydTouchAction, DEFAULT_CYD_UDP_PORT,
 };
 use eab_sync::{load_default_eab_summary, EabSyncSummary};
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
@@ -116,8 +122,7 @@ use version_info::{
 };
 use vision::{CombatConfig, VisionMonitor};
 use wow_combatlog::{
-    analyze_combatlog_file, build_lcd_items_from_combatlog, find_latest_combatlog_file,
-    WowCombatLogSummary,
+    analyze_combatlog_file, find_latest_combatlog_file, WowCombatLogSummary,
 };
 
 const MAX_LOG_LINES: usize = 120;
@@ -397,6 +402,21 @@ struct ControllerApp {
     hotkey_capture_hint: String,
     settings_pick_target: Option<SettingsPickTarget>,
     toast_msg: Option<(String, Color32, Instant)>,
+    // CYD 2.8 吋雙模觸控戰術副螢幕（ESP32-2432S028）
+    cyd_client: CydPanelClient,
+    cyd_scanner: CydLanScanner,
+    cyd_mode: CydLinkMode,
+    cyd_com_port: String,
+    cyd_serial_ports: Vec<String>,
+    cyd_udp_host: String,
+    cyd_udp_port: u16,
+    cyd_usb_left: bool,
+    cyd_brightness: u8,
+    cyd_only_display: bool,
+    cyd_hint: String,
+    cyd_last_key: String,
+    cyd_last_skill: String,
+    cyd_dispatch_times: VecDeque<Instant>,
 }
 
 impl ControllerApp {
@@ -480,8 +500,17 @@ impl ControllerApp {
         let initial_auto_push_lcd = initial_lcd_display.show_dps;
         let ui_prefs = config::load_rust_ui_prefs();
         vision.set_require_wow_foreground(ui_prefs.require_wow_foreground);
+        let cyd_serial_ports = list_serial_ports();
+        let initial_cyd_com = if !ui_prefs.cyd_com_port.is_empty() {
+            ui_prefs.cyd_com_port.clone()
+        } else if cyd_serial_ports.iter().any(|p| p == "COM4") {
+            "COM4".to_owned()
+        } else {
+            cyd_serial_ports.last().cloned().unwrap_or_default()
+        };
+        let initial_cyd_mode = CydLinkMode::from_id(&ui_prefs.cyd_mode);
 
-        Self {
+        let mut app = Self {
             active_page: Page::Dashboard,
             conn_state: ConnState::Idle,
             transport,
@@ -591,7 +620,25 @@ impl ControllerApp {
             hotkey_capture_hint: String::new(),
             settings_pick_target: None,
             toast_msg: None,
+            cyd_client: CydPanelClient::new(),
+            cyd_scanner: CydLanScanner::new(),
+            cyd_mode: initial_cyd_mode,
+            cyd_com_port: initial_cyd_com,
+            cyd_serial_ports,
+            cyd_udp_host: ui_prefs.cyd_udp_host,
+            cyd_udp_port: ui_prefs.cyd_udp_port,
+            cyd_usb_left: ui_prefs.cyd_usb_left,
+            cyd_brightness: ui_prefs.cyd_brightness,
+            cyd_only_display: ui_prefs.cyd_only_display,
+            cyd_hint: String::new(),
+            cyd_last_key: "—".to_owned(),
+            cyd_last_skill: "待命".to_owned(),
+            cyd_dispatch_times: VecDeque::with_capacity(64),
+        };
+        if app.cyd_mode != CydLinkMode::Off {
+            app.connect_cyd_panel(false);
         }
+        app
     }
 
     fn default_draft() -> RuntimeSettingsPatch {
@@ -1041,13 +1088,15 @@ impl ControllerApp {
         m
     }
 
-    /// 排程推播第 1 頁戰後 LCD 戰鬥結算（含去重與脫戰延遲）
+    /// 排程推播第 1 頁戰後 LCD 戰鬥結算（含去重與脫戰延遲；同時支援主 LCD 與 CYD 2.8 吋副螢幕）
     fn schedule_lcd_combat_summary(&mut self, metrics: LcdCombatMetrics) {
-        if !self.auto_push_summary_lcd || !self.lcd_display_draft.is_summary_enabled() {
+        let cyd_open = self.cyd_client.is_open();
+        if !cyd_open && (!self.auto_push_summary_lcd || !self.lcd_display_draft.is_summary_enabled()) {
             return;
         }
-        let can_send =
-            self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+        let can_send = cyd_open
+            || self.transport.is_open()
+            || self.transport.output_mode() == OutputMode::DryRun;
         if !can_send {
             return;
         }
@@ -1121,12 +1170,26 @@ impl ControllerApp {
         }
     }
 
-    /// 立即推播第 1 頁 4 格自訂戰鬥結算，並視設定排程第 2 頁技能統計
+    /// 立即推播第 1 頁 4 格自訂戰鬥結算，並視設定排程第 2 頁技能統計（同步推送 CYD 全中文戰報）
     pub(crate) fn push_custom_lcd_summary_now(
         &mut self,
         metrics: &LcdCombatMetrics,
         guard_seq: Option<u64>,
     ) {
+        let cyd_open = self.cyd_client.is_open();
+        if cyd_open {
+            let cyd_rep = build_cyd_report_json(&self.lcd_display_draft, metrics, true);
+            match self.cyd_client.send_raw(&cyd_rep) {
+                Ok(()) => self.push_log("[CYD 戰報] 已同步推送 4 格結算＋技能傷害長條圖至 CYD 副螢幕。"),
+                Err(e) => self.push_log(format!("[CYD 戰報錯誤] {}", e)),
+            }
+        }
+        if self.cyd_only_display && cyd_open {
+            self.last_lcd_summary_at = Some(Instant::now());
+            self.lcd_display_hint = "已推播中文戰鬥結算至 CYD 2.8 吋副螢幕（僅 CYD 顯示模式）。".to_owned();
+            return;
+        }
+
         let cmds = build_custom_combat_summary_commands(&self.lcd_display_draft, metrics);
         if cmds.is_empty() {
             return;
@@ -1231,6 +1294,19 @@ impl ControllerApp {
                     }
                 } else {
                     msg.push_str("（連線 ESP32 後將自動套用）。");
+                }
+                if self.cyd_client.is_open() {
+                    let dim_s = if self.lcd_power_draft.screensaver_enabled {
+                        self.lcd_power_draft.screensaver_seconds
+                    } else {
+                        0
+                    };
+                    let sleep_s = if self.lcd_power_draft.sleep_enabled {
+                        self.lcd_power_draft.sleep_seconds
+                    } else {
+                        0
+                    };
+                    let _ = self.cyd_client.send_raw(&cmd_cyd_power(dim_s, sleep_s));
                 }
                 self.lcd_power_hint = msg;
                 self.push_log(format!("[LCD 電源] {}", self.lcd_power_hint));
@@ -1413,6 +1489,12 @@ impl ControllerApp {
             let cmd = &out.cmd;
             self.dispatch_seq = self.dispatch_seq.wrapping_add(1);
             self.combat_had_dispatch = true;
+            self.cyd_last_key = cmd.key.clone();
+            self.cyd_last_skill = cmd.node_name.clone();
+            self.cyd_dispatch_times.push_back(out.sent_at);
+            while self.cyd_dispatch_times.len() > 240 {
+                self.cyd_dispatch_times.pop_front();
+            }
             self.diag.dispatch(cmd, &out.result);
             match &out.result {
                 Ok(_) => self
@@ -1856,9 +1938,362 @@ impl ControllerApp {
             active_scene_id: self.active_scene_id.clone(),
             mini_hud_open: self.mini_hud_open,
             mini_hud_expanded: self.mini_hud_expanded,
+            cyd_mode: self.cyd_mode.as_id().to_owned(),
+            cyd_com_port: self.cyd_com_port.clone(),
+            cyd_udp_host: self.cyd_udp_host.clone(),
+            cyd_udp_port: self.cyd_udp_port,
+            cyd_usb_left: self.cyd_usb_left,
+            cyd_brightness: self.cyd_brightness,
+            cyd_only_display: self.cyd_only_display,
         };
         if let Err(err) = config::save_rust_ui_prefs(&prefs) {
             self.push_log(format!("[偏好設定警告] 無法儲存 rust_ui_prefs.json：{}", err));
+        }
+    }
+
+    pub(crate) fn refresh_cyd_serial_ports(&mut self) {
+        self.cyd_serial_ports = list_serial_ports();
+        if self.cyd_com_port.is_empty() {
+            if self.cyd_serial_ports.iter().any(|p| p == "COM4") {
+                self.cyd_com_port = "COM4".to_owned();
+            } else if let Some(last) = self.cyd_serial_ports.last() {
+                self.cyd_com_port = last.clone();
+            }
+        }
+        self.cyd_hint = if self.cyd_serial_ports.is_empty() {
+            "目前未偵測到任何 Windows COM 序列埠（請檢查 CH340 USB 線是否支援資料傳輸）。".to_owned()
+        } else {
+            format!("偵測到序列埠：{}", self.cyd_serial_ports.join(", "))
+        };
+    }
+
+    pub(crate) fn connect_cyd_panel(&mut self, toast_on_ok: bool) {
+        match self.cyd_client.connect(
+            self.cyd_mode,
+            &self.cyd_com_port,
+            &self.cyd_udp_host,
+            self.cyd_udp_port,
+        ) {
+            Ok(summary) => {
+                self.cyd_hint = format!("✅ {}", summary);
+                self.push_log(format!("[CYD 副螢幕] {}", summary));
+                let _ = self.cyd_client.send_raw(&cmd_cyd_orient(self.cyd_usb_left));
+                let _ = self.cyd_client.send_raw(&cmd_cyd_bright(self.cyd_brightness));
+                let dim_s = if self.lcd_power_draft.screensaver_enabled {
+                    self.lcd_power_draft.screensaver_seconds
+                } else {
+                    0
+                };
+                let sleep_s = if self.lcd_power_draft.sleep_enabled {
+                    self.lcd_power_draft.sleep_seconds
+                } else {
+                    0
+                };
+                let _ = self.cyd_client.send_raw(&cmd_cyd_power(dim_s, sleep_s));
+                self.save_ui_prefs();
+                if toast_on_ok {
+                    self.toast_msg = Some((
+                        format!("📱 CYD 已連線：{}", summary),
+                        Palette::GREEN,
+                        Instant::now(),
+                    ));
+                }
+            }
+            Err(err) => {
+                self.cyd_hint = format!("⚠ {}", err);
+                self.push_log(format!("[CYD 連線提示] {}", err));
+                if toast_on_ok {
+                    self.toast_msg = Some((format!("⚠ CYD：{}", err), Palette::GOLD, Instant::now()));
+                }
+            }
+        }
+    }
+
+    pub(crate) fn disconnect_cyd_panel(&mut self) {
+        self.cyd_client.disconnect();
+        self.cyd_hint = "已中斷 CYD 副螢幕連線。".to_owned();
+        self.push_log("[CYD 副螢幕] 已手動中斷連線。");
+    }
+
+    pub(crate) fn flip_cyd_orientation(&mut self) {
+        self.cyd_usb_left = !self.cyd_usb_left;
+        self.save_ui_prefs();
+        let dir_str = if self.cyd_usb_left {
+            "USB 線朝左"
+        } else {
+            "USB 線朝右"
+        };
+        if self.cyd_client.is_open() {
+            match self.cyd_client.send_raw(&cmd_cyd_orient(self.cyd_usb_left)) {
+                Ok(()) => {
+                    self.cyd_hint = format!("已切換 CYD 螢幕方向為：{}（已寫入晶片記憶）。", dir_str);
+                    self.push_log(format!("[CYD 方向] {}", self.cyd_hint));
+                }
+                Err(e) => self.cyd_hint = format!("切換方向失敗：{}", e),
+            }
+        } else {
+            self.cyd_hint = format!("已預設螢幕方向為：{}（連線時自動套用）。", dir_str);
+        }
+    }
+
+    pub(crate) fn push_cyd_brightness(&mut self) {
+        self.save_ui_prefs();
+        if self.cyd_client.is_open() {
+            let _ = self.cyd_client.send_raw(&cmd_cyd_bright(self.cyd_brightness));
+        }
+    }
+
+    pub(crate) fn push_wifi_to_cyd(&mut self) {
+        match build_cyd_wifi_set_command(&self.wifi_ssid, &self.wifi_password) {
+            Ok(cmd) => {
+                let safe_preview = redact_cyd_json_for_log(&cmd.to_string());
+                match self.cyd_client.send_raw(&cmd) {
+                    Ok(()) => {
+                        self.cyd_hint = format!(
+                            "已將 Wi-Fi「{}」安全寫入 CYD NVS，等待副螢幕取得區網 IP…",
+                            self.wifi_ssid.trim()
+                        );
+                        self.push_log(format!(
+                            "[CYD 配網] 已透過直連通道送出：{}",
+                            safe_preview
+                        ));
+                        self.toast_msg = Some((
+                            format!("📶 已送出 Wi-Fi「{}」至 CYD", self.wifi_ssid.trim()),
+                            Palette::CYAN,
+                            Instant::now(),
+                        ));
+                    }
+                    Err(e) => {
+                        self.cyd_hint = format!("寫入 CYD Wi-Fi 失敗：{}", e);
+                        self.push_log(format!("[CYD 配網錯誤] {}", e));
+                    }
+                }
+            }
+            Err(e) => {
+                self.cyd_hint = format!("Wi-Fi 格式錯誤：{}", e);
+            }
+        }
+    }
+
+    pub(crate) fn push_sample_report_to_cyd(&mut self) {
+        let sample = LcdCombatMetrics {
+            dps: 125_400.0,
+            total: 1_520_000.0,
+            crit_pct: 38.0,
+            in_dodge: 3,
+            in_parry: 1,
+            in_block: 2,
+            interrupts: 2,
+            out_miss: 1,
+            top_spells: vec![
+                ("邪惡攻擊".to_owned(), 620_000.0, 24),
+                ("剔骨".to_owned(), 410_000.0, 8),
+                ("偷襲".to_owned(), 210_000.0, 5),
+                ("致命毒藥".to_owned(), 180_000.0, 12),
+            ],
+        };
+        let payload = build_cyd_report_json(&self.lcd_display_draft, &sample, true);
+        match self.cyd_client.send_raw(&payload) {
+            Ok(()) => {
+                self.cyd_hint = "✅ 已推播全彩繁體中文戰報＋技能長條圖至 CYD！".to_owned();
+                self.push_log("[CYD 測試] 已推播繁體中文戰報與前 4 招技能長條圖至 CYD。");
+            }
+            Err(e) => self.cyd_hint = format!("推播測試戰報失敗：{}", e),
+        }
+    }
+
+    /// 每幀輪詢 CYD 觸控回傳指令並節流同步實戰／釣魚狀態至 CYD 副螢幕
+    fn poll_and_sync_cyd_panel(&mut self) {
+        let _ = self.cyd_scanner.poll();
+        for ev in self.cyd_client.poll_events(32) {
+            match ev {
+                CydEvent::Connected { transport, detail } => {
+                    self.push_log(format!("[CYD {}] {}", transport, detail));
+                }
+                CydEvent::Ack {
+                    source,
+                    kind,
+                    ip,
+                    usb_left,
+                    bright,
+                    message,
+                } => {
+                    if let Some(ul) = usb_left {
+                        self.cyd_usb_left = ul;
+                    }
+                    if let Some(b) = bright {
+                        self.cyd_brightness = b;
+                    }
+                    if kind == "wifi_saved" {
+                        self.cyd_hint = format!("✅ CYD ({}) 已儲存 Wi-Fi「{}」並開始連線！", source, message);
+                        self.push_log(format!("[CYD {}] 已儲存 Wi-Fi「{}」並重連區網。", source, message));
+                    } else if !ip.is_empty() && ip != "0.0.0.0" {
+                        self.cyd_hint = format!("✅ CYD ({}) 在線 · Wi-Fi IP：{}:{}", source, ip, DEFAULT_CYD_UDP_PORT);
+                    }
+                }
+                CydEvent::Touch { source, action } => match action {
+                    CydTouchAction::ToggleCombat => {
+                        self.push_log(format!("[CYD 觸控 ({})] 切換戰鬥循環啟停", source));
+                        self.toggle_combat_loop();
+                        self.toast_msg = Some(("📱 CYD 觸控：切換戰鬥循環".to_owned(), Palette::CYAN, Instant::now()));
+                    }
+                    CydTouchAction::ToggleAoe => {
+                        self.toggle_aoe_mode("CYD 觸控");
+                        self.toast_msg = Some(("📱 CYD 觸控：切換單體 / AoE".to_owned(), Palette::GOLD, Instant::now()));
+                    }
+                    CydTouchAction::EmergencyStop => {
+                        self.push_log(format!("[CYD 觸控 ({})] 觸發緊急停止！", source));
+                        self.stop_all();
+                        self.toast_msg = Some(("📱 CYD 觸控：已緊急停止全部操作！".to_owned(), Palette::RED, Instant::now()));
+                    }
+                    CydTouchAction::SetScene(sc) => {
+                        let static_id = match sc.as_str() {
+                            "solo" => "solo",
+                            "dungeon" => "dungeon",
+                            _ => "dummy",
+                        };
+                        self.apply_scene_mode(static_id);
+                        self.toast_msg = Some((
+                            format!("📱 CYD 觸控：已切換場景 ({})", static_id),
+                            Palette::CYAN,
+                            Instant::now(),
+                        ));
+                    }
+                    CydTouchAction::FishStop => {
+                        match self.transport.send_command(&cmd_fish_stop(), "CYD 遠端停釣") {
+                            Ok(_) => self.push_log("[CYD 觸控] 已送出遠端停止釣魚指令。"),
+                            Err(e) => self.push_log(format!("[CYD 停釣錯誤] {}", e)),
+                        }
+                        self.toast_msg = Some(("📱 CYD 觸控：遠端停止釣魚".to_owned(), Palette::GOLD, Instant::now()));
+                    }
+                    CydTouchAction::FishLure => {
+                        match self.transport.send_command(&cmd_fish_action("lure"), "CYD 補釣餌") {
+                            Ok(_) => self.push_log("[CYD 觸控] 已送出測試上釣餌指令。"),
+                            Err(e) => self.push_log(format!("[CYD 上餌錯誤] {}", e)),
+                        }
+                    }
+                    CydTouchAction::FishOpen => {
+                        match self.transport.send_command(&cmd_fish_action("open"), "CYD 開魚箱") {
+                            Ok(_) => self.push_log("[CYD 觸控] 已送出測試開箱子指令。"),
+                            Err(e) => self.push_log(format!("[CYD 開箱錯誤] {}", e)),
+                        }
+                    }
+                },
+                CydEvent::Error(err) => {
+                    self.cyd_hint = format!("⚠ {}", err);
+                    self.push_log(format!("[CYD 警告] {}", err));
+                }
+                CydEvent::Disconnected => {
+                    self.push_log("[CYD 副螢幕] 背景連線已中斷。");
+                }
+            }
+        }
+
+        if !self.cyd_client.is_open() {
+            return;
+        }
+
+        let now = Instant::now();
+        while self
+            .cyd_dispatch_times
+            .front()
+            .is_some_and(|t| now.duration_since(*t) > Duration::from_secs(15))
+        {
+            self.cyd_dispatch_times.pop_front();
+        }
+        let apm = (self.cyd_dispatch_times.len() * 4).min(999) as u16;
+
+        let snap = self.vision.snapshot();
+        let (mut role, mut spec) = self
+            .active_profile_summary()
+            .map(|s| {
+                (
+                    s.profile_name.clone(),
+                    format!(
+                        "{}{}",
+                        class_key_zh(&s.selected_class),
+                        Self::spec_zh_name(&s.selected_class, &s.selected_spec)
+                    ),
+                )
+            })
+            .unwrap_or_else(|| ("待命角色".to_owned(), "未選專精".to_owned()));
+
+        if snap.safety.identity_state == IdentityState::Match
+            && !snap.safety.identity_summary.is_empty()
+        {
+            let parts: Vec<&str> = snap.safety.identity_summary.split('／').collect();
+            if let Some(n) = parts.first().filter(|s| !s.is_empty()) {
+                role = (*n).to_owned();
+            }
+            let c = parts.get(1).copied().unwrap_or("");
+            let sp = parts.get(2).copied().unwrap_or("");
+            if !c.is_empty() || !sp.is_empty() {
+                spec = format!("{}{}", c, sp);
+            }
+        }
+
+        let skill_lbl = snap
+            .decision
+            .as_ref()
+            .and_then(|d| d.chosen_skill.clone().or_else(|| d.pending_skill.clone()))
+            .unwrap_or_else(|| self.cyd_last_skill.clone());
+
+        let hb_state = match snap.safety.heartbeat_state {
+            HeartbeatState::Alive => 1,
+            HeartbeatState::Lost => 3,
+            _ => 0,
+        };
+        let id_state = match snap.safety.identity_state {
+            IdentityState::Match => 1,
+            IdentityState::Mismatch => 2,
+            _ => 0,
+        };
+        let fg_state = if !snap.safety.foreground_guard_enabled {
+            0
+        } else if snap.safety.foreground_ok {
+            1
+        } else {
+            2
+        };
+
+        let live = CydLiveState {
+            role,
+            spec,
+            key: self.cyd_last_key.clone(),
+            skill: skill_lbl,
+            scene: self.active_scene_id.clone(),
+            running: snap.combat_active,
+            dry_run: self.transport.output_mode() == OutputMode::DryRun,
+            aoe: self.vision.is_aoe_active(),
+            hb_state,
+            id_state,
+            fg_state,
+            apm,
+        };
+        self.cyd_client.sync_live_state(&live);
+
+        if self.active_page == Page::Fishing
+            || self.fishing_telemetry.armed
+            || self.fishing_telemetry.casts > 0
+            || !self.loot.latest_item.is_empty()
+        {
+            let rate = self
+                .fishing_telemetry
+                .success_rate_pct()
+                .map(|r| format!("{:.0}%", r))
+                .unwrap_or_else(|| "—".to_owned());
+            let fish = CydFishState {
+                armed: self.fishing_telemetry.armed,
+                state: self.fishing_telemetry.state.clone(),
+                level: self.fishing_telemetry.level,
+                peak: self.fishing_telemetry.peak,
+                threshold: self.fishing_telemetry.threshold.max(1),
+                casts: self.fishing_telemetry.casts,
+                catches: self.fishing_telemetry.catches,
+                rate,
+                loot: self.loot.latest_item.clone(),
+            };
+            self.cyd_client.sync_fish_state(&fish);
         }
     }
 
@@ -2054,6 +2489,9 @@ impl ControllerApp {
 
     /// 戰鬥中依 IdentityGuard 狀態自動同步中文角色或「職業不符」警示至 ESP32 LCD（具去重快取）
     fn sync_lcd_identity_if_needed(&mut self) {
+        if self.cyd_only_display && self.cyd_client.is_open() {
+            return;
+        }
         if !self.transport.is_open() || !self.vision.is_combat_running() {
             return;
         }
@@ -2107,6 +2545,7 @@ impl eframe::App for ControllerApp {
         self.poll_pending_lcd_summaries();
         self.poll_loot();
         self.sync_lcd_identity_if_needed();
+        self.poll_and_sync_cyd_panel();
         let _ = self.lan_discoverer.poll();
         if let Some((key, idx, total)) = self.prof_runner.poll_due(Instant::now()) {
             let payload = json!({ "action": "tap", "key": key });
@@ -2175,6 +2614,8 @@ impl eframe::App for ControllerApp {
             || self.gather_runner.is_pending()
             || self.reload_prompter.is_pending()
             || self.lan_discoverer.scanning
+            || self.cyd_scanner.scanning
+            || self.cyd_client.is_open()
         {
             // 視覺監控、戰鬥循環、批量加工或區網掃描運作中，每 50ms 刷新一次
             ctx.request_repaint_after(Duration::from_millis(50));

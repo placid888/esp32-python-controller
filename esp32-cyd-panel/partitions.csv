@@ -1,0 +1,6 @@
+# ESP32-2432S028 (4MB Flash) 專屬分區表：獨立 font_data 分區供 mmap 零 RAM 直讀抗鋸齒繁體字庫
+# Name,      Type, SubType, Offset,   Size,     Flags
+nvs,         data, nvs,     0x009000, 0x006000,
+phy_init,    data, phy,     0x00f000, 0x001000,
+factory,     app,  factory, 0x010000, 0x150000,
+font_data,   data, 0x40,    0x160000, 0x2A0000,

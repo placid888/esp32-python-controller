@@ -265,14 +265,15 @@ impl ControllerApp {
                         self.report_hint = "找不到魔獸 _retail_\\Logs\\WoWCombatLog-*.txt（請確認遊戲內已執行 /combatlog）。".to_owned();
                     }
                 }
-                let can_send =
-                    self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+                let can_send = self.cyd_client.is_open()
+                    || self.transport.is_open()
+                    || self.transport.output_mode() == OutputMode::DryRun;
                 let mut push_cl = false;
                 if let Some(cl) = &self.wow_combatlog_report {
                     if ui
                         .add_enabled(
                             can_send && cl.error.is_none(),
-                            egui::Button::new("📺 推播真實 DPS 至 ESP32 LCD")
+                            egui::Button::new("📺 推播真實 DPS 至螢幕 (LCD / CYD)")
                                 .fill(Palette::BG_BTN)
                                 .corner_radius(CornerRadius::same(6)),
                         )
@@ -283,12 +284,19 @@ impl ControllerApp {
                 }
                 if push_cl {
                     if let Some(cl) = self.wow_combatlog_report.clone() {
-                        let (zh, ascii) = build_lcd_items_from_combatlog(&cl);
-                        let cmds = combat_summary_commands(&zh, &ascii, "真實戰報", 6000);
-                        for cmd in &cmds {
-                            let _ = self.transport.send_command(cmd, "LCD 真實戰報");
-                        }
-                        self.report_hint = "已推播 WoWCombatLog 真實傷害結算至 ESP32 LCD。".to_owned();
+                        let m = LcdCombatMetrics {
+                            dps: cl.dps,
+                            total: cl.total_damage,
+                            crit_pct: cl.crit_pct,
+                            in_dodge: cl.in_dodge,
+                            in_parry: cl.in_parry,
+                            in_block: cl.in_block,
+                            interrupts: cl.interrupts_done,
+                            out_miss: cl.out_miss,
+                            top_spells: cl.top_spells.clone(),
+                        };
+                        self.push_custom_lcd_summary_now(&m, None);
+                        self.report_hint = "已推播 WoWCombatLog 真實傷害結算至螢幕。".to_owned();
                     }
                 }
             });

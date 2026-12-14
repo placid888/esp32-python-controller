@@ -1,0 +1,23 @@
+/**
+ * @file cyd_font.h
+ * @brief Flash 分區 mmap 零 RAM 佔用雙字號（16px + 20px）4-bit 抗鋸齒繁體中文渲染引擎
+ */
+
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+#include "esp_err.h"
+
+esp_err_t cyd_font_init(void);
+bool cyd_font_is_ready(void);
+
+/* 量測 UTF-8 字串像素寬度（large=false 為 16px，large=true 為 20px） */
+int cyd_font_measure_utf8(const char *utf8, bool large);
+
+/* 繪製抗鋸齒 UTF-8 字串（max_w <= 0 代表不限寬度，否則超過自動安全截斷不破框） */
+int cyd_font_draw_utf8(int x, int y, const char *utf8, uint16_t fg, uint16_t bg, bool large, int max_w);
+
+/* 於指定區塊 [box_x, box_x + box_w) 內水平置中繪製 UTF-8 字串 */
+void cyd_font_draw_in_box(int box_x, int box_y, int box_w, int box_h,
+                          const char *utf8, uint16_t fg, uint16_t bg, bool large);

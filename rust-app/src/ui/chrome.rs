@@ -137,6 +137,14 @@ impl ControllerApp {
                     ui.separator();
                     let (conn_text, conn_color) = self.conn_badge_info();
                     ui.label(RichText::new(conn_text).size(11.5).color(conn_color));
+                    if self.cyd_client.is_open() {
+                        ui.separator();
+                        ui.label(
+                            RichText::new(format!("📱 CYD ({})", self.cyd_client.active_mode().label()))
+                                .size(11.5)
+                                .color(Palette::GREEN),
+                        );
+                    }
 
                     let vsnap = self.vision.snapshot();
                     if vsnap.running {

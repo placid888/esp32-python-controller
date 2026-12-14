@@ -1,0 +1,4 @@
+build/
+build_assets/*.bin
+sdkconfig
+sdkconfig.old

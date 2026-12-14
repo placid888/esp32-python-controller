@@ -1451,6 +1451,13 @@ pub struct RustUiPrefs {
     pub active_scene_id: String,
     pub mini_hud_open: bool,
     pub mini_hud_expanded: bool,
+    pub cyd_mode: String,
+    pub cyd_com_port: String,
+    pub cyd_udp_host: String,
+    pub cyd_udp_port: u16,
+    pub cyd_usb_left: bool,
+    pub cyd_brightness: u8,
+    pub cyd_only_display: bool,
 }
 
 impl Default for RustUiPrefs {
@@ -1461,18 +1468,48 @@ impl Default for RustUiPrefs {
             active_scene_id: String::new(),
             mini_hud_open: false,
             mini_hud_expanded: true,
+            cyd_mode: "off".to_owned(),
+            cyd_com_port: String::new(),
+            cyd_udp_host: String::new(),
+            cyd_udp_port: 8889,
+            cyd_usb_left: true,
+            cyd_brightness: 85,
+            cyd_only_display: false,
         }
     }
 }
 
 impl RustUiPrefs {
     pub fn normalized(&self) -> Self {
+        let mode = match self.cyd_mode.trim().to_ascii_lowercase().as_str() {
+            "usb" => "usb",
+            "udp" => "udp",
+            "auto" => "auto",
+            _ => "off",
+        };
         Self {
             require_wow_foreground: self.require_wow_foreground,
             combat_log_keep_files: self.combat_log_keep_files.min(500),
             active_scene_id: self.active_scene_id.trim().chars().take(32).collect(),
             mini_hud_open: self.mini_hud_open,
             mini_hud_expanded: self.mini_hud_expanded,
+            cyd_mode: mode.to_owned(),
+            cyd_com_port: self
+                .cyd_com_port
+                .trim()
+                .to_ascii_uppercase()
+                .chars()
+                .take(10)
+                .collect(),
+            cyd_udp_host: self.cyd_udp_host.trim().chars().take(64).collect(),
+            cyd_udp_port: if self.cyd_udp_port == 0 {
+                8889
+            } else {
+                self.cyd_udp_port
+            },
+            cyd_usb_left: self.cyd_usb_left,
+            cyd_brightness: self.cyd_brightness.clamp(5, 100),
+            cyd_only_display: self.cyd_only_display,
         }
     }
 }
@@ -1551,6 +1588,13 @@ mod tests {
             active_scene_id: "solo".to_owned(),
             mini_hud_open: true,
             mini_hud_expanded: false,
+            cyd_mode: "AUTO".to_owned(),
+            cyd_com_port: " com4 ".to_owned(),
+            cyd_udp_host: "192.168.1.88".to_owned(),
+            cyd_udp_port: 0,
+            cyd_usb_left: false,
+            cyd_brightness: 250,
+            cyd_only_display: true,
         };
         save_rust_ui_prefs_to(&path, &prefs).unwrap();
         let loaded = load_rust_ui_prefs_from(&path);
@@ -1559,6 +1603,12 @@ mod tests {
         assert_eq!(loaded.active_scene_id, "solo");
         assert!(loaded.mini_hud_open);
         assert!(!loaded.mini_hud_expanded);
+        assert_eq!(loaded.cyd_mode, "auto");
+        assert_eq!(loaded.cyd_com_port, "COM4");
+        assert_eq!(loaded.cyd_udp_port, 8889);
+        assert!(!loaded.cyd_usb_left);
+        assert_eq!(loaded.cyd_brightness, 100);
+        assert!(loaded.cyd_only_display);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

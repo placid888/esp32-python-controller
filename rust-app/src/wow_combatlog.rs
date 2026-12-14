@@ -445,6 +445,7 @@ fn short_num(v: f64) -> String {
 }
 
 /// 產出供 ESP32 LCD 全螢幕 4 格推播的中文項目與 ASCII 備援行
+#[allow(dead_code)]
 pub fn build_lcd_items_from_combatlog(
     sum: &WowCombatLogSummary,
 ) -> (Vec<(String, &'static str)>, Vec<String>) {

@@ -573,6 +573,252 @@ impl ControllerApp {
         });
         ui.add_space(10.0);
 
+        // 卡片 0.2：CYD 2.8 吋雙模觸控戰術副螢幕（ESP32-2432S028 有線 USB + 無線 Wi-Fi 雙棲）
+        card_frame().show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new("📱 CYD 2.8 吋雙模觸控戰術副螢幕（320×240 抗鋸齒繁中字庫 · USB 有線 ＋ Wi-Fi 無線）")
+                        .size(14.0)
+                        .strong()
+                        .color(Palette::FG),
+                );
+                let (badge_txt, badge_col) = if self.cyd_client.is_open() {
+                    (format!("● {}", self.cyd_client.status_line), Palette::GREEN)
+                } else {
+                    (format!("● {}", self.cyd_client.status_line), Palette::FG_MUTED)
+                };
+                ui.label(RichText::new(badge_txt).size(11.5).strong().color(badge_col));
+            });
+            ui.add_space(6.0);
+
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("連線方式：").size(12.0).color(Palette::FG_MUTED));
+                for mode in [
+                    CydLinkMode::Off,
+                    CydLinkMode::UsbSerial,
+                    CydLinkMode::WifiUdp,
+                    CydLinkMode::Auto,
+                ] {
+                    if pill_choice(ui, self.cyd_mode == mode, mode.label()).clicked() {
+                        self.cyd_mode = mode;
+                        self.save_ui_prefs();
+                        if mode == CydLinkMode::Off {
+                            self.disconnect_cyd_panel();
+                        }
+                    }
+                }
+            });
+            ui.add_space(4.0);
+
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("方式 2 · USB COM 埠：").size(12.0).color(Palette::FG_MUTED));
+                let com_label = if self.cyd_com_port.is_empty() {
+                    "（請選擇 COM）"
+                } else {
+                    self.cyd_com_port.as_str()
+                };
+                let mut com_changed = false;
+                egui::ComboBox::from_id_salt("cyd_com_port_cb")
+                    .selected_text(com_label)
+                    .width(120.0)
+                    .show_ui(ui, |ui| {
+                        for p in &self.cyd_serial_ports {
+                            if ui
+                                .selectable_value(&mut self.cyd_com_port, p.clone(), p)
+                                .changed()
+                            {
+                                com_changed = true;
+                            }
+                        }
+                    });
+                if com_changed {
+                    self.save_ui_prefs();
+                }
+                if ui.button("🔄 掃描 COM 埠").clicked() {
+                    self.refresh_cyd_serial_ports();
+                }
+
+                ui.separator();
+                ui.label(RichText::new("方式 1 · Wi-Fi IP：").size(12.0).color(Palette::FG_MUTED));
+                if ui
+                    .add(
+                        egui::TextEdit::singleline(&mut self.cyd_udp_host)
+                            .desired_width(125.0)
+                            .hint_text("如 192.168.1.88"),
+                    )
+                    .changed()
+                {
+                    self.save_ui_prefs();
+                }
+                ui.label(RichText::new("Port：").size(12.0).color(Palette::FG_MUTED));
+                if ui
+                    .add(egui::DragValue::new(&mut self.cyd_udp_port).range(1024..=65535))
+                    .changed()
+                {
+                    self.save_ui_prefs();
+                }
+                if ui
+                    .add_enabled(!self.cyd_scanner.scanning, egui::Button::new("📡 掃描區網 CYD"))
+                    .clicked()
+                {
+                    self.cyd_scanner.start_scan(self.cyd_udp_port);
+                }
+            });
+
+            if !self.cyd_scanner.devices.is_empty() {
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("發現副螢幕：").size(11.5).color(Palette::CYAN));
+                    let found = self.cyd_scanner.devices.clone();
+                    for dev in found {
+                        let lbl = format!(
+                            "套用 {}:{} (v{} · 亮度{}%)",
+                            dev.ip, dev.port, dev.version, dev.bright
+                        );
+                        if ui.button(lbl).clicked() {
+                            self.cyd_udp_host = dev.ip;
+                            self.cyd_udp_port = dev.port;
+                            self.cyd_usb_left = dev.usb_left;
+                            self.cyd_brightness = dev.bright;
+                            if self.cyd_mode == CydLinkMode::Off {
+                                self.cyd_mode = CydLinkMode::Auto;
+                            }
+                            self.save_ui_prefs();
+                            self.connect_cyd_panel(true);
+                        }
+                    }
+                });
+            }
+
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                let connect_lbl = if self.cyd_client.is_open() {
+                    "🔌 重新套用 CYD 連線"
+                } else {
+                    "🔌 啟動 CYD 副螢幕連線"
+                };
+                if ui
+                    .add_enabled(
+                        self.cyd_mode != CydLinkMode::Off,
+                        egui::Button::new(connect_lbl)
+                            .fill(Palette::ACCENT)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    self.connect_cyd_panel(true);
+                }
+                if self.cyd_client.is_open() && ui.button("⏹ 中斷 CYD").clicked() {
+                    self.disconnect_cyd_panel();
+                }
+
+                let dir_lbl = if self.cyd_usb_left {
+                    "↔ 螢幕方向：USB 線朝左（點此翻轉）"
+                } else {
+                    "↔ 螢幕方向：USB 線朝右（點此翻轉）"
+                };
+                if ui.button(dir_lbl).clicked() {
+                    self.flip_cyd_orientation();
+                }
+
+                ui.label(RichText::new("亮度：").size(12.0).color(Palette::FG_MUTED));
+                let sl = ui.add(
+                    egui::Slider::new(&mut self.cyd_brightness, 10..=100)
+                        .suffix("%")
+                        .clamping(egui::SliderClamping::Always),
+                );
+                if sl.drag_stopped() || sl.lost_focus() || (sl.changed() && !ui.input(|i| i.pointer.any_down())) {
+                    self.push_cyd_brightness();
+                }
+
+                if ui
+                    .add_enabled(
+                        self.cyd_client.is_open(),
+                        egui::Button::new("📺 測試推播中文戰報至 CYD"),
+                    )
+                    .clicked()
+                {
+                    self.push_sample_report_to_cyd();
+                }
+            });
+
+            ui.add_space(4.0);
+            if ui
+                .checkbox(
+                    &mut self.cyd_only_display,
+                    "僅由 CYD 2.8 吋副螢幕顯示戰鬥／角色點陣資訊（略過主按鍵器小螢幕點陣封包，主 ESP32 專心零干擾送鍵）",
+                )
+                .changed()
+            {
+                self.save_ui_prefs();
+            }
+
+            ui.add_space(4.0);
+            egui::CollapsingHeader::new(
+                RichText::new("📶 透過 USB 有線一鍵把家裡 Wi-Fi 寫入 CYD（免連手機熱點 · 儲存於晶片 NVS）")
+                    .size(12.0)
+                    .color(Palette::GOLD),
+            )
+            .default_open(false)
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("Wi-Fi SSID：").size(12.0).color(Palette::FG_MUTED));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.wifi_ssid)
+                            .desired_width(140.0)
+                            .hint_text("家裡 2.4G Wi-Fi 名稱"),
+                    );
+                    ui.label(RichText::new("密碼：").size(12.0).color(Palette::FG_MUTED));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.wifi_password)
+                            .password(true)
+                            .desired_width(140.0)
+                            .hint_text("WPA2 密碼"),
+                    );
+                    if ui
+                        .add_enabled(
+                            self.cyd_client.is_open(),
+                            egui::Button::new("⚡ 寫入 Wi-Fi 至 CYD")
+                                .fill(Palette::ACCENT)
+                                .corner_radius(CornerRadius::same(6)),
+                        )
+                        .clicked()
+                    {
+                        self.push_wifi_to_cyd();
+                    }
+                });
+                if !self.cyd_client.remote_ip.is_empty() {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(
+                            RichText::new(format!(
+                                "✅ CYD 目前回報 Wi-Fi IP：{}:{}",
+                                self.cyd_client.remote_ip, DEFAULT_CYD_UDP_PORT
+                            ))
+                            .size(11.5)
+                            .color(Palette::GREEN),
+                        );
+                        if ui.button("填入上方 Wi-Fi IP").clicked() {
+                            self.cyd_udp_host = self.cyd_client.remote_ip.clone();
+                            self.save_ui_prefs();
+                        }
+                    });
+                }
+            });
+
+            if !self.cyd_hint.is_empty() {
+                ui.add_space(2.0);
+                ui.label(RichText::new(&self.cyd_hint).size(11.5).color(Palette::CYAN));
+            } else if !self.cyd_scanner.status.is_empty() {
+                ui.add_space(2.0);
+                ui.label(
+                    RichText::new(&self.cyd_scanner.status)
+                        .size(11.5)
+                        .color(Palette::FG_MUTED),
+                );
+            }
+        });
+        ui.add_space(10.0);
+
         // 若使用者切換了角色設定檔，自動把參數編輯草稿同步至新角色
         if self.settings_draft_profile != self.selected_profile {
             self.sync_settings_draft_from_active();

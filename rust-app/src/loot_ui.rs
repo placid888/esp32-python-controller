@@ -18,6 +18,7 @@ pub struct LootState {
     strip_seq: Option<u8>,
     last_log_poll: Option<Instant>,
     last_strip_poll: Option<Instant>,
+    pub latest_item: String,
     pub status: String,
 }
 
@@ -84,6 +85,7 @@ impl ControllerApp {
             *c += qty;
             *c
         };
+        self.loot.latest_item = format!("{} x{qty}", loot.name);
         self.send_lcd_quiet(&lt::loot_command(&loot.name, qty, Some(loot.quality), total));
         self.send_lcd_quiet(&lt::loot_big_command(&loot.name, qty, Some(loot.quality)));
         self.push_log(format!("🎣 即時拾取：{} x{qty}", loot.name));
@@ -114,6 +116,7 @@ impl ControllerApp {
         // 有插件即時色塊時以色塊為準（聊天紀錄寫入較慢，避免蓋掉新資料）
         if !self.loot.strip_seen {
             if let Some((name, qty)) = items.last() {
+                self.loot.latest_item = format!("{name} x{qty}");
                 let total = self.loot.tally.counts.get(name).copied().unwrap_or(0);
                 self.send_lcd_quiet(&lt::loot_command(name, *qty, None, total));
                 self.send_lcd_quiet(&lt::loot_big_command(name, *qty, None));
@@ -124,6 +127,7 @@ impl ControllerApp {
     pub(crate) fn clear_loot(&mut self) {
         self.loot.tally.clear();
         self.loot.strip_counts.clear();
+        self.loot.latest_item.clear();
         self.send_lcd_quiet(&lt::loot_command("", 1, None, 0));
     }
 

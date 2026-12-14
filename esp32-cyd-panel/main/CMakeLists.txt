@@ -1,0 +1,23 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "cyd_display.c"
+        "cyd_font.c"
+        "cyd_touch.c"
+        "cyd_comm.c"
+        "cyd_ui.c"
+    INCLUDE_DIRS "."
+    REQUIRES
+        driver
+        esp_lcd
+        esp_wifi
+        esp_event
+        esp_netif
+        esp_http_server
+        esp_timer
+        esp_partition
+        spi_flash
+        nvs_flash
+        lwip
+        json
+)
