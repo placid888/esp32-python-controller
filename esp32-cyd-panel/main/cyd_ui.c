@@ -7,6 +7,7 @@
 #include "cyd_comm.h"
 #include "cyd_display.h"
 #include "cyd_font.h"
+#include "cyd_screensaver.h"
 #include "cyd_touch.h"
 #include <stdio.h>
 #include <string.h>
@@ -59,10 +60,12 @@ static cyd_tab_t s_prev_tab_before_pop = TAB_COMBAT;
 static int64_t s_report_pop_until_us = 0;
 static bool s_dirty = true;
 static bool s_need_touch_cal = false;
+static bool s_manual_screensaver = false;
 static int64_t s_last_touch_us = 0;
 static int64_t s_last_status_refresh_us = 0;
-static uint32_t s_dim_sec = 90;
-static uint32_t s_sleep_sec = 360;
+static int64_t s_last_ss_frame_us = 0;
+static uint32_t s_dim_sec = 60;
+static uint32_t s_sleep_sec = 300;
 
 static void copy_json_str(const cJSON *obj, const char *key, char *dst, size_t cap)
 {
@@ -103,16 +106,50 @@ void cyd_ui_init(void)
     s_dirty = true;
 }
 
+static void wake_from_screensaver(void)
+{
+    if (cyd_screensaver_is_active()) {
+        cyd_screensaver_stop();
+    }
+    s_manual_screensaver = false;
+    cyd_display_notify_activity();
+    s_dirty = true;
+}
+
 void cyd_ui_on_json(const char *json_str, bool from_usb)
 {
     cJSON *root = cJSON_Parse(json_str);
     if (!root) return;
 
-    cyd_display_notify_activity();
     const cJSON *cmd_it = cJSON_GetObjectItemCaseSensitive(root, "cmd");
     const char *cmd = (cJSON_IsString(cmd_it) && cmd_it->valuestring) ? cmd_it->valuestring : "";
 
+    if (strcmp(cmd, "touch_cal") == 0) {
+        wake_from_screensaver();
+        s_need_touch_cal = true;
+        cJSON_Delete(root);
+        return;
+    }
+
+    if (strcmp(cmd, "screensaver") == 0) {
+        cyd_display_notify_activity();
+        s_manual_screensaver = true;
+        cyd_screensaver_start();
+        cJSON_Delete(root);
+        return;
+    }
+
+    if (strcmp(cmd, "power") == 0) {
+        const cJSON *d = cJSON_GetObjectItemCaseSensitive(root, "dim_s");
+        const cJSON *sl = cJSON_GetObjectItemCaseSensitive(root, "sleep_s");
+        if (cJSON_IsNumber(d) && d->valueint >= 0) s_dim_sec = (uint32_t)d->valueint;
+        if (cJSON_IsNumber(sl) && sl->valueint >= 0) s_sleep_sec = (uint32_t)sl->valueint;
+        cJSON_Delete(root);
+        return;
+    }
+
     if (strcmp(cmd, "wifi_set") == 0) {
+        wake_from_screensaver();
         char ssid[33] = {0}, pass[65] = {0}, err[64] = {0};
         copy_json_str(root, "ssid", ssid, sizeof(ssid));
         copy_json_str(root, "pass", pass, sizeof(pass));
@@ -129,6 +166,7 @@ void cyd_ui_on_json(const char *json_str, bool from_usb)
     }
 
     if (strcmp(cmd, "orient") == 0) {
+        wake_from_screensaver();
         const cJSON *ul = cJSON_GetObjectItemCaseSensitive(root, "usb_left");
         bool next_left = cJSON_IsBool(ul) ? cJSON_IsTrue(ul) : !cyd_display_is_usb_left();
         cyd_display_set_usb_left(next_left, true);
@@ -138,6 +176,7 @@ void cyd_ui_on_json(const char *json_str, bool from_usb)
     }
 
     if (strcmp(cmd, "bright") == 0) {
+        wake_from_screensaver();
         const cJSON *p = cJSON_GetObjectItemCaseSensitive(root, "pct");
         if (cJSON_IsNumber(p)) {
             cyd_display_set_brightness((uint8_t)p->valueint, true);
@@ -150,6 +189,10 @@ void cyd_ui_on_json(const char *json_str, bool from_usb)
     xSemaphoreTake(s_ui_lock, portMAX_DELAY);
 
     if (strcmp(cmd, "state") == 0) {
+        char prev_key[16];
+        strncpy(prev_key, s_m.key, sizeof(prev_key));
+        prev_key[sizeof(prev_key) - 1] = '\0';
+
         copy_json_str(root, "role", s_m.role, sizeof(s_m.role));
         copy_json_str(root, "spec", s_m.spec, sizeof(s_m.spec));
         copy_json_str(root, "key", s_m.key, sizeof(s_m.key));
@@ -165,14 +208,21 @@ void cyd_ui_on_json(const char *json_str, bool from_usb)
         if ((it = cJSON_GetObjectItemCaseSensitive(root, "fg_ok")) && cJSON_IsNumber(it)) s_m.fg_state = (uint8_t)it->valueint;
         if ((it = cJSON_GetObjectItemCaseSensitive(root, "apm")) && cJSON_IsNumber(it)) s_m.apm = (uint16_t)it->valueint;
 
+        bool active_combat = s_m.running || (strcmp(prev_key, s_m.key) != 0 && strcmp(s_m.key, "—") != 0);
+        if (active_combat) {
+            wake_from_screensaver();
+        }
         /* 新一波開打時，若原本處於戰報自動彈出頁，自動切回實戰頁 */
         if (s_m.running && s_report_pop_until_us > 0 && strcmp(s_m.key, "—") != 0) {
             s_report_pop_until_us = 0;
             s_tab = TAB_COMBAT;
         }
         update_rgb_led_from_model(&s_m);
-        s_dirty = true;
+        if (!cyd_screensaver_is_active()) {
+            s_dirty = true;
+        }
     } else if (strcmp(cmd, "report") == 0) {
+        wake_from_screensaver();
         copy_json_str(root, "m1", s_m.m1, sizeof(s_m.m1));
         copy_json_str(root, "m2", s_m.m2, sizeof(s_m.m2));
         copy_json_str(root, "m3", s_m.m3, sizeof(s_m.m3));
@@ -215,10 +265,15 @@ void cyd_ui_on_json(const char *json_str, bool from_usb)
         if ((it = cJSON_GetObjectItemCaseSensitive(root, "thr")) && cJSON_IsNumber(it)) s_m.fish_thr = (uint16_t)it->valueint;
         if ((it = cJSON_GetObjectItemCaseSensitive(root, "casts")) && cJSON_IsNumber(it)) s_m.fish_casts = (uint16_t)it->valueint;
         if ((it = cJSON_GetObjectItemCaseSensitive(root, "catches")) && cJSON_IsNumber(it)) s_m.fish_catches = (uint16_t)it->valueint;
-        if (s_m.fish_armed && s_tab == TAB_COMBAT && !s_m.running) {
-            s_tab = TAB_FISH;
+        if (s_m.fish_armed) {
+            wake_from_screensaver();
+            if (s_tab == TAB_COMBAT && !s_m.running) {
+                s_tab = TAB_FISH;
+            }
         }
-        s_dirty = true;
+        if (!cyd_screensaver_is_active()) {
+            s_dirty = true;
+        }
     }
 
     xSemaphoreGive(s_ui_lock);
@@ -432,20 +487,23 @@ static void draw_tab_sys(const cyd_comm_status_t *cs)
     cyd_draw_card(4, 98, 312, 44, COL_ACCENT, COL_CYAN);
     cyd_font_draw_in_box(4, 98, 312, 44, dir_txt, COL_WHITE, COL_ACCENT, false);
 
-    /* 背光亮度調整與 3 點觸控校正按鈕 (y=148..194) */
-    cyd_draw_card(4, 148, 52, 44, COL_BG_BTN, COL_BORDER);
-    cyd_font_draw_in_box(4, 148, 52, 44, "－暗", COL_WHITE, COL_BG_BTN, false);
+    /* 背光亮度調整、魔獸屏保預覽與 4 步觸控校正按鈕 (y=148..194) */
+    cyd_draw_card(4, 148, 42, 44, COL_BG_BTN, COL_BORDER);
+    cyd_font_draw_in_box(4, 148, 42, 44, "－暗", COL_WHITE, COL_BG_BTN, false);
 
     char br_txt[32];
-    snprintf(br_txt, sizeof(br_txt), "亮度 %u%%", (unsigned)cyd_display_get_brightness());
-    cyd_draw_card(60, 148, 92, 44, COL_BG_CARD, COL_BORDER);
-    cyd_font_draw_in_box(60, 148, 92, 44, br_txt, COL_GOLD, COL_BG_CARD, false);
+    snprintf(br_txt, sizeof(br_txt), "%u%%", (unsigned)cyd_display_get_brightness());
+    cyd_draw_card(49, 148, 54, 44, COL_BG_CARD, COL_BORDER);
+    cyd_font_draw_in_box(49, 148, 54, 44, br_txt, COL_GOLD, COL_BG_CARD, false);
 
-    cyd_draw_card(156, 148, 52, 44, COL_BG_BTN, COL_BORDER);
-    cyd_font_draw_in_box(156, 148, 52, 44, "＋亮", COL_WHITE, COL_BG_BTN, false);
+    cyd_draw_card(106, 148, 42, 44, COL_BG_BTN, COL_BORDER);
+    cyd_font_draw_in_box(106, 148, 42, 44, "＋亮", COL_WHITE, COL_BG_BTN, false);
 
-    cyd_draw_card(214, 148, 102, 44, COL_BG_BTN, COL_GOLD);
-    cyd_font_draw_in_box(214, 148, 102, 44, "觸控校正", COL_GOLD, COL_BG_BTN, false);
+    cyd_draw_card(152, 148, 78, 44, COL_BG_BTN, COL_CYAN);
+    cyd_font_draw_in_box(152, 148, 78, 44, "★屏保", COL_CYAN, COL_BG_BTN, false);
+
+    cyd_draw_card(234, 148, 82, 44, COL_BG_BTN, COL_GOLD);
+    cyd_font_draw_in_box(234, 148, 82, 44, "觸控校正", COL_GOLD, COL_BG_BTN, false);
 }
 
 static void render_full_ui(void)
@@ -531,17 +589,20 @@ static void handle_touch(int x, int y)
         if (hit_box(x, y, 4, 98, 312, 44)) {
             cyd_display_set_usb_left(!cyd_display_is_usb_left(), true);
             s_dirty = true;
-        } else if (hit_box(x, y, 4, 148, 52, 44)) {
+        } else if (hit_box(x, y, 4, 148, 42, 44)) {
             int b = (int)cyd_display_get_brightness() - 15;
             if (b < 10) b = 10;
             cyd_display_set_brightness((uint8_t)b, true);
             s_dirty = true;
-        } else if (hit_box(x, y, 156, 148, 52, 44)) {
+        } else if (hit_box(x, y, 106, 148, 42, 44)) {
             int b = (int)cyd_display_get_brightness() + 15;
             if (b > 100) b = 100;
             cyd_display_set_brightness((uint8_t)b, true);
             s_dirty = true;
-        } else if (hit_box(x, y, 214, 148, 102, 44)) {
+        } else if (hit_box(x, y, 152, 148, 78, 44)) {
+            s_manual_screensaver = true;
+            cyd_screensaver_start();
+        } else if (hit_box(x, y, 234, 148, 82, 44)) {
             s_need_touch_cal = true;
         }
     }
@@ -551,10 +612,46 @@ void cyd_ui_tick(void)
 {
     int64_t now = esp_timer_get_time();
 
+    /* 隨時按一下板載 BOOT 實體鍵 (GPIO 0) 即可免進選單直接校正觸控 */
+    if (cyd_touch_poll_boot_button()) {
+        s_need_touch_cal = true;
+    }
+
     if (s_need_touch_cal) {
         s_need_touch_cal = false;
+        wake_from_screensaver();
         cyd_touch_run_calibration();
+        s_last_touch_us = esp_timer_get_time();
         s_dirty = true;
+        return;
+    }
+
+    cyd_display_power_tick(s_dim_sec, s_sleep_sec);
+
+    /* 若正在播放螢幕保護或處於休眠黑屏，任何輕觸螢幕只負責喚醒回儀表板（不誤觸按鈕） */
+    if (cyd_screensaver_is_active() || cyd_display_is_sleeping()) {
+        if ((now - s_last_touch_us) >= 320000LL && cyd_touch_is_pressed()) {
+            s_last_touch_us = now;
+            wake_from_screensaver();
+            render_full_ui();
+            return;
+        }
+        if (!cyd_display_is_sleeping() && cyd_screensaver_is_active()) {
+            if ((now - s_last_ss_frame_us) >= 50000LL) {
+                s_last_ss_frame_us = now;
+                cyd_screensaver_tick_and_draw();
+            }
+        }
+        return;
+    }
+
+    /* 閒置達門檻且非戰鬥／非釣魚中：自動啟動魔獸 13 職業對戰螢幕保護 */
+    if (s_dim_sec > 0 && !s_m.running && !s_m.fish_armed &&
+        cyd_display_idle_seconds() >= s_dim_sec) {
+        cyd_screensaver_start();
+        s_last_ss_frame_us = now;
+        cyd_screensaver_tick_and_draw();
+        return;
     }
 
     /* 戰後自動彈出戰報頁到期時，自動切回實戰頁 */
@@ -574,14 +671,13 @@ void cyd_ui_tick(void)
     }
 
     /* 系統分頁每 2 秒自動刷新一次 Wi-Fi / USB 狀態 */
-    if (s_tab == TAB_SYS && (now - s_last_status_refresh_us) >= 2000000LL) {
+    if (s_tab == TAB_SYS && !cyd_screensaver_is_active() &&
+        (now - s_last_status_refresh_us) >= 2000000LL) {
         s_last_status_refresh_us = now;
         s_dirty = true;
     }
 
-    cyd_display_power_tick(s_dim_sec, s_sleep_sec);
-
-    if (s_dirty) {
+    if (s_dirty && !cyd_screensaver_is_active()) {
         s_dirty = false;
         render_full_ui();
     }

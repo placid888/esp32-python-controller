@@ -5,10 +5,12 @@ idf_component_register(
         "cyd_font.c"
         "cyd_touch.c"
         "cyd_comm.c"
+        "cyd_screensaver.c"
         "cyd_ui.c"
     INCLUDE_DIRS "."
     REQUIRES
         driver
+        esp_hw_support
         esp_lcd
         esp_wifi
         esp_event

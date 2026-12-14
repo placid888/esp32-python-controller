@@ -234,3 +234,60 @@ void cyd_font_draw_in_box(int box_x, int box_y, int box_w, int box_h,
     int ty = box_y + (box_h - lh) / 2;
     cyd_font_draw_utf8(tx, ty, utf8, fg, bg, large, box_w - 4);
 }
+
+int cyd_font_blend_band(uint16_t *band_buf, int band_y0, int band_h,
+                        int x, int y, const char *utf8, uint16_t fg, bool large, int max_w)
+{
+    if (!band_buf || !utf8 || !*utf8 || !s_ready || band_h <= 0) return x;
+    const font_table_view_t *primary = large ? &s_tbl20 : &s_tbl16;
+    int line_h = primary->line_height;
+    if (y + line_h <= band_y0 || y >= band_y0 + band_h) {
+        return x;
+    }
+    int limit_x = (max_w > 0) ? (x + max_w) : CYD_SCREEN_W;
+    if (limit_x > CYD_SCREEN_W) limit_x = CYD_SCREEN_W;
+
+    int cur_x = x;
+    const char *p = utf8;
+    while (*p) {
+        uint32_t cp32 = next_utf8(&p);
+        uint16_t cp = (cp32 <= 0xFFFFU) ? (uint16_t)cp32 : (uint16_t)'?';
+        int extra_y = 0;
+        const font_glyph_t *g = find_glyph(primary, cp);
+        if (!g && large) {
+            g = find_glyph(&s_tbl16, cp);
+            extra_y = 2;
+        }
+        if (!g) g = find_glyph(&s_tbl16, '?');
+        if (!g) continue;
+
+        int cell_w = (g->adv_w < 1) ? 1 : g->adv_w;
+        if (cur_x + cell_w > limit_x) break;
+
+        if (g->box_w > 0 && g->box_h > 0 && g->data_off > 0 &&
+            g->data_off + ((size_t)g->box_w * g->box_h + 1) / 2 <= s_mmap_size) {
+            const uint8_t *bmp = s_mmap_base + g->data_off;
+            int px_idx = 0;
+            for (int row = 0; row < g->box_h; row++) {
+                int sy = y + g->y_off + extra_y + row;
+                if (sy < band_y0 || sy >= band_y0 + band_h) {
+                    px_idx += g->box_w;
+                    continue;
+                }
+                uint16_t *dst_row = band_buf + (sy - band_y0) * CYD_SCREEN_W;
+                for (int col = 0; col < g->box_w; col++, px_idx++) {
+                    int sx = cur_x + g->x_off + col;
+                    if (sx >= 0 && sx < limit_x) {
+                        uint8_t byte_v = bmp[px_idx >> 1];
+                        uint8_t alpha = (px_idx & 1) ? (byte_v & 0x0FU) : (byte_v >> 4);
+                        if (alpha > 0) {
+                            dst_row[sx] = cyd_blend565(fg, dst_row[sx], alpha);
+                        }
+                    }
+                }
+            }
+        }
+        cur_x += cell_w;
+    }
+    return cur_x;
+}

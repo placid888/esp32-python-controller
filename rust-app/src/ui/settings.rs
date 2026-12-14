@@ -740,6 +740,28 @@ impl ControllerApp {
                 {
                     self.push_sample_report_to_cyd();
                 }
+
+                if ui
+                    .add_enabled(
+                        self.cyd_client.is_open(),
+                        egui::Button::new("🎯 遠端觸控校正"),
+                    )
+                    .on_hover_text("立即讓 CYD 副螢幕進入 4 步十字準星觸控校正（也可按板子背面 BOOT 鍵或壓住螢幕重開機）")
+                    .clicked()
+                {
+                    self.trigger_cyd_touch_cal();
+                }
+
+                if ui
+                    .add_enabled(
+                        self.cyd_client.is_open(),
+                        egui::Button::new("🎬 預覽魔獸屏保"),
+                    )
+                    .on_hover_text("立即在 CYD 播放 320×240 聯盟 vs 部落 13 職業競技場對戰螢幕保護動畫")
+                    .clicked()
+                {
+                    self.trigger_cyd_screensaver();
+                }
             });
 
             ui.add_space(4.0);

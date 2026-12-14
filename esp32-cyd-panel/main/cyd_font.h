@@ -21,3 +21,7 @@ int cyd_font_draw_utf8(int x, int y, const char *utf8, uint16_t fg, uint16_t bg,
 /* 於指定區塊 [box_x, box_x + box_w) 內水平置中繪製 UTF-8 字串 */
 void cyd_font_draw_in_box(int box_x, int box_y, int box_w, int box_h,
                           const char *utf8, uint16_t fg, uint16_t bg, bool large);
+
+/* 將透明背景的抗鋸齒 UTF-8 字串直接混色疊繪至水平分帶緩衝區 (320 x band_h)，供無閃爍螢幕保護動畫使用 */
+int cyd_font_blend_band(uint16_t *band_buf, int band_y0, int band_h,
+                        int x, int y, const char *utf8, uint16_t fg, bool large, int max_w);

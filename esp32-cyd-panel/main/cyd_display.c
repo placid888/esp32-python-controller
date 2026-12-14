@@ -246,6 +246,18 @@ void cyd_display_notify_activity(void)
     }
 }
 
+uint32_t cyd_display_idle_seconds(void)
+{
+    int64_t diff = esp_timer_get_time() - s_last_active_us;
+    if (diff <= 0) return 0;
+    return (uint32_t)(diff / 1000000LL);
+}
+
+bool cyd_display_is_sleeping(void)
+{
+    return s_applied_duty_pct == 0;
+}
+
 bool cyd_display_is_dimmed_or_sleeping(void)
 {
     return s_applied_duty_pct < s_user_brightness;
@@ -257,8 +269,9 @@ void cyd_display_power_tick(uint32_t dim_sec, uint32_t sleep_sec)
     uint8_t target = s_user_brightness;
     if (sleep_sec > 0 && idle_s >= (int64_t)sleep_sec) {
         target = 0;
-    } else if (dim_sec > 0 && idle_s >= (int64_t)dim_sec) {
-        target = (s_user_brightness > 15) ? 15 : s_user_brightness;
+    } else if (dim_sec > 0 && idle_s >= (int64_t)dim_sec + 90) {
+        /* 螢幕保護播放滿 90 秒後溫和降為 45% 亮度，兼顧觀賞與省電 */
+        target = (s_user_brightness > 45) ? 45 : s_user_brightness;
     }
     if (target != s_applied_duty_pct) {
         apply_pwm_pct(target);

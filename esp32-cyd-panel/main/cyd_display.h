@@ -61,6 +61,8 @@ void cyd_display_set_usb_left(bool usb_left, bool save_nvs);
 uint8_t cyd_display_get_brightness(void);
 void cyd_display_set_brightness(uint8_t pct, bool save_nvs);
 void cyd_display_notify_activity(void);
+uint32_t cyd_display_idle_seconds(void);
+bool cyd_display_is_sleeping(void);
 bool cyd_display_is_dimmed_or_sleeping(void);
 void cyd_display_power_tick(uint32_t dim_sec, uint32_t sleep_sec);
 

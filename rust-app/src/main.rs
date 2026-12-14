@@ -79,8 +79,9 @@ use config::{
 };
 use cyd_panel::{
     build_cyd_report_json, build_cyd_wifi_set_command, cmd_cyd_bright, cmd_cyd_orient,
-    cmd_cyd_power, list_serial_ports, redact_cyd_json_for_log, CydEvent, CydFishState,
-    CydLanScanner, CydLinkMode, CydLiveState, CydPanelClient, CydTouchAction, DEFAULT_CYD_UDP_PORT,
+    cmd_cyd_power, cmd_cyd_screensaver, cmd_cyd_touch_cal, list_serial_ports,
+    redact_cyd_json_for_log, CydEvent, CydFishState, CydLanScanner, CydLinkMode, CydLiveState,
+    CydPanelClient, CydTouchAction, DEFAULT_CYD_UDP_PORT,
 };
 use eab_sync::{load_default_eab_summary, EabSyncSummary};
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
@@ -2099,6 +2100,26 @@ impl ControllerApp {
                 self.push_log("[CYD 測試] 已推播繁體中文戰報與前 4 招技能長條圖至 CYD。");
             }
             Err(e) => self.cyd_hint = format!("推播測試戰報失敗：{}", e),
+        }
+    }
+
+    pub(crate) fn trigger_cyd_touch_cal(&mut self) {
+        match self.cyd_client.send_raw(&cmd_cyd_touch_cal()) {
+            Ok(()) => {
+                self.cyd_hint = "🎯 已通知 CYD 進入 4 步精準觸控校正，請依序點擊副螢幕四角準星！".to_owned();
+                self.push_log("[CYD 校正] 已遠端啟動 CYD 觸控螢幕 4 步校正。");
+            }
+            Err(e) => self.cyd_hint = format!("啟動遠端觸控校正失敗：{}", e),
+        }
+    }
+
+    pub(crate) fn trigger_cyd_screensaver(&mut self) {
+        match self.cyd_client.send_raw(&cmd_cyd_screensaver()) {
+            Ok(()) => {
+                self.cyd_hint = "🎬 已啟動 CYD 魔獸 13 職業對戰螢幕保護動畫（輕觸副螢幕即可喚醒）。".to_owned();
+                self.push_log("[CYD 屏保] 已啟動 320×240 魔獸對戰螢幕保護動畫。");
+            }
+            Err(e) => self.cyd_hint = format!("啟動螢幕保護預覽失敗：{}", e),
         }
     }
 

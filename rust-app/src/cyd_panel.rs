@@ -413,6 +413,14 @@ pub fn cmd_cyd_power(dim_s: u32, sleep_s: u32) -> Value {
     })
 }
 
+pub fn cmd_cyd_touch_cal() -> Value {
+    json!({ "cmd": "touch_cal" })
+}
+
+pub fn cmd_cyd_screensaver() -> Value {
+    json!({ "cmd": "screensaver" })
+}
+
 /// 建立安全的 Wi-Fi 配網指令（驗證 SSID 與 WPA2 密碼長度；嚴禁將回傳內容原樣寫入日誌）
 pub fn build_cyd_wifi_set_command(ssid: &str, password: &str) -> Result<Value, String> {
     let s = ssid.trim();

@@ -33,6 +33,11 @@ void app_main(void)
     ESP_LOGI(TAG, "初始化 XPT2046 電阻觸控...");
     ESP_ERROR_CHECK(cyd_touch_init());
 
+    if (!cyd_touch_is_calibrated() || cyd_touch_check_boot_trigger()) {
+        ESP_LOGI(TAG, "開機啟動 4 步含驗收之觸控螢幕精準校正...");
+        cyd_touch_run_calibration();
+    }
+
     cyd_ui_init();
 
     ESP_LOGI(TAG, "啟動 USB UART0 + Wi-Fi UDP :%d 雙模通訊...", CYD_UDP_PORT);
