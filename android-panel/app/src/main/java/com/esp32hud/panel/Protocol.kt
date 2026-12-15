@@ -67,6 +67,7 @@ object Protocol {
                 )
                 Result(s, listOf(a))
             }
+            "rcmsg" -> Result(s, listOfNotNull(obj.optString("t").takeIf { it.isNotBlank() }?.let { Signal.RemoteMsg(it) }))
             "ack" -> Result(s, listOf(Signal.Acked(obj.optInt("seq"))))
             "ping", "discover_cyd" -> Result(s, listOf(Signal.Ping))
             else -> Result(s) // ka / time / gamma / bright … 手機不需要

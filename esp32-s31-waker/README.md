@@ -1,0 +1,56 @@
+# S31 開機板（網路喚醒）
+
+用 Guition JC1060F570C_I_W_Y（ESP32-S31，7 吋）當「開機板」：插著電、連著家裡 Wi-Fi，網孔用網路線直接接 Dell WD19TB 基座。手機按「喚醒電腦」時，它從網孔送網路喚醒封包，讓**關機中**的筆電開機。
+
+> 主按鍵器（ESP32-S3）的 USB 喚醒只能叫醒「睡眠」；關機要靠這塊板子。App 1.8 起，兩塊會同時送。
+
+## 接線
+
+```
+手機 ──Wi-Fi──> 開機板(S31) ──網路線──> WD19TB 基座 ──Thunderbolt──> 筆電
+```
+
+開機板只用網孔送封包，不在網孔上跑 IP；手機指令走 Wi-Fi 的 UDP 8888。
+
+## 編譯與燒錄（ESP-IDF 6.1，esp32s31 是預覽目標）
+
+```powershell
+& C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1
+idf.py --preview set-target esp32s31
+idf.py --preview build
+idf.py --preview -p COMx flash monitor
+```
+
+網路晶片設定（IP101、RMII、MDC 53 / MDIO 10 / RST 17 / 時脈輸入 GPIO13）取自廠商出廠程式，寫在 `sdkconfig.defaults`。
+
+## 第一次設定 Wi-Fi
+
+- 方法一：複製 `main/wifi_secrets.example.h` 成 `wifi_secrets.h` 填好再編譯（此檔不會上傳）。
+- 方法二：直接燒，開機後手機連熱點 **S31-Waker**（密碼 `wake1234`），開 `http://192.168.4.1` 填 Wi-Fi，板子會重開並連上。
+
+開機訊息（`monitor`）每 30 秒印一次 Wi-Fi IP、網孔連線、目標 MAC。把 IP 填到 App「工具 → 遠端 → 板子位址 → 開機板 IP」。
+
+## 目標 MAC
+
+- **自動**：筆電開著、接在基座上時，基座網卡會送出封包，開機板看到來源位址就自動記住（存在 NVS）。
+- **手動**：`{"action":"wol_set","mac":"AA:BB:CC:DD:EE:FF"}`；送 `"mac":""` 恢復自動。
+
+## UDP 指令（8888）
+
+| 指令 | 回覆 |
+|---|---|
+| `{"action":"ping"}` | `{"status":"ok","action":"pong","dev":"s31-waker","link":true,"mac":"…","seen_s":12,"sent":0}` |
+| `{"action":"wake"}`（可帶 `"mac"`） | `{"status":"ok","action":"wake","via":"wol",…}` 或錯誤 `no_target_mac` / `eth_no_link` / `eth_send_failed` |
+| `{"action":"wol_set","mac":"…"}` | `{"status":"ok","action":"wol_set",…}` |
+
+每次喚醒送 3 輪：EtherType 0x0842（廣播＋直送）與 UDP 埠 9 廣播。
+
+## 要在 BIOS／Windows 確認的事
+
+- 筆電要**插電**（基座供電即可）。
+- Dell BIOS：Wake on Dell USB-C Dock / Wake on LAN 打開；Deep Sleep Control 關閉；Block Sleep 等選項依機型。
+- 7330 是否支援從關機（S5）經基座喚醒，要實測；若不行，至少睡眠／休眠應可。
+
+## 狀態
+
+已編譯通過（IDF 6.1，約 900 KB）；**尚未燒錄、尚未實機驗證**。

@@ -434,6 +434,22 @@ static char *handle_udp_json(const char *payload, const struct sockaddr_in *send
         } else {
             reply = make_error_json("scroll", hid_err_msg(usb_hid_last_error()));
         }
+    } else if (strcmp(action, "wake") == 0) {
+        // 手機直接叫 ESP32 喚醒電腦（電腦睡著時主控台不會動，只能靠 ESP32）
+        usb_wake_result_t r = usb_hid_wake_host();
+        if (r == USB_WAKE_REMOTE || r == USB_WAKE_NUDGE) {
+            cJSON *resp = cJSON_CreateObject();
+            cJSON_AddStringToObject(resp, "status", "ok");
+            cJSON_AddStringToObject(resp, "action", "wake");
+            cJSON_AddStringToObject(resp, "via", r == USB_WAKE_REMOTE ? "remote_wakeup" : "nudge");
+            reply = cJSON_PrintUnformatted(resp);
+            cJSON_Delete(resp);
+            lcd_ctrl_note_hid_action("WAKE", r == USB_WAKE_REMOTE ? "USB" : "MOVE", false);
+        } else {
+            reply = make_error_json("wake",
+                r == USB_WAKE_NOT_ALLOWED ? "wake_not_allowed" :
+                r == USB_WAKE_NOT_MOUNTED ? "usb_not_mounted" : "wake_failed");
+        }
     } else if (strcmp(action, "release_all") == 0) {
         usb_hid_release_all();
         lcd_ctrl_note_hid_action("REL ALL", "ALL UP", false);

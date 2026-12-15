@@ -101,6 +101,28 @@ class ProtocolTest {
     }
 
     @Test
+    fun espWakeHelpers() {
+        assertEquals("192.168.31.118", EspWake.hostOf("192.168.31.118:8888"))
+        assertEquals("10.0.0.5", EspWake.hostOf(" 10.0.0.5 "))
+        assertEquals(null, EspWake.hostOf(""))
+        assertEquals(null, EspWake.hostOf("0.0.0.0"))
+        assertEquals(null, EspWake.hostOf("esp.local"))
+        assertEquals(null, EspWake.hostOf("1.2.3.256"))
+        assert(EspWake.describe("""{"status":"ok","action":"wake","via":"remote_wakeup"}""").startsWith("已送出喚醒"))
+        assert(EspWake.describe("""{"status":"error","msg":"unknown_action"}""").contains("更新 ESP32 韌體"))
+        assert(EspWake.describe("""{"status":"error","action":"wake","msg":"wake_not_allowed"}""").contains("裝置管理員"))
+        assert(EspWake.describe(null).startsWith("ESP32 沒有回應"))
+    }
+
+    @Test
+    fun remoteMessage() {
+        val r = Protocol.apply(PanelState(), JSONObject("""{"cmd":"rcmsg","t":"魔獸已開啟"}"""), 0L)
+        assertEquals(listOf(Signal.RemoteMsg("魔獸已開啟")), r.signals)
+        val empty = Protocol.apply(PanelState(), JSONObject("""{"cmd":"rcmsg","t":""}"""), 0L)
+        assertEquals(emptyList<Signal>(), empty.signals)
+    }
+
+    @Test
     fun shortKeys() {
         assertEquals("S3", com.esp32hud.panel.ui.shortKey("shift+3"))
         assertEquals("CQ", com.esp32hud.panel.ui.shortKey("ctrl+q"))
@@ -183,5 +205,13 @@ class ProtocolTest {
         assertEquals("mobile" to "高機動", k.scenarios[1])
         assertEquals(100, k.rows.single().factorPct)
         assertTrue(k.hasRecord && k.realAvailable && !k.useReal)
+    }
+
+    @Test
+    fun wolDescribe() {
+        assertTrue(EspWake.describeWol("""{"status":"ok","action":"wake","via":"wol","mac":"AA:BB:CC:DD:EE:FF"}""").contains("AA:BB:CC:DD:EE:FF"))
+        assertTrue(EspWake.describeWol("""{"status":"error","action":"wake","msg":"no_target_mac"}""").contains("自動記住"))
+        assertTrue(EspWake.describeWol("""{"status":"error","action":"wake","msg":"eth_no_link"}""").contains("網路線"))
+        assertTrue(EspWake.describeWol(null).contains("沒有回應"))
     }
 }

@@ -76,7 +76,8 @@ _Static_assert(UAC2_SPEAKER_MONO_ADAPTIVE_DESC_LEN == UAC2_SPEAKER_MONO_DESC_LEN
 #define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + UAC2_SPEAKER_MONO_ADAPTIVE_DESC_LEN + TUD_HID_DESC_LEN)
 
 static uint8_t const desc_configuration[] = {
-    TUD_CONFIG_DESCRIPTOR(1, ITF_NUM_TOTAL, 0, CONFIG_TOTAL_LEN, 0x00, 200),
+    // 宣告支援遠端喚醒：電腦睡眠時可由手機經 ESP32 叫醒（Windows 需允許此裝置喚醒電腦）
+    TUD_CONFIG_DESCRIPTOR(1, ITF_NUM_TOTAL, 0, CONFIG_TOTAL_LEN, TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP, 200),
 
     // ---- UAC2 Mono Speaker (ITF 0 = AC, ITF 1 = AS) ----
     TUD_AUDIO20_DESC_IAD(ITF_NUM_AUDIO_CONTROL, 0x02, 0x04),
@@ -848,6 +849,22 @@ bool usb_hid_mouse_release(uint8_t btn_mask)
     }
     hid_unlock();
     return ok;
+}
+
+usb_wake_result_t usb_hid_wake_host(void)
+{
+    if (tud_suspended()) {
+        // 電腦睡眠、USB 已掛起：送 USB 遠端喚醒訊號（主機沒開放喚醒時會失敗）
+        return tud_remote_wakeup() ? USB_WAKE_REMOTE : USB_WAKE_NOT_ALLOWED;
+    }
+    if (!tud_mounted()) {
+        return USB_WAKE_NOT_MOUNTED;
+    }
+    // 沒掛起（新式待命常見）：滑鼠輕推 1 像素再推回，等同碰一下滑鼠
+    bool a = usb_hid_mouse_move(1, 0, 0);
+    vTaskDelay(pdMS_TO_TICKS(30));
+    bool b = usb_hid_mouse_move(-1, 0, 0);
+    return (a || b) ? USB_WAKE_NUDGE : USB_WAKE_FAILED;
 }
 
 bool usb_hid_mouse_move(int8_t dx, int8_t dy, int8_t wheel)

@@ -92,6 +92,10 @@ impl CommandSink {
     }
 
     /// 排入一筆 JSON 指令（非阻塞，絕不等待網路 I/O）。
+    pub fn is_dry_run(&self) -> bool {
+        self.state.lock().map(|s| s.dry_run).unwrap_or(true)
+    }
+
     pub fn send(&self, command: &Value, source: &str) -> Result<usize, String> {
         if !command.is_object() {
             return Err("指令必須是 JSON 物件".to_owned());

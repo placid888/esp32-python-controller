@@ -56,4 +56,15 @@ bool usb_hid_mouse_press(uint8_t btn_mask);
 bool usb_hid_mouse_release(uint8_t btn_mask);
 bool usb_hid_mouse_move(int8_t dx, int8_t dy, int8_t wheel);
 
+typedef enum {
+    USB_WAKE_REMOTE = 0,      // 已送出 USB 遠端喚醒
+    USB_WAKE_NUDGE,           // 電腦沒睡（USB 未掛起），已輕推滑鼠
+    USB_WAKE_NOT_ALLOWED,     // USB 已掛起，但電腦沒開放此裝置喚醒
+    USB_WAKE_NOT_MOUNTED,     // 沒接上電腦或電腦關機
+    USB_WAKE_FAILED,
+} usb_wake_result_t;
+
+// 喚醒電腦：USB 掛起時送遠端喚醒，否則輕推滑鼠
+usb_wake_result_t usb_hid_wake_host(void);
+
 void usb_hid_release_all(void);

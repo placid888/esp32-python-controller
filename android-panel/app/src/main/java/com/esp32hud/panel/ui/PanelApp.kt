@@ -98,6 +98,15 @@ fun PanelApp() {
         }
     }
 
+    // 主控台背景執行緒的即時回覆（遠端操作、啟動魔獸）
+    val remoteMsg by PanelRepository.remoteMsg.collectAsStateWithLifecycle()
+    LaunchedEffect(remoteMsg.first) {
+        if (remoteMsg.first > 0 && remoteMsg.second.isNotBlank()) {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(remoteMsg.second)
+        }
+    }
+
     val status = trackStatus(state, now, stop)
     val title = listOf(state.live.role, state.live.spec).filter { it.isNotBlank() }.joinToString(" · ")
 

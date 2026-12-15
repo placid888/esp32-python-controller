@@ -44,6 +44,7 @@ mod firmware_replies;
 mod fishing;
 mod game_alerts;
 mod game_audio;
+mod remote_input;
 mod game_view;
 mod game_reload;
 mod global_hotkeys;
@@ -730,6 +731,12 @@ impl ControllerApp {
             cyd_phone_log_at: Instant::now(),
         };
         app.cyd_client.phones.set_fast_stop(phone_fast_stop);
+        let remote_inputs = remote_input::RemoteInputs::start(
+            app.transport.command_sink(),
+            app.vision.combat_live_handle(),
+            app.cyd_client.phones.send_handle(),
+        );
+        app.cyd_client.phones.set_remote_inputs(remote_inputs);
         if app.cyd_mode != CydLinkMode::Off {
             app.connect_cyd_panel(false);
         }

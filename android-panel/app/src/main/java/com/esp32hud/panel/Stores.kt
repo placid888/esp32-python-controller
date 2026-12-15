@@ -29,6 +29,10 @@ data class Prefs(
     val gameAudio: Boolean = false,
     val gameAudioQuality: Int = 1,
     val gameAudioVolume: Int = 90,
+    /** 主按鍵器 ESP32 的 IP（從主控台學來，喚醒電腦時手機直接送給它） */
+    val espHost: String = "",
+    /** S31 開機板（網孔接基座，送網路喚醒封包）的 IP */
+    val wakerHost: String = "",
 ) {
     fun sfxEnabled(e: SfxEvent): Boolean = sfxOverrides[e.id] ?: e.defaultOn
 }
@@ -57,6 +61,8 @@ class PrefsStore(context: Context) {
             gameAudio = sp.getBoolean("gs_on", false),
             gameAudioQuality = sp.getInt("gs_q", 1).coerceIn(1, 2),
             gameAudioVolume = sp.getInt("gs_vol", 90),
+            espHost = sp.getString("esp_host", "") ?: "",
+            wakerHost = sp.getString("waker_host", "") ?: "",
         )
     }
 
@@ -76,6 +82,8 @@ class PrefsStore(context: Context) {
             putBoolean("gs_on", p.gameAudio)
             putInt("gs_q", p.gameAudioQuality)
             putInt("gs_vol", p.gameAudioVolume)
+            putString("esp_host", p.espHost)
+            putString("waker_host", p.wakerHost)
         }
     }
 

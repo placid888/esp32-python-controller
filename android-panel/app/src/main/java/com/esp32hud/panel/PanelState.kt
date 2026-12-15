@@ -255,6 +255,8 @@ sealed interface Signal {
     data object Ping : Signal
     /** 主控台回覆了遙控結果 */
     data class ControlReply(val msg: String) : Signal
+    /** 主控台背景執行緒的即時回覆（遠端操作、啟動魔獸） */
+    data class RemoteMsg(val msg: String) : Signal
     /** 遊戲裡發生的警示（插件 → 主控台 → 手機） */
     data class GameAlert(val id: Long, val kind: Int, val label: String, val text: String) : Signal
 }

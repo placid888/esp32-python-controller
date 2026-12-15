@@ -132,6 +132,7 @@ pub struct PhoneHub {
     remote_allowed: Arc<AtomicBool>,
     audio_wants: AudioWants,
     view_wants: crate::game_view::ViewWants,
+    remote_inputs: Option<crate::remote_input::RemoteInputs>,
 }
 
 impl Default for PhoneHub {
@@ -153,6 +154,7 @@ impl PhoneHub {
             remote_allowed: Arc::new(AtomicBool::new(true)),
             audio_wants: Arc::new(Mutex::new(Vec::new())),
             view_wants: Arc::new(Mutex::new(Vec::new())),
+            remote_inputs: None,
         }
     }
 
@@ -177,6 +179,10 @@ impl PhoneHub {
     }
 
     /// 設定手機急停時在背景直接執行的動作（下次 configure 起生效）
+    pub fn set_remote_inputs(&mut self, r: crate::remote_input::RemoteInputs) {
+        self.remote_inputs = Some(r);
+    }
+
     pub fn set_fast_stop(&mut self, f: FastStop) {
         self.fast_stop = Some(f);
     }
@@ -233,6 +239,7 @@ impl PhoneHub {
         let remote_allowed = Arc::clone(&self.remote_allowed);
         let audio_wants = Arc::clone(&self.audio_wants);
         let view_wants = Arc::clone(&self.view_wants);
+        let remote_inputs = self.remote_inputs.clone();
         let (msg_tx, msg_rx) = mpsc::sync_channel::<PhoneMsg>(128);
         let (ev_tx, ev_rx) = mpsc::sync_channel::<CydEvent>(64);
 
@@ -317,6 +324,19 @@ impl PhoneHub {
                                             &arg,
                                             remote_allowed.load(Ordering::Relaxed),
                                         );
+                                        if let Ok(mut st) = status.lock() {
+                                            if let Some(s) = st.get_mut(idx) {
+                                                s.last_pong = Some(Instant::now());
+                                            }
+                                        }
+                                    }
+                                    // 啟動魔獸、遠端滑鼠與單鍵：交給背景執行緒（最小化時也有效）
+                                    Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. })
+                                        if matches!(cmd.as_str(), "wowlaunch" | "mouse" | "gkey") =>
+                                    {
+                                        if let Some(ri) = &remote_inputs {
+                                            ri.submit(&cmd, &arg, remote_allowed.load(Ordering::Relaxed));
+                                        }
                                         if let Ok(mut st) = status.lock() {
                                             if let Some(s) = st.get_mut(idx) {
                                                 s.last_pong = Some(Instant::now());

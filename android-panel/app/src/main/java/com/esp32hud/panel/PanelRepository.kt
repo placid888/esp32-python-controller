@@ -72,6 +72,9 @@ object PanelRepository {
             r.state
         }
         recordSessionPoint()
+        // 記住 ESP32 的 IP：電腦睡著時主控台不會回應，喚醒要直接找 ESP32
+        val esp = EspWake.hostOf(_state.value.control.host)
+        if (esp != null && esp != _prefs.value.espHost) updatePrefs { it.copy(espHost = esp) }
         return signals
     }
 
@@ -97,6 +100,14 @@ object PanelRepository {
     }
 
     /** 記下一筆遊戲警示（最多保留 40 筆） */
+    /** 主控台的即時回覆（id 遞增，畫面用來跳提示） */
+    private val _remoteMsg = MutableStateFlow(0L to "")
+    val remoteMsg: StateFlow<Pair<Long, String>> = _remoteMsg.asStateFlow()
+
+    fun showRemoteMsg(msg: String) {
+        _remoteMsg.update { (it.first + 1) to msg }
+    }
+
     fun addGameAlert(a: GameAlertItem) {
         _state.update { it.copy(gameAlerts = (listOf(a) + it.gameAlerts).take(40)) }
     }

@@ -238,6 +238,10 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     // 手機抓點與節點按鍵設定
     "pick",
     "node_set",
+    // 遠端操作：啟動魔獸、滑鼠點擊、單鍵（主控台手機執行緒直接處理）
+    "wowlaunch",
+    "mouse",
+    "gkey",
     // 技能計算
     "calc_scen",
     "calc_stand",

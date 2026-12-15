@@ -185,6 +185,10 @@ class PanelService : Service() {
                     PanelRepository.addReport(sig.report)
                 }
                 is Signal.ControlReply -> SoundBoard.play(SfxEvent.REMOTE_OK)
+                is Signal.RemoteMsg -> {
+                    SoundBoard.play(SfxEvent.REMOTE_OK)
+                    PanelRepository.showRemoteMsg(sig.msg)
+                }
                 is Signal.GameAlert -> onGameAlert(sig)
                 else -> {}
             }

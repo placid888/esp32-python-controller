@@ -1,0 +1,257 @@
+package com.esp32hud.panel.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import com.esp32hud.panel.EspWake
+import kotlinx.coroutines.launch
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.esp32hud.panel.GameViewClient
+import com.esp32hud.panel.PanelRepository
+import kotlinx.coroutines.delay
+
+/** 工具 → 遠端：啟動魔獸、看畫面點滑鼠、送 Enter／Esc／方向鍵（選角色、按確認） */
+@Composable
+fun RemoteTab(now: Long) {
+    val full by GameViewClient.full.collectAsStateWithLifecycle()
+    val viewError by GameViewClient.error.collectAsStateWithLifecycle()
+    val reply by PanelRepository.remoteMsg.collectAsStateWithLifecycle()
+    var point by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val prefs by PanelRepository.prefs.collectAsStateWithLifecycle()
+    var waking by remember { mutableStateOf(false) }
+    var editHost by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    DisposableEffect(Unit) {
+        GameViewClient.acquire()
+        onDispose {
+            GameViewClient.release()
+            PanelRepository.quietRemote("gview", "0")
+        }
+    }
+    LaunchedEffect(Unit) {
+        GameViewClient.clearZoom()
+        while (true) {
+            PanelRepository.quietRemote("gview", "1")
+            delay(3_000)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        // 喚醒不經主控台（電腦睡著時主控台不會回應），所以放在連線檢查之前
+        SectionTitle("電腦", trailing = {
+            TextButton(onClick = { editHost = true }) { Text("板子位址") }
+        })
+        FilledTonalButton(
+            onClick = {
+                waking = true
+                scope.launch {
+                    val msg = EspWake.wakeAll(prefs.espHost, prefs.wakerHost)
+                    PanelRepository.showRemoteMsg(msg)
+                    waking = false
+                }
+            },
+            enabled = (prefs.espHost.isNotBlank() || prefs.wakerHost.isNotBlank()) && !waking,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text(if (waking) "正在喚醒…" else "喚醒電腦") }
+        Hint(
+            if (prefs.espHost.isBlank() && prefs.wakerHost.isBlank()) "還不知道板子的位址：連上主控台一次會自動記住主按鍵器，開機板請按右上角填。"
+            else buildString {
+                append("手機直接叫板子，不經主控台；手機要在同一個 Wi-Fi 或連 VPN 回家。")
+                append(if (prefs.espHost.isNotBlank()) "\n睡眠喚醒：主按鍵器 ${prefs.espHost}" else "\n睡眠喚醒：未設定")
+                append(if (prefs.wakerHost.isNotBlank()) "\n關機開機：開機板 ${prefs.wakerHost}" else "\n關機開機：未設定（S31 開機板）")
+            }
+        )
+
+        val ok = RemoteGate(now)
+
+        SectionTitle("魔獸")
+        Button(
+            onClick = { PanelRepository.remote("wowlaunch") },
+            enabled = ok,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text("啟動魔獸") }
+        Hint("透過 Battle.net 啟動；已經開著就切到最前面。Battle.net 要保持登入，密碼與驗證碼不會由程式輸入。")
+
+        SectionTitle("畫面")
+        val f = full
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (f == null) {
+                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentAlignment = Alignment.Center) {
+                    Text(
+                        viewError.ifBlank { if (ok) "等待主控台傳來畫面…" else "連上主控台後會顯示遊戲畫面" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (viewError.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else Flag.Red,
+                    )
+                }
+            } else {
+                FrameImage(
+                    frame = f,
+                    filter = FilterQuality.Low,
+                    marks = listOfNotNull(point?.let { Mark(it.first, it.second, Flag.Green) }),
+                    onTap = { x, y -> point = x to y },
+                )
+            }
+        }
+        val age = f?.let { ((now - it.atMs) / 1000).coerceAtLeast(0) }
+        Text(
+            when {
+                f == null -> "點畫面選位置，再按下面的按鈕點擊"
+                point != null -> "已選 (${point!!.first}, ${point!!.second}) · ${if (age == 0L) "畫面剛更新" else "畫面 $age 秒前"}"
+                else -> "點畫面選位置 · ${if (age == 0L) "剛更新" else "$age 秒前"}"
+            },
+            style = MaterialTheme.typography.labelMedium,
+            fontFamily = if (point != null) FontFamily.Monospace else null,
+            color = if (age != null && age > 5) Flag.Yellow else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+
+        SectionTitle("滑鼠")
+        val p = point
+        val canClick = ok && p != null
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { p?.let { PanelRepository.remote("mouse", "${it.first},${it.second},left") } },
+                enabled = canClick,
+                modifier = Modifier.weight(1f).height(52.dp),
+            ) { Text("點一下") }
+            FilledTonalButton(
+                onClick = { p?.let { PanelRepository.remote("mouse", "${it.first},${it.second},double") } },
+                enabled = canClick,
+                modifier = Modifier.weight(1f).height(52.dp),
+            ) { Text("點兩下") }
+            OutlinedButton(
+                onClick = { p?.let { PanelRepository.remote("mouse", "${it.first},${it.second},right") } },
+                enabled = canClick,
+                modifier = Modifier.weight(1f).height(52.dp),
+            ) { Text("右鍵") }
+        }
+        Hint("游標會移到綠色十字的位置再點擊；戰鬥中不開放。")
+
+        SectionTitle("按鍵")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            for ((label, key) in listOf("Enter" to "enter", "Esc" to "esc", "↑" to "up", "↓" to "down")) {
+                FilledTonalButton(
+                    onClick = { PanelRepository.remote("gkey", key) },
+                    enabled = ok,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) { Text(label, maxLines = 1) }
+            }
+        }
+        Hint("選角色：用 ↑ ↓ 或點清單裡的角色，再按 Enter 進入遊戲。")
+
+        if (reply.second.isNotBlank()) {
+            Text(
+                "主控台：${reply.second}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+
+    if (editHost) {
+        EspHostDialog(prefs.espHost, prefs.wakerHost) { result ->
+            editHost = false
+            if (result != null) PanelRepository.updatePrefs { it.copy(espHost = result.first, wakerHost = result.second) }
+        }
+    }
+}
+
+@Composable
+private fun EspHostDialog(esp: String, waker: String, onDone: (Pair<String, String>?) -> Unit) {
+    var a by remember { mutableStateOf(esp) }
+    var b by remember { mutableStateOf(waker) }
+    // 空白 = 不用這塊板子
+    fun ok(t: String) = t.isEmpty() || EspWake.hostOf(t) != null
+    val valid = ok(a) && ok(b)
+    AlertDialog(
+        onDismissRequest = { onDone(null) },
+        title = { Text("板子位址") },
+        text = {
+            Column {
+                Text("主按鍵器：電腦睡眠時用 USB 叫醒，連上主控台會自動更新。", style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = a,
+                    onValueChange = { a = it.trim() },
+                    singleLine = true,
+                    isError = !ok(a),
+                    label = { Text("主按鍵器 IP") },
+                    placeholder = { Text("192.168.31.118") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Text(
+                    "開機板（S31）：網孔接基座，筆電關機時送開機封包。IP 看開機板開機訊息或路由器。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+                OutlinedTextField(
+                    value = b,
+                    onValueChange = { b = it.trim() },
+                    singleLine = true,
+                    isError = !ok(b),
+                    label = { Text("開機板 IP（可留空）") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onDone((EspWake.hostOf(a) ?: "") to (EspWake.hostOf(b) ?: "")) },
+                enabled = valid,
+            ) { Text("儲存") }
+        },
+        dismissButton = { TextButton(onClick = { onDone(null) }) { Text("取消") } },
+    )
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}

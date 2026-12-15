@@ -241,11 +241,11 @@ fun ScreenTab(now: Long, target: String, onTarget: (String) -> Unit) {
     }
 }
 
-private data class Mark(val x: Int, val y: Int, val color: Color)
+internal data class Mark(val x: Int, val y: Int, val color: Color)
 
 /** 顯示一張畫面；點擊回傳桌面座標，並在 marks 的位置畫十字 */
 @Composable
-private fun FrameImage(
+internal fun FrameImage(
     frame: ViewFrame,
     filter: FilterQuality,
     marks: List<Mark>,
