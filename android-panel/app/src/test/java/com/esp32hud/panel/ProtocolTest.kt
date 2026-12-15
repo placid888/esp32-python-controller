@@ -1,5 +1,6 @@
 package com.esp32hud.panel
 
+import com.esp32hud.panel.ui.moved
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -213,5 +214,35 @@ class ProtocolTest {
         assertTrue(EspWake.describeWol("""{"status":"error","action":"wake","msg":"no_target_mac"}""").contains("自動記住"))
         assertTrue(EspWake.describeWol("""{"status":"error","action":"wake","msg":"eth_no_link"}""").contains("網路線"))
         assertTrue(EspWake.describeWol(null).contains("沒有回應"))
+    }
+
+    @Test
+    fun tacticsPayload() {
+        val r = Protocol.apply(
+            PanelState(),
+            JSONObject(
+                """{"cmd":"tac","ok":true,"spec":"獵人 / 射擊","running":true,"sp":["3","1","2"],"bsp":["1"],"aoe":["2"],
+                "keys":{"3":"shift+3"},"g":[["lowhp","低血保命",true,"5","保命",true],["hb","心跳監控",false,"","心跳",false]],
+                "boost":"條件式插隊：未使用"}"""
+            ),
+            0,
+        )
+        val t = r.state.tactics!!
+        assertEquals(listOf("3", "1", "2"), t.order)
+        assertEquals("shift+3", t.keys["3"])
+        assertTrue(t.combatRunning)
+        assertEquals(2, t.guards.size)
+        assertTrue(t.guards[0].hasKey)
+        assertEquals("5", t.guards[0].key)
+        assertFalse(t.guards[1].enabled)
+        assertEquals(null, Protocol.apply(r.state, JSONObject("""{"cmd":"tac","ok":false}"""), 0).state.tactics)
+    }
+
+    @Test
+    fun listMove() {
+        val l = listOf("1", "2", "3")
+        assertEquals(listOf("2", "1", "3"), l.moved(0, 1))
+        assertEquals(listOf("1", "3", "2"), l.moved(2, 1))
+        assertEquals(l, l.moved(0, -1))
     }
 }

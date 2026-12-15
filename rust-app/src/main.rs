@@ -54,6 +54,7 @@ mod lcd_sync;
 mod party_healer;
 mod phone_panel;
 mod phone_pick;
+mod phone_tactics;
 mod phone_remote;
 mod profession;
 mod profile_admin;

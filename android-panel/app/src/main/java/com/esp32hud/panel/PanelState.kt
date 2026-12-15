@@ -233,6 +233,8 @@ data class PanelState(
     val analysis: Analysis? = null,
     /** 主控台技能計算（手機專屬 `calc`） */
     val calc: SkillCalc? = null,
+    /** 主控台戰術設定（手機專屬 `tac`） */
+    val tactics: Tactics? = null,
     /** 主控台目前角色的全部節點與可抓點項目（手機專屬 `ncfg`） */
     val nodeCfg: NodeCfg? = null,
     /** 最近收到的遊戲警示（新的在前） */
@@ -282,6 +284,22 @@ data class NodeItem(
 
 /** 設定頁可以從手機抓點的項目（心跳色塊、身分色條…） */
 data class PickTarget(val id: String, val label: String, val x: Int, val y: Int)
+
+/** 戰術頁的一個開關；hasKey 表示可以改按鍵 */
+data class TacGuard(val id: String, val label: String, val enabled: Boolean, val key: String, val desc: String, val hasKey: Boolean)
+
+/** 主控台戰術設定：技能順序用格子代號 "1".."0" */
+data class Tactics(
+    val spec: String = "",
+    val combatRunning: Boolean = false,
+    val order: List<String> = emptyList(),
+    val bossOrder: List<String> = emptyList(),
+    val aoe: List<String> = emptyList(),
+    /** 格子 → ESP32 按鍵 */
+    val keys: Map<String, String> = emptyMap(),
+    val guards: List<TacGuard> = emptyList(),
+    val boost: String = "",
+)
 
 data class NodeCfg(
     val profile: String = "",

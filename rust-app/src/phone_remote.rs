@@ -291,6 +291,7 @@ impl ControllerApp {
             c if c.starts_with("calc_") => self.calc_phone_cmd(c, arg),
             "pick" => self.phone_pick(arg),
             "node_set" => self.phone_node_set(arg),
+            "tac_set" => self.phone_tac_set(arg),
             _ => return,
         };
         // 狀態可能變了：較重的手機資料（戰報分析、技能計算）立刻重送
@@ -435,6 +436,8 @@ impl ControllerApp {
                 Duration::ZERO,
                 Duration::from_secs(15),
             );
+            let tac = self.tactics_phone_payload();
+            self.cyd_client.sync_keyed_phone("tac", tac.to_string(), &tac, Duration::ZERO, Duration::from_secs(15));
             let calc = self.calc_phone_payload();
             self.cyd_client.sync_keyed_phone(
                 "calc",

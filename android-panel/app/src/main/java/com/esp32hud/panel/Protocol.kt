@@ -58,6 +58,7 @@ object Protocol {
             "anal" -> Result(s.copy(analysis = analysis(obj)))
             "calc" -> Result(s.copy(calc = calc(obj)))
             "ncfg" -> Result(s.copy(nodeCfg = nodeCfg(obj)))
+            "tac" -> Result(s.copy(tactics = if (obj.optBoolean("ok")) tactics(obj) else null))
             "galert" -> {
                 val a = Signal.GameAlert(
                     id = obj.optLong("id"),
@@ -181,6 +182,23 @@ object Protocol {
             recording = o.optBoolean("rec"),
             wowLog = wl,
             hint = o.optString("hint"),
+        )
+    }
+
+    fun tactics(o: JSONObject): Tactics {
+        fun strs(name: String) = o.optJSONArray(name)?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+        val k = o.optJSONObject("keys")
+        return Tactics(
+            spec = o.optString("spec"),
+            combatRunning = o.optBoolean("running"),
+            order = strs("sp"),
+            bossOrder = strs("bsp"),
+            aoe = strs("aoe"),
+            keys = k?.keys()?.asSequence()?.associateWith { k.optString(it) } ?: emptyMap(),
+            guards = arrays(o.optJSONArray("g")).map { a ->
+                TacGuard(a.optString(0), a.optString(1), a.optBoolean(2), a.optString(3), a.optString(4), a.optBoolean(5))
+            },
+            boost = o.optString("boost"),
         )
     }
 
