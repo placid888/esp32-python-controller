@@ -15,7 +15,23 @@ data class Prefs(
     val vibrate: Boolean = true,
     /** 使用者自選的資訊格代碼（依序）；空白代表沿用主控台為 CYD 選的 */
     val tileIds: List<String> = emptyList(),
-)
+    /** 音效總開關與音量（0~100） */
+    val sfx: Boolean = true,
+    val sfxVolume: Int = 80,
+    /** 使用者改過的事件開關；沒改過的用事件預設值 */
+    val sfxOverrides: Map<String, Boolean> = emptyMap(),
+    /** 事件 id → App 私有目錄裡的自選音檔名 */
+    val sfxCustom: Map<String, String> = emptyMap(),
+    /** 遊戲警示：總開關、是否唸出內容 */
+    val gameAlerts: Boolean = true,
+    val gameAlertSpeak: Boolean = true,
+    /** 收聽遊戲聲音：開關、品質（1 標準 2 高）、音量 0~100 */
+    val gameAudio: Boolean = false,
+    val gameAudioQuality: Int = 1,
+    val gameAudioVolume: Int = 90,
+) {
+    fun sfxEnabled(e: SfxEvent): Boolean = sfxOverrides[e.id] ?: e.defaultOn
+}
 
 class PrefsStore(context: Context) {
     private val sp = context.getSharedPreferences("panel", Context.MODE_PRIVATE)
@@ -32,6 +48,15 @@ class PrefsStore(context: Context) {
             voice = sp.getBoolean("voice", true),
             vibrate = sp.getBoolean("vibrate", true),
             tileIds = (sp.getString("tiles", "") ?: "").split(',').filter { it.isNotBlank() },
+            sfx = sp.getBoolean("sfx", true),
+            sfxVolume = sp.getInt("sfx_vol", 80),
+            sfxOverrides = decodeMap(sp.getString("sfx_on", "")).mapValues { it.value == "1" },
+            sfxCustom = decodeMap(sp.getString("sfx_custom", "")),
+            gameAlerts = sp.getBoolean("ga_on", true),
+            gameAlertSpeak = sp.getBoolean("ga_speak", true),
+            gameAudio = sp.getBoolean("gs_on", false),
+            gameAudioQuality = sp.getInt("gs_q", 1).coerceIn(1, 2),
+            gameAudioVolume = sp.getInt("gs_vol", 90),
         )
     }
 
@@ -42,12 +67,31 @@ class PrefsStore(context: Context) {
             putBoolean("voice", p.voice)
             putBoolean("vibrate", p.vibrate)
             putString("tiles", p.tileIds.joinToString(","))
+            putBoolean("sfx", p.sfx)
+            putInt("sfx_vol", p.sfxVolume)
+            putString("sfx_on", encodeMap(p.sfxOverrides.mapValues { if (it.value) "1" else "0" }))
+            putString("sfx_custom", encodeMap(p.sfxCustom))
+            putBoolean("ga_on", p.gameAlerts)
+            putBoolean("ga_speak", p.gameAlertSpeak)
+            putBoolean("gs_on", p.gameAudio)
+            putInt("gs_q", p.gameAudioQuality)
+            putInt("gs_vol", p.gameAudioVolume)
         }
     }
 
     companion object {
         fun isValidPair(p: String) = p.length == 6 && p.all { it.isDigit() }
         fun newPair(): String = Random.nextInt(0, 1_000_000).toString().padStart(6, '0')
+
+        /** 「鍵=值|鍵=值」；鍵與值都是 App 自己產生的 id 與檔名，不含分隔符號 */
+        fun encodeMap(m: Map<String, String>): String =
+            m.entries.joinToString("|") { "${it.key}=${it.value}" }
+
+        fun decodeMap(s: String?): Map<String, String> =
+            (s ?: "").split('|').mapNotNull { part ->
+                val i = part.indexOf('=')
+                if (i <= 0) null else part.substring(0, i) to part.substring(i + 1)
+            }.toMap()
     }
 }
 

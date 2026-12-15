@@ -99,4 +99,89 @@ class ProtocolTest {
         assertEquals("fish_cfg:{\"thr\":80}", ev.getString("val"))
         assertEquals(7, ev.getInt("seq"))
     }
+
+    @Test
+    fun shortKeys() {
+        assertEquals("S3", com.esp32hud.panel.ui.shortKey("shift+3"))
+        assertEquals("CQ", com.esp32hud.panel.ui.shortKey("ctrl+q"))
+        assertEquals("N3", com.esp32hud.panel.ui.shortKey("numpad3"))
+        assertEquals("F5", com.esp32hud.panel.ui.shortKey("f5"))
+        assertEquals("—", com.esp32hud.panel.ui.shortKey(""))
+    }
+
+    @Test
+    fun nodeConfig() {
+        val raw = """{"cmd":"ncfg","prof":"Kael","cls":"mage","spec":"fire","combat":true,
+            "l":[["Skill_1","技能 1",false,true,24,194,0,255,0,25,"1","color"],
+                 ["Node_Target","目標",true,false,10,20,255,0,0,30,"","color"]],
+            "t":[["heartbeat","心跳監控色塊",5,6]]}"""
+        val c = Protocol.apply(PanelState(), JSONObject(raw), 1_000).state.nodeCfg!!
+        assertEquals("fire", c.spec)
+        assertTrue(c.combatRunning)
+        assertEquals(2, c.nodes.size)
+        assertEquals("1", c.nodes[0].key)
+        assertEquals(255, c.nodes[0].g)
+        assertTrue(c.nodes[1].shared && !c.nodes[1].enabled)
+        assertEquals(PickTarget("heartbeat", "心跳監控色塊", 5, 6), c.targets.single())
+    }
+
+    @Test
+    fun gameAlertAndStreamStatus() {
+        val r = Protocol.apply(
+            PanelState(),
+            JSONObject("""{"cmd":"galert","id":77,"kind":6,"label":"佇列找到隊伍","t":"英雄地城"}"""),
+            1_000,
+        )
+        val a = r.signals.single() as Signal.GameAlert
+        assertEquals(77L, a.id)
+        assertEquals(SfxEvent.GA_QUEUE_POP, SfxEvent.forGameKind(a.kind))
+        assertEquals("英雄地城", a.text)
+        assertTrue(a.kind in SfxEvent.URGENT_GAME)
+        // 每個種類代碼都對到唯一一個音效
+        val kinds = SfxEvent.entries.filter { it.gameKind > 0 }.map { it.gameKind }
+        assertEquals((1..22).toList(), kinds.sorted())
+
+        val ctl = """{"cmd":"ctl","on":true,"gs":[1,"串流魔獸聲音",2],"mid":1}"""
+        val c = Protocol.apply(PanelState(), JSONObject(ctl), 1_000).state.control
+        assertEquals(1, c.gsState)
+        assertEquals("串流魔獸聲音", c.gsText)
+        assertEquals(2, c.gsListeners)
+    }
+
+    @Test
+    fun analysisCalcAndAudio() {
+        val au = """{"cmd":"ctl","on":true,"au":["喇叭 (Realtek)",true,false,true,true,false],"mid":1}"""
+        val c = Protocol.apply(PanelState(), JSONObject(au), 1_000).state.control
+        assertEquals("喇叭 (Realtek)", c.audioCur)
+        assertTrue(c.audioEsp && !c.audioIsEsp && c.audioCanRestore && c.bootAutoAudio && !c.syncGameSound)
+
+        val anal = """{"cmd":"anal","files":["fight_2.jsonl","fight_1.jsonl"],"sel":1,
+            "rep":{"name":"fight_1.jsonl","spec":"獵人／野獸控制","dur":62.5,"sent":120,"eff":80,"util":91.2,
+            "apm":115.0,"idle":2,"idle_max":2.4,"ack":[118,2],"keys":[["1","殺戮指令",60,50.0]],
+            "spam":[["1",12]],"dmg":["總傷 1.2M"],"sug":["少按 1"],"err":""},
+            "cat":"dungeon","opt":"分析 3 場","tune":true,"keep":50,"rec":false,
+            "wl":{"name":"WoWCombatLog.txt","who":"阿明","dur":30.0,"dps":12000,"total":360000,"crit":25.5,
+            "intr":1,"spells":[["殺戮指令",200000,20]],"err":""},"hint":""}"""
+        val a = Protocol.apply(PanelState(), JSONObject(anal), 1_000).state.analysis!!
+        assertEquals(1, a.selected)
+        assertEquals("dungeon", a.category)
+        assertTrue(a.hasTuning)
+        val r = a.report!!
+        assertEquals(118, r.ackOk)
+        assertEquals("殺戮指令", r.keys.single().skill)
+        assertEquals("1" to 12, r.spam.single())
+        assertEquals(Triple("殺戮指令", 200000.0, 20), a.wowLog!!.spells.single())
+
+        val calc = """{"cmd":"calc","ok":true,"spec":"獵人／野獸控制","lv":80,"prio":"1 > 2",
+            "scen":"mobile","scens":[["stationary","站樁"],["mobile","高機動"]],"stand":2.5,
+            "real_ok":true,"real":false,"rows":[["1","殺戮指令","瞬發","7.5秒",1.5,100,150,""]],
+            "normal":["1 殺戮指令"],"elite":["2 狂野怒火"],"desc":"【高機動】","changes":["a"],
+            "record":"上次套用","has_record":true,"status":"","vis":false}"""
+        val k = Protocol.apply(PanelState(), JSONObject(calc), 1_000).state.calc!!
+        assertEquals("mobile", k.scenario)
+        assertEquals(2.5, k.standS, 0.001)
+        assertEquals("mobile" to "高機動", k.scenarios[1])
+        assertEquals(100, k.rows.single().factorPct)
+        assertTrue(k.hasRecord && k.realAvailable && !k.useReal)
+    }
 }

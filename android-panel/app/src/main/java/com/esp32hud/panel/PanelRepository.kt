@@ -56,6 +56,7 @@ object PanelRepository {
         if (prefsStore != null) return
         val app = context.applicationContext
         prefsStore = PrefsStore(app).also { _prefs.value = it.load() }
+        SoundBoard.init(app)
         historyStore = HistoryStore(app).also { _history.value = it.load() }
     }
 
@@ -95,6 +96,15 @@ object PanelRepository {
         _session.value = emptyList()
     }
 
+    /** 記下一筆遊戲警示（最多保留 40 筆） */
+    fun addGameAlert(a: GameAlertItem) {
+        _state.update { it.copy(gameAlerts = (listOf(a) + it.gameAlerts).take(40)) }
+    }
+
+    /** 背景心跳指令：不播按鈕音、不重送（例如收聽遊戲聲音的續約） */
+    fun quietRemote(cmd: String, arg: String = ""): Boolean =
+        sender?.sendEvent("rc", if (arg.isEmpty()) cmd else "$cmd:$arg") ?: false
+
     fun addReport(r: Report) {
         _history.update { list ->
             // report_full 與 report 合併前後可能各記一次，同一場只留最新
@@ -133,14 +143,20 @@ object PanelRepository {
     fun toggleAoe() = sender?.sendEvent("toggle_aoe")
     fun setScene(id: String) = sender?.sendEvent("set_scene", id)
     fun setProfile(name: String) = sender?.sendEvent("set_profile", name)
-    fun emergencyStop() = sender?.sendEvent("emergency_stop", critical = true)
+    fun emergencyStop(): Boolean? {
+        SoundBoard.play(SfxEvent.ESTOP)
+        return sender?.sendEvent("emergency_stop", critical = true)
+    }
     fun fishStop() = sender?.sendEvent("fish_stop", critical = true)
     fun fishLure() = sender?.sendEvent("fish_lure")
     fun fishOpen() = sender?.sendEvent("fish_open")
 
     /** 遙控主控台：`rc` 事件，參數格式「指令:參數」；回傳是否已送出 */
-    fun remote(cmd: String, arg: String = ""): Boolean =
-        sender?.sendEvent("rc", if (arg.isEmpty()) cmd else "$cmd:$arg", reliable = true) ?: false
+    fun remote(cmd: String, arg: String = ""): Boolean {
+        val sent = sender?.sendEvent("rc", if (arg.isEmpty()) cmd else "$cmd:$arg", reliable = true) ?: false
+        if (sent) SoundBoard.play(SfxEvent.TAP)
+        return sent
+    }
 
     fun remoteFishConfig(c: FishConfig): Boolean = remote(
         "fish_cfg",

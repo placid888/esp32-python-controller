@@ -216,6 +216,34 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     "prof_start",
     "prof_stop",
     "log_clear",
+    // 釣魚喇叭
+    "audio_refresh",
+    "audio_esp",
+    "audio_restore",
+    "fish_boot_audio",
+    "fish_game_sound",
+    // 戰報分析
+    "fight_scan",
+    "fight_sel",
+    "opt_cat",
+    "opt_run",
+    "opt_apply",
+    "fight_keep",
+    "fight_prune",
+    "fight_clear",
+    "wowlog",
+    // 收聽遊戲聲音（主控台手機執行緒直接處理）
+    "gstream",
+    "gview",
+    // 手機抓點與節點按鍵設定
+    "pick",
+    "node_set",
+    // 技能計算
+    "calc_scen",
+    "calc_stand",
+    "calc_real",
+    "calc_apply",
+    "calc_restore",
 ];
 
 /// 背景執行緒回報給 UI 主執行緒的事件
@@ -820,6 +848,17 @@ pub struct PhoneCtlStatus {
     pub gather_pending: bool,
     pub gather_mount: String,
     pub gather_ms: u32,
+    /// 目前預設喇叭、是否找到 ESP32 喇叭、目前是否就是 ESP32 喇叭、能否還原、開釣自動切喇叭、開釣切遊戲音效
+    pub audio_cur: String,
+    pub audio_esp: bool,
+    pub audio_is_esp: bool,
+    pub audio_can_restore: bool,
+    pub boot_auto_audio: bool,
+    pub sync_game_sound: bool,
+    /// 遊戲聲音串流：0 沒人聽 1 魔獸 2 系統全部 3 錯誤、說明、收聽手機數
+    pub gs_state: u8,
+    pub gs_text: String,
+    pub gs_n: usize,
     pub msg: String,
     pub msg_id: u32,
 }
@@ -842,6 +881,8 @@ pub fn cmd_phone_ctl(s: &PhoneCtlStatus) -> Value {
         "fc": s.fish,
         "pr": [s.prof_running, truncate_chars(&s.prof_key, 16), s.prof_count, s.prof_ms, s.prof_done, s.prof_total],
         "ga": [s.gather_pending, truncate_chars(&s.gather_mount, 16), s.gather_ms],
+        "gs": [s.gs_state, truncate_chars(&s.gs_text, 40), s.gs_n],
+        "au": [truncate_chars(&s.audio_cur, 40), s.audio_esp, s.audio_is_esp, s.audio_can_restore, s.boot_auto_audio, s.sync_game_sound],
         "msg": truncate_chars(&s.msg, 120),
         "mid": s.msg_id,
     })

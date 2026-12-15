@@ -68,7 +68,8 @@ class UdpLink(
     }
 
     private suspend fun receiveLoop(s: DatagramSocket) {
-        val buf = ByteArray(4096)
+        // 戰報分析、技能計算一包可能超過 4KB：用 UDP 上限，避免被截斷
+        val buf = ByteArray(65_507)
         while (scope.isActive && !s.isClosed) {
             val pkt = DatagramPacket(buf, buf.size)
             try {

@@ -17,9 +17,7 @@ impl ControllerApp {
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.button("重新整理裝置").clicked() {
-                        self.audio_devices = list_active_playback_devices();
-                        self.audio_current_default_id = get_default_playback_id();
-                        self.fishing_hint = format!("已偵測到 {} 個啟用中的播放裝置。", self.audio_devices.len());
+                        self.audio_refresh();
                     }
                 });
             });
@@ -58,26 +56,7 @@ impl ControllerApp {
                     )
                     .clicked()
                 {
-                    if let Some(target) = &esp_dev {
-                        if self.audio_prev_default_id.is_none() {
-                            if let Some(cur_id) = get_default_playback_id() {
-                                if !cur_id.eq_ignore_ascii_case(&target.id) {
-                                    self.audio_prev_default_id = Some(cur_id);
-                                }
-                            }
-                        }
-                        match set_default_playback_id(&target.id) {
-                            Ok(()) => {
-                                self.audio_current_default_id = Some(target.id.clone());
-                                self.fishing_hint = format!("✅ 已切換 Windows 預設音訊至：{}", target.label);
-                                self.push_log(format!("[音訊切換] {}", self.fishing_hint));
-                            }
-                            Err(err) => {
-                                self.fishing_hint = format!("❌ 切換音訊失敗：{}", err);
-                                self.push_log(format!("[音訊錯誤] {}", err));
-                            }
-                        }
-                    }
+                    self.audio_switch_to_esp();
                 }
                 if ui
                     .add_enabled(
@@ -88,20 +67,7 @@ impl ControllerApp {
                     )
                     .clicked()
                 {
-                    if let Some(prev_id) = self.audio_prev_default_id.clone() {
-                        match set_default_playback_id(&prev_id) {
-                            Ok(()) => {
-                                self.audio_current_default_id = Some(prev_id.clone());
-                                let lbl = label_for_id(&self.audio_devices, &prev_id).to_owned();
-                                self.fishing_hint = format!("✅ 已還原 Windows 預設音訊至：{}", lbl);
-                                self.push_log(format!("[音訊切換] {}", self.fishing_hint));
-                            }
-                            Err(err) => {
-                                self.fishing_hint = format!("❌ 還原音訊失敗：{}", err);
-                                self.push_log(format!("[音訊錯誤] {}", err));
-                            }
-                        }
-                    }
+                    self.audio_restore();
                 }
             });
         });

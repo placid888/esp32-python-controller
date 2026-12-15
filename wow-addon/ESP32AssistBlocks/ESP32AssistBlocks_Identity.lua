@@ -140,6 +140,8 @@ local function identityCfg()
     return c
 end
 
+NS.IdentityStripCfg = identityCfg
+
 local function ensureStrip()
     if strip or not NS.PhysToUi then return strip end
     strip = CreateFrame("Frame", "EAB_IdentityStrip", UIParent)
@@ -317,7 +319,7 @@ local function placeHandle()
     local physToUi = NS.PhysToUi
     local left = cfg.x - HANDLE_PAD
     local top = cfg.y - CELL_H / 2 - HANDLE_PAD
-    local w, h = physToUi(CELLS * CELL_W + HANDLE_PAD * 2, 10 + CELL_H + HANDLE_PAD * 2)
+    local w, h = physToUi(CELLS * CELL_W + HANDLE_PAD * 2, 30 + CELL_H + HANDLE_PAD * 2)
     local ux, uy = physToUi(left, top)
     dragHandle:SetSize(w, h)
     dragHandle:ClearAllPoints()
@@ -343,7 +345,7 @@ function NS.IdentityStripOverlaps()
     if not NS.ListOccupiedRects then return nil end
     local cfg = identityCfg()
     local ax, ay = cfg.x - 2, cfg.y - CELL_H / 2 - 2
-    local aw, ah = CELLS * CELL_W + 4, 20 + CELL_H + 4   -- 身分、拾取、傷害結算三排
+    local aw, ah = CELLS * CELL_W + 4, 30 + CELL_H + 4   -- 身分、拾取、傷害結算、遊戲警示四排
     for _, r in ipairs(NS.ListOccupiedRects()) do
         if ax < r.x + r.w and r.x < ax + aw and ay < r.y + r.h and r.y < ay + ah then
             return r.name
@@ -359,6 +361,7 @@ function NS.SetIdentityStripPos(x, y)
     NS.RefreshIdentityStrip(true)
     if lootStrip then lootLayout() end
     if NS.DamageStripLayout then NS.DamageStripLayout() end
+    if NS.AlertStripLayout then NS.AlertStripLayout() end
     placeHandle()
 end
 

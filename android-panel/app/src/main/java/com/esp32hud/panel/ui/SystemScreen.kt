@@ -63,7 +63,7 @@ import com.esp32hud.panel.UdpLink
 @Composable
 fun SystemScreen(now: Long) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf("連線", "資訊格", "節點", "紀錄")
+    val tabs = listOf("連線", "音效", "版面", "節點", "紀錄")
     Column(Modifier.fillMaxSize()) {
         PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
             tabs.forEachIndexed { i, t ->
@@ -72,8 +72,9 @@ fun SystemScreen(now: Long) {
         }
         when (tab) {
             0 -> ConnectionTab(now)
-            1 -> TilesTab()
-            2 -> NodesTab()
+            1 -> SoundTab()
+            2 -> TilesTab()
+            3 -> NodesTab()
             else -> LogTab()
         }
     }

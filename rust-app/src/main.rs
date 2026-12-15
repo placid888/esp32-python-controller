@@ -42,6 +42,9 @@ mod decision;
 mod eab_sync;
 mod firmware_replies;
 mod fishing;
+mod game_alerts;
+mod game_audio;
+mod game_view;
 mod game_reload;
 mod global_hotkeys;
 mod hardware;
@@ -49,6 +52,7 @@ mod hotkey_f8;
 mod lcd_sync;
 mod party_healer;
 mod phone_panel;
+mod phone_pick;
 mod phone_remote;
 mod profession;
 mod profile_admin;
@@ -456,6 +460,11 @@ struct ControllerApp {
     /// 手機遙控的最新結果訊息與流水號（推送給手機顯示）
     phone_ctl_msg: String,
     phone_ctl_msg_id: u32,
+    /// 戰報分析與技能計算這類較重的手機資料，下次重算時間
+    phone_slow_at: Instant,
+    /// 遊戲警示轉發與遊戲聲音串流（背景執行緒，第一次同步手機狀態時啟動）
+    game_alerts: Option<game_alerts::AlertWatcher>,
+    game_audio: Option<game_audio::GameAudio>,
     /// 新增手機副屏的輸入欄位：(名稱, IP, 配對碼)
     cyd_phone_draft: (String, String, String),
     /// 待送到手機的主控台紀錄
@@ -713,6 +722,9 @@ impl ControllerApp {
             auto_udp_done: false,
             phone_ctl_msg: String::new(),
             phone_ctl_msg_id: 0,
+            phone_slow_at: Instant::now(),
+            game_alerts: None,
+            game_audio: None,
             cyd_phone_draft: ("手機".to_owned(), String::new(), String::new()),
             cyd_phone_log: VecDeque::with_capacity(64),
             cyd_phone_log_at: Instant::now(),

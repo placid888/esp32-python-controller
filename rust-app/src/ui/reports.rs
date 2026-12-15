@@ -30,7 +30,6 @@ impl ControllerApp {
 
     /// 跨場分析：彙整多場紀錄、連點冗餘建議、一鍵套用防連發冷卻、歸零戰鬥紀錄
     pub(crate) fn render_optimizer_card(&mut self, ui: &mut egui::Ui) {
-        let sum = self.active_profile_summary();
         card_frame().show(ui, |ui| {
             ui.label(
                 RichText::new("跨場分析與最佳化（目前職業／專精）")
@@ -47,20 +46,7 @@ impl ControllerApp {
                     }
                 }
                 if ui.button("🔄 重新分析").clicked() {
-                    let files = list_fight_files();
-                    let (cls, spec) = sum
-                        .as_ref()
-                        .map(|s| (s.selected_class.clone(), s.selected_spec.clone()))
-                        .unwrap_or_default();
-                    let summary = combat_optimizer::analyze_history(
-                        &files,
-                        Some(cls.as_str()).filter(|c| !c.is_empty()),
-                        Some(spec.as_str()).filter(|c| !c.is_empty()),
-                        Some(self.opt_category.as_str()),
-                        500,
-                    );
-                    self.opt_text = combat_optimizer::format_summary(&summary, &cls);
-                    self.opt_summary = Some(summary);
+                    self.run_opt_analysis();
                 }
             });
             if !self.opt_text.is_empty() {
@@ -80,21 +66,7 @@ impl ControllerApp {
                         .on_hover_text("只會把冷卻調高，不會調低；寫入前自動備份")
                         .clicked()
                 {
-                    let profile = self.selected_profile.clone();
-                    let mut changed_keys = Vec::new();
-                    let ok = self.run_profile_admin(|root| {
-                        let changed = combat_optimizer::apply_spam_tuning(root, &profile, &tuning)?;
-                        if changed.is_empty() {
-                            return Err("目前冷卻已經不低於建議值，不需要調整".to_owned());
-                        }
-                        changed_keys = changed.clone();
-                        Ok(format!("已調高鍵 {} 的防連發冷卻", changed.join("、")))
-                    });
-                    if ok {
-                        self.opt_text = format!("{}\n✅ 已套用：鍵 {}", self.opt_text, changed_keys.join("、"));
-                    } else {
-                        self.opt_text = format!("{}\n{}", self.opt_text, self.profile_admin_hint);
-                    }
+                    self.apply_spam_tuning_now();
                 }
                 ui.separator();
                 ui.label(RichText::new("自動保留上限(0=不限):").size(12.0).color(Palette::FG_MUTED));
@@ -113,25 +85,7 @@ impl ControllerApp {
                     .on_hover_text("依保留上限刪除最舊的 fight_*.jsonl，保留最新 N 筆")
                     .clicked()
                 {
-                    if self.combat_log_keep_files == 0 {
-                        self.opt_text = "目前保留上限為 0（不限），不會刪除舊紀錄。".to_owned();
-                    } else if let Some(dir) = combat_recorder::combat_logs_directory() {
-                        let removed = combat_recorder::prune_old_fight_logs(
-                            &dir,
-                            self.combat_log_keep_files,
-                            None,
-                        );
-                        self.fight_files = list_fight_files();
-                        self.selected_fight_idx = 0;
-                        self.current_report =
-                            self.fight_files.first().map(|p| analyze_fight_file(p));
-                        self.opt_text = format!(
-                            "已清理 {} 筆過舊戰鬥紀錄（目前保留最新 {} 筆）。",
-                            removed,
-                            self.fight_files.len()
-                        );
-                        self.push_log(format!("[戰鬥紀錄] {}", self.opt_text));
-                    }
+                    self.prune_fight_logs();
                 }
                 let clear_label = if self.opt_clear_armed {
                     RichText::new("確定刪除全部戰鬥紀錄？再按一次（無法復原）").color(Palette::GOLD)
@@ -147,17 +101,7 @@ impl ControllerApp {
                         self.opt_clear_armed = true;
                     } else {
                         self.opt_clear_armed = false;
-                        if self.recorder.is_recording() {
-                            self.opt_text = "戰鬥紀錄中，請先停止戰鬥循環再歸零。".to_owned();
-                        } else if let Some(dir) = combat_recorder::combat_logs_directory() {
-                            let n = combat_optimizer::clear_combat_logs(&dir);
-                            self.fight_files = list_fight_files();
-                            self.selected_fight_idx = 0;
-                            self.current_report = None;
-                            self.opt_summary = None;
-                            self.opt_text = format!("已刪除 {} 筆戰鬥紀錄。", n);
-                            self.push_log(format!("[戰鬥紀錄] 已歸零，刪除 {} 筆。", n));
-                        }
+                        self.clear_fight_logs();
                     }
                 }
             });
@@ -171,10 +115,7 @@ impl ControllerApp {
             )
             .fill(Palette::ACCENT);
             if ui.add(refresh_btn).clicked() {
-                self.fight_files = list_fight_files();
-                self.selected_fight_idx = 0;
-                self.current_report = self.fight_files.first().map(|p| analyze_fight_file(p));
-                self.report_hint = format!("已掃描到 {} 筆戰鬥紀錄。", self.fight_files.len());
+                self.rescan_fights();
             }
             if ui
                 .button("📂 開啟戰報目錄")
@@ -257,13 +198,7 @@ impl ControllerApp {
                     )
                     .clicked()
                 {
-                    if let Some(path) = find_latest_combatlog_file() {
-                        let parsed = analyze_combatlog_file(&path);
-                        self.report_hint = format!("已解析魔獸戰報：{}", parsed.file_name);
-                        self.wow_combatlog_report = Some(parsed);
-                    } else {
-                        self.report_hint = "找不到魔獸 _retail_\\Logs\\WoWCombatLog-*.txt（請確認遊戲內已執行 /combatlog）。".to_owned();
-                    }
+                    self.load_wow_combatlog();
                 }
                 let can_send = self.cyd_client.is_open()
                     || self.transport.is_open()

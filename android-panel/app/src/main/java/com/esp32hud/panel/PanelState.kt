@@ -72,6 +72,91 @@ data class FishConfig(
     val trashEvery: Int = 0,
 )
 
+/** 主控台戰鬥紀錄檔（fight_*.jsonl）的單場分析 */
+data class FightKey(val key: String, val skill: String, val count: Int, val pct: Double)
+
+data class FightReport(
+    val name: String,
+    val spec: String,
+    val durationS: Double,
+    val sent: Int,
+    val effective: Int,
+    val utilPct: Double,
+    val apm: Double,
+    val idleGaps: Int,
+    val idleMaxS: Double,
+    val ackOk: Int,
+    val ackErr: Int,
+    val keys: List<FightKey>,
+    /** 連點冗餘的鍵：(鍵, 次數) */
+    val spam: List<Pair<String, Int>>,
+    val damage: List<String>,
+    val suggestions: List<String>,
+    val error: String,
+)
+
+/** 魔獸 WoWCombatLog 最新一場 */
+data class WowLog(
+    val name: String,
+    val who: String,
+    val durationS: Double,
+    val dps: Double,
+    val total: Double,
+    val critPct: Double,
+    val interrupts: Int,
+    /** (技能, 總傷害, 命中) */
+    val spells: List<Triple<String, Double, Int>>,
+    val error: String,
+)
+
+data class Analysis(
+    val files: List<String> = emptyList(),
+    val selected: Int = 0,
+    val report: FightReport? = null,
+    /** all / world / dungeon / pvp */
+    val category: String = "all",
+    val optText: String = "",
+    val hasTuning: Boolean = false,
+    val keepFiles: Int = 0,
+    val recording: Boolean = false,
+    val wowLog: WowLog? = null,
+    val hint: String = "",
+)
+
+/** 技能計算表的一列 */
+data class CalcRow(
+    val key: String,
+    val name: String,
+    val kind: String,
+    val cd: String,
+    val weight: Double,
+    val factorPct: Int,
+    val value: Double,
+    val note: String,
+)
+
+data class SkillCalc(
+    val ok: Boolean = false,
+    val spec: String = "",
+    val level: Int = 0,
+    val priority: String = "",
+    val scenario: String = "stationary",
+    /** (id, 名稱) */
+    val scenarios: List<Pair<String, String>> = emptyList(),
+    val standS: Double = 2.0,
+    val realAvailable: Boolean = false,
+    val useReal: Boolean = false,
+    val rows: List<CalcRow> = emptyList(),
+    val normal: List<String> = emptyList(),
+    val elite: List<String> = emptyList(),
+    val desc: String = "",
+    val changes: List<String> = emptyList(),
+    val record: String = "",
+    val hasRecord: Boolean = false,
+    val status: String = "",
+    val vision: Boolean = false,
+)
+
 /** 主控台遙控狀態（手機專屬 `ctl`） */
 data class Control(
     /** 是否收過 ctl：舊版主控台不會送 */
@@ -100,6 +185,19 @@ data class Control(
     val gatherPending: Boolean = false,
     val gatherMount: String = "",
     val gatherMs: Int = 0,
+    /** Windows 目前預設喇叭名稱 */
+    val audioCur: String = "",
+    /** 找得到 ESP32 釣魚喇叭 */
+    val audioEsp: Boolean = false,
+    /** 目前預設就是 ESP32 釣魚喇叭 */
+    val audioIsEsp: Boolean = false,
+    val audioCanRestore: Boolean = false,
+    val bootAutoAudio: Boolean = false,
+    val syncGameSound: Boolean = false,
+    /** 遊戲聲音串流：0 沒人聽 1 魔獸 2 系統全部 3 錯誤 */
+    val gsState: Int = 0,
+    val gsText: String = "",
+    val gsListeners: Int = 0,
     val msg: String = "",
     val msgId: Int = 0,
 )
@@ -131,6 +229,14 @@ data class PanelState(
     val peer: String = "",
     val longPressStart: Boolean = true,
     val control: Control = Control(),
+    /** 主控台戰報分析（手機專屬 `anal`），舊版主控台不會送 */
+    val analysis: Analysis? = null,
+    /** 主控台技能計算（手機專屬 `calc`） */
+    val calc: SkillCalc? = null,
+    /** 主控台目前角色的全部節點與可抓點項目（手機專屬 `ncfg`） */
+    val nodeCfg: NodeCfg? = null,
+    /** 最近收到的遊戲警示（新的在前） */
+    val gameAlerts: List<GameAlertItem> = emptyList(),
 ) {
     fun linkAlive(nowMs: Long): Boolean = lastRxMs > 0 && nowMs - lastRxMs < LINK_TIMEOUT_MS
 
@@ -149,4 +255,37 @@ sealed interface Signal {
     data object Ping : Signal
     /** 主控台回覆了遙控結果 */
     data class ControlReply(val msg: String) : Signal
+    /** 遊戲裡發生的警示（插件 → 主控台 → 手機） */
+    data class GameAlert(val id: Long, val kind: Int, val label: String, val text: String) : Signal
 }
+
+/** 一筆遊戲警示紀錄 */
+data class GameAlertItem(val atMs: Long, val kind: Int, val label: String, val text: String)
+
+/** 一個採色節點（技能或職業共用）；key 是 ESP32 要按的鍵 */
+data class NodeItem(
+    val name: String,
+    val label: String,
+    val shared: Boolean,
+    val enabled: Boolean,
+    val x: Int,
+    val y: Int,
+    val r: Int,
+    val g: Int,
+    val b: Int,
+    val tolerance: Int,
+    val key: String,
+    val mode: String,
+)
+
+/** 設定頁可以從手機抓點的項目（心跳色塊、身分色條…） */
+data class PickTarget(val id: String, val label: String, val x: Int, val y: Int)
+
+data class NodeCfg(
+    val profile: String = "",
+    val cls: String = "",
+    val spec: String = "",
+    val nodes: List<NodeItem> = emptyList(),
+    val targets: List<PickTarget> = emptyList(),
+    val combatRunning: Boolean = false,
+)

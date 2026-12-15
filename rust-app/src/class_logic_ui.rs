@@ -576,21 +576,122 @@ impl ControllerApp {
         self.cl_refresh(true);
     }
 
+    /// 第一次使用時依上次套用紀錄帶入情境與站樁秒數
+    fn calc_ensure_defaults(&mut self, class_id: &str, spec_id: &str) {
+        if !self.cl.calc_scenario.is_empty() {
+            return;
+        }
+        let rec = skill_calc::last_record(&self.cl_profile_json(), class_id, spec_id);
+        let scen = rec
+            .as_ref()
+            .and_then(|r| r.get("scenario").and_then(Value::as_str))
+            .filter(|s| skill_calc::NORMAL_CHOICES.contains(s))
+            .unwrap_or("stationary");
+        self.cl.calc_scenario = scen.to_owned();
+        self.cl.calc_stand = rec
+            .and_then(|r| r.get("stand_s").and_then(Value::as_f64))
+            .filter(|v| *v > 0.0)
+            .unwrap_or(skill_calc::DEFAULT_STAND_S);
+    }
+
+    /// 手機技能頁：目前專精的技能計算結果
+    pub(crate) fn calc_phone_payload(&mut self) -> Value {
+        let Some(sum) = self.active_profile_summary() else {
+            return json!({ "cmd": "calc", "ok": false });
+        };
+        self.cl_refresh(false);
+        self.calc_ensure_defaults(&sum.selected_class, &sum.selected_spec);
+        self.calc_recompute();
+        let record = self.calc_record_text(&sum.selected_class, &sum.selected_spec);
+        let has_real = self.calc_real_damage().is_some();
+        let st = &self.cl;
+        let name_of = |r: &skill_calc::Recommendation, k: &String| {
+            r.row(k).map(|x| format!("{} {}", k, x.name)).unwrap_or_else(|| k.clone())
+        };
+        let (rows, normal, elite, desc, changes) = match &st.calc_result {
+            Some((n, e)) => (
+                skill_calc::value_table(n)
+                    .into_iter()
+                    .map(|r| {
+                        json!([r.key, r.name, r.kind, r.cd, r.weight, (r.factor * 100.0).round(), r.value, r.note])
+                    })
+                    .collect::<Vec<_>>(),
+                n.output_order().iter().map(|k| name_of(n, k)).collect::<Vec<_>>(),
+                e.output_order().iter().map(|k| name_of(e, k)).collect::<Vec<_>>(),
+                format!(
+                    "【{}】{}",
+                    skill_calc::scenario_label(&n.scenario),
+                    skill_calc::scenario_desc(&n.scenario)
+                ),
+                n.changes.clone(),
+            ),
+            None => (Vec::new(), Vec::new(), Vec::new(), String::new(), Vec::new()),
+        };
+        let scens: Vec<Value> = skill_calc::NORMAL_CHOICES
+            .iter()
+            .map(|id| json!([id, skill_calc::scenario_label(id)]))
+            .collect();
+        json!({
+            "cmd": "calc",
+            "ok": true,
+            "spec": crate::zh::class_spec(&sum.selected_class, &sum.selected_spec),
+            "lv": st.level,
+            "prio": crate::zh::priority(&sum.skill_priority),
+            "scen": st.calc_scenario,
+            "scens": scens,
+            "stand": (st.calc_stand * 10.0).round() / 10.0,
+            "real_ok": has_real,
+            "real": st.calc_use_real && has_real,
+            "rows": rows,
+            "normal": normal,
+            "elite": elite,
+            "desc": desc,
+            "changes": changes,
+            "has_record": record.is_some(),
+            "record": record.unwrap_or_default(),
+            "status": st.calc_status,
+            "vis": self.vision.is_running(),
+        })
+    }
+
+    /// 手機遙控技能計算：情境、站樁秒數、實測校正、套用、還原
+    pub(crate) fn calc_phone_cmd(&mut self, cmd: &str, arg: &str) -> String {
+        match cmd {
+            "calc_scen" => {
+                if skill_calc::NORMAL_CHOICES.contains(&arg) {
+                    self.cl.calc_scenario = arg.to_owned();
+                    format!("平常情境：{}", skill_calc::scenario_label(arg))
+                } else {
+                    "未知的情境".to_owned()
+                }
+            }
+            "calc_stand" => match arg.parse::<f64>() {
+                Ok(v) if v.is_finite() => {
+                    self.cl.calc_stand = v.clamp(0.5, 10.0);
+                    format!("高機動站樁秒數：{:.1}", self.cl.calc_stand)
+                }
+                _ => "站樁秒數格式錯誤".to_owned(),
+            },
+            "calc_real" => {
+                let on = arg == "1";
+                if on && self.calc_real_damage().is_none() {
+                    "先跑一次跨場分析（要有傷害結算）才能用實測傷害校正".to_owned()
+                } else {
+                    self.cl.calc_use_real = on;
+                    format!("實測傷害校正已{}", if on { "開啟" } else { "關閉" })
+                }
+            }
+            "calc_apply" | "calc_restore" => {
+                self.calc_apply(cmd == "calc_restore");
+                self.cl.calc_status.clone()
+            }
+            _ => String::new(),
+        }
+    }
+
     pub(crate) fn render_skill_calc_card(&mut self, ui: &mut egui::Ui) {
         let Some(sum) = self.active_profile_summary() else { return };
-        if self.cl.calc_scenario.is_empty() {
-            let rec = skill_calc::last_record(&self.cl_profile_json(), &sum.selected_class, &sum.selected_spec);
-            let scen = rec
-                .as_ref()
-                .and_then(|r| r.get("scenario").and_then(Value::as_str))
-                .filter(|s| skill_calc::NORMAL_CHOICES.contains(s))
-                .unwrap_or("stationary");
-            self.cl.calc_scenario = scen.to_owned();
-            self.cl.calc_stand = rec
-                .and_then(|r| r.get("stand_s").and_then(Value::as_f64))
-                .filter(|v| *v > 0.0)
-                .unwrap_or(skill_calc::DEFAULT_STAND_S);
-        }
+        self.calc_ensure_defaults(&sum.selected_class, &sum.selected_spec);
         let record = self.calc_record_text(&sum.selected_class, &sum.selected_spec);
         let mut do_apply = false;
         let mut do_restore = false;

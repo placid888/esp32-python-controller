@@ -21,7 +21,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -53,17 +53,30 @@ import com.esp32hud.panel.PanelRepository
 @Composable
 fun ToolsScreen(now: Long) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf("主機", "釣魚", "專業")
+    // 抓點目標：在「按鍵」頁點「重新抓點」會帶過來
+    var pickTarget by rememberSaveable { mutableStateOf("") }
+    val tabs = listOf("主機", "畫面", "按鍵", "釣魚", "專業", "技能", "分析")
     Column(Modifier.fillMaxSize()) {
-        PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
+        PrimaryScrollableTabRow(
+            selectedTabIndex = tab,
+            containerColor = MaterialTheme.colorScheme.background,
+            edgePadding = 0.dp,
+        ) {
             tabs.forEachIndexed { i, t ->
                 Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t, maxLines = 1) })
             }
         }
         when (tab) {
             0 -> HostTab(now)
-            1 -> FishScreen(now)
-            else -> ProfessionTab(now)
+            1 -> ScreenTab(now, pickTarget) { pickTarget = it }
+            2 -> KeysTab(now) {
+                pickTarget = it
+                tab = 1
+            }
+            3 -> FishScreen(now)
+            4 -> ProfessionTab(now)
+            5 -> SkillTab(now)
+            else -> AnalysisTab(now)
         }
     }
 }
@@ -243,6 +256,8 @@ fun FishRemote(now: Long, c: Control) {
             modifier = Modifier.weight(1f).heightIn(min = 52.dp),
         ) { Text("統計歸零") }
     }
+
+    FishAudio(ok, c)
 
     SectionTitle("釣魚參數")
     // 草稿：主控台值變了且使用者沒在編輯時才跟著更新

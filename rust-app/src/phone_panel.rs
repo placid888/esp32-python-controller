@@ -13,6 +13,7 @@ use serde_json::Value;
 use std::io::ErrorKind;
 use std::net::{IpAddr, SocketAddr, UdpSocket};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -89,6 +90,36 @@ enum PhoneMsg {
 /// 不經 UI 立即執行的急停動作（主控台視窗最小化時畫面不會更新，急停不能等）
 pub type FastStop = Arc<dyn Fn() + Send + Sync>;
 
+/// 手機收聽遊戲聲音的串流埠
+pub const GAME_AUDIO_PORT: u16 = 8890;
+
+/// 一支手機要求收聽遊戲聲音（手機每幾秒重送一次，過期就停）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AudioWant {
+    pub addr: SocketAddr,
+    pub at: Instant,
+    /// 1 標準（24 kHz 單聲道）2 高（48 kHz 立體聲）
+    pub quality: u8,
+}
+
+pub type AudioWants = Arc<Mutex<Vec<AudioWant>>>;
+
+/// 背景執行緒用的手機發送管道：手機名單重設後自動改用新的連線
+#[derive(Clone, Default)]
+pub struct PhoneSendHandle {
+    tx: Arc<Mutex<Option<SyncSender<PhoneMsg>>>>,
+}
+
+impl PhoneSendHandle {
+    pub fn send(&self, raw: String) -> bool {
+        self.tx
+            .lock()
+            .ok()
+            .and_then(|g| g.as_ref().map(|tx| tx.try_send(PhoneMsg::Send(raw)).is_ok()))
+            .unwrap_or(false)
+    }
+}
+
 /// 手機副屏背景推送器
 pub struct PhoneHub {
     tx: Option<SyncSender<PhoneMsg>>,
@@ -97,6 +128,10 @@ pub struct PhoneHub {
     targets: Vec<PhoneTarget>,
     status: Arc<Mutex<Vec<PhoneStatus>>>,
     fast_stop: Option<FastStop>,
+    handle: PhoneSendHandle,
+    remote_allowed: Arc<AtomicBool>,
+    audio_wants: AudioWants,
+    view_wants: crate::game_view::ViewWants,
 }
 
 impl Default for PhoneHub {
@@ -114,7 +149,31 @@ impl PhoneHub {
             targets: Vec::new(),
             status: Arc::new(Mutex::new(Vec::new())),
             fast_stop: None,
+            handle: PhoneSendHandle::default(),
+            remote_allowed: Arc::new(AtomicBool::new(true)),
+            audio_wants: Arc::new(Mutex::new(Vec::new())),
+            view_wants: Arc::new(Mutex::new(Vec::new())),
         }
+    }
+
+    /// 背景執行緒用的發送管道
+    pub fn send_handle(&self) -> PhoneSendHandle {
+        self.handle.clone()
+    }
+
+    /// 主控台是否允許手機遙控（背景執行緒處理的指令也要遵守）
+    pub fn set_remote_allowed(&self, on: bool) {
+        self.remote_allowed.store(on, Ordering::Relaxed);
+    }
+
+    /// 要求收聽遊戲聲音的手機清單（由背景執行緒直接更新，主控台最小化也有效）
+    pub fn audio_wants(&self) -> AudioWants {
+        Arc::clone(&self.audio_wants)
+    }
+
+    /// 要求看遊戲畫面的手機清單
+    pub fn view_wants(&self) -> crate::game_view::ViewWants {
+        Arc::clone(&self.view_wants)
     }
 
     /// 設定手機急停時在背景直接執行的動作（下次 configure 起生效）
@@ -171,6 +230,9 @@ impl PhoneHub {
         }
         let status = Arc::clone(&self.status);
         let fast_stop = self.fast_stop.clone();
+        let remote_allowed = Arc::clone(&self.remote_allowed);
+        let audio_wants = Arc::clone(&self.audio_wants);
+        let view_wants = Arc::clone(&self.view_wants);
         let (msg_tx, msg_rx) = mpsc::sync_channel::<PhoneMsg>(128);
         let (ev_tx, ev_rx) = mpsc::sync_channel::<CydEvent>(64);
 
@@ -245,6 +307,40 @@ impl PhoneHub {
                                     // 遙控指令權限較大：必須帶這支手機的配對碼，不能只靠來源 IP
                                     Some(CydEvent::Touch { action: CydTouchAction::Remote { .. }, .. })
                                         if !line_has_pair(line, pair) => {}
+                                    // 看遊戲畫面：同樣在這裡直接處理
+                                    Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. })
+                                        if cmd == "gview" =>
+                                    {
+                                        crate::game_view::update_wants(
+                                            &view_wants,
+                                            src.ip(),
+                                            &arg,
+                                            remote_allowed.load(Ordering::Relaxed),
+                                        );
+                                        if let Ok(mut st) = status.lock() {
+                                            if let Some(s) = st.get_mut(idx) {
+                                                s.last_pong = Some(Instant::now());
+                                            }
+                                        }
+                                    }
+                                    // 收聽遊戲聲音：在這裡直接處理，不經 UI（主控台最小化時也要能開始／停止）
+                                    Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. })
+                                        if cmd == "gstream" =>
+                                    {
+                                        let addr = SocketAddr::new(src.ip(), GAME_AUDIO_PORT);
+                                        let quality = arg.parse::<u8>().unwrap_or(0);
+                                        if let Ok(mut w) = audio_wants.lock() {
+                                            w.retain(|x| x.addr != addr);
+                                            if quality > 0 && remote_allowed.load(Ordering::Relaxed) {
+                                                w.push(AudioWant { addr, at: Instant::now(), quality: quality.min(2) });
+                                            }
+                                        }
+                                        if let Ok(mut st) = status.lock() {
+                                            if let Some(s) = st.get_mut(idx) {
+                                                s.last_pong = Some(Instant::now());
+                                            }
+                                        }
+                                    }
                                     Some(ev @ CydEvent::Touch { .. }) => {
                                         if let CydEvent::Touch { action: CydTouchAction::EmergencyStop, .. } = &ev {
                                             if let Some(f) = &fast_stop {
@@ -269,6 +365,9 @@ impl PhoneHub {
             })
             .map_err(|e| format!("啟動手機副屏執行緒失敗：{}", e))?;
 
+        if let Ok(mut h) = self.handle.tx.lock() {
+            *h = Some(msg_tx.clone());
+        }
         self.tx = Some(msg_tx);
         self.rx = Some(ev_rx);
         self.worker = Some(handle);
@@ -276,6 +375,15 @@ impl PhoneHub {
     }
 
     pub fn stop(&mut self) {
+        if let Ok(mut h) = self.handle.tx.lock() {
+            *h = None;
+        }
+        if let Ok(mut w) = self.audio_wants.lock() {
+            w.clear();
+        }
+        if let Ok(mut w) = self.view_wants.lock() {
+            w.clear();
+        }
         if let Some(tx) = self.tx.take() {
             let _ = tx.try_send(PhoneMsg::Shutdown);
         }

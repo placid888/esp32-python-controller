@@ -684,6 +684,28 @@ impl AppConfigDoc {
         self.profiles.keys().cloned().collect()
     }
 
+    /// 目前角色、職業、專精的全部節點（含未啟用）：(名稱, 節點, 是否為職業共用節點)
+    pub fn all_nodes(&self, requested: &str) -> Vec<(String, ColorNode, bool)> {
+        let key = if !requested.is_empty() && self.profiles.contains_key(requested) {
+            requested
+        } else if self.profiles.contains_key(&self.last_used) {
+            self.last_used.as_str()
+        } else {
+            match self.profiles.keys().next() {
+                Some(k) => k.as_str(),
+                None => return Vec::new(),
+            }
+        };
+        let Some(prof) = self.profiles.get(key) else { return Vec::new() };
+        let Some(cls) = prof.classes.get(&prof.selected_class) else { return Vec::new() };
+        let mut out: Vec<(String, ColorNode, bool)> =
+            cls.shared.nodes.iter().map(|(n, v)| (n.clone(), v.clone(), true)).collect();
+        if let Some(spec) = cls.specs.get(&prof.selected_spec) {
+            out.extend(spec.nodes.iter().map(|(n, v)| (n.clone(), v.clone(), false)));
+        }
+        out
+    }
+
     /// 取得指定名稱（若為空則用 `last_used`）的設定檔摘要。
     pub fn summarize_profile(&self, requested: &str) -> Option<ProfileSummary> {
         let key = if !requested.is_empty() && self.profiles.contains_key(requested) {
@@ -827,6 +849,33 @@ pub fn save_node_patches_safely(
     profile_name: &str,
     patches: &[NodePatch],
 ) -> Result<(PathBuf, usize), String> {
+    let fields: Vec<(String, serde_json::Map<String, Value>)> = patches
+        .iter()
+        .map(|p| {
+            let mut m = serde_json::Map::new();
+            m.insert("x".to_owned(), json!(p.x));
+            m.insert("y".to_owned(), json!(p.y));
+            if let Some((r, g, b)) = p.rgb {
+                m.insert("r".to_owned(), json!(r));
+                m.insert("g".to_owned(), json!(g));
+                m.insert("b".to_owned(), json!(b));
+            }
+            if let Some(en) = p.enabled {
+                m.insert("enabled".to_owned(), json!(en));
+            }
+            (p.name.clone(), m)
+        })
+        .collect();
+    save_node_fields_safely(config_path, backup_dir, profile_name, &fields)
+}
+
+/// 無損修改指定節點的任意欄位（座標、顏色、開關、按鍵 command、容差…），寫入前自動備份
+pub fn save_node_fields_safely(
+    config_path: &Path,
+    backup_dir: &Path,
+    profile_name: &str,
+    patches: &[(String, serde_json::Map<String, Value>)],
+) -> Result<(PathBuf, usize), String> {
     if patches.is_empty() {
         return Err("沒有任何需要寫入的節點變更".to_owned());
     }
@@ -868,8 +917,14 @@ pub fn save_node_patches_safely(
         .ok_or_else(|| format!("找不到職業設定「{}」", selected_class))?;
 
     let mut updated = 0usize;
-    for p in patches {
-        let is_shared = matches!(p.name.as_str(), "Node_Target" | "Node_Combat" | "Node_Mark");
+    for (name, fields) in patches {
+        // 名稱在職業共用節點裡就改共用的，否則改專精節點
+        let is_shared = cls_obj
+            .get("shared")
+            .and_then(|v| v.get("nodes"))
+            .and_then(|v| v.get(name))
+            .is_some()
+            || matches!(name.as_str(), "Node_Target" | "Node_Combat" | "Node_Mark");
         let target_nodes = if is_shared {
             cls_obj
                 .get_mut("shared")
@@ -890,16 +945,9 @@ pub fn save_node_patches_safely(
             continue;
         };
 
-        if let Some(node_val) = nodes_map.get_mut(&p.name).and_then(|v| v.as_object_mut()) {
-            node_val.insert("x".to_owned(), json!(p.x));
-            node_val.insert("y".to_owned(), json!(p.y));
-            if let Some((r, g, b)) = p.rgb {
-                node_val.insert("r".to_owned(), json!(r));
-                node_val.insert("g".to_owned(), json!(g));
-                node_val.insert("b".to_owned(), json!(b));
-            }
-            if let Some(en) = p.enabled {
-                node_val.insert("enabled".to_owned(), json!(en));
+        if let Some(node_val) = nodes_map.get_mut(name).and_then(|v| v.as_object_mut()) {
+            for (k, v) in fields {
+                node_val.insert(k.clone(), v.clone());
             }
             updated += 1;
         }

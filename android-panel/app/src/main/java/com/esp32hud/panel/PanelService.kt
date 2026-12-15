@@ -58,6 +58,8 @@ class PanelService : Service() {
         link.start()
         PanelRepository.setServiceRunning(true)
         scope.launch { watchLink() }
+        scope.launch { watchSounds() }
+        scope.launch { watchGameAudio() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -70,7 +72,9 @@ class PanelService : Service() {
 
     override fun onDestroy() {
         PanelRepository.setServiceRunning(false)
+        PanelRepository.quietRemote("gstream", "0")
         PanelRepository.sender = null
+        GameAudioPlayer.stop()
         link.stop()
         scope.cancel()
         tts?.shutdown()
@@ -78,13 +82,81 @@ class PanelService : Service() {
         super.onDestroy()
     }
 
+    /** 狀態變化 → 音效 */
+    private suspend fun watchSounds() {
+        var prev = PanelRepository.state.value
+        PanelRepository.state.collect { now ->
+            SfxDiff.events(prev, now).forEach(SoundBoard::play)
+            prev = now
+        }
+    }
+
+    /** 收聽遊戲聲音：開著就每 4 秒向主控台續約，關掉時通知主控台停止 */
+    private suspend fun watchGameAudio() {
+        var wasOn = false
+        while (scope.isActive) {
+            val p = PanelRepository.prefs.value
+            GameAudioPlayer.setVolume(p.gameAudioVolume)
+            if (p.gameAudio) {
+                GameAudioPlayer.start()
+                PanelRepository.quietRemote("gstream", p.gameAudioQuality.toString())
+            } else if (wasOn) {
+                GameAudioPlayer.stop()
+                PanelRepository.quietRemote("gstream", "0")
+            }
+            wasOn = p.gameAudio
+            // 切換開關或品質時要立刻生效：最多等 4 秒，設定變了就提早醒來
+            var waited = 0
+            while (waited < 4_000 && PanelRepository.prefs.value.let {
+                    it.gameAudio == p.gameAudio && it.gameAudioQuality == p.gameAudioQuality && it.gameAudioVolume == p.gameAudioVolume
+                }) {
+                delay(200)
+                waited += 200
+            }
+        }
+    }
+
+    /** 遊戲警示：主控台每筆送兩次，依 id 去重 */
+    private val seenAlerts = ArrayDeque<Long>()
+
+    private fun onGameAlert(a: Signal.GameAlert) {
+        if (a.id in seenAlerts) return
+        seenAlerts.addLast(a.id)
+        while (seenAlerts.size > 64) seenAlerts.removeFirst()
+        PanelRepository.addGameAlert(GameAlertItem(System.currentTimeMillis(), a.kind, a.label, a.text))
+        val prefs = PanelRepository.prefs.value
+        val e = SfxEvent.forGameKind(a.kind)
+        if (!prefs.gameAlerts || (e != null && !prefs.sfxEnabled(e))) return
+        e?.let(SoundBoard::play)
+        val urgent = a.kind in SfxEvent.URGENT_GAME
+        if (prefs.gameAlertSpeak && prefs.voice && ttsReady) {
+            // 先讓音效響，再唸內容
+            val say = if (a.text.isBlank()) a.label else "${a.label}，${a.text}"
+            tts?.playSilentUtterance(450, TextToSpeech.QUEUE_ADD, null)
+            tts?.speak(say.take(80), TextToSpeech.QUEUE_ADD, null, "ga${a.id}")
+        }
+        if (urgent) {
+            if (prefs.vibrate) vibrate(true)
+            notify(a.label, a.text.ifBlank { "遊戲裡需要你處理" })
+        } else if (prefs.vibrate) {
+            vibrate(false)
+        }
+    }
+
     /** 失聯偵測：戰鬥或釣魚中斷線 → 提醒；恢復也告知 */
     private suspend fun watchLink() {
+        var lostDuringWork = false
         while (scope.isActive) {
             val s = PanelRepository.state.value
             val alive = s.linkAlive(System.currentTimeMillis())
             if (linkWasAlive && !alive && (s.live.running || s.fish.armed)) {
+                SoundBoard.play(SfxEvent.LINK_LOST)
+                lostDuringWork = true
                 alert("主控台失聯", "戰鬥或釣魚進行中失去連線", strong = true)
+            }
+            if (!linkWasAlive && alive && lostDuringWork) {
+                SoundBoard.play(SfxEvent.LINK_BACK)
+                lostDuringWork = false
             }
             if (alive != linkWasAlive) updateNotification(alive)
             linkWasAlive = alive
@@ -95,10 +167,25 @@ class PanelService : Service() {
     private fun onSignals(signals: List<Signal>) {
         for (sig in signals) {
             when (sig) {
-                Signal.Catch -> alert("上鉤了", "自動釣魚已收竿", strong = false)
-                Signal.IdentityMismatch -> alert("身分不符", "角色與設定檔不一致，已停止送鍵", strong = true)
-                Signal.HeartbeatLost -> alert("插件心跳失聯", "遊戲插件沒有回應", strong = true)
-                is Signal.ReportDone -> PanelRepository.addReport(sig.report)
+                Signal.Catch -> {
+                    SoundBoard.play(SfxEvent.CATCH)
+                    alert("上鉤了", "自動釣魚已收竿", strong = false)
+                }
+                Signal.IdentityMismatch -> {
+                    SoundBoard.play(SfxEvent.IDENTITY)
+                    alert("身分不符", "角色與設定檔不一致，已停止送鍵", strong = true)
+                }
+                Signal.HeartbeatLost -> {
+                    SoundBoard.play(SfxEvent.HEARTBEAT)
+                    alert("插件心跳失聯", "遊戲插件沒有回應", strong = true)
+                }
+                is Signal.ReportDone -> {
+                    val best = sig.report.full && SfxDiff.isNewBest(PanelRepository.history.value, sig.report)
+                    SoundBoard.play(if (best) SfxEvent.NEW_BEST else SfxEvent.REPORT)
+                    PanelRepository.addReport(sig.report)
+                }
+                is Signal.ControlReply -> SoundBoard.play(SfxEvent.REMOTE_OK)
+                is Signal.GameAlert -> onGameAlert(sig)
                 else -> {}
             }
         }
@@ -110,6 +197,10 @@ class PanelService : Service() {
             tts?.speak(title, TextToSpeech.QUEUE_ADD, null, title)
         }
         if (prefs.vibrate) vibrate(strong)
+        notify(title, body)
+    }
+
+    private fun notify(title: String, body: String) {
         val nm = getSystemService(NotificationManager::class.java)
         val n = NotificationCompat.Builder(this, CH_ALERT)
             .setSmallIcon(R.drawable.ic_stat_panel)

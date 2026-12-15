@@ -55,6 +55,18 @@ object Protocol {
             "log" -> Result(s.copy(log = (s.log + strings(obj.optJSONArray("l"))).takeLast(LOG_KEEP)))
             "cfg" -> Result(s.copy(longPressStart = obj.optBoolean("lp", s.longPressStart)))
             "ctl" -> control(s, obj)
+            "anal" -> Result(s.copy(analysis = analysis(obj)))
+            "calc" -> Result(s.copy(calc = calc(obj)))
+            "ncfg" -> Result(s.copy(nodeCfg = nodeCfg(obj)))
+            "galert" -> {
+                val a = Signal.GameAlert(
+                    id = obj.optLong("id"),
+                    kind = obj.optInt("kind"),
+                    label = obj.optString("label", "遊戲警示"),
+                    text = obj.optString("t"),
+                )
+                Result(s, listOf(a))
+            }
             "ack" -> Result(s, listOf(Signal.Acked(obj.optInt("seq"))))
             "ping", "discover_cyd" -> Result(s, listOf(Signal.Ping))
             else -> Result(s) // ka / time / gamma / bright … 手機不需要
@@ -65,6 +77,8 @@ object Protocol {
         val fc = o.optJSONArray("fc")
         val pr = o.optJSONArray("pr")
         val ga = o.optJSONArray("ga")
+        val au = o.optJSONArray("au")
+        val gs = o.optJSONArray("gs")
         val c = Control(
             known = true,
             allowed = o.optBoolean("on"),
@@ -95,6 +109,15 @@ object Protocol {
             gatherPending = ga?.optBoolean(0) ?: false,
             gatherMount = ga?.optString(1).orEmpty(),
             gatherMs = ga?.optInt(2) ?: 0,
+            audioCur = au?.optString(0).orEmpty(),
+            audioEsp = au?.optBoolean(1) ?: false,
+            audioIsEsp = au?.optBoolean(2) ?: false,
+            audioCanRestore = au?.optBoolean(3) ?: false,
+            bootAutoAudio = au?.optBoolean(4) ?: false,
+            syncGameSound = au?.optBoolean(5) ?: false,
+            gsState = gs?.optInt(0) ?: 0,
+            gsText = gs?.optString(1).orEmpty(),
+            gsListeners = gs?.optInt(2) ?: 0,
             msg = o.optString("msg"),
             msgId = o.optInt("mid"),
         )
@@ -106,6 +129,120 @@ object Protocol {
         }
         return Result(s.copy(control = c), signals)
     }
+
+    private fun analysis(o: JSONObject): Analysis {
+        val rep = o.optJSONObject("rep")?.let { r ->
+            val ack = r.optJSONArray("ack")
+            FightReport(
+                name = r.optString("name"),
+                spec = r.optString("spec"),
+                durationS = r.optDouble("dur", 0.0),
+                sent = r.optInt("sent"),
+                effective = r.optInt("eff"),
+                utilPct = r.optDouble("util", 0.0),
+                apm = r.optDouble("apm", 0.0),
+                idleGaps = r.optInt("idle"),
+                idleMaxS = r.optDouble("idle_max", 0.0),
+                ackOk = ack?.optInt(0) ?: 0,
+                ackErr = ack?.optInt(1) ?: 0,
+                keys = arrays(r.optJSONArray("keys")).map {
+                    FightKey(it.optString(0), it.optString(1), it.optInt(2), it.optDouble(3, 0.0))
+                },
+                spam = arrays(r.optJSONArray("spam")).map { it.optString(0) to it.optInt(1) },
+                damage = strings(r.optJSONArray("dmg")),
+                suggestions = strings(r.optJSONArray("sug")),
+                error = r.optString("err"),
+            )
+        }
+        val wl = o.optJSONObject("wl")?.let { w ->
+            WowLog(
+                name = w.optString("name"),
+                who = w.optString("who"),
+                durationS = w.optDouble("dur", 0.0),
+                dps = w.optDouble("dps", 0.0),
+                total = w.optDouble("total", 0.0),
+                critPct = w.optDouble("crit", 0.0),
+                interrupts = w.optInt("intr"),
+                spells = arrays(w.optJSONArray("spells")).map {
+                    Triple(it.optString(0), it.optDouble(1, 0.0), it.optInt(2))
+                },
+                error = w.optString("err"),
+            )
+        }
+        return Analysis(
+            files = strings(o.optJSONArray("files")),
+            selected = o.optInt("sel"),
+            report = rep,
+            category = o.optString("cat", "all"),
+            optText = o.optString("opt"),
+            hasTuning = o.optBoolean("tune"),
+            keepFiles = o.optInt("keep"),
+            recording = o.optBoolean("rec"),
+            wowLog = wl,
+            hint = o.optString("hint"),
+        )
+    }
+
+    fun nodeCfg(o: JSONObject): NodeCfg = NodeCfg(
+        profile = o.optString("prof"),
+        cls = o.optString("cls"),
+        spec = o.optString("spec"),
+        nodes = arrays(o.optJSONArray("l")).map { a ->
+            NodeItem(
+                name = a.optString(0),
+                label = a.optString(1),
+                shared = a.optBoolean(2),
+                enabled = a.optBoolean(3),
+                x = a.optInt(4),
+                y = a.optInt(5),
+                r = a.optInt(6),
+                g = a.optInt(7),
+                b = a.optInt(8),
+                tolerance = a.optInt(9),
+                key = a.optString(10),
+                mode = a.optString(11),
+            )
+        },
+        targets = arrays(o.optJSONArray("t")).map { a ->
+            PickTarget(a.optString(0), a.optString(1), a.optInt(2), a.optInt(3))
+        },
+        combatRunning = o.optBoolean("combat"),
+    )
+
+    private fun calc(o: JSONObject): SkillCalc = SkillCalc(
+        ok = o.optBoolean("ok"),
+        spec = o.optString("spec"),
+        level = o.optInt("lv"),
+        priority = o.optString("prio"),
+        scenario = o.optString("scen", "stationary"),
+        scenarios = arrays(o.optJSONArray("scens")).map { it.optString(0) to it.optString(1) },
+        standS = o.optDouble("stand", 2.0),
+        realAvailable = o.optBoolean("real_ok"),
+        useReal = o.optBoolean("real"),
+        rows = arrays(o.optJSONArray("rows")).map {
+            CalcRow(
+                key = it.optString(0),
+                name = it.optString(1),
+                kind = it.optString(2),
+                cd = it.optString(3),
+                weight = it.optDouble(4, 0.0),
+                factorPct = it.optInt(5),
+                value = it.optDouble(6, 0.0),
+                note = it.optString(7),
+            )
+        },
+        normal = strings(o.optJSONArray("normal")),
+        elite = strings(o.optJSONArray("elite")),
+        desc = o.optString("desc"),
+        changes = strings(o.optJSONArray("changes")),
+        record = o.optString("record"),
+        hasRecord = o.optBoolean("has_record"),
+        status = o.optString("status"),
+        vision = o.optBoolean("vis"),
+    )
+
+    private fun arrays(a: JSONArray?): List<JSONArray> =
+        if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONArray(it) }
 
     private fun state(s: PanelState, o: JSONObject): Result {
         val live = LiveState(
