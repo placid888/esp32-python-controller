@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 鍵帽外框 -->
+    <path android:strokeColor="#E8ECF2" android:strokeWidth="4" android:fillColor="#00000000"
+        android:pathData="M38,48h32a6,6 0,0 1,6 6v18a6,6 0,0 1,-6 6h-32a6,6 0,0 1,-6 -6v-18a6,6 0,0 1,6 -6z" />
+    <!-- 數字 3 -->
+    <path android:strokeColor="#FFC400" android:strokeWidth="4" android:fillColor="#00000000"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M48,55h11l-6,7a6,6 0,1 1,-6 8" />
+</vector>

@@ -192,7 +192,31 @@ pub enum CydTouchAction {
     FishOpen,
     /// 從副螢幕切換角色設定檔（名稱）
     SetProfile(String),
+    /// 手機遙控主控台：指令名稱與參數（`cyd_event = "rc"`，`val = "指令:參數"`）
+    Remote { cmd: String, arg: String },
 }
+
+/// 手機可遙控的主控台指令白名單
+pub const PHONE_REMOTE_CMDS: &[&str] = &[
+    "udp_connect",
+    "udp_disconnect",
+    "out_mode",
+    "ping",
+    "release_all",
+    "combat_mode",
+    "fg_guard",
+    "aoe_beep",
+    "auto_udp",
+    "fish_status",
+    "fish_sub",
+    "fish_reset",
+    "fish_trash",
+    "fish_cfg",
+    "gather",
+    "prof_start",
+    "prof_stop",
+    "log_clear",
+];
 
 /// 背景執行緒回報給 UI 主執行緒的事件
 #[derive(Debug, Clone)]
@@ -747,6 +771,104 @@ pub fn cyd_event_seq(line: &str) -> Option<u32> {
     u32::try_from(seq).ok().filter(|s| *s > 0)
 }
 
+/// 手機專屬：全部資訊格 `[代碼, 標籤, 數值, 顏色]`
+pub fn cmd_phone_tiles_all(ids: &[String], tiles: &[CydTile]) -> Value {
+    let t: Vec<Value> = ids
+        .iter()
+        .zip(tiles.iter())
+        .map(|(id, x)| json!([id, x.label, x.value, x.color.to_string()]))
+        .collect();
+    json!({ "cmd": "tiles_all", "t": t })
+}
+
+/// 手機專屬：全部視覺節點命中狀態與掃描效能
+pub fn cmd_phone_nodes(nodes: &[(String, bool)], scan_hz: f32, grab_ms: f32) -> Value {
+    let l: Vec<Value> = nodes.iter().map(|(n, m)| json!([truncate_chars(n, 24), m])).collect();
+    json!({
+        "cmd": "nodes",
+        "l": l,
+        "hz": (scan_hz * 10.0).round() / 10.0,
+        "grab": (grab_ms * 10.0).round() / 10.0,
+    })
+}
+
+/// 手機遙控頁需要的主控台狀態快照
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PhoneCtlStatus {
+    /// 主控台是否允許手機遙控
+    pub allowed: bool,
+    pub udp_open: bool,
+    /// 0=未連線 1=等待回覆 2=已連線
+    pub conn: u8,
+    pub host: String,
+    pub dry_run: bool,
+    pub auto_udp: bool,
+    /// 最近一次 ESP32 回覆距今秒數（無則 -1）
+    pub ack_s: i32,
+    pub combat_mode: String,
+    pub fg_guard: bool,
+    pub aoe_beep: bool,
+    pub vision: bool,
+    /// 水花門檻、目標竿數、目標上鉤、上餌間隔秒、每幾竿開物、每幾竿清廢
+    pub fish: [u32; 6],
+    pub prof_running: bool,
+    pub prof_key: String,
+    pub prof_count: u32,
+    pub prof_ms: u32,
+    pub prof_done: u32,
+    pub prof_total: u32,
+    pub gather_pending: bool,
+    pub gather_mount: String,
+    pub gather_ms: u32,
+    pub msg: String,
+    pub msg_id: u32,
+}
+
+/// 手機專屬：主控台遙控狀態
+pub fn cmd_phone_ctl(s: &PhoneCtlStatus) -> Value {
+    json!({
+        "cmd": "ctl",
+        "on": s.allowed,
+        "udp": s.udp_open,
+        "conn": s.conn,
+        "host": truncate_chars(&s.host, 40),
+        "dry": s.dry_run,
+        "auto": s.auto_udp,
+        "ack": s.ack_s,
+        "cm": s.combat_mode,
+        "fg": s.fg_guard,
+        "beep": s.aoe_beep,
+        "vis": s.vision,
+        "fc": s.fish,
+        "pr": [s.prof_running, truncate_chars(&s.prof_key, 16), s.prof_count, s.prof_ms, s.prof_done, s.prof_total],
+        "ga": [s.gather_pending, truncate_chars(&s.gather_mount, 16), s.gather_ms],
+        "msg": truncate_chars(&s.msg, 120),
+        "mid": s.msg_id,
+    })
+}
+
+/// 手機專屬：完整戰後結算（全部技能，不限 4 筆）
+pub fn cmd_phone_report_full(m: &LcdCombatMetrics) -> Value {
+    let spells: Vec<Value> = m
+        .top_spells
+        .iter()
+        .take(24)
+        .map(|(n, d, c)| json!([truncate_chars(n, 16), d.round(), c]))
+        .collect();
+    json!({
+        "cmd": "report_full",
+        "dps": m.dps.round(),
+        "total": m.total.round(),
+        "crit": (m.crit_pct * 10.0).round() / 10.0,
+        "dodge": m.in_dodge,
+        "parry": m.in_parry,
+        "block": m.in_block,
+        "intr": m.interrupts,
+        "miss": m.out_miss,
+        "spells": spells,
+    })
+}
+
 /// 回覆 CYD 關鍵事件已收到的確認封包
 pub fn cmd_cyd_event_ack(seq: u32) -> Value {
     json!({ "cmd": "ack", "seq": seq })
@@ -813,6 +935,16 @@ pub fn parse_cyd_inbound_line(line: &str, source: &str) -> Option<CydEvent> {
             "fish_stop" => CydTouchAction::FishStop,
             "fish_lure" => CydTouchAction::FishLure,
             "fish_open" => CydTouchAction::FishOpen,
+            "rc" => {
+                let (cmd, arg) = val.split_once(':').unwrap_or((val, ""));
+                if !PHONE_REMOTE_CMDS.contains(&cmd) || arg.chars().count() > 512 {
+                    return Some(CydEvent::Error(format!("忽略未定義的手機遙控指令：{}", cmd)));
+                }
+                CydTouchAction::Remote {
+                    cmd: cmd.to_owned(),
+                    arg: arg.to_owned(),
+                }
+            }
             "set_profile" => {
                 if val.is_empty() || val.chars().count() > 64 {
                     return Some(CydEvent::Error("忽略 CYD 無效的設定檔名稱".to_owned()));
@@ -877,6 +1009,10 @@ pub fn parse_cyd_inbound_line(line: &str, source: &str) -> Option<CydEvent> {
 /// 區網探索到的 CYD 副螢幕裝置資訊
 #[derive(Debug, Clone)]
 pub struct DiscoveredCyd {
+    /// 裝置名稱（CYD 或 Android 手機）
+    pub device: String,
+    /// 手機在「允許配對」期間會附上配對碼
+    pub pair: Option<String>,
     pub ip: String,
     pub port: u16,
     pub version: String,
@@ -985,6 +1121,18 @@ fn run_cyd_discover(port: u16, timeout: Duration) -> Result<Vec<DiscoveredCyd>, 
                     continue;
                 }
                 found.push(DiscoveredCyd {
+                    device: v
+                        .get("device")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("ESP32-CYD")
+                        .chars()
+                        .take(32)
+                        .collect(),
+                    pair: v
+                        .get("pair")
+                        .and_then(|x| x.as_str())
+                        .filter(|p| p.len() == 6 && p.chars().all(|c| c.is_ascii_digit()))
+                        .map(str::to_owned),
                     ip,
                     port: src.port(),
                     version: v
@@ -1180,6 +1328,8 @@ pub struct CydPanelClient {
     keyed_sent: HashMap<&'static str, (String, Instant)>,
     /// UDP 配對碼（背景執行緒共用，可在連線中更新）
     pair_key: Arc<Mutex<String>>,
+    /// 多機顯示：同步推送到 Android 手機副屏
+    pub phones: crate::phone_panel::PhoneHub,
     pub last_seen_at: Option<Instant>,
     pub remote_usb_left: bool,
     pub remote_bright: u8,
@@ -1204,6 +1354,7 @@ impl CydPanelClient {
             last_tiles_at: None,
             keyed_sent: HashMap::new(),
             pair_key: Arc::new(Mutex::new(String::new())),
+            phones: crate::phone_panel::PhoneHub::new(),
             last_seen_at: None,
             remote_usb_left: true,
             remote_bright: 85,
@@ -1212,8 +1363,21 @@ impl CydPanelClient {
         }
     }
 
+    /// 任一顯示裝置（CYD 或手機）可推送
     pub fn is_open(&self) -> bool {
+        self.primary_open() || self.phones.active()
+    }
+
+    /// CYD 本體連線中（USB 或 Wi-Fi）
+    pub fn primary_open(&self) -> bool {
         self.tx.is_some() && self.active_mode != CydLinkMode::Off && (self.usb_ready || self.udp_ready)
+    }
+
+    /// 只送給手機副屏的延伸資料（CYD 不需要，省頻寬）
+    pub fn send_phone_only(&self, payload: &Value) {
+        if self.phones.active() {
+            let _ = self.phones.send_raw(payload.to_string());
+        }
     }
 
     pub fn active_mode(&self) -> CydLinkMode {
@@ -1521,14 +1685,47 @@ impl CydPanelClient {
         }
     }
 
+    /// 同 `sync_keyed`，但只送手機副屏
+    pub fn sync_keyed_phone(
+        &mut self,
+        key: &'static str,
+        signature: String,
+        payload: &Value,
+        min_gap: Duration,
+        refresh: Duration,
+    ) {
+        if !self.phones.active() {
+            return;
+        }
+        let now = Instant::now();
+        let (changed, elapsed) = match self.keyed_sent.get(key) {
+            Some((sig, at)) => (*sig != signature, now.duration_since(*at)),
+            None => (true, Duration::from_secs(3600)),
+        };
+        if (changed && elapsed >= min_gap) || elapsed >= refresh {
+            self.send_phone_only(payload);
+            self.keyed_sent.insert(key, (signature, now));
+        }
+    }
+
+    /// 清除節流紀錄，下一輪全部資料重新推送（新裝置加入時）
+    pub fn reset_throttle(&mut self) {
+        self.last_sent_state = None;
+        self.last_sent_fish = None;
+        self.last_sent_tiles = None;
+        self.keyed_sent.clear();
+    }
+
     /// 立即排入一筆 JSON 指令送往 CYD
     pub fn send_raw(&self, payload: &Value) -> Result<(), String> {
-        let Some(tx) = &self.tx else {
-            return Err("CYD 副螢幕尚未連線".to_owned());
-        };
         let raw = payload.to_string();
+        let phone_ok = self.phones.active() && self.phones.send_raw(raw.clone()).is_ok();
+        let Some(tx) = &self.tx else {
+            return if phone_ok { Ok(()) } else { Err("CYD 副螢幕尚未連線".to_owned()) };
+        };
         match tx.try_send(WorkerMsg::SendJson(raw)) {
             Ok(()) => Ok(()),
+            Err(_) if phone_ok => Ok(()),
             Err(TrySendError::Full(_)) => Err("CYD 傳送佇列暫時滿載".to_owned()),
             Err(TrySendError::Disconnected(_)) => Err("CYD 背景連線已中斷".to_owned()),
         }
@@ -1664,6 +1861,7 @@ impl CydPanelClient {
             self.disconnect();
             self.status_line = "CYD 連線已關閉".to_owned();
         }
+        out.extend(self.phones.poll_events(max_items));
         out
     }
 }
@@ -1801,6 +1999,21 @@ mod tests {
         assert_eq!(v["cmd"], "ka");
         assert_eq!(inject_pair_key("{}", "123456"), "{\"k\":\"123456\"}");
         assert_eq!(inject_pair_key(&raw, ""), raw);
+        let rc = parse_cyd_inbound_line(r#"{"cyd_event":"rc","val":"fish_cfg:{\"thr\":80}"}"#, "手機 A");
+        match rc {
+            Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. }) => {
+                assert_eq!(cmd, "fish_cfg");
+                assert_eq!(arg, r#"{"thr":80}"#);
+            }
+            other => panic!("unexpected {:?}", other),
+        }
+        assert!(matches!(
+            parse_cyd_inbound_line(r#"{"cyd_event":"rc","val":"format_disk:c"}"#, "手機 A"),
+            Some(CydEvent::Error(_))
+        ));
+        let ctl = cmd_phone_ctl(&PhoneCtlStatus { allowed: true, fish: [60, 0, 0, 600, 5, 10], ..Default::default() });
+        assert_eq!(ctl["cmd"], "ctl");
+        assert_eq!(ctl["fc"][3], 600);
         let ev = parse_cyd_inbound_line("{\"cyd_event\":\"set_profile\",\"val\":\"法師\"}", "USB");
         assert!(matches!(ev, Some(CydEvent::Touch { action: CydTouchAction::SetProfile(ref n), .. }) if n == "法師"));
         let ack = parse_cyd_inbound_line("{\"cyd_ack\":\"pong\",\"gamma\":2,\"pair\":\"012345\"}", "USB");

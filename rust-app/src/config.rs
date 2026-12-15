@@ -1473,6 +1473,13 @@ pub struct RustUiPrefs {
     pub cyd_volume: u8,
     /// Wi-Fi UDP 配對碼（6 位數，USB 連線時自動取得）
     pub cyd_pair: String,
+    /// 多機顯示：CYD 之外同時推送到 Android 手機副屏
+    pub cyd_multi: bool,
+    pub cyd_phones: Vec<crate::phone_panel::PhoneTarget>,
+    /// 允許已配對手機遙控主控台（連線、輸出模式、釣魚與生活專業等）
+    pub cyd_phone_control: bool,
+    /// 啟動主控台時自動初始化 ESP32 UDP（實機模式）
+    pub auto_udp: bool,
 }
 
 impl Default for RustUiPrefs {
@@ -1498,6 +1505,10 @@ impl Default for RustUiPrefs {
             cyd_sound: true,
             cyd_volume: 50,
             cyd_pair: String::new(),
+            cyd_multi: false,
+            cyd_phones: Vec::new(),
+            cyd_phone_control: true,
+            auto_udp: false,
         }
     }
 }
@@ -1545,6 +1556,10 @@ impl RustUiPrefs {
             } else {
                 String::new()
             },
+            cyd_multi: self.cyd_multi,
+            cyd_phones: self.cyd_phones.iter().take(8).map(|p| p.normalized()).collect(),
+            cyd_phone_control: self.cyd_phone_control,
+            auto_udp: self.auto_udp,
         }
     }
 }
@@ -1638,6 +1653,16 @@ mod tests {
             cyd_sound: true,
             cyd_volume: 30,
             cyd_pair: "12a456".to_owned(),
+            cyd_multi: true,
+            cyd_phones: vec![crate::phone_panel::PhoneTarget {
+                name: "Pixel".to_owned(),
+                host: "192.168.1.30".to_owned(),
+                port: 8889,
+                pair: "123456".to_owned(),
+                enabled: true,
+            }],
+            cyd_phone_control: false,
+            auto_udp: true,
         };
         save_rust_ui_prefs_to(&path, &prefs).unwrap();
         let loaded = load_rust_ui_prefs_from(&path);
@@ -1659,6 +1684,11 @@ mod tests {
         assert!(!loaded.cyd_longpress);
         assert_eq!(loaded.cyd_volume, 30);
         assert!(loaded.cyd_pair.is_empty());
+        assert!(loaded.cyd_multi);
+        assert!(!loaded.cyd_phone_control);
+        assert!(loaded.auto_udp);
+        assert_eq!(loaded.cyd_phones.len(), 1);
+        assert_eq!(loaded.cyd_phones[0].pair, "123456");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

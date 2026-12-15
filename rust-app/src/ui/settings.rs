@@ -829,6 +829,17 @@ impl ControllerApp {
 
             ui.add_space(4.0);
             egui::CollapsingHeader::new(
+                RichText::new("📲 多機顯示（同時推送到 Android 手機副屏）")
+                    .size(12.0)
+                    .color(Palette::CYAN),
+            )
+            .default_open(self.cyd_multi)
+            .show(ui, |ui| {
+                self.render_cyd_phones_editor(ui);
+            });
+
+            ui.add_space(4.0);
+            egui::CollapsingHeader::new(
                 RichText::new("📱 CYD 副螢幕偏好（色階／閒置畫面／防誤觸／提示音／配對碼）")
                     .size(12.0)
                     .color(Palette::CYAN),
@@ -1642,6 +1653,148 @@ impl ControllerApp {
         if cfg_changed {
             self.save_ui_prefs();
             self.push_cyd_cfg();
+        }
+    }
+
+    /// 多機顯示：手機副屏名單（IP＋配對碼），可掃描區網自動加入
+    pub(crate) fn render_cyd_phones_editor(&mut self, ui: &mut egui::Ui) {
+        let mut changed = false;
+        if ui
+            .checkbox(&mut self.cyd_multi, "啟用多機顯示：CYD 之外，同時推送到下列手機")
+            .on_hover_text("關閉時只推送到 CYD；手機也可以單獨當副屏（把上方 Wi-Fi IP 填手機的 IP）")
+            .changed()
+        {
+            changed = true;
+        }
+        if ui
+            .checkbox(&mut self.cyd_phone_control, "允許手機遙控主控台")
+            .on_hover_text("開啟後，已配對的手機可以連線／中斷 ESP32、切換輸出模式、調整釣魚設定、啟停生活專業節拍器等；只有配對碼正確的手機才能操作")
+            .changed()
+        {
+            self.save_ui_prefs();
+        }
+        if ui
+            .checkbox(&mut self.auto_udp, "啟動主控台時自動初始化 ESP32 UDP")
+            .on_hover_text("搭配手機遙控：電腦開著主控台就好，不用再手動按「初始化 UDP」")
+            .changed()
+        {
+            self.save_ui_prefs();
+        }
+
+        let status = self.cyd_client.phones.status();
+        let mut remove: Option<usize> = None;
+        for (i, ph) in self.cyd_phones.iter_mut().enumerate() {
+            ui.horizontal_wrapped(|ui| {
+                let st = status.iter().find(|s| s.host == ph.host.trim());
+                let (dot, col, tip) = match st {
+                    Some(s) if s.online() => ("●", Palette::GREEN, format!("{} 在線（App {}）", s.name, s.version)),
+                    Some(_) => ("●", Palette::GOLD, "等待回應：確認 App 已開啟、配對碼正確".to_owned()),
+                    None => ("○", Palette::FG_MUTED, "未啟用".to_owned()),
+                };
+                ui.label(RichText::new(dot).color(col)).on_hover_text(tip);
+                if ui.checkbox(&mut ph.enabled, "").changed() {
+                    changed = true;
+                }
+                ui.label(RichText::new(format!("{}  {}:{}", ph.name, ph.host, ph.port)).size(12.0));
+                let pair_txt = if ph.pair.len() == 6 { "配對碼 ✓" } else { "缺配對碼" };
+                ui.label(RichText::new(pair_txt).size(11.0).color(if ph.pair.len() == 6 {
+                    Palette::GREEN
+                } else {
+                    Palette::GOLD
+                }));
+                if ui.small_button("移除").clicked() {
+                    remove = Some(i);
+                }
+            });
+        }
+        if let Some(i) = remove {
+            self.cyd_phones.remove(i);
+            changed = true;
+        }
+
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("新增：").size(12.0).color(Palette::FG_MUTED));
+            ui.add(egui::TextEdit::singleline(&mut self.cyd_phone_draft.0).hint_text("名稱").desired_width(70.0));
+            ui.add(egui::TextEdit::singleline(&mut self.cyd_phone_draft.1).hint_text("手機 IP").desired_width(110.0));
+            ui.add(
+                egui::TextEdit::singleline(&mut self.cyd_phone_draft.2)
+                    .hint_text("配對碼")
+                    .char_limit(6)
+                    .desired_width(60.0),
+            );
+            self.cyd_phone_draft.2.retain(|c| c.is_ascii_digit());
+            let ok_ip = self.cyd_phone_draft.1.trim().parse::<std::net::IpAddr>().is_ok();
+            if ui.add_enabled(ok_ip && self.cyd_phones.len() < 8, egui::Button::new("➕ 加入")).clicked() {
+                let t = phone_panel::PhoneTarget {
+                    name: self.cyd_phone_draft.0.clone(),
+                    host: self.cyd_phone_draft.1.trim().to_owned(),
+                    pair: self.cyd_phone_draft.2.clone(),
+                    ..Default::default()
+                }
+                .normalized();
+                self.cyd_phones.retain(|p| p.host != t.host);
+                self.cyd_phones.push(t);
+                self.cyd_phone_draft.1.clear();
+                self.cyd_phone_draft.2.clear();
+                changed = true;
+            }
+            if ui
+                .add_enabled(!self.cyd_scanner.scanning, egui::Button::new("📡 掃描區網手機"))
+                .on_hover_text("先在手機 App 按「允許配對」，掃描時就能自動帶入配對碼")
+                .clicked()
+            {
+                self.cyd_scanner.start_scan(self.cyd_udp_port);
+            }
+        });
+
+        let found: Vec<cyd_panel::DiscoveredCyd> = self
+            .cyd_scanner
+            .devices
+            .iter()
+            .filter(|d| d.device.contains("Android"))
+            .cloned()
+            .collect();
+        for d in found {
+            ui.horizontal_wrapped(|ui| {
+                let pair_txt = match &d.pair {
+                    Some(_) => "（已帶配對碼）",
+                    None => "（未開允許配對，需手動填配對碼）",
+                };
+                ui.label(RichText::new(format!("找到 {} @ {} {}", d.device, d.ip, pair_txt)).size(11.5));
+                let exists = self.cyd_phones.iter().any(|p| p.host == d.ip && p.pair.len() == 6);
+                if !exists && ui.small_button("加入此手機").clicked() {
+                    let pair = d.pair.clone().unwrap_or_default();
+                    if let Some(p) = self.cyd_phones.iter_mut().find(|p| p.host == d.ip) {
+                        if !pair.is_empty() {
+                            p.pair = pair;
+                        }
+                    } else {
+                        self.cyd_phones.push(
+                            phone_panel::PhoneTarget {
+                                name: d.device.replace("Android", "").trim().chars().take(12).collect(),
+                                host: d.ip.clone(),
+                                port: d.port,
+                                pair,
+                                enabled: true,
+                            }
+                            .normalized(),
+                        );
+                    }
+                    self.cyd_multi = true;
+                    changed = true;
+                }
+            });
+        }
+
+        ui.label(
+            RichText::new("手機和電腦要在同一個 Wi-Fi；手機 App 會顯示自己的 IP 與 6 位數配對碼。")
+                .size(11.0)
+                .color(Palette::FG_MUTED),
+        );
+
+        if changed {
+            self.save_ui_prefs();
+            self.cyd_phones_dirty = true;
         }
     }
 }

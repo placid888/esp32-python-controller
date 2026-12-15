@@ -48,6 +48,8 @@ mod hardware;
 mod hotkey_f8;
 mod lcd_sync;
 mod party_healer;
+mod phone_panel;
+mod phone_remote;
 mod profession;
 mod profile_admin;
 mod safety_guards;
@@ -444,6 +446,21 @@ struct ControllerApp {
     cyd_sound: bool,
     cyd_volume: u8,
     cyd_pair: String,
+    /// 多機顯示（Android 手機副屏）
+    cyd_multi: bool,
+    cyd_phones: Vec<phone_panel::PhoneTarget>,
+    cyd_phones_dirty: bool,
+    cyd_phone_control: bool,
+    auto_udp: bool,
+    auto_udp_done: bool,
+    /// 手機遙控的最新結果訊息與流水號（推送給手機顯示）
+    phone_ctl_msg: String,
+    phone_ctl_msg_id: u32,
+    /// 新增手機副屏的輸入欄位：(名稱, IP, 配對碼)
+    cyd_phone_draft: (String, String, String),
+    /// 待送到手機的主控台紀錄
+    cyd_phone_log: VecDeque<String>,
+    cyd_phone_log_at: Instant,
 }
 
 impl ControllerApp {
@@ -497,6 +514,17 @@ impl ControllerApp {
             aoe: vision.aoe_handle(),
             repaint: Some(cc.egui_ctx.clone()),
         });
+        // 手機急停與 F12 相同：背景執行緒直接停止送鍵並放開按鍵，不等 UI（最小化時也有效）
+        let phone_fast_stop: phone_panel::FastStop = {
+            let sink = transport.command_sink();
+            let halt = vision.halt_handle();
+            let ctx = cc.egui_ctx.clone();
+            std::sync::Arc::new(move || {
+                halt.store(true, std::sync::atomic::Ordering::SeqCst);
+                let _ = sink.send(&json!({"action": "release_all"}), "手機急停");
+                ctx.request_repaint();
+            })
+        };
         // 介面快照模式不註冊全域熱鍵，避免背景執行時誤觸
         if ui_snapshot::snapshot_dir().is_none() {
             hotkeys.start(initial_aoe_hotkey);
@@ -677,7 +705,19 @@ impl ControllerApp {
             cyd_sound: ui_prefs.cyd_sound,
             cyd_volume: ui_prefs.cyd_volume,
             cyd_pair: ui_prefs.cyd_pair.clone(),
+            cyd_multi: ui_prefs.cyd_multi,
+            cyd_phones: ui_prefs.cyd_phones.clone(),
+            cyd_phones_dirty: true,
+            cyd_phone_control: ui_prefs.cyd_phone_control,
+            auto_udp: ui_prefs.auto_udp,
+            auto_udp_done: false,
+            phone_ctl_msg: String::new(),
+            phone_ctl_msg_id: 0,
+            cyd_phone_draft: ("手機".to_owned(), String::new(), String::new()),
+            cyd_phone_log: VecDeque::with_capacity(64),
+            cyd_phone_log_at: Instant::now(),
         };
+        app.cyd_client.phones.set_fast_stop(phone_fast_stop);
         if app.cyd_mode != CydLinkMode::Off {
             app.connect_cyd_panel(false);
         }
@@ -822,6 +862,12 @@ impl ControllerApp {
 
     fn push_log(&mut self, msg: impl Into<String>) {
         let text = msg.into();
+        if self.cyd_client.phones.active() && !text.starts_with("[TX ") && !text.starts_with("[ACK]") {
+            if self.cyd_phone_log.len() >= 60 {
+                self.cyd_phone_log.pop_front();
+            }
+            self.cyd_phone_log.push_back(text.chars().take(160).collect());
+        }
         if self.logs.len() >= MAX_LOG_LINES {
             self.logs.pop_front();
         }
@@ -1225,6 +1271,7 @@ impl ControllerApp {
             if let Some(m1) = cyd_rep.get("m1").and_then(|v| v.as_str()) {
                 self.cyd_last_report_m1 = m1.to_owned();
             }
+            self.cyd_client.send_phone_only(&cyd_panel::cmd_phone_report_full(metrics));
             match self.cyd_client.send_raw(&cyd_rep) {
                 Ok(()) => self.push_log("[CYD 戰報] 已同步推送 4 格結算＋技能傷害長條圖至 CYD 副螢幕。"),
                 Err(e) => self.push_log(format!("[CYD 戰報錯誤] {}", e)),
@@ -2007,6 +2054,10 @@ impl ControllerApp {
             cyd_sound: self.cyd_sound,
             cyd_volume: self.cyd_volume,
             cyd_pair: self.cyd_pair.clone(),
+            cyd_multi: self.cyd_multi,
+            cyd_phones: self.cyd_phones.clone(),
+            cyd_phone_control: self.cyd_phone_control,
+            auto_udp: self.auto_udp,
         };
         if let Err(err) = config::save_rust_ui_prefs(&prefs) {
             self.push_log(format!("[偏好設定警告] 無法儲存 rust_ui_prefs.json：{}", err));
@@ -2187,6 +2238,20 @@ impl ControllerApp {
     }
 
     /// 每幀輪詢 CYD 觸控回傳指令並節流同步實戰／釣魚狀態至 CYD 副螢幕
+    /// 套用多機顯示設定（啟動或停止手機副屏推送）
+    pub(crate) fn apply_cyd_phones(&mut self) {
+        self.cyd_phones_dirty = false;
+        let enabled = self.cyd_multi;
+        let list = self.cyd_phones.clone();
+        match self.cyd_client.phones.configure(enabled, &list) {
+            Ok(()) => {
+                // 重新推送全部資料給新加入的手機
+                self.cyd_client.reset_throttle();
+            }
+            Err(e) => self.push_log(format!("[手機副屏錯誤] {}", e)),
+        }
+    }
+
     /// 推送副螢幕偏好（閒置畫面／長按啟動／提示音）
     pub(crate) fn push_cyd_cfg(&mut self) {
         if self.cyd_client.is_open() {
@@ -2334,6 +2399,24 @@ impl ControllerApp {
             Duration::from_secs(20),
         );
 
+        // 手機專屬：全部視覺節點與主控台紀錄
+        if self.cyd_client.phones.active() {
+            let nodes: Vec<(String, bool)> = snap
+                .node_states
+                .iter()
+                .take(64)
+                .map(|n| (n.name.clone(), n.matched))
+                .collect();
+            let payload = cyd_panel::cmd_phone_nodes(&nodes, snap.scan_hz, snap.avg_grab_ms);
+            let sig = format!("{:?}{:.0}", nodes, snap.scan_hz);
+            self.cyd_client.sync_keyed_phone("nodes", sig, &payload, Duration::from_millis(200), Duration::from_secs(3));
+            if !self.cyd_phone_log.is_empty() && self.cyd_phone_log_at.elapsed() >= Duration::from_millis(400) {
+                let lines: Vec<String> = self.cyd_phone_log.drain(..).collect();
+                self.cyd_client.send_phone_only(&serde_json::json!({ "cmd": "log", "l": lines }));
+                self.cyd_phone_log_at = Instant::now();
+            }
+        }
+
         // 副螢幕偏好（CYD 重開機後 30 秒內自動恢復）
         let cfg = cmd_cyd_cfg(self.cyd_idle_screen, self.cyd_longpress, self.cyd_sound, self.cyd_volume);
         self.cyd_client.sync_keyed(
@@ -2346,7 +2429,13 @@ impl ControllerApp {
     }
 
     /// 依使用者在設定頁勾選的項目，計算 CYD 實戰頁右側資訊格內容
-    fn build_cyd_tiles(&mut self, snap: &vision::VisionSnapshot, apm: u16, dry_run: bool) -> Vec<CydTile> {
+    fn build_cyd_tiles(
+        &mut self,
+        snap: &vision::VisionSnapshot,
+        apm: u16,
+        dry_run: bool,
+        ids: &[String],
+    ) -> Vec<CydTile> {
         // 戰鬥計時：進戰記錄起點與送鍵基準，脫戰保留上一場數值
         let dispatch = snap.decision.as_ref().map(|d| d.dispatch_count).unwrap_or(0);
         match (snap.combat_active, self.cyd_combat_since) {
@@ -2368,8 +2457,8 @@ impl ControllerApp {
         };
         let live_col = if in_combat { 'w' } else { 'm' };
 
-        let mut out = Vec::with_capacity(self.cyd_tiles.len());
-        for id in &self.cyd_tiles {
+        let mut out = Vec::with_capacity(ids.len());
+        for id in ids {
             let Some((_, label, _)) = cyd_panel::cyd_tile_meta(id) else {
                 continue;
             };
@@ -2506,6 +2595,9 @@ impl ControllerApp {
     }
 
     fn poll_and_sync_cyd_panel(&mut self) {
+        if self.cyd_phones_dirty {
+            self.apply_cyd_phones();
+        }
         let _ = self.cyd_scanner.poll();
         for ev in self.cyd_client.poll_events(32) {
             match ev {
@@ -2595,6 +2687,12 @@ impl ControllerApp {
                     CydTouchAction::SetProfile(name) => {
                         self.switch_profile_from_cyd(&name);
                     }
+                    CydTouchAction::Remote { cmd, arg } => {
+                        // 遙控只接受手機副屏來源，CYD 本體不會送這類事件
+                        if source.starts_with("手機") {
+                            self.handle_phone_remote(&source, &cmd, &arg);
+                        }
+                    }
                     CydTouchAction::FishOpen => {
                         match self.transport.send_command(&cmd_fish_action("open"), "CYD 開魚箱") {
                             Ok(_) => self.push_log("[CYD 觸控] 已送出測試開箱子指令。"),
@@ -2611,6 +2709,8 @@ impl ControllerApp {
                 }
             }
         }
+
+        self.sync_phone_ctl();
 
         if !self.cyd_client.is_open() {
             return;
@@ -2697,7 +2797,14 @@ impl ControllerApp {
         self.cyd_client.sync_live_state(&live);
         self.sync_cyd_extras(&snap, now);
 
-        let tiles = self.build_cyd_tiles(&snap, apm, live.dry_run);
+        let ids = self.cyd_tiles.clone();
+        let tiles = self.build_cyd_tiles(&snap, apm, live.dry_run, &ids);
+        if self.cyd_client.phones.active() {
+            let all_ids: Vec<String> = cyd_panel::CYD_TILE_CATALOG.iter().map(|(k, ..)| k.to_string()).collect();
+            let all = self.build_cyd_tiles(&snap, apm, live.dry_run, &all_ids);
+            let payload = cyd_panel::cmd_phone_tiles_all(&all_ids, &all);
+            self.cyd_client.sync_keyed_phone("tiles_all", payload.to_string(), &payload, Duration::from_millis(250), Duration::from_secs(3));
+        }
         let scene_buttons = self.cyd_scene_buttons;
         self.cyd_client.sync_tiles(&tiles, scene_buttons);
 
@@ -2974,6 +3081,7 @@ impl eframe::App for ControllerApp {
         self.poll_pending_lcd_summaries();
         self.poll_loot();
         self.sync_lcd_identity_if_needed();
+        self.maybe_auto_connect_udp();
         self.poll_and_sync_cyd_panel();
         let _ = self.lan_discoverer.poll();
         if let Some((key, idx, total)) = self.prof_runner.poll_due(Instant::now()) {

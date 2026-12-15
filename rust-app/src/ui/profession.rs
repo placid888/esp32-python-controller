@@ -112,35 +112,7 @@ impl ControllerApp {
                     )
                     .clicked()
                 {
-                    let ik = self.settings_draft.profession_assist.interact_key.clone();
-                    match self.gather_runner.trigger(
-                        Instant::now(),
-                        &ik,
-                        &self.gather_mount_key,
-                        self.gather_cast_ms,
-                    ) {
-                        Ok((key, will_mount)) => {
-                            let payload = json!({ "action": "tap", "key": key });
-                            if let Err(err) = self.transport.send_command(&payload, "採集互動鍵") {
-                                self.gather_runner.stop();
-                                self.prof_hint = format!("送出採集鍵失敗：{}", err);
-                            } else if will_mount {
-                                self.prof_hint = format!(
-                                    "已送出採集鍵 [{}]，將於 {}ms 後自動上坐騎…",
-                                    key, self.gather_cast_ms
-                                );
-                            } else {
-                                self.prof_hint = format!(
-                                    "已送出採集鍵 [{}]（坐騎鍵留空，略過自動上坐騎）。",
-                                    key
-                                );
-                            }
-                            self.push_log(format!("[採集輔助] {}", self.prof_hint));
-                        }
-                        Err(err) => {
-                            self.prof_hint = format!("❌ {}", err);
-                        }
-                    }
+                    self.trigger_gather();
                 }
             });
         });
@@ -171,25 +143,7 @@ impl ControllerApp {
                         )
                         .fill(Palette::ACCENT);
                         if ui.add(start_btn).clicked() {
-                            if self.transport.output_mode() == OutputMode::Normal
-                                && !self.transport.is_open()
-                            {
-                                self.prof_hint =
-                                    "實機模式請先至「戰鬥主控台」按「初始化 UDP」再啟動。".to_owned();
-                            } else {
-                                let cnt = self.prof_count_str.trim().parse::<u32>().unwrap_or(0);
-                                let ms = self.prof_interval_str.trim().parse::<u32>().unwrap_or(0);
-                                match self.prof_runner.start(Instant::now(), &self.prof_key, cnt, ms) {
-                                    Ok(()) => {
-                                        self.prof_hint = format!(
-                                            "已啟動批量節拍：按鍵 [{}]，共 {} 次，間隔 {} ms。",
-                                            self.prof_key, cnt, ms
-                                        );
-                                        self.push_log(format!("[生活專業] {}", self.prof_hint));
-                                    }
-                                    Err(e) => self.prof_hint = format!("參數錯誤：{}", e),
-                                }
-                            }
+                            self.start_prof_runner();
                         }
                     }
                 });

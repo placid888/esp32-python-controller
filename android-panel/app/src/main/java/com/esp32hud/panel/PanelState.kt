@@ -1,0 +1,152 @@
+package com.esp32hud.panel
+
+/** 主控台推送的實戰狀態（對應 `state` 指令） */
+data class LiveState(
+    val role: String = "",
+    val spec: String = "",
+    val key: String = "—",
+    val skill: String = "",
+    val scene: String = "",
+    val running: Boolean = false,
+    val dryRun: Boolean = false,
+    val aoe: Boolean = false,
+    /** 0=未啟用 1=正常 3=失聯 */
+    val heartbeat: Int = 0,
+    /** 0=未啟用 1=吻合 2=不符 */
+    val identity: Int = 0,
+    /** 0=關閉 1=魔獸在前景 2=已暫停送鍵 */
+    val foreground: Int = 0,
+    val apm: Int = 0,
+    val keyHistory: List<String> = emptyList(),
+)
+
+/** 資訊格；color 沿用 CYD 代碼：g 綠 y 黃 r 紅 c 青 m 灰 w 白 */
+data class Tile(val id: String, val label: String, val value: String, val color: Char)
+
+data class Cooldown(val label: String, val ready: Boolean, val elapsedDs: Int, val estDs: Int)
+
+/** st：0 正常 1 空位 2 死亡 3 超距 */
+data class PartySlot(val hp: Int, val status: Int)
+
+data class Spell(val name: String, val damage: Double, val casts: Int)
+
+/** 一場戰後結算 */
+data class Report(
+    val atMs: Long,
+    val dps: Double = 0.0,
+    val total: Double = 0.0,
+    val critPct: Double = 0.0,
+    val dodge: Int = 0,
+    val parry: Int = 0,
+    val block: Int = 0,
+    val interrupts: Int = 0,
+    val misses: Int = 0,
+    val spells: List<Spell> = emptyList(),
+    /** 主控台設定的 4 格摘要文字 */
+    val slots: List<String> = emptyList(),
+    /** 是否有完整數值（手機專屬 report_full） */
+    val full: Boolean = false,
+)
+
+data class FishState(
+    val armed: Boolean = false,
+    val state: String = "",
+    val level: Int = 0,
+    val peak: Int = 0,
+    val threshold: Int = 1,
+    val casts: Int = 0,
+    val catches: Int = 0,
+    val rate: String = "",
+    val loot: String = "",
+)
+
+data class VisionNode(val name: String, val matched: Boolean)
+
+/** 釣魚參數（主控台 fish_config 的可遙控部分） */
+data class FishConfig(
+    val threshold: Int = 60,
+    val maxCasts: Int = 0,
+    val maxCatches: Int = 0,
+    val lureIntervalS: Int = 600,
+    val openEvery: Int = 0,
+    val trashEvery: Int = 0,
+)
+
+/** 主控台遙控狀態（手機專屬 `ctl`） */
+data class Control(
+    /** 是否收過 ctl：舊版主控台不會送 */
+    val known: Boolean = false,
+    /** 主控台是否允許手機遙控 */
+    val allowed: Boolean = false,
+    val udpOpen: Boolean = false,
+    /** 0 未連線 1 等待回覆 2 已連線 */
+    val conn: Int = 0,
+    val host: String = "",
+    val dryRun: Boolean = false,
+    val autoUdp: Boolean = false,
+    /** 最近一次 ESP32 回覆距今秒數，-1 表示沒有 */
+    val ackS: Int = -1,
+    val combatMode: String = "auto",
+    val fgGuard: Boolean = false,
+    val aoeBeep: Boolean = true,
+    val vision: Boolean = false,
+    val fish: FishConfig = FishConfig(),
+    val profRunning: Boolean = false,
+    val profKey: String = "",
+    val profCount: Int = 20,
+    val profMs: Int = 1500,
+    val profDone: Int = 0,
+    val profTotal: Int = 0,
+    val gatherPending: Boolean = false,
+    val gatherMount: String = "",
+    val gatherMs: Int = 0,
+    val msg: String = "",
+    val msgId: Int = 0,
+)
+
+data class PanelState(
+    val live: LiveState = LiveState(),
+    /** 主控台為 CYD 選的資訊格（手機未自訂時沿用） */
+    val tiles: List<Tile> = emptyList(),
+    /** 手機專屬：全部資訊格 */
+    val tilesAll: List<Tile> = emptyList(),
+    val cooldowns: List<Cooldown> = emptyList(),
+    val cooldownAtMs: Long = 0,
+    val partyEnabled: Boolean = false,
+    val party: List<PartySlot> = emptyList(),
+    /** 最近 60 秒、每 2 秒一點 */
+    val curve: List<Int> = emptyList(),
+    val curveUnit: String = "APM",
+    val latestReport: Report? = null,
+    val fish: FishState = FishState(),
+    val fishLoot: List<String> = emptyList(),
+    val fishSinceMs: Long = 0,
+    val profiles: List<String> = emptyList(),
+    val currentProfile: String = "",
+    val nodes: List<VisionNode> = emptyList(),
+    val scanHz: Double = 0.0,
+    val grabMs: Double = 0.0,
+    val log: List<String> = emptyList(),
+    val lastRxMs: Long = 0,
+    val peer: String = "",
+    val longPressStart: Boolean = true,
+    val control: Control = Control(),
+) {
+    fun linkAlive(nowMs: Long): Boolean = lastRxMs > 0 && nowMs - lastRxMs < LINK_TIMEOUT_MS
+
+    companion object {
+        const val LINK_TIMEOUT_MS = 4_000L
+    }
+}
+
+/** 解析後需要服務層處理的副作用（提醒、ack、歷史） */
+sealed interface Signal {
+    data class Acked(val seq: Int) : Signal
+    data object Catch : Signal
+    data object IdentityMismatch : Signal
+    data object HeartbeatLost : Signal
+    data class ReportDone(val report: Report) : Signal
+    data object Ping : Signal
+    /** 主控台回覆了遙控結果 */
+    data class ControlReply(val msg: String) : Signal
+}
