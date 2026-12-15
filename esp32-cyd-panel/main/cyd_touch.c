@@ -38,6 +38,7 @@ static const char *TAG = "CYD_TOUCH";
 #define CAL_VY              195
 #define CAL_VERIFY_TOL_PX   28
 #define CAL_MIN_RAW_SPAN    800
+#define CAL_STEP_TIMEOUT_US (30LL * 1000000LL) /* 已有舊校正時，任一步 30 秒未點即取消並沿用舊值 */
 
 typedef struct {
     uint32_t magic;
@@ -223,25 +224,13 @@ static void draw_target_crosshair(int cx, int cy, uint16_t ring_col, uint16_t ce
     cyd_fill_rect(cx - 2, cy - 2, 5, 5, center_col);
 }
 
-static void wait_cal_tap(int tx, int ty, const char *step_txt, uint16_t *ox, uint16_t *oy)
+/* 取得 need 次連續穩定的中位數樣本並平均；deadline_us > 0 時逾時回傳 false */
+static bool sample_stable_press(int need, int64_t deadline_us, uint16_t *ox, uint16_t *oy)
 {
-    cyd_fill_rect(0, 0, CYD_SCREEN_W, CYD_SCREEN_H, COL_BG_APP);
-    cyd_font_draw_in_box(0, 68, CYD_SCREEN_W, 24, "觸控螢幕精準校正", COL_CYAN, COL_BG_APP, true);
-    cyd_font_draw_in_box(0, 98, CYD_SCREEN_W, 20, step_txt, COL_WHITE, COL_BG_APP, false);
-    cyd_font_draw_in_box(0, 122, CYD_SCREEN_W, 20, "請用指尖或觸控筆輕壓準星正中心", COL_GOLD, COL_BG_APP, false);
-    cyd_font_draw_in_box(0, 146, CYD_SCREEN_W, 18, "（日後按板子背面 BOOT 鍵可隨時重校）", COL_MUTED, COL_BG_APP, false);
-    draw_target_crosshair(tx, ty, COL_ORANGE, COL_WHITE);
-
-    /* 確保前一次按壓已完全放開 */
-    while (cyd_touch_is_pressed()) {
-        vTaskDelay(pdMS_TO_TICKS(20));
-    }
-    vTaskDelay(pdMS_TO_TICKS(140));
-
-    /* 連續取得 5 次穩定中位數樣本，確保非邊緣滑動誤觸 */
     uint32_t sx = 0, sy = 0;
     int cnt = 0;
-    while (cnt < 5) {
+    while (cnt < need) {
+        if (deadline_us > 0 && esp_timer_get_time() > deadline_us) return false;
         uint16_t rx = 0, ry = 0;
         if (read_raw_median(&rx, &ry)) {
             sx += rx;
@@ -254,14 +243,41 @@ static void wait_cal_tap(int tx, int ty, const char *step_txt, uint16_t *ox, uin
             vTaskDelay(pdMS_TO_TICKS(20));
         }
     }
-    *ox = (uint16_t)(sx / 5);
-    *oy = (uint16_t)(sy / 5);
-    draw_target_crosshair(tx, ty, COL_GREEN, COL_GREEN);
+    *ox = (uint16_t)(sx / (uint32_t)need);
+    *oy = (uint16_t)(sy / (uint32_t)need);
+    return true;
+}
 
+static void wait_release(void)
+{
     while (cyd_touch_is_pressed()) {
         vTaskDelay(pdMS_TO_TICKS(20));
     }
+}
+
+/* 回傳 false 代表逾時取消（僅在 allow_cancel 時可能發生） */
+static bool wait_cal_tap(int tx, int ty, const char *step_txt, bool allow_cancel, uint16_t *ox, uint16_t *oy)
+{
+    cyd_fill_rect(0, 0, CYD_SCREEN_W, CYD_SCREEN_H, COL_BG_APP);
+    cyd_font_draw_in_box(0, 68, CYD_SCREEN_W, 24, "觸控螢幕精準校正", COL_CYAN, COL_BG_APP, true);
+    cyd_font_draw_in_box(0, 98, CYD_SCREEN_W, 20, step_txt, COL_WHITE, COL_BG_APP, false);
+    cyd_font_draw_in_box(0, 122, CYD_SCREEN_W, 20, "請用指尖或觸控筆輕壓準星正中心", COL_GOLD, COL_BG_APP, false);
+    cyd_font_draw_in_box(0, 146, CYD_SCREEN_W, 18,
+                         allow_cancel ? "（30 秒不點自動取消，沿用原校正）" : "（日後按板子背面 BOOT 鍵可隨時重校）",
+                         COL_MUTED, COL_BG_APP, false);
+    draw_target_crosshair(tx, ty, COL_ORANGE, COL_WHITE);
+
+    /* 確保前一次按壓已完全放開 */
+    wait_release();
+    vTaskDelay(pdMS_TO_TICKS(140));
+
+    int64_t deadline = allow_cancel ? (esp_timer_get_time() + CAL_STEP_TIMEOUT_US) : 0;
+    if (!sample_stable_press(5, deadline, ox, oy)) return false;
+    draw_target_crosshair(tx, ty, COL_GREEN, COL_GREEN);
+
+    wait_release();
     vTaskDelay(pdMS_TO_TICKS(180));
+    return true;
 }
 
 static void map_raw_with_cal(const touch_cal_t *cal, uint16_t rx, uint16_t ry, int *out_x, int *out_y)
@@ -297,12 +313,16 @@ static void map_raw_with_cal(const touch_cal_t *cal, uint16_t rx, uint16_t ry, i
 esp_err_t cyd_touch_run_calibration(void)
 {
     cyd_display_notify_activity();
+    /* 已有可用校正時（執行中由 BOOT 鍵／PC 觸發），允許逾時取消，避免主畫面無限期停擺 */
+    const bool allow_cancel = s_calibrated;
 
     while (1) {
         uint16_t rx1 = 0, ry1 = 0, rx2 = 0, ry2 = 0, rx3 = 0, ry3 = 0;
-        wait_cal_tap(CAL_X1, CAL_Y1, "步驟 1 / 4：請點【左上角】橘色準星", &rx1, &ry1);
-        wait_cal_tap(CAL_X2, CAL_Y2, "步驟 2 / 4：請點【右上角】橘色準星", &rx2, &ry2);
-        wait_cal_tap(CAL_X3, CAL_Y3, "步驟 3 / 4：請點【右下角】橘色準星", &rx3, &ry3);
+        if (!wait_cal_tap(CAL_X1, CAL_Y1, "步驟 1 / 4：請點【左上角】橘色準星", allow_cancel, &rx1, &ry1) ||
+            !wait_cal_tap(CAL_X2, CAL_Y2, "步驟 2 / 4：請點【右上角】橘色準星", allow_cancel, &rx2, &ry2) ||
+            !wait_cal_tap(CAL_X3, CAL_Y3, "步驟 3 / 4：請點【右下角】橘色準星", allow_cancel, &rx3, &ry3)) {
+            goto cancelled;
+        }
 
         int32_t dx = abs((int32_t)rx2 - (int32_t)rx1);
         int32_t dy = abs((int32_t)ry2 - (int32_t)ry1);
@@ -340,27 +360,14 @@ esp_err_t cyd_touch_run_calibration(void)
         cyd_font_draw_in_box(0, 98, CYD_SCREEN_W, 20, "請點【左下角】青色準星完成驗證", COL_WHITE, COL_BG_APP, false);
         draw_target_crosshair(CAL_VX, CAL_VY, COL_CYAN, COL_GOLD);
 
-        while (cyd_touch_is_pressed()) vTaskDelay(pdMS_TO_TICKS(20));
+        wait_release();
         vTaskDelay(pdMS_TO_TICKS(140));
 
-        uint32_t svx = 0, svy = 0;
-        int vcnt = 0;
-        while (vcnt < 4) {
-            uint16_t tx = 0, ty = 0;
-            if (read_raw_median(&tx, &ty)) {
-                svx += tx;
-                svy += ty;
-                vcnt++;
-                vTaskDelay(pdMS_TO_TICKS(25));
-            } else {
-                svx = svy = 0;
-                vcnt = 0;
-                vTaskDelay(pdMS_TO_TICKS(20));
-            }
+        int64_t vdeadline = allow_cancel ? (esp_timer_get_time() + CAL_STEP_TIMEOUT_US) : 0;
+        if (!sample_stable_press(4, vdeadline, &rvx, &rvy)) {
+            goto cancelled;
         }
-        rvx = (uint16_t)(svx / 4);
-        rvy = (uint16_t)(svy / 4);
-        while (cyd_touch_is_pressed()) vTaskDelay(pdMS_TO_TICKS(20));
+        wait_release();
 
         int test_x = 0, test_y = 0;
         map_raw_with_cal(&nc, rvx, rvy, &test_x, &test_y);
@@ -392,6 +399,14 @@ esp_err_t cyd_touch_run_calibration(void)
         cyd_font_draw_in_box(0, 124, CYD_SCREEN_W, 20, err_msg, COL_GOLD, COL_BG_APP, false);
         vTaskDelay(pdMS_TO_TICKS(1200));
     }
+
+cancelled:
+    /* 逾時取消：s_cal 未被改動，沿用原校正 */
+    cyd_fill_rect(0, 0, CYD_SCREEN_W, CYD_SCREEN_H, COL_BG_APP);
+    cyd_font_draw_in_box(0, 100, CYD_SCREEN_W, 24, "已取消校正，沿用原本設定", COL_GOLD, COL_BG_APP, true);
+    vTaskDelay(pdMS_TO_TICKS(900));
+    cyd_display_notify_activity();
+    return ESP_ERR_TIMEOUT;
 }
 
 bool cyd_touch_read(cyd_touch_point_t *out)

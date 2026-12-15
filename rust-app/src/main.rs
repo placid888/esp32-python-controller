@@ -81,7 +81,12 @@ use cyd_panel::{
     build_cyd_report_json, build_cyd_wifi_set_command, cmd_cyd_bright, cmd_cyd_orient,
     cmd_cyd_power, cmd_cyd_screensaver, cmd_cyd_touch_cal, list_serial_ports,
     redact_cyd_json_for_log, CydEvent, CydFishState, CydLanScanner, CydLinkMode, CydLiveState,
-    CydPanelClient, CydTouchAction, DEFAULT_CYD_UDP_PORT,
+    CydPanelClient, CydTile, CydTouchAction, DEFAULT_CYD_UDP_PORT,
+};
+use cyd_panel::{
+    cmd_cyd_cd, cmd_cyd_cfg, cmd_cyd_curve, cmd_cyd_gamma, cmd_cyd_party, cmd_cyd_profiles,
+    cmd_cyd_time, cyd_date_label, cyd_short_key, cyd_skill_label, parse_party_status_line,
+    CydCooldownTracker,
 };
 use eab_sync::{load_default_eab_summary, EabSyncSummary};
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
@@ -418,6 +423,27 @@ struct ControllerApp {
     cyd_last_key: String,
     cyd_last_skill: String,
     cyd_dispatch_times: VecDeque<Instant>,
+    /// CYD 實戰頁自訂資訊格（代碼清單）與場景鈕顯示開關
+    cyd_tiles: Vec<String>,
+    cyd_scene_buttons: bool,
+    /// 戰鬥計時與本場送鍵計數（供 CYD 資訊格「戰鬥時間」「本場送鍵」）
+    cyd_combat_since: Option<Instant>,
+    cyd_combat_last_secs: u64,
+    cyd_combat_dispatch_base: u64,
+    cyd_combat_last_keys: u64,
+    /// 上一場戰後結算第 1 格文字（供 CYD 資訊格「上場結算」）
+    cyd_last_report_m1: String,
+    /// 最近 60 秒送鍵時間（即時節奏曲線）與最近 5 個按鍵（送鍵歷史）
+    cyd_dispatch_log: VecDeque<Instant>,
+    cyd_key_hist: VecDeque<String>,
+    cyd_cd_tracker: CydCooldownTracker,
+    /// CYD 副螢幕偏好
+    cyd_gamma: u8,
+    cyd_idle_screen: u8,
+    cyd_longpress: bool,
+    cyd_sound: bool,
+    cyd_volume: u8,
+    cyd_pair: String,
 }
 
 impl ControllerApp {
@@ -635,6 +661,22 @@ impl ControllerApp {
             cyd_last_key: "—".to_owned(),
             cyd_last_skill: "待命".to_owned(),
             cyd_dispatch_times: VecDeque::with_capacity(64),
+            cyd_tiles: cyd_panel::normalize_cyd_tile_ids(&ui_prefs.cyd_tiles),
+            cyd_scene_buttons: ui_prefs.cyd_scene_buttons,
+            cyd_combat_since: None,
+            cyd_combat_last_secs: 0,
+            cyd_combat_dispatch_base: 0,
+            cyd_combat_last_keys: 0,
+            cyd_last_report_m1: String::new(),
+            cyd_dispatch_log: VecDeque::with_capacity(256),
+            cyd_key_hist: VecDeque::with_capacity(8),
+            cyd_cd_tracker: CydCooldownTracker::default(),
+            cyd_gamma: ui_prefs.cyd_gamma,
+            cyd_idle_screen: ui_prefs.cyd_idle_screen,
+            cyd_longpress: ui_prefs.cyd_longpress,
+            cyd_sound: ui_prefs.cyd_sound,
+            cyd_volume: ui_prefs.cyd_volume,
+            cyd_pair: ui_prefs.cyd_pair.clone(),
         };
         if app.cyd_mode != CydLinkMode::Off {
             app.connect_cyd_panel(false);
@@ -1180,6 +1222,9 @@ impl ControllerApp {
         let cyd_open = self.cyd_client.is_open();
         if cyd_open {
             let cyd_rep = build_cyd_report_json(&self.lcd_display_draft, metrics, true);
+            if let Some(m1) = cyd_rep.get("m1").and_then(|v| v.as_str()) {
+                self.cyd_last_report_m1 = m1.to_owned();
+            }
             match self.cyd_client.send_raw(&cyd_rep) {
                 Ok(()) => self.push_log("[CYD 戰報] 已同步推送 4 格結算＋技能傷害長條圖至 CYD 副螢幕。"),
                 Err(e) => self.push_log(format!("[CYD 戰報錯誤] {}", e)),
@@ -1495,6 +1540,14 @@ impl ControllerApp {
             self.cyd_dispatch_times.push_back(out.sent_at);
             while self.cyd_dispatch_times.len() > 240 {
                 self.cyd_dispatch_times.pop_front();
+            }
+            self.cyd_dispatch_log.push_back(out.sent_at);
+            while self.cyd_dispatch_log.len() > 1200 {
+                self.cyd_dispatch_log.pop_front();
+            }
+            self.cyd_key_hist.push_back(cyd_short_key(&cmd.key));
+            while self.cyd_key_hist.len() > 5 {
+                self.cyd_key_hist.pop_front();
             }
             self.diag.dispatch(cmd, &out.result);
             match &out.result {
@@ -1946,6 +1999,14 @@ impl ControllerApp {
             cyd_usb_left: self.cyd_usb_left,
             cyd_brightness: self.cyd_brightness,
             cyd_only_display: self.cyd_only_display,
+            cyd_tiles: self.cyd_tiles.clone(),
+            cyd_scene_buttons: self.cyd_scene_buttons,
+            cyd_gamma: self.cyd_gamma,
+            cyd_idle_screen: self.cyd_idle_screen,
+            cyd_longpress: self.cyd_longpress,
+            cyd_sound: self.cyd_sound,
+            cyd_volume: self.cyd_volume,
+            cyd_pair: self.cyd_pair.clone(),
         };
         if let Err(err) = config::save_rust_ui_prefs(&prefs) {
             self.push_log(format!("[偏好設定警告] 無法儲存 rust_ui_prefs.json：{}", err));
@@ -1991,6 +2052,8 @@ impl ControllerApp {
                     0
                 };
                 let _ = self.cyd_client.send_raw(&cmd_cyd_power(dim_s, sleep_s));
+                self.cyd_client.set_pair_key(&self.cyd_pair);
+                self.push_cyd_cfg();
                 self.save_ui_prefs();
                 if toast_on_ok {
                     self.toast_msg = Some((
@@ -2124,6 +2187,324 @@ impl ControllerApp {
     }
 
     /// 每幀輪詢 CYD 觸控回傳指令並節流同步實戰／釣魚狀態至 CYD 副螢幕
+    /// 推送副螢幕偏好（閒置畫面／長按啟動／提示音）
+    pub(crate) fn push_cyd_cfg(&mut self) {
+        if self.cyd_client.is_open() {
+            let _ = self.cyd_client.send_raw(&cmd_cyd_cfg(
+                self.cyd_idle_screen,
+                self.cyd_longpress,
+                self.cyd_sound,
+                self.cyd_volume,
+            ));
+        }
+    }
+
+    pub(crate) fn push_cyd_gamma(&mut self) {
+        self.save_ui_prefs();
+        if self.cyd_client.is_open() {
+            let _ = self.cyd_client.send_raw(&cmd_cyd_gamma(self.cyd_gamma));
+        }
+    }
+
+    /// 副螢幕點選切換角色設定檔：戰鬥循環執行中一律拒絕，避免中途換配置
+    fn switch_profile_from_cyd(&mut self, name: &str) {
+        let exists = self
+            .loaded_config
+            .doc
+            .as_ref()
+            .map(|d| d.profiles.contains_key(name))
+            .unwrap_or(false);
+        if !exists {
+            self.push_log(format!("[CYD 觸控] 找不到設定檔「{}」，已忽略。", name));
+            return;
+        }
+        if self.vision.snapshot().running {
+            self.toast_msg = Some((
+                "📱 CYD：戰鬥循環執行中，請先停止再切換設定檔".to_owned(),
+                Palette::GOLD,
+                Instant::now(),
+            ));
+            return;
+        }
+        if self.selected_profile == name {
+            return;
+        }
+        self.selected_profile = name.to_owned();
+        self.profile_delete_armed = false;
+        let chosen = self.selected_profile.clone();
+        if self.config_admin_blocker().is_none() {
+            self.run_profile_admin(|root| profile_admin::select_profile(root, &chosen));
+        }
+        self.sync_endpoint_from_profile();
+        self.refresh_eab_summary();
+        if let Some(next_sum) = self.active_profile_summary() {
+            self.hotkeys.start(&next_sum.aoe_mode.hotkey);
+        }
+        self.push_log(format!("[CYD 觸控] 已切換角色設定檔：{}", name));
+        self.toast_msg = Some((format!("📱 CYD：已切換設定檔「{}」", name), Palette::CYAN, Instant::now()));
+    }
+
+    /// 低頻資料推送：冷卻監看、隊伍血量、即時節奏曲線、校時、設定檔清單、副螢幕偏好
+    fn sync_cyd_extras(&mut self, snap: &vision::VisionSnapshot, now: Instant) {
+        // 冷卻監看：只看技能節點
+        let nodes: Vec<(String, bool)> = if snap.running {
+            snap.node_states
+                .iter()
+                .filter(|n| n.name.starts_with("Skill_"))
+                .map(|n| (cyd_skill_label(&n.name), n.matched))
+                .collect()
+        } else {
+            self.cyd_cd_tracker.clear();
+            Vec::new()
+        };
+        let cds = self.cyd_cd_tracker.update(&nodes, now);
+        let cd_sig = cds
+            .iter()
+            .map(|c| format!("{}:{}:{}", c.label, c.ready, c.est_ds))
+            .collect::<Vec<_>>()
+            .join("|");
+        self.cyd_client.sync_keyed(
+            "cd",
+            cd_sig,
+            &cmd_cyd_cd(&cds),
+            Duration::from_millis(150),
+            Duration::from_secs(3),
+        );
+
+        // 隊伍血量
+        let slots = parse_party_status_line(&snap.party.status_line);
+        let party_sig = format!("{}{:?}", snap.party.enabled, slots);
+        self.cyd_client.sync_keyed(
+            "party",
+            party_sig,
+            &cmd_cyd_party(snap.party.enabled, &slots),
+            Duration::from_millis(250),
+            Duration::from_secs(4),
+        );
+
+        // 即時節奏曲線：最近 60 秒，每 2 秒一格換算 APM
+        while self
+            .cyd_dispatch_log
+            .front()
+            .is_some_and(|t| now.duration_since(*t) > Duration::from_secs(60))
+        {
+            self.cyd_dispatch_log.pop_front();
+        }
+        let mut buckets = [0u16; 30];
+        for t in &self.cyd_dispatch_log {
+            let age = now.duration_since(*t).as_millis() as usize / 2000;
+            if age < 30 {
+                buckets[29 - age] = buckets[29 - age].saturating_add(30);
+            }
+        }
+        let curve_sig = format!("{:?}", buckets);
+        self.cyd_client.sync_keyed(
+            "curve",
+            curve_sig,
+            &cmd_cyd_curve(&buckets, "APM"),
+            Duration::from_millis(1900),
+            Duration::from_secs(10),
+        );
+
+        // 校時（每分鐘變動一次簽章；30 秒補送）
+        let (y, mo, d, h, mi, sec) = class_logic::local_now();
+        let sod = (h * 3600 + mi * 60 + sec).clamp(0, 86_399) as u32;
+        let date = cyd_date_label(y, mo, d);
+        self.cyd_client.sync_keyed(
+            "time",
+            format!("{} {:02}:{:02}", date, h, mi),
+            &cmd_cyd_time(sod, &date),
+            Duration::ZERO,
+            Duration::from_secs(30),
+        );
+
+        // 角色設定檔清單
+        let names = self
+            .loaded_config
+            .doc
+            .as_ref()
+            .map(|d| d.profile_names())
+            .unwrap_or_default();
+        let prof_sig = format!("{}|{}", names.join(","), self.selected_profile);
+        self.cyd_client.sync_keyed(
+            "profiles",
+            prof_sig,
+            &cmd_cyd_profiles(&names, &self.selected_profile),
+            Duration::from_millis(300),
+            Duration::from_secs(20),
+        );
+
+        // 副螢幕偏好（CYD 重開機後 30 秒內自動恢復）
+        let cfg = cmd_cyd_cfg(self.cyd_idle_screen, self.cyd_longpress, self.cyd_sound, self.cyd_volume);
+        self.cyd_client.sync_keyed(
+            "cfg",
+            cfg.to_string(),
+            &cfg,
+            Duration::from_millis(200),
+            Duration::from_secs(30),
+        );
+    }
+
+    /// 依使用者在設定頁勾選的項目，計算 CYD 實戰頁右側資訊格內容
+    fn build_cyd_tiles(&mut self, snap: &vision::VisionSnapshot, apm: u16, dry_run: bool) -> Vec<CydTile> {
+        // 戰鬥計時：進戰記錄起點與送鍵基準，脫戰保留上一場數值
+        let dispatch = snap.decision.as_ref().map(|d| d.dispatch_count).unwrap_or(0);
+        match (snap.combat_active, self.cyd_combat_since) {
+            (true, None) => {
+                self.cyd_combat_since = Some(Instant::now());
+                self.cyd_combat_dispatch_base = dispatch;
+            }
+            (false, Some(t)) => {
+                self.cyd_combat_last_secs = t.elapsed().as_secs();
+                self.cyd_combat_last_keys = dispatch.saturating_sub(self.cyd_combat_dispatch_base);
+                self.cyd_combat_since = None;
+            }
+            _ => {}
+        }
+        let in_combat = self.cyd_combat_since.is_some();
+        let (secs, keys) = match self.cyd_combat_since {
+            Some(t) => (t.elapsed().as_secs(), dispatch.saturating_sub(self.cyd_combat_dispatch_base)),
+            None => (self.cyd_combat_last_secs, self.cyd_combat_last_keys),
+        };
+        let live_col = if in_combat { 'w' } else { 'm' };
+
+        let mut out = Vec::with_capacity(self.cyd_tiles.len());
+        for id in &self.cyd_tiles {
+            let Some((_, label, _)) = cyd_panel::cyd_tile_meta(id) else {
+                continue;
+            };
+            let tile = match id.as_str() {
+                "hb" => match snap.safety.heartbeat_state {
+                    HeartbeatState::Alive => CydTile::new(label, "正常", 'g'),
+                    HeartbeatState::Lost => CydTile::new(label, "失聯!", 'r'),
+                    _ => CydTile::new(label, "待命", 'm'),
+                },
+                "id" => match snap.safety.identity_state {
+                    IdentityState::Match => CydTile::new(label, "吻合", 'g'),
+                    IdentityState::Mismatch => CydTile::new(label, "不符!", 'r'),
+                    _ => CydTile::new(label, "未開", 'm'),
+                },
+                "fg" => {
+                    if !snap.safety.foreground_guard_enabled {
+                        CydTile::new(label, "關閉", 'm')
+                    } else if snap.safety.foreground_ok {
+                        CydTile::new(label, "魔獸中", 'c')
+                    } else {
+                        CydTile::new(label, "已暫停", 'y')
+                    }
+                }
+                "ctime" => CydTile::new(label, format!("{:02}:{:02}", secs / 60, secs % 60), live_col),
+                "keys" => CydTile::new(label, keys.to_string(), live_col),
+                "apm" => CydTile::new(label, apm.to_string(), if apm > 0 { 'c' } else { 'm' }),
+                "next" => {
+                    let v = snap
+                        .decision
+                        .as_ref()
+                        .and_then(|d| d.pending_skill.clone())
+                        .unwrap_or_else(|| "—".to_owned());
+                    CydTile::new(label, v, 'c')
+                }
+                "gate" => {
+                    let v = snap
+                        .decision
+                        .as_ref()
+                        .map(|d| d.gate_reason.trim().to_owned())
+                        .filter(|r| !r.is_empty());
+                    match v {
+                        Some(r) => CydTile::new(label, r, 'y'),
+                        None => CydTile::new(label, "—", 'm'),
+                    }
+                }
+                "boost" => {
+                    if snap.tactics.active_boosts.is_empty() {
+                        CydTile::new(label, "—", 'm')
+                    } else {
+                        CydTile::new(label, snap.tactics.active_boosts.join("、"), 'o')
+                    }
+                }
+                "boss" => {
+                    if !snap.tactics.boss_mode_enabled {
+                        CydTile::new(label, "關閉", 'm')
+                    } else if snap.tactics.boss_mode_active {
+                        CydTile::new(label, "啟動", 'o')
+                    } else {
+                        CydTile::new(label, "待命", 'c')
+                    }
+                }
+                "reflex" => CydTile::new(label, snap.tactics.reflex_count.to_string(), 'w'),
+                "dispel" => CydTile::new(label, snap.tactics.dispel_count.to_string(), 'w'),
+                "heal" => {
+                    if snap.party.enabled {
+                        let v = if snap.party.status_line.trim().is_empty() {
+                            "啟用".to_owned()
+                        } else {
+                            snap.party.status_line.trim().to_owned()
+                        };
+                        CydTile::new(label, v, 'g')
+                    } else {
+                        CydTile::new(label, "關閉", 'm')
+                    }
+                }
+                "mon" => {
+                    if !self.vision.is_combat_running() {
+                        CydTile::new(label, "▶ 啟動", 'm')
+                    } else if dry_run {
+                        CydTile::new(label, "● 模擬", 'y')
+                    } else if self.vision.is_aoe_active() {
+                        CydTile::new(label, "● AoE", 'y')
+                    } else {
+                        CydTile::new(label, "● 監控中", 'g')
+                    }
+                }
+                "mode" => {
+                    if dry_run {
+                        CydTile::new(label, "模擬", 'y')
+                    } else {
+                        CydTile::new(label, "實送", 'g')
+                    }
+                }
+                "scene" => {
+                    let v = match self.active_scene_id.as_str() {
+                        "solo" => "單刷",
+                        "dungeon" => "副本",
+                        "dummy" => "木樁",
+                        _ => "—",
+                    };
+                    CydTile::new(label, v, 'c')
+                }
+                "fps" => {
+                    if snap.running {
+                        CydTile::new(label, format!("{:.0}Hz", snap.scan_hz), 'c')
+                    } else {
+                        CydTile::new(label, "停止", 'm')
+                    }
+                }
+                "last" => {
+                    if self.cyd_last_report_m1.is_empty() {
+                        CydTile::new(label, "—", 'm')
+                    } else {
+                        CydTile::new(label, self.cyd_last_report_m1.clone(), 'g')
+                    }
+                }
+                "fish" => {
+                    let f = &self.fishing_telemetry;
+                    if f.armed {
+                        CydTile::new(label, format!("上鉤{}/{}", f.catches, f.casts), 'g')
+                    } else {
+                        CydTile::new(label, "待命", 'm')
+                    }
+                }
+                "clock" => {
+                    let (_, _, _, h, mi, _) = class_logic::local_now();
+                    CydTile::new(label, format!("{:02}:{:02}", h, mi), 'w')
+                }
+                _ => continue,
+            };
+            out.push(tile);
+        }
+        out
+    }
+
     fn poll_and_sync_cyd_panel(&mut self) {
         let _ = self.cyd_scanner.poll();
         for ev in self.cyd_client.poll_events(32) {
@@ -2137,6 +2518,8 @@ impl ControllerApp {
                     ip,
                     usb_left,
                     bright,
+                    gamma,
+                    pair,
                     message,
                 } => {
                     if let Some(ul) = usb_left {
@@ -2144,6 +2527,22 @@ impl ControllerApp {
                     }
                     if let Some(b) = bright {
                         self.cyd_brightness = b;
+                    }
+                    // 色階以副螢幕上實際選的為準
+                    if let Some(g) = gamma {
+                        if g != self.cyd_gamma {
+                            self.cyd_gamma = g;
+                            self.save_ui_prefs();
+                        }
+                    }
+                    // USB 連線時自動取得 Wi-Fi 配對碼
+                    if let Some(p) = pair {
+                        if p != self.cyd_pair {
+                            self.cyd_pair = p;
+                            self.cyd_client.set_pair_key(&self.cyd_pair);
+                            self.save_ui_prefs();
+                            self.push_log("[CYD 副螢幕] 已經由 USB 取得 Wi-Fi 配對碼並儲存。");
+                        }
                     }
                     if kind == "wifi_saved" {
                         self.cyd_hint = format!("✅ CYD ({}) 已儲存 Wi-Fi「{}」並開始連線！", source, message);
@@ -2192,6 +2591,9 @@ impl ControllerApp {
                             Ok(_) => self.push_log("[CYD 觸控] 已送出測試上釣餌指令。"),
                             Err(e) => self.push_log(format!("[CYD 上餌錯誤] {}", e)),
                         }
+                    }
+                    CydTouchAction::SetProfile(name) => {
+                        self.switch_profile_from_cyd(&name);
                     }
                     CydTouchAction::FishOpen => {
                         match self.transport.send_command(&cmd_fish_action("open"), "CYD 開魚箱") {
@@ -2290,8 +2692,14 @@ impl ControllerApp {
             id_state,
             fg_state,
             apm,
+            key_history: self.cyd_key_hist.iter().cloned().collect::<Vec<_>>().join(" "),
         };
         self.cyd_client.sync_live_state(&live);
+        self.sync_cyd_extras(&snap, now);
+
+        let tiles = self.build_cyd_tiles(&snap, apm, live.dry_run);
+        let scene_buttons = self.cyd_scene_buttons;
+        self.cyd_client.sync_tiles(&tiles, scene_buttons);
 
         if self.active_page == Page::Fishing
             || self.fishing_telemetry.armed

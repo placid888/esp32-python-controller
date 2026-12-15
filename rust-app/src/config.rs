@@ -1458,6 +1458,21 @@ pub struct RustUiPrefs {
     pub cyd_usb_left: bool,
     pub cyd_brightness: u8,
     pub cyd_only_display: bool,
+    /// CYD 實戰頁自訂資訊格（代碼清單，順序即顯示順序）
+    pub cyd_tiles: Vec<String>,
+    /// CYD 實戰頁是否顯示「單刷／副本／木樁」場景切換鈕（隱藏可多出一列資訊格）
+    pub cyd_scene_buttons: bool,
+    /// CYD 色階模式 0~3（以副螢幕回報為準）
+    pub cyd_gamma: u8,
+    /// CYD 閒置畫面：0=待機時鐘 1=動畫屏保 2=只調暗
+    pub cyd_idle_screen: u8,
+    /// 未戰鬥時「啟動」需長按 0.5 秒（防誤觸）
+    pub cyd_longpress: bool,
+    /// CYD 喇叭提示音（需接 P4 喇叭座）
+    pub cyd_sound: bool,
+    pub cyd_volume: u8,
+    /// Wi-Fi UDP 配對碼（6 位數，USB 連線時自動取得）
+    pub cyd_pair: String,
 }
 
 impl Default for RustUiPrefs {
@@ -1475,6 +1490,14 @@ impl Default for RustUiPrefs {
             cyd_usb_left: true,
             cyd_brightness: 85,
             cyd_only_display: false,
+            cyd_tiles: crate::cyd_panel::default_cyd_tile_ids(),
+            cyd_scene_buttons: true,
+            cyd_gamma: 0,
+            cyd_idle_screen: 0,
+            cyd_longpress: true,
+            cyd_sound: true,
+            cyd_volume: 50,
+            cyd_pair: String::new(),
         }
     }
 }
@@ -1510,6 +1533,18 @@ impl RustUiPrefs {
             cyd_usb_left: self.cyd_usb_left,
             cyd_brightness: self.cyd_brightness.clamp(5, 100),
             cyd_only_display: self.cyd_only_display,
+            cyd_tiles: crate::cyd_panel::normalize_cyd_tile_ids(&self.cyd_tiles),
+            cyd_scene_buttons: self.cyd_scene_buttons,
+            cyd_gamma: self.cyd_gamma.min(3),
+            cyd_idle_screen: self.cyd_idle_screen.min(2),
+            cyd_longpress: self.cyd_longpress,
+            cyd_sound: self.cyd_sound,
+            cyd_volume: self.cyd_volume.min(100),
+            cyd_pair: if self.cyd_pair.len() == 6 && self.cyd_pair.chars().all(|c| c.is_ascii_digit()) {
+                self.cyd_pair.clone()
+            } else {
+                String::new()
+            },
         }
     }
 }
@@ -1595,6 +1630,14 @@ mod tests {
             cyd_usb_left: false,
             cyd_brightness: 250,
             cyd_only_display: true,
+            cyd_tiles: vec!["ctime".to_owned(), "nope".to_owned(), "ctime".to_owned(), "hb".to_owned()],
+            cyd_scene_buttons: false,
+            cyd_gamma: 9,
+            cyd_idle_screen: 1,
+            cyd_longpress: false,
+            cyd_sound: true,
+            cyd_volume: 30,
+            cyd_pair: "12a456".to_owned(),
         };
         save_rust_ui_prefs_to(&path, &prefs).unwrap();
         let loaded = load_rust_ui_prefs_from(&path);
@@ -1609,6 +1652,13 @@ mod tests {
         assert!(!loaded.cyd_usb_left);
         assert_eq!(loaded.cyd_brightness, 100);
         assert!(loaded.cyd_only_display);
+        assert_eq!(loaded.cyd_tiles, vec!["ctime".to_owned(), "hb".to_owned()]);
+        assert!(!loaded.cyd_scene_buttons);
+        assert_eq!(loaded.cyd_gamma, 3);
+        assert_eq!(loaded.cyd_idle_screen, 1);
+        assert!(!loaded.cyd_longpress);
+        assert_eq!(loaded.cyd_volume, 30);
+        assert!(loaded.cyd_pair.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

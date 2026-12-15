@@ -14,9 +14,11 @@ use crate::config::LcdDisplayConfig;
 use crate::lcd_sync::LcdCombatMetrics;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
+use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -188,6 +190,8 @@ pub enum CydTouchAction {
     FishLure,
     /// 遠端測試／開啟釣魚箱囊
     FishOpen,
+    /// 從副螢幕切換角色設定檔（名稱）
+    SetProfile(String),
 }
 
 /// 背景執行緒回報給 UI 主執行緒的事件
@@ -203,6 +207,10 @@ pub enum CydEvent {
         ip: String,
         usb_left: Option<bool>,
         bright: Option<u8>,
+        /// 副螢幕目前色階模式（0~3）
+        gamma: Option<u8>,
+        /// UDP 配對碼（只會經 USB 回報）
+        pair: Option<String>,
         message: String,
     },
     Touch {
@@ -231,6 +239,8 @@ pub struct CydLiveState {
     /// 前景守衛：0=關閉, 1=魔獸前景中, 2=非魔獸已暫停送鍵
     pub fg_state: u8,
     pub apm: u16,
+    /// 最近送出的按鍵序列（舊→新，以空白分隔）
+    pub key_history: String,
 }
 
 impl Default for CydLiveState {
@@ -248,6 +258,7 @@ impl Default for CydLiveState {
             id_state: 0,
             fg_state: 0,
             apm: 0,
+            key_history: String::new(),
         }
     }
 }
@@ -269,6 +280,7 @@ impl CydLiveState {
             "id_ok": self.id_state.min(2),
             "fg_ok": self.fg_state.min(2),
             "apm": self.apm,
+            "kh": truncate_chars(&self.key_history, 24),
         })
     }
 }
@@ -421,6 +433,193 @@ pub fn cmd_cyd_screensaver() -> Value {
     json!({ "cmd": "screensaver" })
 }
 
+/// 副螢幕閒置畫面選項（索引即韌體 `ss` 值）
+pub const CYD_IDLE_SCREEN_LABELS: [&str; 3] = ["待機時鐘", "魔獸動畫屏保", "只調暗不換畫面"];
+
+/// 切換 ST7789 色階模式（0~3）
+pub fn cmd_cyd_gamma(mode: u8) -> Value {
+    json!({ "cmd": "gamma", "mode": mode.min(3) })
+}
+
+/// 副螢幕偏好：閒置畫面、長按啟動防誤觸、提示音與音量
+pub fn cmd_cyd_cfg(idle_screen: u8, longpress: bool, sound: bool, volume: u8) -> Value {
+    json!({
+        "cmd": "cfg",
+        "ss": idle_screen.min(2),
+        "lp": longpress,
+        "snd": sound,
+        "vol": volume.min(100),
+    })
+}
+
+/// 依西元年月日計算星期（0=週日）
+pub fn weekday_of(y: i64, m: i64, d: i64) -> usize {
+    const T: [i64; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
+    let y = if m < 3 { y - 1 } else { y };
+    let idx = ((m - 1).clamp(0, 11)) as usize;
+    ((y + y / 4 - y / 100 + y / 400 + T[idx] + d).rem_euclid(7)) as usize
+}
+
+/// 待機時鐘用日期字樣，例如 `12/15 週二`
+pub fn cyd_date_label(y: i64, m: i64, d: i64) -> String {
+    const W: [&str; 7] = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+    format!("{}/{} {}", m, d, W[weekday_of(y, m, d)])
+}
+
+/// 校時：一天中的第幾秒＋日期字樣
+pub fn cmd_cyd_time(sec_of_day: u32, date: &str) -> Value {
+    json!({ "cmd": "time", "sod": sec_of_day % 86400, "date": truncate_chars(date, 12) })
+}
+
+/// 角色設定檔清單（最多 8 個，名稱截為 10 字）
+pub fn cmd_cyd_profiles(names: &[String], current: &str) -> Value {
+    let list: Vec<String> = names.iter().take(8).map(|n| truncate_chars(n, 10)).collect();
+    json!({ "cmd": "profiles", "l": list, "cur": truncate_chars(current, 10) })
+}
+
+/// 單一技能冷卻監看項目
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CydCooldown {
+    pub label: String,
+    pub ready: bool,
+    /// 進入冷卻後經過時間（0.1 秒）
+    pub elapsed_ds: u16,
+    /// 學習到的冷卻總長（0.1 秒，0 代表尚未學到）
+    pub est_ds: u16,
+}
+
+pub fn cmd_cyd_cd(items: &[CydCooldown]) -> Value {
+    let l: Vec<Value> = items
+        .iter()
+        .take(8)
+        .map(|c| json!([truncate_chars(&c.label, 8), c.ready, c.elapsed_ds, c.est_ds]))
+        .collect();
+    json!({ "cmd": "cd", "l": l })
+}
+
+/// 把團補模組的摘要字串（`P1:100%  P2:空位  P3:超距`）轉成 5 格 (血量%, 狀態)；狀態 0=正常 1=空位 2=死亡 3=超距
+pub fn parse_party_status_line(line: &str) -> Vec<(u8, u8)> {
+    let mut out = vec![(0u8, 1u8); 5];
+    for part in line.split_whitespace() {
+        let Some(rest) = part.strip_prefix('P') else {
+            continue;
+        };
+        let Some((idx, val)) = rest.split_once(':') else {
+            continue;
+        };
+        let Ok(i) = idx.parse::<usize>() else {
+            continue;
+        };
+        if !(1..=5).contains(&i) {
+            continue;
+        }
+        out[i - 1] = if let Some(num) = val.strip_suffix('%') {
+            (num.parse::<u8>().unwrap_or(0).min(100), 0)
+        } else if val.contains("死亡") {
+            (0, 2)
+        } else if val.contains("超距") {
+            (0, 3)
+        } else {
+            (0, 1)
+        };
+    }
+    out
+}
+
+pub fn cmd_cyd_party(enabled: bool, slots: &[(u8, u8)]) -> Value {
+    let p: Vec<Value> = slots.iter().take(5).map(|(hp, st)| json!([hp, st])).collect();
+    json!({ "cmd": "party", "en": enabled, "p": p })
+}
+
+/// 即時節奏曲線（最近 60 秒、每 2 秒一點）
+pub fn cmd_cyd_curve(values: &[u16], unit: &str) -> Value {
+    let v: Vec<u16> = values.iter().rev().take(30).rev().copied().collect();
+    json!({ "cmd": "curve", "v": v, "unit": truncate_chars(unit, 6) })
+}
+
+/// 視覺節點名稱轉成副螢幕短標籤：`Skill_3` → `鍵 3`、`Skill_S2` → `S+2`
+pub fn cyd_skill_label(node_name: &str) -> String {
+    if let Some(d) = node_name.strip_prefix("Skill_S") {
+        return format!("S+{}", d);
+    }
+    if let Some(d) = node_name.strip_prefix("Skill_") {
+        return format!("鍵 {}", d);
+    }
+    truncate_chars(node_name, 8)
+}
+
+/// 按鍵字串縮寫（送鍵歷史用）：`shift+2` → `S2`
+pub fn cyd_short_key(key: &str) -> String {
+    let k = key.trim().to_ascii_lowercase();
+    let k = k
+        .replace("shift+", "S")
+        .replace("ctrl+", "C")
+        .replace("alt+", "A");
+    truncate_chars(&k.to_ascii_uppercase(), 4)
+}
+
+/// 技能冷卻學習追蹤：記錄每個技能「不可用 → 可用」花了多久，平滑後當作冷卻長度估計
+#[derive(Debug, Default)]
+pub struct CydCooldownTracker {
+    items: Vec<(String, bool, Instant, Option<u32>)>,
+}
+
+impl CydCooldownTracker {
+    pub fn clear(&mut self) {
+        self.items.clear();
+    }
+
+    /// `nodes`：(標籤, 是否就緒)；回傳最多 8 筆給副螢幕
+    pub fn update(&mut self, nodes: &[(String, bool)], now: Instant) -> Vec<CydCooldown> {
+        let mut out = Vec::new();
+        for (label, ready) in nodes.iter().take(8) {
+            let idx = match self.items.iter().position(|it| it.0 == *label) {
+                Some(i) => i,
+                None => {
+                    self.items.push((label.clone(), *ready, now, None));
+                    self.items.len() - 1
+                }
+            };
+            let entry = &mut self.items[idx];
+            if entry.1 != *ready {
+                if *ready {
+                    let ms = now.duration_since(entry.2).as_millis().min(u32::MAX as u128) as u32;
+                    if (800..=600_000).contains(&ms) {
+                        entry.3 = Some(match entry.3 {
+                            Some(prev) => (prev * 2 + ms) / 3,
+                            None => ms,
+                        });
+                    }
+                }
+                entry.1 = *ready;
+                entry.2 = now;
+            }
+            let elapsed_ds = if entry.1 {
+                0
+            } else {
+                (now.duration_since(entry.2).as_millis() / 100).min(65_535) as u16
+            };
+            out.push(CydCooldown {
+                label: label.clone(),
+                ready: entry.1,
+                elapsed_ds,
+                est_ds: entry.3.map(|ms| (ms / 100).min(65_535) as u16).unwrap_or(0),
+            });
+        }
+        out
+    }
+}
+
+/// 在 UDP 封包 JSON 物件開頭加上配對碼 `"k"`（USB 有線不需要）
+pub fn inject_pair_key(raw: &str, key: &str) -> String {
+    if key.is_empty() || !raw.starts_with('{') {
+        return raw.to_owned();
+    }
+    let body = &raw[1..];
+    let sep = if body.trim_start().starts_with('}') { "" } else { "," };
+    format!("{{\"k\":\"{}\"{}{}", key, sep, body)
+}
+
 /// 建立安全的 Wi-Fi 配網指令（驗證 SSID 與 WPA2 密碼長度；嚴禁將回傳內容原樣寫入日誌）
 pub fn build_cyd_wifi_set_command(ssid: &str, password: &str) -> Result<Value, String> {
     let s = ssid.trim();
@@ -450,6 +649,137 @@ pub fn redact_cyd_json_for_log(raw: &str) -> String {
         }
     }
     v.to_string()
+}
+
+/// CYD 實戰頁「自訂資訊格」可選項目：(代碼, 設定頁名稱, 副螢幕短標籤, 說明)
+pub const CYD_TILE_CATALOG: &[(&str, &str, &str, &str)] = &[
+    ("mon", "監控按鈕", "監控", "戰鬥循環（自動施放技能）狀態；點此格可啟動／停止，同主程式「▶ 監控」鈕"),
+    ("hb", "心跳偵測", "心跳", "遊戲插件心跳：正常／失聯／待命"),
+    ("id", "身分比對", "身分", "角色身分比對：吻合／不符／未開"),
+    ("fg", "前景守衛", "前景", "魔獸在前景／已暫停送鍵／關閉"),
+    ("ctime", "戰鬥時間", "時間", "本場戰鬥已進行時間（脫戰後保留上一場）"),
+    ("keys", "本場送鍵", "送鍵", "本場戰鬥已送出的按鍵次數"),
+    ("apm", "APM", "APM", "近 15 秒換算的每分鐘送鍵數"),
+    ("next", "下一招", "下招", "決策引擎排隊中的下一個技能"),
+    ("gate", "等待原因", "等待", "技能閘門目前擋下送鍵的原因"),
+    ("boost", "爆發增益", "爆發", "目前啟用中的爆發／增益"),
+    ("boss", "首領模式", "首領", "首領戰術模式：啟動／待命／關閉"),
+    ("reflex", "反射次數", "反射", "本次啟動以來反射技能觸發次數"),
+    ("dispel", "驅散次數", "驅散", "本次啟動以來驅散次數"),
+    ("heal", "團隊治療", "團補", "隊伍治療輔助狀態"),
+    ("mode", "輸出模式", "輸出", "實際送鍵或模擬（不送鍵）"),
+    ("scene", "目前場景", "場景", "單刷／副本／木樁"),
+    ("fps", "視覺掃描", "視覺", "畫面掃描頻率（Hz）"),
+    ("last", "上場結算", "上場", "上一場戰後結算第 1 格指標"),
+    ("fish", "自動釣魚", "釣魚", "釣魚狀態與上鉤次數"),
+    ("clock", "目前時間", "時鐘", "電腦目前時間 HH:MM"),
+];
+
+/// 預設資訊格（8 格，雙欄排列）
+pub const CYD_DEFAULT_TILES: &[&str] = &["hb", "id", "fg", "ctime", "keys", "next", "boost", "mode"];
+
+/// 副螢幕最多顯示的資訊格數（隱藏場景鈕時 5 列 × 2 欄）
+pub const CYD_MAX_TILES: usize = 10;
+
+/// 查詢資訊格代碼對應的 (設定頁名稱, 短標籤, 說明)
+pub fn cyd_tile_meta(id: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    CYD_TILE_CATALOG
+        .iter()
+        .find(|(k, ..)| *k == id)
+        .map(|(_, name, short, desc)| (*name, *short, *desc))
+}
+
+/// 清理使用者選擇的資訊格：移除未知代碼與重複項目，最多 10 格
+pub fn normalize_cyd_tile_ids(ids: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for id in ids {
+        let id = id.trim();
+        if cyd_tile_meta(id).is_some() && !out.iter().any(|x| x == id) {
+            out.push(id.to_owned());
+        }
+        if out.len() >= CYD_MAX_TILES {
+            break;
+        }
+    }
+    out
+}
+
+pub fn default_cyd_tile_ids() -> Vec<String> {
+    CYD_DEFAULT_TILES.iter().map(|s| (*s).to_owned()).collect()
+}
+
+/// 已計算好的一格資訊：標籤、數值與顏色代碼（g 綠 / r 紅 / y 金 / o 橘 / c 青 / p 粉 / m 灰 / w 白）
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CydTile {
+    pub label: String,
+    pub value: String,
+    pub color: char,
+}
+
+impl CydTile {
+    pub fn new(label: &str, value: impl Into<String>, color: char) -> Self {
+        Self {
+            label: label.chars().take(5).collect(),
+            value: value.into().chars().take(12).collect(),
+            color,
+        }
+    }
+}
+
+/// 建立 `{"cmd":"tiles"}` 指令：`t` 為 [標籤, 數值, 顏色] 陣列，`sb` 控制是否顯示場景切換鈕
+pub fn cmd_cyd_tiles(tiles: &[CydTile], scene_buttons: bool) -> Value {
+    let t: Vec<Value> = tiles
+        .iter()
+        .take(CYD_MAX_TILES)
+        .map(|x| json!([x.label, x.value, x.color.to_string()]))
+        .collect();
+    json!({ "cmd": "tiles", "t": t, "sb": scene_buttons })
+}
+
+/// 取出 CYD 關鍵觸控事件（急停／停釣）附帶的序號 `seq`；沒有序號的事件回傳 `None`
+pub fn cyd_event_seq(line: &str) -> Option<u32> {
+    let trimmed = line.trim();
+    let start = trimmed.find('{')?;
+    let v: Value = serde_json::from_str(&trimmed[start..]).ok()?;
+    let obj = v.as_object()?;
+    obj.get("cyd_event")?.as_str()?;
+    let seq = obj.get("seq")?.as_u64()?;
+    u32::try_from(seq).ok().filter(|s| *s > 0)
+}
+
+/// 回覆 CYD 關鍵事件已收到的確認封包
+pub fn cmd_cyd_event_ack(seq: u32) -> Value {
+    json!({ "cmd": "ack", "seq": seq })
+}
+
+/// CYD 背景保活封包：讓副螢幕的失聯看門狗知道主控台仍在線（即使視窗最小化不重繪）
+pub fn cmd_cyd_keepalive() -> Value {
+    json!({ "cmd": "ka" })
+}
+
+/// 關鍵事件序號去重：CYD 收不到 ack 會重送同一序號，10 秒內重複的序號只回 ack 不重複執行
+#[derive(Debug, Default)]
+pub struct CydSeqDedupe {
+    seen: Vec<(u32, Instant)>,
+}
+
+impl CydSeqDedupe {
+    const WINDOW: Duration = Duration::from_secs(10);
+    const CAPACITY: usize = 32;
+
+    /// 第一次看到此序號回傳 `true`（應執行）；重複回傳 `false`
+    pub fn first_time(&mut self, seq: u32, now: Instant) -> bool {
+        self.seen
+            .retain(|(_, t)| now.duration_since(*t) < Self::WINDOW);
+        if self.seen.iter().any(|(s, _)| *s == seq) {
+            return false;
+        }
+        if self.seen.len() >= Self::CAPACITY {
+            self.seen.remove(0);
+        }
+        self.seen.push((seq, now));
+        true
+    }
 }
 
 /// 解析 CYD 傳回的單行 JSON（忽略非 JSON 的 ESP-IDF 啟動日誌行）
@@ -483,6 +813,12 @@ pub fn parse_cyd_inbound_line(line: &str, source: &str) -> Option<CydEvent> {
             "fish_stop" => CydTouchAction::FishStop,
             "fish_lure" => CydTouchAction::FishLure,
             "fish_open" => CydTouchAction::FishOpen,
+            "set_profile" => {
+                if val.is_empty() || val.chars().count() > 64 {
+                    return Some(CydEvent::Error("忽略 CYD 無效的設定檔名稱".to_owned()));
+                }
+                CydTouchAction::SetProfile(val.to_owned())
+            }
             other => {
                 return Some(CydEvent::Error(format!(
                     "忽略未定義的 CYD 觸控事件：{}",
@@ -507,6 +843,16 @@ pub fn parse_cyd_inbound_line(line: &str, source: &str) -> Option<CydEvent> {
             .get("bright")
             .and_then(|x| x.as_u64())
             .map(|b| b.clamp(0, 100) as u8);
+        let gamma = obj
+            .get("gamma")
+            .and_then(|x| x.as_u64())
+            .filter(|g| *g <= 3)
+            .map(|g| g as u8);
+        let pair = obj
+            .get("pair")
+            .and_then(|x| x.as_str())
+            .filter(|p| p.len() == 6 && p.chars().all(|c| c.is_ascii_digit()))
+            .map(|p| p.to_owned());
         let msg = obj
             .get("msg")
             .and_then(|x| x.as_str())
@@ -519,6 +865,8 @@ pub fn parse_cyd_inbound_line(line: &str, source: &str) -> Option<CydEvent> {
             ip,
             usb_left,
             bright,
+            gamma,
+            pair,
             message: msg,
         });
     }
@@ -826,6 +1174,12 @@ pub struct CydPanelClient {
     last_state_at: Option<Instant>,
     last_sent_fish: Option<CydFishState>,
     last_fish_at: Option<Instant>,
+    last_sent_tiles: Option<(Vec<CydTile>, bool)>,
+    last_tiles_at: Option<Instant>,
+    /// 其他低頻資料（冷卻、隊伍、曲線、校時、設定檔清單）的節流紀錄：鍵 → (內容簽章, 上次送出)
+    keyed_sent: HashMap<&'static str, (String, Instant)>,
+    /// UDP 配對碼（背景執行緒共用，可在連線中更新）
+    pair_key: Arc<Mutex<String>>,
     pub last_seen_at: Option<Instant>,
     pub remote_usb_left: bool,
     pub remote_bright: u8,
@@ -846,6 +1200,10 @@ impl CydPanelClient {
             last_state_at: None,
             last_sent_fish: None,
             last_fish_at: None,
+            last_sent_tiles: None,
+            last_tiles_at: None,
+            keyed_sent: HashMap::new(),
+            pair_key: Arc::new(Mutex::new(String::new())),
             last_seen_at: None,
             remote_usb_left: true,
             remote_bright: 85,
@@ -948,6 +1306,7 @@ impl CydPanelClient {
             (false, false) => unreachable!(),
         };
 
+        let pair_key = Arc::clone(&self.pair_key);
         let (msg_tx, msg_rx) = mpsc::sync_channel::<WorkerMsg>(96);
         let (ev_tx, ev_rx) = mpsc::sync_channel::<CydEvent>(96);
         let summary_clone = summary.clone();
@@ -968,8 +1327,32 @@ impl CydPanelClient {
 
                 let udp = udp_opt;
                 let mut udp_buf = [0u8; 2048];
+                let mut dedupe = CydSeqDedupe::default();
+                let mut last_tx = Instant::now();
+                let ack_raw = |seq: u32| cmd_cyd_event_ack(seq).to_string();
+                // UDP 封包一律帶上配對碼，CYD 才會接受（USB 有線不需要）
+                let udp_wrap = |raw: &str| -> String {
+                    let key = pair_key.lock().map(|k| k.clone()).unwrap_or_default();
+                    inject_pair_key(raw, &key)
+                };
 
                 loop {
+                    // 0. 背景保活：超過 1 秒沒送任何封包就補一筆 ka，讓 CYD 失聯看門狗維持在線
+                    if last_tx.elapsed() >= Duration::from_millis(1000) {
+                        let ka = cmd_cyd_keepalive().to_string();
+                        let mut sent_usb = false;
+                        #[cfg(windows)]
+                        if let Some(sp) = serial.as_mut() {
+                            sent_usb = sp.write_json_line(&ka).is_ok();
+                        }
+                        if !sent_usb {
+                            if let Some((sock, addr)) = &udp {
+                                let _ = sock.send_to(udp_wrap(&ka).as_bytes(), addr);
+                            }
+                        }
+                        last_tx = Instant::now();
+                    }
+
                     // 1. 排空待送出的 JSON 指令佇列
                     let mut quit = false;
                     while let Ok(msg) = msg_rx.try_recv() {
@@ -979,6 +1362,7 @@ impl CydPanelClient {
                                 break;
                             }
                             WorkerMsg::SendJson(raw) => {
+                                last_tx = Instant::now();
                                 let mut sent_usb = false;
                                 #[cfg(windows)]
                                 if let Some(sp) = serial.as_mut() {
@@ -993,7 +1377,7 @@ impl CydPanelClient {
                                 // 若為 Wi-Fi 模式，或 Auto 模式下 USB 不可用，則透過 UDP 送出
                                 if !sent_usb {
                                     if let Some((sock, addr)) = &udp {
-                                        if let Err(e) = sock.send_to(raw.as_bytes(), addr) {
+                                        if let Err(e) = sock.send_to(udp_wrap(&raw).as_bytes(), addr) {
                                             let _ = ev_tx.try_send(CydEvent::Error(format!(
                                                 "CYD UDP 發送失敗：{}",
                                                 e
@@ -1014,6 +1398,13 @@ impl CydPanelClient {
                         match sp.poll_lines() {
                             Ok(lines) => {
                                 for line in lines {
+                                    // 急停／停釣：立即沿 USB 回 ack，重送的同序號只回 ack 不重複執行
+                                    if let Some(seq) = cyd_event_seq(&line) {
+                                        let _ = sp.write_json_line(&ack_raw(seq));
+                                        if !dedupe.first_time(seq, Instant::now()) {
+                                            continue;
+                                        }
+                                    }
                                     if let Some(ev) = parse_cyd_inbound_line(&line, "USB") {
                                         let _ = ev_tx.try_send(ev);
                                     }
@@ -1029,9 +1420,16 @@ impl CydPanelClient {
                     // 3. 非阻塞輪詢 Wi-Fi UDP 回傳事件／ACK
                     if let Some((sock, _)) = &udp {
                         match sock.recv_from(&mut udp_buf) {
-                            Ok((n, _src)) => {
+                            Ok((n, src)) => {
                                 let text = String::from_utf8_lossy(&udp_buf[..n]);
                                 for line in text.lines() {
+                                    // 急停／停釣：立即沿 UDP 回 ack 給來源 CYD，重送的同序號只回 ack
+                                    if let Some(seq) = cyd_event_seq(line) {
+                                        let _ = sock.send_to(udp_wrap(&ack_raw(seq)).as_bytes(), src);
+                                        if !dedupe.first_time(seq, Instant::now()) {
+                                            continue;
+                                        }
+                                    }
                                     if let Some(ev) = parse_cyd_inbound_line(line, "Wi-Fi") {
                                         let _ = ev_tx.try_send(ev);
                                     }
@@ -1067,6 +1465,9 @@ impl CydPanelClient {
         self.last_state_at = None;
         self.last_sent_fish = None;
         self.last_fish_at = None;
+        self.last_sent_tiles = None;
+        self.last_tiles_at = None;
+        self.keyed_sent.clear();
         self.status_line = summary.clone();
 
         // 連線後立即送出一筆 ping 取得 CYD 目前 IP、螢幕方向與亮度
@@ -1087,6 +1488,37 @@ impl CydPanelClient {
         self.udp_ready = false;
         self.last_sent_state = None;
         self.last_sent_fish = None;
+        self.last_sent_tiles = None;
+        self.keyed_sent.clear();
+    }
+
+    /// 設定 UDP 配對碼（6 位數；空字串代表未設定）
+    pub fn set_pair_key(&self, key: &str) {
+        if let Ok(mut k) = self.pair_key.lock() {
+            *k = key.trim().to_owned();
+        }
+    }
+
+    /// 通用節流推送：簽章變動時最快每 `min_gap` 送一次；未變動時每 `refresh` 補送
+    pub fn sync_keyed(
+        &mut self,
+        key: &'static str,
+        signature: String,
+        payload: &Value,
+        min_gap: Duration,
+        refresh: Duration,
+    ) {
+        if !self.is_open() {
+            return;
+        }
+        let now = Instant::now();
+        let (changed, elapsed) = match self.keyed_sent.get(key) {
+            Some((sig, at)) => (*sig != signature, now.duration_since(*at)),
+            None => (true, Duration::from_secs(3600)),
+        };
+        if ((changed && elapsed >= min_gap) || elapsed >= refresh) && self.send_raw(payload).is_ok() {
+            self.keyed_sent.insert(key, (signature, now));
+        }
     }
 
     /// 立即排入一筆 JSON 指令送往 CYD
@@ -1134,6 +1566,28 @@ impl CydPanelClient {
         if should_send && self.send_raw(&state.to_json()).is_ok() {
             self.last_sent_state = Some(state.clone());
             self.last_state_at = Some(now);
+        }
+    }
+
+    /// 推送實戰頁自訂資訊格：內容變動時最快每 250ms 推送；未變動時每 3 秒補送（CYD 重開機後可自動恢復）
+    pub fn sync_tiles(&mut self, tiles: &[CydTile], scene_buttons: bool) {
+        if !self.is_open() {
+            return;
+        }
+        let now = Instant::now();
+        let changed = self
+            .last_sent_tiles
+            .as_ref()
+            .is_none_or(|(t, sb)| t.as_slice() != tiles || *sb != scene_buttons);
+        let elapsed = self
+            .last_tiles_at
+            .map(|t| now.duration_since(t))
+            .unwrap_or(Duration::from_secs(10));
+        let should_send = (changed && elapsed >= Duration::from_millis(250))
+            || elapsed >= Duration::from_secs(3);
+        if should_send && self.send_raw(&cmd_cyd_tiles(tiles, scene_buttons)).is_ok() {
+            self.last_sent_tiles = Some((tiles.to_vec(), scene_buttons));
+            self.last_tiles_at = Some(now);
         }
     }
 
@@ -1309,5 +1763,98 @@ mod tests {
         assert_eq!(j["s2"], "剔骨");
         assert_eq!(j["p2"], 50);
         assert_eq!(j["pop"], true);
+    }
+
+    #[test]
+    fn cyd_event_seq_extracts_only_sequenced_events() {
+        assert_eq!(
+            cyd_event_seq(r#"{"cyd_event":"emergency_stop","seq":4242}"#),
+            Some(4242)
+        );
+        assert_eq!(cyd_event_seq(r#"{"cyd_event":"toggle_combat"}"#), None);
+        assert_eq!(cyd_event_seq(r#"{"cyd_event":"fish_stop","seq":0}"#), None);
+        assert_eq!(cyd_event_seq(r#"{"cyd_ack":"pong","seq":7}"#), None);
+        assert_eq!(cyd_event_seq("I (123) CYD_MAIN: boot"), None);
+        assert_eq!(cmd_cyd_event_ack(9)["seq"], 9);
+        assert_eq!(cmd_cyd_event_ack(9)["cmd"], "ack");
+    }
+
+    #[test]
+    fn cyd_extra_commands_and_helpers() {
+        assert_eq!(cyd_date_label(2026, 12, 15), "12/15 週二");
+        assert_eq!(cyd_date_label(2024, 2, 29), "2/29 週四");
+        assert_eq!(
+            parse_party_status_line("P1:100%  P2:空位  P3:超距  P4:死亡  P5:42%"),
+            vec![(100, 0), (0, 1), (0, 3), (0, 2), (42, 0)]
+        );
+        assert_eq!(parse_party_status_line(""), vec![(0, 1); 5]);
+        let j = cmd_cyd_cfg(9, true, false, 250);
+        assert_eq!(j["ss"], 2);
+        assert_eq!(j["vol"], 100);
+        let c = cmd_cyd_curve(&(0..40).collect::<Vec<u16>>(), "APM");
+        assert_eq!(c["v"].as_array().unwrap().len(), 30);
+        assert_eq!(c["v"][29], 39);
+        let raw = cmd_cyd_keepalive().to_string();
+        let wrapped = inject_pair_key(&raw, "123456");
+        let v: Value = serde_json::from_str(&wrapped).unwrap();
+        assert_eq!(v["k"], "123456");
+        assert_eq!(v["cmd"], "ka");
+        assert_eq!(inject_pair_key("{}", "123456"), "{\"k\":\"123456\"}");
+        assert_eq!(inject_pair_key(&raw, ""), raw);
+        let ev = parse_cyd_inbound_line("{\"cyd_event\":\"set_profile\",\"val\":\"法師\"}", "USB");
+        assert!(matches!(ev, Some(CydEvent::Touch { action: CydTouchAction::SetProfile(ref n), .. }) if n == "法師"));
+        let ack = parse_cyd_inbound_line("{\"cyd_ack\":\"pong\",\"gamma\":2,\"pair\":\"012345\"}", "USB");
+        assert!(matches!(ack, Some(CydEvent::Ack { gamma: Some(2), pair: Some(ref p), .. }) if p == "012345"));
+    }
+
+    #[test]
+    fn cyd_cooldown_tracker_learns_duration() {
+        let mut t = CydCooldownTracker::default();
+        let t0 = Instant::now();
+        let n = |r: bool| vec![("鍵 1".to_owned(), r)];
+        assert!(t.update(&n(true), t0)[0].ready);
+        let c = t.update(&n(false), t0 + Duration::from_millis(100));
+        assert!(!c[0].ready);
+        assert_eq!(c[0].est_ds, 0);
+        let c = t.update(&n(false), t0 + Duration::from_millis(3100));
+        assert_eq!(c[0].elapsed_ds, 30);
+        let c = t.update(&n(true), t0 + Duration::from_millis(6100));
+        assert!(c[0].ready);
+        assert_eq!(c[0].est_ds, 60);
+        assert_eq!(cyd_skill_label("Skill_S2"), "S+2");
+        assert_eq!(cyd_skill_label("Skill_3"), "鍵 3");
+        assert_eq!(cyd_short_key("shift+2"), "S2");
+    }
+
+    #[test]
+    fn cyd_tiles_normalize_and_command_shape() {
+        let ids: Vec<String> = ["hb", "bogus", "hb", "ctime", " keys "]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(normalize_cyd_tile_ids(&ids), vec!["hb", "ctime", "keys"]);
+        let many: Vec<String> = CYD_TILE_CATALOG.iter().map(|(k, ..)| k.to_string()).collect();
+        assert_eq!(normalize_cyd_tile_ids(&many).len(), CYD_MAX_TILES);
+        assert!(CYD_DEFAULT_TILES.iter().all(|id| cyd_tile_meta(id).is_some()));
+
+        let j = cmd_cyd_tiles(&[CydTile::new("心跳", "正常", 'g')], false);
+        assert_eq!(j["cmd"], "tiles");
+        assert_eq!(j["t"][0][0], "心跳");
+        assert_eq!(j["t"][0][1], "正常");
+        assert_eq!(j["t"][0][2], "g");
+        assert_eq!(j["sb"], false);
+        assert!(j.to_string().len() < 1000);
+    }
+
+    #[test]
+    fn cyd_seq_dedupe_executes_retries_once_and_expires() {
+        let mut d = CydSeqDedupe::default();
+        let t0 = Instant::now();
+        assert!(d.first_time(100, t0));
+        assert!(!d.first_time(100, t0 + Duration::from_millis(300)));
+        assert!(!d.first_time(100, t0 + Duration::from_millis(2700)));
+        assert!(d.first_time(101, t0 + Duration::from_millis(3000)));
+        // 超過 10 秒視窗後同序號（例如 CYD 重開機撞號）可再次執行
+        assert!(d.first_time(100, t0 + Duration::from_secs(11)));
     }
 }

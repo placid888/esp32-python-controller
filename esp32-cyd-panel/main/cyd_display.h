@@ -57,6 +57,11 @@ esp_err_t cyd_display_init(void);
 bool cyd_display_is_usb_left(void);
 void cyd_display_set_usb_left(bool usb_left, bool save_nvs);
 
+/* ST7789 色階模式 0..CYD_GAMMA_MODES-1（0=面板預設，1=洗白修正，2/3=校正表），自動記憶於 NVS */
+#define CYD_GAMMA_MODES 4
+uint8_t cyd_display_get_gamma(void);
+void cyd_display_set_gamma(uint8_t mode, bool save_nvs);
+
 /* 背光亮度 (5..100%) 與閒置省電管理 */
 uint8_t cyd_display_get_brightness(void);
 void cyd_display_set_brightness(uint8_t pct, bool save_nvs);
@@ -78,8 +83,11 @@ void cyd_draw_card(int x, int y, int w, int h, uint16_t fill, uint16_t border);
 void cyd_draw_crosshair(int cx, int cy, int r, uint16_t color);
 void cyd_blit_pixels(int x, int y, int w, int h, const uint16_t *pixels);
 void cyd_draw_ascii_fallback(int x, int y, const char *str, uint16_t fg, uint16_t bg, uint8_t scale);
+int cyd_band_draw_ascii(uint16_t *band, int band_y0, int x, int y, const char *str,
+                        uint16_t fg, uint8_t scale, int max_w);
 
 /* 共用 320x20 零閃爍分帶合成緩衝區（主介面與螢幕保護共用，零額外記憶體浪費） */
 uint16_t *cyd_display_band_buf(void);
+void cyd_blit_band_rect(const uint16_t *band, int band_y0, int x, int y, int w, int h);
 void cyd_band_fill_rect(uint16_t *band, int band_y0, int x, int y, int w, int h, uint16_t color);
 void cyd_band_draw_card(uint16_t *band, int band_y0, int x, int y, int w, int h, uint16_t fill, uint16_t border);

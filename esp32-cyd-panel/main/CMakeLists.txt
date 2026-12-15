@@ -7,6 +7,7 @@ idf_component_register(
         "cyd_comm.c"
         "cyd_screensaver.c"
         "cyd_ui.c"
+        "cyd_audio.c"
     INCLUDE_DIRS "."
     REQUIRES
         driver

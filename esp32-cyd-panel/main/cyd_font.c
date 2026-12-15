@@ -141,7 +141,12 @@ int cyd_font_measure_utf8(const char *utf8, bool large)
 {
     if (!utf8 || !*utf8) return 0;
     if (!s_ready) {
-        return (int)strlen(utf8) * (large ? 12 : 6);
+        /* 備援 5x7 字型：以「字元數」而非位元組數計算寬度 */
+        int chars = 0;
+        for (const unsigned char *q = (const unsigned char *)utf8; *q; q++) {
+            if ((*q & 0xC0U) != 0x80U) chars++;
+        }
+        return chars * (large ? 12 : 6);
     }
     const font_table_view_t *primary = large ? &s_tbl20 : &s_tbl16;
     int width = 0;
@@ -235,17 +240,87 @@ void cyd_font_draw_in_box(int box_x, int box_y, int box_w, int box_h,
     cyd_font_draw_utf8(tx, ty, utf8, fg, bg, large, box_w - 4);
 }
 
+/* 將單一字元點陣以 alpha 混色疊繪至分帶，只畫在 [0, limit_x) 內 */
+static void blend_glyph_band(uint16_t *band_buf, int band_y0, int band_h, const font_glyph_t *g,
+                             int cur_x, int y, int extra_y, uint16_t fg, int limit_x)
+{
+    if (g->box_w == 0 || g->box_h == 0 || g->data_off == 0 ||
+        g->data_off + ((size_t)g->box_w * g->box_h + 1) / 2 > s_mmap_size) {
+        return;
+    }
+    const uint8_t *bmp = s_mmap_base + g->data_off;
+    int px_idx = 0;
+    for (int row = 0; row < g->box_h; row++) {
+        int sy = y + g->y_off + extra_y + row;
+        if (sy < band_y0 || sy >= band_y0 + band_h) {
+            px_idx += g->box_w;
+            continue;
+        }
+        uint16_t *dst_row = band_buf + (sy - band_y0) * CYD_SCREEN_W;
+        for (int col = 0; col < g->box_w; col++, px_idx++) {
+            int sx = cur_x + g->x_off + col;
+            if (sx >= 0 && sx < limit_x) {
+                uint8_t byte_v = bmp[px_idx >> 1];
+                uint8_t alpha = (px_idx & 1) ? (byte_v & 0x0FU) : (byte_v >> 4);
+                if (alpha > 0) {
+                    dst_row[sx] = cyd_blend565(fg, dst_row[sx], alpha);
+                }
+            }
+        }
+    }
+}
+
+/* 查字：大字號缺字時退回 16px 並下移 2px 垂直置中；仍缺則以 '?' 代替 */
+static const font_glyph_t *lookup_glyph(const font_table_view_t *primary, bool large,
+                                        uint16_t cp, int *extra_y)
+{
+    *extra_y = 0;
+    const font_glyph_t *g = find_glyph(primary, cp);
+    if (!g && large) {
+        g = find_glyph(&s_tbl16, cp);
+        *extra_y = 2;
+    }
+    if (!g) g = find_glyph(&s_tbl16, '?');
+    return g;
+}
+
 int cyd_font_blend_band(uint16_t *band_buf, int band_y0, int band_h,
                         int x, int y, const char *utf8, uint16_t fg, bool large, int max_w)
 {
-    if (!band_buf || !utf8 || !*utf8 || !s_ready || band_h <= 0) return x;
+    if (!band_buf || !utf8 || !*utf8 || band_h <= 0) return x;
+    if (!s_ready) {
+        /* 字庫分區未燒錄：退回 5x7 ASCII，至少看得到英數與提示 */
+        uint8_t scale = large ? 2 : 1;
+        int gy = y + (large ? 2 : 4);
+        if (gy + 8 * scale <= band_y0 || gy >= band_y0 + band_h) return x;
+        return cyd_band_draw_ascii(band_buf, band_y0, x, gy, utf8, fg, scale, max_w);
+    }
     const font_table_view_t *primary = large ? &s_tbl20 : &s_tbl16;
     int line_h = primary->line_height;
-    if (y + line_h <= band_y0 || y >= band_y0 + band_h) {
-        return x;
-    }
     int limit_x = (max_w > 0) ? (x + max_w) : CYD_SCREEN_W;
     if (limit_x > CYD_SCREEN_W) limit_x = CYD_SCREEN_W;
+    /*
+     * 字形點陣實際會超出行高（中文字底部約多 2~3px），判斷是否與本分帶重疊時需預留到 2 倍行高，
+     * 否則文字底部剛好跨進下一條分帶時，那幾排像素會被整段略過（字的下緣被切掉）。
+     * 略過時仍回傳正確的結束 x，讓「標籤＋數值」在每條分帶的排版位置一致。
+     */
+    if (y + line_h * 2 <= band_y0 || y >= band_y0 + band_h) {
+        int w = cyd_font_measure_utf8(utf8, large);
+        return (x + w > limit_x) ? limit_x : x + w;
+    }
+
+    /* 超出寬度時保留「…」的位置，讓使用者看得出文字被截斷 */
+    int text_limit = limit_x;
+    const font_glyph_t *ell = NULL;
+    int ell_extra = 0;
+    if (cyd_font_measure_utf8(utf8, large) > (limit_x - x)) {
+        ell = find_glyph(primary, 0x2026);
+        if (!ell && large) {
+            ell = find_glyph(&s_tbl16, 0x2026);
+            ell_extra = 2;
+        }
+        if (ell) text_limit = limit_x - ((ell->adv_w < 1) ? 1 : ell->adv_w);
+    }
 
     int cur_x = x;
     const char *p = utf8;
@@ -253,40 +328,18 @@ int cyd_font_blend_band(uint16_t *band_buf, int band_y0, int band_h,
         uint32_t cp32 = next_utf8(&p);
         uint16_t cp = (cp32 <= 0xFFFFU) ? (uint16_t)cp32 : (uint16_t)'?';
         int extra_y = 0;
-        const font_glyph_t *g = find_glyph(primary, cp);
-        if (!g && large) {
-            g = find_glyph(&s_tbl16, cp);
-            extra_y = 2;
-        }
-        if (!g) g = find_glyph(&s_tbl16, '?');
+        const font_glyph_t *g = lookup_glyph(primary, large, cp, &extra_y);
         if (!g) continue;
 
         int cell_w = (g->adv_w < 1) ? 1 : g->adv_w;
-        if (cur_x + cell_w > limit_x) break;
-
-        if (g->box_w > 0 && g->box_h > 0 && g->data_off > 0 &&
-            g->data_off + ((size_t)g->box_w * g->box_h + 1) / 2 <= s_mmap_size) {
-            const uint8_t *bmp = s_mmap_base + g->data_off;
-            int px_idx = 0;
-            for (int row = 0; row < g->box_h; row++) {
-                int sy = y + g->y_off + extra_y + row;
-                if (sy < band_y0 || sy >= band_y0 + band_h) {
-                    px_idx += g->box_w;
-                    continue;
-                }
-                uint16_t *dst_row = band_buf + (sy - band_y0) * CYD_SCREEN_W;
-                for (int col = 0; col < g->box_w; col++, px_idx++) {
-                    int sx = cur_x + g->x_off + col;
-                    if (sx >= 0 && sx < limit_x) {
-                        uint8_t byte_v = bmp[px_idx >> 1];
-                        uint8_t alpha = (px_idx & 1) ? (byte_v & 0x0FU) : (byte_v >> 4);
-                        if (alpha > 0) {
-                            dst_row[sx] = cyd_blend565(fg, dst_row[sx], alpha);
-                        }
-                    }
-                }
+        if (cur_x + cell_w > text_limit) {
+            if (ell) {
+                blend_glyph_band(band_buf, band_y0, band_h, ell, cur_x, y, ell_extra, fg, limit_x);
+                cur_x += (ell->adv_w < 1) ? 1 : ell->adv_w;
             }
+            break;
         }
+        blend_glyph_band(band_buf, band_y0, band_h, g, cur_x, y, extra_y, fg, limit_x);
         cur_x += cell_w;
     }
     return cur_x;

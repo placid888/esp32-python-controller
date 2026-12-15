@@ -827,6 +827,28 @@ impl ControllerApp {
                 }
             });
 
+            ui.add_space(4.0);
+            egui::CollapsingHeader::new(
+                RichText::new("📱 CYD 副螢幕偏好（色階／閒置畫面／防誤觸／提示音／配對碼）")
+                    .size(12.0)
+                    .color(Palette::CYAN),
+            )
+            .default_open(false)
+            .show(ui, |ui| {
+                self.render_cyd_prefs_editor(ui);
+            });
+
+            ui.add_space(4.0);
+            egui::CollapsingHeader::new(
+                RichText::new("🧩 CYD 實戰頁顯示項目（自訂右側資訊格，最多 10 格）")
+                    .size(12.0)
+                    .color(Palette::CYAN),
+            )
+            .default_open(true)
+            .show(ui, |ui| {
+                self.render_cyd_tiles_editor(ui);
+            });
+
             if !self.cyd_hint.is_empty() {
                 ui.add_space(2.0);
                 ui.label(RichText::new(&self.cyd_hint).size(11.5).color(Palette::CYAN));
@@ -1425,5 +1447,201 @@ impl ControllerApp {
                 }
             }
         });
+    }
+
+    /// CYD 實戰頁資訊格編輯器：勾選加入、▲▼ 排序、✕ 移除，變更立即存檔並推送到副螢幕
+    pub(crate) fn render_cyd_tiles_editor(&mut self, ui: &mut egui::Ui) {
+        let mut changed = false;
+        let n = self.cyd_tiles.len();
+        let layout_hint = if n == 0 {
+            "未選任何項目：CYD 會顯示原本的心跳／身分／前景與結算卡片".to_owned()
+        } else {
+            let rows_cap = if self.cyd_scene_buttons { 4 } else { 5 };
+            if n <= rows_cap {
+                format!("已選 {} / {} 格 · 單欄寬格（字數多也放得下）", n, cyd_panel::CYD_MAX_TILES)
+            } else {
+                format!("已選 {} / {} 格 · 自動改為雙欄（每格約 5～6 個中文字）", n, cyd_panel::CYD_MAX_TILES)
+            }
+        };
+        ui.label(RichText::new(layout_hint).size(11.5).color(Palette::FG_MUTED));
+        ui.add_space(4.0);
+
+        // 已選項目（顯示順序 = 副螢幕由左到右、由上到下）
+        let mut move_up: Option<usize> = None;
+        let mut move_down: Option<usize> = None;
+        let mut remove: Option<usize> = None;
+        for (i, id) in self.cyd_tiles.iter().enumerate() {
+            let Some((name, short, desc)) = cyd_panel::cyd_tile_meta(id) else {
+                continue;
+            };
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("{:>2}.", i + 1)).size(12.0).color(Palette::FG_MUTED));
+                ui.label(RichText::new(name).size(12.5).strong().color(Palette::FG))
+                    .on_hover_text(desc);
+                ui.label(RichText::new(format!("（螢幕標籤：{}）", short)).size(11.0).color(Palette::FG_MUTED));
+                if ui.add_enabled(i > 0, egui::Button::new("▲").small()).clicked() {
+                    move_up = Some(i);
+                }
+                if ui.add_enabled(i + 1 < n, egui::Button::new("▼").small()).clicked() {
+                    move_down = Some(i);
+                }
+                if ui.small_button("✕").on_hover_text("移除此項目").clicked() {
+                    remove = Some(i);
+                }
+            });
+        }
+        if let Some(i) = move_up {
+            self.cyd_tiles.swap(i, i - 1);
+            changed = true;
+        }
+        if let Some(i) = move_down {
+            self.cyd_tiles.swap(i, i + 1);
+            changed = true;
+        }
+        if let Some(i) = remove {
+            self.cyd_tiles.remove(i);
+            changed = true;
+        }
+
+        // 可加入的項目
+        ui.add_space(4.0);
+        ui.label(RichText::new("點選加入：").size(12.0).color(Palette::FG_MUTED));
+        let full = self.cyd_tiles.len() >= cyd_panel::CYD_MAX_TILES;
+        ui.horizontal_wrapped(|ui| {
+            for (id, name, _short, desc) in cyd_panel::CYD_TILE_CATALOG {
+                if self.cyd_tiles.iter().any(|x| x == id) {
+                    continue;
+                }
+                if ui
+                    .add_enabled(!full, egui::Button::new(format!("＋ {}", name)).small())
+                    .on_hover_text(*desc)
+                    .clicked()
+                {
+                    self.cyd_tiles.push((*id).to_owned());
+                    changed = true;
+                }
+            }
+        });
+
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .checkbox(&mut self.cyd_scene_buttons, "顯示「單刷／副本／木樁」場景切換鈕")
+                .on_hover_text("關閉後右側資訊格可多出一列（最多 10 格）")
+                .changed()
+            {
+                changed = true;
+            }
+            if ui.button("↺ 恢復預設項目").clicked() {
+                self.cyd_tiles = cyd_panel::default_cyd_tile_ids();
+                self.cyd_scene_buttons = true;
+                changed = true;
+            }
+            if ui.button("清空（用原本版面）").clicked() {
+                self.cyd_tiles.clear();
+                changed = true;
+            }
+        });
+
+        if changed {
+            self.cyd_tiles = cyd_panel::normalize_cyd_tile_ids(&self.cyd_tiles);
+            self.save_ui_prefs();
+        }
+    }
+
+    /// CYD 副螢幕偏好：變更立即存檔並推送（未連線時下次連線自動套用）
+    pub(crate) fn render_cyd_prefs_editor(&mut self, ui: &mut egui::Ui) {
+        let mut cfg_changed = false;
+
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("色階模式：").size(12.0).color(Palette::FG_MUTED));
+            for g in 0..4u8 {
+                if pill_choice(ui, self.cyd_gamma == g, &format!("{}", g)).clicked() && self.cyd_gamma != g {
+                    self.cyd_gamma = g;
+                    self.push_cyd_gamma();
+                }
+            }
+            ui.label(
+                RichText::new("（字太淡、洗白時逐一試試；副螢幕「系統」頁也能切換）")
+                    .size(11.0)
+                    .color(Palette::FG_MUTED),
+            );
+        });
+
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("閒置畫面：").size(12.0).color(Palette::FG_MUTED));
+            for (i, lbl) in cyd_panel::CYD_IDLE_SCREEN_LABELS.iter().enumerate() {
+                let i = i as u8;
+                if pill_choice(ui, self.cyd_idle_screen == i, lbl).clicked() && self.cyd_idle_screen != i {
+                    self.cyd_idle_screen = i;
+                    cfg_changed = true;
+                }
+            }
+        });
+        ui.label(
+            RichText::new("閒置秒數沿用「LCD 電源」的螢幕保護／休眠設定；戰鬥或釣魚中不會切換。")
+                .size(11.0)
+                .color(Palette::FG_MUTED),
+        );
+
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .checkbox(&mut self.cyd_longpress, "防誤觸：未戰鬥時「啟動」需長按 0.5 秒")
+                .on_hover_text("停止戰鬥與緊急停止仍然點一下就生效")
+                .changed()
+            {
+                cfg_changed = true;
+            }
+        });
+
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .checkbox(&mut self.cyd_sound, "提示音")
+                .on_hover_text("需在 CYD 背面 P4 喇叭座接上小喇叭；失聯、身分不符、急停送達、釣魚上鉤會發出提示音")
+                .changed()
+            {
+                cfg_changed = true;
+            }
+            ui.add_enabled_ui(self.cyd_sound, |ui| {
+                let resp = ui.add(egui::Slider::new(&mut self.cyd_volume, 0..=100).text("音量"));
+                if resp.drag_stopped() || (resp.changed() && !resp.dragged()) {
+                    cfg_changed = true;
+                }
+            });
+        });
+
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("Wi-Fi 配對碼：").size(12.0).color(Palette::FG_MUTED));
+            let resp = ui.add(
+                egui::TextEdit::singleline(&mut self.cyd_pair)
+                    .hint_text("6 位數")
+                    .char_limit(6)
+                    .desired_width(70.0),
+            );
+            if resp.changed() {
+                self.cyd_pair.retain(|c| c.is_ascii_digit());
+                if self.cyd_pair.len() == 6 || self.cyd_pair.is_empty() {
+                    self.cyd_client.set_pair_key(&self.cyd_pair);
+                    self.save_ui_prefs();
+                }
+            }
+            let (txt, col) = if self.cyd_pair.len() == 6 {
+                ("✓ 已設定", Palette::GREEN)
+            } else {
+                ("未設定：Wi-Fi 封包會被副螢幕拒收", Palette::GOLD)
+            };
+            ui.label(RichText::new(txt).size(11.5).color(col));
+        });
+        ui.label(
+            RichText::new("用 USB 連線時會自動取得；只用 Wi-Fi 時，到副螢幕「系統 → 診斷資訊」查看並填入。")
+                .size(11.0)
+                .color(Palette::FG_MUTED),
+        );
+
+        if cfg_changed {
+            self.save_ui_prefs();
+            self.push_cyd_cfg();
+        }
     }
 }

@@ -31,7 +31,14 @@ static const char *TAG = "CYD_DISP";
 #define DISP_NVS_NS     "cyd_disp"
 
 static esp_lcd_panel_handle_t s_panel = NULL;
-static uint16_t *s_dma_buf = NULL;
+static esp_lcd_panel_io_handle_t s_io = NULL;
+static uint8_t s_gamma_mode = 0;        /* 預設模式 0：實機比較後最清楚 */
+/* 雙 DMA 緩衝輪替（ping-pong）：CPU 合成下一條分帶的同時，上一條仍在 SPI DMA 傳輸 */
+#define DMA_BUF_COUNT   2
+static uint16_t *s_dma_bufs[DMA_BUF_COUNT] = {NULL};
+static int s_dma_next = 0;
+static int s_dma_inflight = 0;
+static void dma_flush_locked(void);
 static uint16_t s_shared_band[CYD_SCREEN_W * CYD_BAND_H];
 static SemaphoreHandle_t s_dma_sem = NULL;
 static SemaphoreHandle_t s_spi_lock = NULL;
@@ -76,7 +83,7 @@ static bool IRAM_ATTR on_color_trans_done(esp_lcd_panel_io_handle_t io,
     (void)io; (void)edata; (void)ctx;
     BaseType_t wake = pdFALSE;
     if (s_dma_sem) {
-        xSemaphoreGiveFromISR(s_dma_sem, &wake);
+        xSemaphoreGiveFromISR(s_dma_sem, &wake); /* 計數號誌：每完成一筆傳輸 +1 */
     }
     return wake == pdTRUE;
 }
@@ -102,13 +109,44 @@ static void apply_panel_orientation(bool usb_left)
     }
 }
 
+/*
+ * ST7789 色階（gamma）模式：解決 CYD 2USB 面板畫面洗白、暗色變亮青、細筆畫消失的問題
+ *   0 = 不送任何 gamma 指令（面板上電預設，即舊版韌體行為）
+ *   1 = CYD 社群洗白修正：GAMSET 0x26 先切曲線 2 再切回曲線 1，強制面板重新套用 G2.2
+ *   2 = 模式 1 + 常用 ST7789 正／負 gamma 校正表（TFT_eSPI 初始化表）
+ *   3 = 模式 1 + 高對比 ST7789 gamma 校正表（Waveshare ST7789 初始化表）
+ */
+static const uint8_t s_gamma_pos[2][14] = {
+    { 0xD0, 0x00, 0x02, 0x07, 0x0A, 0x28, 0x32, 0x44, 0x42, 0x06, 0x0E, 0x12, 0x14, 0x17 },
+    { 0xD0, 0x04, 0x0D, 0x11, 0x13, 0x2B, 0x3F, 0x54, 0x4C, 0x18, 0x0D, 0x0B, 0x1F, 0x23 },
+};
+static const uint8_t s_gamma_neg[2][14] = {
+    { 0xD0, 0x00, 0x02, 0x07, 0x0A, 0x28, 0x31, 0x54, 0x47, 0x0E, 0x1C, 0x17, 0x1B, 0x1E },
+    { 0xD0, 0x04, 0x0C, 0x11, 0x13, 0x2C, 0x3F, 0x44, 0x51, 0x2F, 0x1F, 0x1F, 0x20, 0x23 },
+};
+
+static void apply_gamma_locked(uint8_t mode)
+{
+    if (!s_io || mode == 0) return;
+    uint8_t curve = 0x02;
+    esp_lcd_panel_io_tx_param(s_io, 0x26, &curve, 1);  /* GAMSET：曲線 2 */
+    vTaskDelay(pdMS_TO_TICKS(120));
+    curve = 0x01;
+    esp_lcd_panel_io_tx_param(s_io, 0x26, &curve, 1);  /* GAMSET：切回曲線 1 (G2.2) */
+    if (mode >= 2 && mode <= 3) {
+        esp_lcd_panel_io_tx_param(s_io, 0xE0, s_gamma_pos[mode - 2], 14); /* PVGAMCTRL */
+        esp_lcd_panel_io_tx_param(s_io, 0xE1, s_gamma_neg[mode - 2], 14); /* NVGAMCTRL */
+    }
+}
+
 static void load_disp_nvs(void)
 {
     nvs_handle_t h;
     if (nvs_open(DISP_NVS_NS, NVS_READONLY, &h) == ESP_OK) {
-        uint8_t ul = 1, br = 85;
+        uint8_t ul = 1, br = 85, gm = 1;
         if (nvs_get_u8(h, "usb_left", &ul) == ESP_OK) s_usb_left = (ul != 0);
         if (nvs_get_u8(h, "bright", &br) == ESP_OK && br >= 5 && br <= 100) s_user_brightness = br;
+        if (nvs_get_u8(h, "gamma", &gm) == ESP_OK && gm < CYD_GAMMA_MODES) s_gamma_mode = gm;
         nvs_close(h);
     }
 }
@@ -119,6 +157,7 @@ static void save_disp_nvs(void)
     if (nvs_open(DISP_NVS_NS, NVS_READWRITE, &h) == ESP_OK) {
         nvs_set_u8(h, "usb_left", s_usb_left ? 1 : 0);
         nvs_set_u8(h, "bright", s_user_brightness);
+        nvs_set_u8(h, "gamma", s_gamma_mode);
         nvs_commit(h);
         nvs_close(h);
     }
@@ -161,10 +200,12 @@ esp_err_t cyd_display_init(void)
     };
     ESP_ERROR_CHECK(ledc_channel_config(&ccfg));
 
-    s_dma_sem = xSemaphoreCreateBinary();
+    s_dma_sem = xSemaphoreCreateCounting(16, 0);
     s_spi_lock = xSemaphoreCreateMutex();
-    s_dma_buf = heap_caps_malloc(DMA_BUF_PIXELS * sizeof(uint16_t), MALLOC_CAP_DMA);
-    if (!s_dma_sem || !s_spi_lock || !s_dma_buf) {
+    for (int i = 0; i < DMA_BUF_COUNT; i++) {
+        s_dma_bufs[i] = heap_caps_malloc(DMA_BUF_PIXELS * sizeof(uint16_t), MALLOC_CAP_DMA);
+    }
+    if (!s_dma_sem || !s_spi_lock || !s_dma_bufs[0] || !s_dma_bufs[1]) {
         ESP_LOGE(TAG, "DMA 緩衝配置失敗");
         return ESP_ERR_NO_MEM;
     }
@@ -179,30 +220,31 @@ esp_err_t cyd_display_init(void)
     };
     ESP_ERROR_CHECK(spi_bus_initialize(CYD_TFT_SPI_HOST, &buscfg, SPI_DMA_CH_AUTO));
 
-    esp_lcd_panel_io_handle_t io_handle = NULL;
     esp_lcd_panel_io_spi_config_t iocfg = {
         .dc_gpio_num = CYD_TFT_PIN_DC,
         .cs_gpio_num = CYD_TFT_PIN_CS,
-        .pclk_hz = 26 * 1000 * 1000,
+        .pclk_hz = 40 * 1000 * 1000, /* HSPI 原生 IO_MUX 腳位，40MHz 穩定（原 26MHz） */
         .lcd_cmd_bits = 8,
         .lcd_param_bits = 8,
         .spi_mode = 0,
         .trans_queue_depth = 10,
         .on_color_trans_done = on_color_trans_done,
     };
-    ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)CYD_TFT_SPI_HOST, &iocfg, &io_handle));
+    ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)CYD_TFT_SPI_HOST, &iocfg, &s_io));
 
     esp_lcd_panel_dev_config_t pcfg = {
         .reset_gpio_num = CYD_TFT_PIN_RST,
         .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_BGR,
         .bits_per_pixel = 16,
     };
-    ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(io_handle, &pcfg, &s_panel));
+    ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(s_io, &pcfg, &s_panel));
     ESP_ERROR_CHECK(esp_lcd_panel_reset(s_panel));
     ESP_ERROR_CHECK(esp_lcd_panel_init(s_panel));
     ESP_ERROR_CHECK(esp_lcd_panel_invert_color(s_panel, false));
 
     apply_panel_orientation(s_usb_left);
+    apply_gamma_locked(s_gamma_mode);
+    ESP_LOGI(TAG, "ST7789 色階模式 %u", (unsigned)s_gamma_mode);
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(s_panel, true));
 
     cyd_fill_rect(0, 0, CYD_SCREEN_W, CYD_SCREEN_H, COL_BG_APP);
@@ -219,8 +261,31 @@ void cyd_display_set_usb_left(bool usb_left, bool save_nvs)
 {
     s_usb_left = usb_left;
     if (s_spi_lock) xSemaphoreTake(s_spi_lock, portMAX_DELAY);
+    dma_flush_locked();
     apply_panel_orientation(usb_left);
     if (s_spi_lock) xSemaphoreGive(s_spi_lock);
+    if (save_nvs) save_disp_nvs();
+}
+
+uint8_t cyd_display_get_gamma(void)
+{
+    return s_gamma_mode;
+}
+
+void cyd_display_set_gamma(uint8_t mode, bool save_nvs)
+{
+    if (mode >= CYD_GAMMA_MODES || !s_panel) return;
+    s_gamma_mode = mode;
+    /* 先軟體重置面板回到上電預設 gamma，再套用新模式，確保模式之間切換不殘留舊校正表 */
+    xSemaphoreTake(s_spi_lock, portMAX_DELAY);
+    dma_flush_locked();
+    esp_lcd_panel_reset(s_panel);
+    esp_lcd_panel_init(s_panel);
+    esp_lcd_panel_invert_color(s_panel, false);
+    apply_panel_orientation(s_usb_left);
+    apply_gamma_locked(mode);
+    esp_lcd_panel_disp_on_off(s_panel, true);
+    xSemaphoreGive(s_spi_lock);
     if (save_nvs) save_disp_nvs();
 }
 
@@ -286,15 +351,38 @@ void cyd_display_set_rgb(bool r_on, bool g_on, bool b_on)
     gpio_set_level(CYD_RGB_PIN_B, b_on ? 0 : 1);
 }
 
-static void draw_sync_locked(int x0, int y0, int x1, int y1, const uint16_t *data)
+/* 等待最舊的一筆 DMA 傳輸完成（傳輸依序完成）；逾時代表 SPI 異常，記錄後放行避免整機卡死 */
+static void dma_wait_one_locked(void)
 {
-    esp_lcd_panel_draw_bitmap(s_panel, x0, y0, x1, y1, data);
-    xSemaphoreTake(s_dma_sem, pdMS_TO_TICKS(100));
+    if (s_dma_inflight <= 0) return;
+    if (xSemaphoreTake(s_dma_sem, pdMS_TO_TICKS(1000)) != pdTRUE) {
+        ESP_LOGE(TAG, "SPI DMA 傳輸逾時（in-flight=%d）", s_dma_inflight);
+    }
+    s_dma_inflight--;
+}
+
+static void dma_flush_locked(void)
+{
+    while (s_dma_inflight > 0) dma_wait_one_locked();
+}
+
+/* 取得一塊可安全寫入的 DMA 緩衝：最多 1 筆傳輸在途時，另一塊必定已空出 */
+static uint16_t *dma_acquire_locked(void)
+{
+    while (s_dma_inflight >= DMA_BUF_COUNT) dma_wait_one_locked();
+    return s_dma_bufs[s_dma_next];
+}
+
+static void dma_submit_locked(int x0, int y0, int x1, int y1, const uint16_t *data)
+{
+    if (esp_lcd_panel_draw_bitmap(s_panel, x0, y0, x1, y1, data) == ESP_OK) {
+        s_dma_inflight++;
+    }
 }
 
 void cyd_fill_rect(int x, int y, int w, int h, uint16_t color)
 {
-    if (!s_panel || !s_dma_buf || w <= 0 || h <= 0) return;
+    if (!s_panel || !s_dma_bufs[0] || w <= 0 || h <= 0) return;
     int x0 = (x < 0) ? 0 : x;
     int y0 = (y < 0) ? 0 : y;
     int x1 = (x + w > CYD_SCREEN_W) ? CYD_SCREEN_W : (x + w);
@@ -307,12 +395,16 @@ void cyd_fill_rect(int x, int y, int w, int h, uint16_t color)
     int chunk_h = (y1 - y0 < max_lines) ? (y1 - y0) : max_lines;
 
     xSemaphoreTake(s_spi_lock, portMAX_DELAY);
+    uint16_t *buf = dma_acquire_locked();
     int count = rw * chunk_h;
-    for (int i = 0; i < count; i++) s_dma_buf[i] = color;
+    for (int i = 0; i < count; i++) buf[i] = color;
+    /* 同一塊緩衝內容固定，可連續送出多段；限制在途筆數避免塞滿傳輸佇列 */
     for (int cy = y0; cy < y1; cy += max_lines) {
         int cy_end = (cy + max_lines < y1) ? (cy + max_lines) : y1;
-        draw_sync_locked(x0, cy, x1, cy_end, s_dma_buf);
+        while (s_dma_inflight >= DMA_BUF_COUNT) dma_wait_one_locked();
+        dma_submit_locked(x0, cy, x1, cy_end, buf);
     }
+    s_dma_next = (s_dma_next + 1) % DMA_BUF_COUNT;
     xSemaphoreGive(s_spi_lock);
 }
 
@@ -338,14 +430,36 @@ void cyd_draw_crosshair(int cx, int cy, int r, uint16_t color)
 
 void cyd_blit_pixels(int x, int y, int w, int h, const uint16_t *pixels)
 {
-    if (!s_panel || !s_dma_buf || !pixels || w <= 0 || h <= 0) return;
+    if (!s_panel || !s_dma_bufs[0] || !pixels || w <= 0 || h <= 0) return;
     if (x < 0 || y < 0 || x + w > CYD_SCREEN_W || y + h > CYD_SCREEN_H) return;
     int total = w * h;
     if (total > DMA_BUF_PIXELS) return;
 
     xSemaphoreTake(s_spi_lock, portMAX_DELAY);
-    memcpy(s_dma_buf, pixels, (size_t)total * sizeof(uint16_t));
-    draw_sync_locked(x, y, x + w, y + h, s_dma_buf);
+    uint16_t *buf = dma_acquire_locked();
+    memcpy(buf, pixels, (size_t)total * sizeof(uint16_t));
+    dma_submit_locked(x, y, x + w, y + h, buf);
+    s_dma_next = (s_dma_next + 1) % DMA_BUF_COUNT;
+    xSemaphoreGive(s_spi_lock);
+}
+
+/* 從 320 寬的分帶緩衝區擷取子矩形（band 列距固定 CYD_SCREEN_W）送出，供局部重繪只傳變動區塊 */
+void cyd_blit_band_rect(const uint16_t *band, int band_y0, int x, int y, int w, int h)
+{
+    if (!s_panel || !s_dma_bufs[0] || !band || w <= 0 || h <= 0) return;
+    if (x < 0) { w += x; x = 0; }
+    if (x + w > CYD_SCREEN_W) w = CYD_SCREEN_W - x;
+    if (y < band_y0) { h -= band_y0 - y; y = band_y0; }
+    if (y + h > band_y0 + CYD_BAND_H) h = band_y0 + CYD_BAND_H - y;
+    if (w <= 0 || h <= 0) return;
+
+    xSemaphoreTake(s_spi_lock, portMAX_DELAY);
+    uint16_t *buf = dma_acquire_locked();
+    for (int r = 0; r < h; r++) {
+        memcpy(buf + r * w, band + (y - band_y0 + r) * CYD_SCREEN_W + x, (size_t)w * sizeof(uint16_t));
+    }
+    dma_submit_locked(x, y, x + w, y + h, buf);
+    s_dma_next = (s_dma_next + 1) % DMA_BUF_COUNT;
     xSemaphoreGive(s_spi_lock);
 }
 
@@ -379,6 +493,37 @@ void cyd_band_draw_card(uint16_t *band, int band_y0, int x, int y, int w, int h,
     cyd_band_fill_rect(band, band_y0, x, y + h - 1, w, 1, border);
     cyd_band_fill_rect(band, band_y0, x, y, 1, h, border);
     cyd_band_fill_rect(band, band_y0, x + w - 1, y, 1, h, border);
+}
+
+/* 字庫分區未燒錄時的分帶備援：以 5x7 ASCII 疊繪（多位元組 UTF-8 字元以 '?' 代替） */
+int cyd_band_draw_ascii(uint16_t *band, int band_y0, int x, int y, const char *str,
+                        uint16_t fg, uint8_t scale, int max_w)
+{
+    if (!band || !str || scale == 0) return x;
+    int limit_x = (max_w > 0) ? (x + max_w) : CYD_SCREEN_W;
+    if (limit_x > CYD_SCREEN_W) limit_x = CYD_SCREEN_W;
+    int cx = x;
+    const unsigned char *p = (const unsigned char *)str;
+    while (*p) {
+        unsigned char ch = *p++;
+        if (ch >= 0x80) {
+            while ((*p & 0xC0U) == 0x80U) p++; /* 跳過 UTF-8 後續位元組 */
+            ch = '?';
+        }
+        if (ch < 0x20 || ch > 0x7E) ch = '?';
+        int gw = 6 * scale;
+        if (cx + gw > limit_x) break;
+        const uint8_t *glyph = s_ascii5x7[ch - 0x20];
+        for (int col = 0; col < 5; col++) {
+            for (int row = 0; row < 7; row++) {
+                if (glyph[col] & (1U << row)) {
+                    cyd_band_fill_rect(band, band_y0, cx + col * scale, y + row * scale, scale, scale, fg);
+                }
+            }
+        }
+        cx += gw;
+    }
+    return cx;
 }
 
 void cyd_draw_ascii_fallback(int x, int y, const char *str, uint16_t fg, uint16_t bg, uint8_t scale)

@@ -15,6 +15,7 @@
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_mac.h"
+#include "esp_random.h"
 #include "esp_netif.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
@@ -35,6 +36,10 @@ static char s_ssid[33] = {0};
 static char s_pass[65] = {0};
 static char s_ip[20] = "0.0.0.0";
 static char s_ap_ssid[33] = {0};
+static char s_ap_pass[12] = {0};      /* 每次開機隨機 8 位數，只顯示在 CYD 系統頁（需實體在場才看得到） */
+static esp_timer_handle_t s_reconnect_timer = NULL;
+static volatile bool s_scan_busy = false;
+static volatile bool s_scan_done = false;
 
 static int s_udp_sock = -1;
 static struct sockaddr_in s_last_udp_peer = {0};
@@ -43,6 +48,80 @@ static int64_t s_last_usb_rx_us = 0;
 static int64_t s_last_udp_rx_us = 0;
 static uint32_t s_sta_fail_cnt = 0;
 static httpd_handle_t s_httpd = NULL;
+
+/* UDP 配對碼：6 位數存於 NVS，區網封包需帶 "k":"配對碼" 才會被處理（探索 ping 除外） */
+static char s_pair[8] = {0};
+static char s_pair_needle[20] = {0};
+
+/* 診斷計數 */
+static volatile uint32_t s_cnt_usb_rx = 0;
+static volatile uint32_t s_cnt_udp_rx = 0;
+static volatile uint32_t s_cnt_udp_reject = 0;
+
+static void send_pong_reply(bool to_usb, const struct sockaddr_in *peer);
+
+static void pair_set_locked(const char *code)
+{
+    strncpy(s_pair, code, sizeof(s_pair) - 1);
+    s_pair[sizeof(s_pair) - 1] = '\0';
+    snprintf(s_pair_needle, sizeof(s_pair_needle), "\"k\":\"%s\"", s_pair);
+}
+
+static void pair_generate_and_save(void)
+{
+    char code[8];
+    snprintf(code, sizeof(code), "%06lu", (unsigned long)(esp_random() % 1000000UL));
+    pair_set_locked(code);
+    nvs_handle_t h;
+    if (nvs_open(WIFI_NVS_NS, NVS_READWRITE, &h) == ESP_OK) {
+        nvs_set_str(h, "pair", s_pair);
+        nvs_commit(h);
+        nvs_close(h);
+    }
+}
+
+static void pair_load(void)
+{
+    nvs_handle_t h;
+    char code[8] = {0};
+    size_t len = sizeof(code);
+    if (nvs_open(WIFI_NVS_NS, NVS_READONLY, &h) == ESP_OK) {
+        if (nvs_get_str(h, "pair", code, &len) != ESP_OK) code[0] = '\0';
+        nvs_close(h);
+    }
+    if (strlen(code) == 6) {
+        pair_set_locked(code);
+    } else {
+        pair_generate_and_save();
+    }
+}
+
+void cyd_comm_get_pair(char *out, size_t cap)
+{
+    if (!out || cap == 0) return;
+    strncpy(out, s_pair, cap - 1);
+    out[cap - 1] = '\0';
+}
+
+void cyd_comm_reset_pair(void)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    pair_generate_and_save();
+    s_has_udp_peer = false; /* 舊配對的主控台失去事件回傳資格 */
+    bool usb_live = s_last_usb_rx_us > 0 && (esp_timer_get_time() - s_last_usb_rx_us) < LINK_ALIVE_US;
+    xSemaphoreGive(s_lock);
+    if (usb_live) {
+        send_pong_reply(true, NULL); /* USB 連著時立即把新配對碼回報給主控台 */
+    }
+}
+
+void cyd_comm_get_diag(cyd_comm_diag_t *out)
+{
+    if (!out) return;
+    out->usb_rx = s_cnt_usb_rx;
+    out->udp_rx = s_cnt_udp_rx;
+    out->udp_reject = s_cnt_udp_reject;
+}
 
 static bool load_wifi_nvs(void)
 {
@@ -119,12 +198,16 @@ static void start_ap_portal_if_needed(void)
     uint8_t mac[6] = {0};
     esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
     snprintf(s_ap_ssid, sizeof(s_ap_ssid), "CYD-HUD-%02X%02X", mac[4], mac[5]);
+    if (s_ap_pass[0] == '\0') {
+        snprintf(s_ap_pass, sizeof(s_ap_pass), "%08lu", (unsigned long)(esp_random() % 100000000UL));
+    }
 
     wifi_config_t ap_cfg = {0};
     strncpy((char *)ap_cfg.ap.ssid, s_ap_ssid, sizeof(ap_cfg.ap.ssid) - 1);
     ap_cfg.ap.ssid_len = (uint8_t)strlen(s_ap_ssid);
+    strncpy((char *)ap_cfg.ap.password, s_ap_pass, sizeof(ap_cfg.ap.password) - 1);
     ap_cfg.ap.max_connection = 2;
-    ap_cfg.ap.authmode = WIFI_AUTH_OPEN;
+    ap_cfg.ap.authmode = WIFI_AUTH_WPA2_PSK; /* 不再開放熱點：密碼顯示於 CYD 系統頁 */
 
     esp_wifi_set_mode(WIFI_MODE_APSTA);
     esp_wifi_set_config(WIFI_IF_AP, &ap_cfg);
@@ -139,7 +222,39 @@ static void start_ap_portal_if_needed(void)
             httpd_register_uri_handler(s_httpd, &u_save);
         }
     }
-    ESP_LOGI(TAG, "已開啟離線配網熱點：%s (http://192.168.4.1)", s_ap_ssid);
+    ESP_LOGW(TAG, "已開啟配網熱點：%s (http://192.168.4.1)，密碼見 CYD 系統頁", s_ap_ssid);
+}
+
+/* 連上家用 Wi-Fi 後立即關閉配網熱點與網頁，避免旁人經由熱點或區網改寫 Wi-Fi 設定 */
+static void stop_ap_portal(void)
+{
+    if (!s_ap_mode) return;
+    if (s_httpd) {
+        httpd_stop(s_httpd);
+        s_httpd = NULL;
+    }
+    esp_wifi_set_mode(WIFI_MODE_STA);
+    s_ap_mode = false;
+    ESP_LOGW(TAG, "已連上 Wi-Fi，關閉配網熱點");
+}
+
+static void reconnect_timer_cb(void *arg)
+{
+    (void)arg;
+    if (!s_scan_busy) {
+        esp_wifi_connect();
+    }
+}
+
+/* 斷線重連採指數退避：1s → 2s → 4s … 上限 30 秒，避免連續重試干擾熱點與掃描 */
+static void schedule_reconnect(void)
+{
+    if (!s_reconnect_timer) return;
+    uint32_t n = s_sta_fail_cnt;
+    uint64_t delay_ms = (n >= 6) ? 30000ULL : (1000ULL << (n > 0 ? n - 1 : 0));
+    if (delay_ms > 30000ULL) delay_ms = 30000ULL;
+    esp_timer_stop(s_reconnect_timer);
+    esp_timer_start_once(s_reconnect_timer, delay_ms * 1000ULL);
 }
 
 static void apply_sta_connect(void)
@@ -171,8 +286,11 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, voi
             start_ap_portal_if_needed();
         }
         if (s_ssid[0] != '\0') {
-            esp_wifi_connect();
+            schedule_reconnect();
         }
+    } else if (base == WIFI_EVENT && id == WIFI_EVENT_SCAN_DONE) {
+        s_scan_done = true;
+        s_scan_busy = false;
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *ev = (ip_event_got_ip_t *)data;
         xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -180,14 +298,24 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, voi
         s_wifi_ok = true;
         s_sta_fail_cnt = 0;
         xSemaphoreGive(s_lock);
-        ESP_LOGI(TAG, "Wi-Fi 已連線 IP: %s", s_ip);
+        ESP_LOGW(TAG, "Wi-Fi 已連線 IP: %s", s_ip);
+        stop_ap_portal();
     }
 }
 
 static void send_usb_line(const char *json_line)
 {
-    uart_write_bytes(UART_NUM_0, json_line, strlen(json_line));
-    uart_write_bytes(UART_NUM_0, "\n", 1);
+    /* 整行（含換行）單次寫出，避免其他任務的日誌插入 JSON 行中間 */
+    char buf[256];
+    size_t n = strlen(json_line);
+    if (n + 1 < sizeof(buf)) {
+        memcpy(buf, json_line, n);
+        buf[n] = '\n';
+        uart_write_bytes(UART_NUM_0, buf, n + 1);
+    } else {
+        uart_write_bytes(UART_NUM_0, json_line, n);
+        uart_write_bytes(UART_NUM_0, "\n", 1);
+    }
 }
 
 void cyd_comm_send_reply_raw(const char *json_line, bool to_usb, const struct sockaddr_in *udp_peer)
@@ -200,46 +328,77 @@ void cyd_comm_send_reply_raw(const char *json_line, bool to_usb, const struct so
     }
 }
 
-void cyd_comm_send_event(const char *event_name, const char *val_opt)
+/* 將字串跳脫為合法 JSON 字串內容（處理 " \\ 與控制字元） */
+static void json_escape(char *dst, size_t cap, const char *src)
 {
-    char buf[160];
+    size_t di = 0;
+    for (const unsigned char *p = (const unsigned char *)src; *p && di + 7 < cap; p++) {
+        if (*p == '"' || *p == '\\') {
+            dst[di++] = '\\';
+            dst[di++] = (char)*p;
+        } else if (*p < 0x20) {
+            di += (size_t)snprintf(dst + di, cap - di, "\\u%04x", *p);
+        } else {
+            dst[di++] = (char)*p;
+        }
+    }
+    dst[di] = '\0';
+}
+
+void cyd_comm_send_event_seq(const char *event_name, const char *val_opt, uint32_t seq)
+{
+    char buf[200];
+    char seq_part[24] = {0};
+    if (seq) snprintf(seq_part, sizeof(seq_part), ",\"seq\":%lu", (unsigned long)seq);
     if (val_opt && val_opt[0]) {
-        snprintf(buf, sizeof(buf), "{\"cyd_event\":\"%s\",\"val\":\"%s\"}", event_name, val_opt);
+        char esc[96];
+        json_escape(esc, sizeof(esc), val_opt);
+        snprintf(buf, sizeof(buf), "{\"cyd_event\":\"%s\",\"val\":\"%s\"%s}", event_name, esc, seq_part);
     } else {
-        snprintf(buf, sizeof(buf), "{\"cyd_event\":\"%s\"}", event_name);
+        snprintf(buf, sizeof(buf), "{\"cyd_event\":\"%s\"%s}", event_name, seq_part);
     }
 
     int64_t now = esp_timer_get_time();
+    xSemaphoreTake(s_lock, portMAX_DELAY);
     bool usb_live = (s_last_usb_rx_us > 0 && (now - s_last_usb_rx_us) < LINK_ALIVE_US * 3);
     bool udp_live = (s_has_udp_peer && s_udp_sock >= 0);
+    struct sockaddr_in peer = s_last_udp_peer;
+    xSemaphoreGive(s_lock);
 
     /* 若 USB 有連就送 USB；若 UDP 有對端也同步送 UDP（或兩邊哪邊通就走哪邊） */
     if (usb_live || !udp_live) {
         send_usb_line(buf);
     }
     if (udp_live) {
-        struct sockaddr_in peer;
-        xSemaphoreTake(s_lock, portMAX_DELAY);
-        peer = s_last_udp_peer;
-        xSemaphoreGive(s_lock);
         sendto(s_udp_sock, buf, strlen(buf), 0, (const struct sockaddr *)&peer, sizeof(peer));
     }
+}
+
+void cyd_comm_send_event(const char *event_name, const char *val_opt)
+{
+    cyd_comm_send_event_seq(event_name, val_opt, 0);
 }
 
 static void send_pong_reply(bool to_usb, const struct sockaddr_in *peer)
 {
     char ip_copy[20];
+    char pair_part[32] = {0};
     xSemaphoreTake(s_lock, portMAX_DELAY);
     strncpy(ip_copy, s_ip, sizeof(ip_copy));
+    if (to_usb) {
+        /* 配對碼只經 USB 有線回報，區網探索封包拿不到 */
+        snprintf(pair_part, sizeof(pair_part), ",\"pair\":\"%s\"", s_pair);
+    }
     xSemaphoreGive(s_lock);
 
-    char reply[220];
+    char reply[260];
     snprintf(reply, sizeof(reply),
-             "{\"cyd_ack\":\"pong\",\"device\":\"ESP32-CYD-2432S028\",\"ver\":\"1.0\","
-             "\"ip\":\"%s\",\"port\":%d,\"usb_left\":%s,\"bright\":%u}",
+             "{\"cyd_ack\":\"pong\",\"device\":\"ESP32-CYD-2432S028\",\"ver\":\"" CYD_FW_VERSION "\","
+             "\"ip\":\"%s\",\"port\":%d,\"usb_left\":%s,\"bright\":%u,\"gamma\":%u%s}",
              ip_copy, CYD_UDP_PORT,
              cyd_display_is_usb_left() ? "true" : "false",
-             (unsigned)cyd_display_get_brightness());
+             (unsigned)cyd_display_get_brightness(),
+             (unsigned)cyd_display_get_gamma(), pair_part);
     cyd_comm_send_reply_raw(reply, to_usb, peer);
 }
 
@@ -277,15 +436,29 @@ static void udp_rx_task(void *arg)
         if (len <= 0) continue;
         rx_buf[len] = '\0';
 
-        xSemaphoreTake(s_lock, portMAX_DELAY);
-        s_last_udp_peer = src;
-        s_has_udp_peer = true;
-        s_last_udp_rx_us = esp_timer_get_time();
-        xSemaphoreGive(s_lock);
-
-        if (strstr(rx_buf, "\"discover_cyd\"") || strstr(rx_buf, "\"discover\"") || strstr(rx_buf, "\"ping\"")) {
+        bool is_probe = strstr(rx_buf, "\"discover_cyd\"") || strstr(rx_buf, "\"discover\"") ||
+                        strstr(rx_buf, "\"ping\"");
+        if (is_probe) {
             send_pong_reply(false, &src);
+            continue; /* 探索封包只回 pong，不進入指令處理 */
         }
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        bool paired = s_pair_needle[0] && strstr(rx_buf, s_pair_needle) != NULL;
+        xSemaphoreGive(s_lock);
+        if (!paired) {
+            s_cnt_udp_reject++;
+            continue; /* 配對碼不符：區網其他裝置送來的封包一律丟棄 */
+        }
+        s_cnt_udp_rx++;
+        {
+            /* 只有真正推送狀態的主控台才成為觸控事件回傳對象；區網探索封包不會搶走對端 */
+            xSemaphoreTake(s_lock, portMAX_DELAY);
+            s_last_udp_peer = src;
+            s_has_udp_peer = true;
+            s_last_udp_rx_us = esp_timer_get_time();
+            xSemaphoreGive(s_lock);
+        }
+
         if (s_rx_cb) {
             s_rx_cb(rx_buf, false);
         }
@@ -313,6 +486,7 @@ static void usb_uart_rx_task(void *arg)
                     xSemaphoreTake(s_lock, portMAX_DELAY);
                     s_last_usb_rx_us = esp_timer_get_time();
                     xSemaphoreGive(s_lock);
+                    s_cnt_usb_rx++;
 
                     if (strstr(brace, "\"ping\"") || strstr(brace, "\"discover_cyd\"")) {
                         send_pong_reply(true, NULL);
@@ -366,6 +540,25 @@ bool cyd_comm_set_wifi(const char *ssid, const char *pass, char *err_buf, size_t
     return true;
 }
 
+void cyd_comm_clear_wifi(void)
+{
+    nvs_handle_t h;
+    if (nvs_open(WIFI_NVS_NS, NVS_READWRITE, &h) == ESP_OK) {
+        nvs_erase_key(h, "ssid");
+        nvs_erase_key(h, "pass");
+        nvs_commit(h);
+        nvs_close(h);
+    }
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    s_ssid[0] = '\0';
+    s_pass[0] = '\0';
+    s_sta_fail_cnt = 0;
+    xSemaphoreGive(s_lock);
+    if (s_reconnect_timer) esp_timer_stop(s_reconnect_timer);
+    esp_wifi_disconnect();
+    start_ap_portal_if_needed();
+}
+
 void cyd_comm_get_saved_ssid(char *out_ssid, size_t cap)
 {
     if (!out_ssid || cap == 0) return;
@@ -375,22 +568,42 @@ void cyd_comm_get_saved_ssid(char *out_ssid, size_t cap)
     xSemaphoreGive(s_lock);
 }
 
-int cyd_comm_scan_wifi(cyd_wifi_ap_t *out_aps, int max_aps)
+bool cyd_comm_scan_start(void)
 {
-    if (!out_aps || max_aps <= 0) return 0;
-
+    if (s_scan_busy) return true;
     wifi_scan_config_t sc = {
         .show_hidden = false,
         .scan_type = WIFI_SCAN_TYPE_ACTIVE,
     };
-    if (esp_wifi_scan_start(&sc, true) != ESP_OK) {
-        return 0;
+    s_scan_done = false;
+    s_scan_busy = true;
+    esp_err_t err = esp_wifi_scan_start(&sc, false);
+    if (err == ESP_ERR_WIFI_STATE) {
+        /* STA 正在嘗試連線時無法掃描：先暫停連線再掃（退避計時器會在掃描結束後重連） */
+        esp_wifi_disconnect();
+        err = esp_wifi_scan_start(&sc, false);
     }
+    if (err != ESP_OK) {
+        s_scan_busy = false;
+        s_scan_done = true;
+        ESP_LOGW(TAG, "Wi-Fi 掃描啟動失敗: %s", esp_err_to_name(err));
+        return false;
+    }
+    return true;
+}
+
+int cyd_comm_scan_poll(cyd_wifi_ap_t *out_aps, int max_aps)
+{
+    if (s_scan_busy || !s_scan_done) return -1;
+    s_scan_done = false;
+    if (!out_aps || max_aps <= 0) return 0;
 
     uint16_t ap_num = 0;
     esp_wifi_scan_get_ap_num(&ap_num);
-    if (ap_num == 0) return 0;
-
+    if (ap_num == 0) {
+        esp_wifi_clear_ap_list();
+        return 0;
+    }
     uint16_t fetch_n = (ap_num > 16) ? 16 : ap_num;
     wifi_ap_record_t recs[16];
     if (esp_wifi_scan_get_ap_records(&fetch_n, recs) != ESP_OK) {
@@ -415,6 +628,10 @@ int cyd_comm_scan_wifi(cyd_wifi_ap_t *out_aps, int max_aps)
         out_aps[count].open = (recs[i].authmode == WIFI_AUTH_OPEN);
         count++;
     }
+    /* 掃描期間暫停的 STA 連線，於此時恢復 */
+    if (!s_wifi_ok && s_ssid[0] != '\0') {
+        schedule_reconnect();
+    }
     return count;
 }
 
@@ -432,6 +649,7 @@ void cyd_comm_get_status(cyd_comm_status_t *out)
     strncpy(out->ssid, s_ssid, sizeof(out->ssid) - 1);
     strncpy(out->ip, s_ip, sizeof(out->ip) - 1);
     strncpy(out->ap_ssid, s_ap_ssid, sizeof(out->ap_ssid) - 1);
+    strncpy(out->ap_pass, s_ap_pass, sizeof(out->ap_pass) - 1);
     xSemaphoreGive(s_lock);
 
     if (out->wifi_connected) {
@@ -460,6 +678,13 @@ esp_err_t cyd_comm_init(cyd_json_rx_cb_t on_rx)
     uart_param_config(UART_NUM_0, &ucfg);
 
     load_wifi_nvs();
+    pair_load();
+
+    const esp_timer_create_args_t targs = {
+        .callback = reconnect_timer_cb,
+        .name = "cyd_wifi_rc",
+    };
+    esp_timer_create(&targs, &s_reconnect_timer);
 
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());

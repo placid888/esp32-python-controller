@@ -13,6 +13,7 @@
 #include "esp_err.h"
 
 #define CYD_UDP_PORT    8889
+#define CYD_FW_VERSION  "1.1"
 
 typedef struct {
     bool wifi_connected;
@@ -23,6 +24,7 @@ typedef struct {
     char ssid[33];
     char ip[20];
     char ap_ssid[33];
+    char ap_pass[12];    /* 配網熱點 WPA2 密碼（每次開機隨機 8 位數） */
 } cyd_comm_status_t;
 
 typedef void (*cyd_json_rx_cb_t)(const char *json_str, bool from_usb);
@@ -39,11 +41,29 @@ typedef struct {
 /* 儲存新 Wi-Fi 帳密至 NVS 並立即套用重連（嚴格檢查長度範圍） */
 bool cyd_comm_set_wifi(const char *ssid, const char *pass, char *err_buf, size_t err_len);
 
-/* 掃描附近 2.4GHz Wi-Fi 熱點清單（供觸控小鍵盤頁面點選帶入 SSID） */
-int cyd_comm_scan_wifi(cyd_wifi_ap_t *out_aps, int max_aps);
+/* 非阻塞掃描附近 2.4GHz Wi-Fi：先 start，之後輪詢 poll（掃描中回傳 -1，完成回傳筆數） */
+bool cyd_comm_scan_start(void);
+int cyd_comm_scan_poll(cyd_wifi_ap_t *out_aps, int max_aps);
+
+/* 清除 NVS 內的 Wi-Fi 帳密並開啟配網熱點（僅限 USB 指令 wifi_clear） */
+void cyd_comm_clear_wifi(void);
 
 /* 讀取目前儲存於 NVS 的 Wi-Fi SSID（不回傳密碼） */
 void cyd_comm_get_saved_ssid(char *out_ssid, size_t cap);
 
 /* 將觸控事件 JSON 沿目前活躍通道（USB 及／或 UDP）回傳給 PC Rust 主控台 */
 void cyd_comm_send_event(const char *event_name, const char *val_opt);
+
+/* 同上，但附帶序號 seq（> 0）供 PC 回覆 {"cmd":"ack","seq":N} 確認送達；用於急停等關鍵指令 */
+void cyd_comm_send_event_seq(const char *event_name, const char *val_opt, uint32_t seq);
+
+typedef struct {
+    uint32_t usb_rx;      /* USB 收到的指令行數 */
+    uint32_t udp_rx;      /* 配對碼正確的 UDP 封包數 */
+    uint32_t udp_reject;  /* 配對碼錯誤被丟棄的 UDP 封包數 */
+} cyd_comm_diag_t;
+
+/* UDP 配對碼（6 位數，存 NVS）：讀取／重新產生 */
+void cyd_comm_get_pair(char *out, size_t cap);
+void cyd_comm_reset_pair(void);
+void cyd_comm_get_diag(cyd_comm_diag_t *out);
