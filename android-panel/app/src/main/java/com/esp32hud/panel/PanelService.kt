@@ -104,6 +104,7 @@ class PanelService : Service() {
         while (scope.isActive) {
             val p = PanelRepository.prefs.value
             GameAudioPlayer.setVolume(p.gameAudioVolume)
+            GameAudioPlayer.setBoost(p.gameAudioBoost)
             if (p.gameAudio) {
                 GameAudioPlayer.start()
                 PanelRepository.quietRemote("gstream", p.gameAudioQuality.toString())
@@ -115,7 +116,7 @@ class PanelService : Service() {
             // 切換開關或品質時要立刻生效：最多等 4 秒，設定變了就提早醒來
             var waited = 0
             while (waited < 4_000 && PanelRepository.prefs.value.let {
-                    it.gameAudio == p.gameAudio && it.gameAudioQuality == p.gameAudioQuality && it.gameAudioVolume == p.gameAudioVolume
+                    it.gameAudio == p.gameAudio && it.gameAudioQuality == p.gameAudioQuality && it.gameAudioVolume == p.gameAudioVolume && it.gameAudioBoost == p.gameAudioBoost
                 }) {
                 delay(200)
                 waited += 200

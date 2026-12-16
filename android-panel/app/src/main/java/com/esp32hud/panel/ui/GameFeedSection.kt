@@ -9,6 +9,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeDown
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -75,12 +77,40 @@ fun GameFeedSection() {
                 Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${vol.roundToInt()}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(40.dp).padding(start = 8.dp))
             }
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                val boosts = listOf(1 to "原音", 2 to "放大 2 倍", 4 to "放大 4 倍")
+                boosts.forEachIndexed { i, (x, label) ->
+                    SegmentedButton(
+                        selected = prefs.gameAudioBoost == x,
+                        onClick = { PanelRepository.updatePrefs { it.copy(gameAudioBoost = x) } },
+                        shape = SegmentedButtonDefaults.itemShape(i, boosts.size),
+                    ) { Text(label) }
+                }
+            }
             val (text, color) = audioStatus(player, c.gsState, c.gsText, c.allowed, c.known)
             Text(
                 text,
                 color = color,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+            if (player.receiving) {
+                Text(
+                    audioDiag(player),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            OutlinedButton(
+                onClick = { GameAudioPlayer.testTone() },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).heightIn(min = 48.dp),
+            ) { Text("播放測試音") }
+            Text(
+                "聽得到測試音、卻聽不到遊戲：看上面「收到音量」有沒有跳動。一直是 0% 表示主控台傳來的是無聲；有跳動卻聽不到，請把手機媒體音量調高或改用放大。",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
 
@@ -129,6 +159,13 @@ fun GameFeedSection() {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         )
     }
+}
+
+/** 收音診斷：收到的音量、丟棄封包、播放器重建次數 */
+internal fun audioDiag(p: GameAudioPlayer.Status): String = buildString {
+    append("收到音量 ${p.level}%")
+    if (p.dropped > 0) append(" · 丟棄 ${p.dropped} 包")
+    if (p.rebuilds > 0) append(" · 播放器重建 ${p.rebuilds} 次")
 }
 
 @Composable

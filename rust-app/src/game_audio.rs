@@ -488,15 +488,18 @@ mod tests {
         let ga = GameAudio::start(Arc::clone(&wants));
         let mut buf = [0u8; 2048];
         let t = Instant::now();
-        let (mut pk, mut samples) = (0usize, 0usize);
+        let (mut pk, mut samples, mut peak) = (0usize, 0usize, 0i32);
         while t.elapsed() < Duration::from_secs(2) {
             if let Ok(n) = rx.recv(&mut buf) {
                 assert_eq!(&buf[..4], &[b'G', b'A', 1, 1]);
                 pk += 1;
                 samples += (n - 12) / 2;
+                for c in buf[12..n].chunks_exact(2) {
+                    peak = peak.max((i16::from_le_bytes([c[0], c[1]]) as i32).abs());
+                }
             }
         }
-        println!("狀態 {:?}；2 秒收到 {pk} 包、{samples} 個取樣（應約 48000）", ga.status());
+        println!("狀態 {:?}；2 秒收到 {pk} 包、{samples} 個取樣（應約 48000），最大振幅 {peak}", ga.status());
         assert!(pk > 0);
     }
 

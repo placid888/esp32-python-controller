@@ -347,6 +347,17 @@ class ProtocolTest {
     }
 
     @Test
+    fun gameAudioAmplifyClipsAndReportsPeak() {
+        val a = shortArrayOf(1000, -2000, 20000, -20000)
+        val peak = com.esp32hud.panel.GameAudioPlayer.amplify(a, a.size, 2)
+        assertEquals(20000, peak)
+        assertEquals(2000.toShort(), a[0])
+        assertEquals((-4000).toShort(), a[1])
+        assertEquals(32767.toShort(), a[2])
+        assertEquals((-32768).toShort(), a[3])
+    }
+
+    @Test
     fun fullscreenViewerClamps() {
         assertEquals(1f, com.esp32hud.panel.ui.clampZoom(0.3f))
         assertEquals(6f, com.esp32hud.panel.ui.clampZoom(20f))
