@@ -467,6 +467,8 @@ struct ControllerApp {
     phone_slow_at: Instant,
     /// 手機離開模式與定時停止（主控台執行）
     away: phone_away::AwayGuard,
+    /// 上次讀遊戲身分色條自動對應設定檔的時間
+    char_probe_at: Option<Instant>,
     /// 遊戲警示轉發與遊戲聲音串流（背景執行緒，第一次同步手機狀態時啟動）
     game_alerts: Option<game_alerts::AlertWatcher>,
     game_audio: Option<game_audio::GameAudio>,
@@ -730,6 +732,7 @@ impl ControllerApp {
             phone_ctl_msg_id: 0,
             phone_slow_at: Instant::now(),
             away: away_guard,
+            char_probe_at: None,
             game_alerts: None,
             game_audio: None,
             cyd_phone_draft: ("手機".to_owned(), String::new(), String::new()),
@@ -2956,6 +2959,19 @@ impl ControllerApp {
                         }
                     } else {
                         self.push_log(format!("[ACK] {}", reply));
+                    }
+                }
+                TransportEvent::Push { reply, received_at } => {
+                    // 釣魚遙測推播：更新狀態與 CSV，不寫日誌（每次上鉤／拋竿都會推，太多）
+                    self.last_ack_at = Some(received_at);
+                    self.conn_state = ConnState::Connected;
+                    if let Some(tr) = self.fishing_telemetry.observe_reply(&reply) {
+                        self.handle_fishing_transition(tr);
+                    }
+                    if let Some(ev_name) = reply.get("event").and_then(|v| v.as_str()) {
+                        if !ev_name.is_empty() && ev_name != "heartbeat" {
+                            let _ = append_fishing_csv(&self.fishing_telemetry, ev_name);
+                        }
                     }
                 }
                 TransportEvent::Error { message } => {

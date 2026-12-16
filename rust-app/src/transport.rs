@@ -39,10 +39,33 @@ pub enum TransportEvent {
         reply: Value,
         received_at: Instant,
     },
+    /// ESP32 主動推播（釣魚遙測 `"type":"fish_event"`），不是指令回覆
+    Push {
+        reply: Value,
+        received_at: Instant,
+    },
     Error {
         message: String,
     },
     Closed,
+}
+
+/// 收到的 JSON 是指令回覆、主動推播，還是看不懂的格式
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReplyKind {
+    Ack,
+    Push,
+    Unknown,
+}
+
+pub fn classify_reply(reply: &Value) -> ReplyKind {
+    if matches!(reply.get("status").and_then(Value::as_str), Some("ok") | Some("error")) {
+        ReplyKind::Ack
+    } else if reply.get("type").and_then(Value::as_str) == Some("fish_event") {
+        ReplyKind::Push
+    } else {
+        ReplyKind::Unknown
+    }
 }
 
 struct TxPacket {
@@ -412,22 +435,25 @@ fn udp_worker(
                             serde_json::from_str::<Value>(s)
                                 .map_err(|e| format!("JSON 解析失敗：{}", e))
                         }) {
-                        Ok(reply) => {
-                            let valid_status = matches!(
-                                reply.get("status").and_then(Value::as_str),
-                                Some("ok") | Some("error")
-                            );
-                            if valid_status {
+                        Ok(reply) => match classify_reply(&reply) {
+                            ReplyKind::Ack => {
                                 let _ = event_tx.try_send(TransportEvent::Ack {
                                     reply,
                                     received_at: Instant::now(),
                                 });
-                            } else {
+                            }
+                            ReplyKind::Push => {
+                                let _ = event_tx.try_send(TransportEvent::Push {
+                                    reply,
+                                    received_at: Instant::now(),
+                                });
+                            }
+                            ReplyKind::Unknown => {
                                 let _ = event_tx.try_send(TransportEvent::Error {
                                     message: "收到非預期格式的 UDP 回覆".to_owned(),
                                 });
                             }
-                        }
+                        },
                         Err(err) => {
                             let _ = event_tx.try_send(TransportEvent::Error {
                                 message: format!("無效 UDP 回覆：{}", err),
@@ -455,6 +481,16 @@ fn udp_worker(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn classify_replies_and_pushes() {
+        use serde_json::json;
+        assert_eq!(classify_reply(&json!({"status":"ok"})), ReplyKind::Ack);
+        assert_eq!(classify_reply(&json!({"status":"error","msg":"busy"})), ReplyKind::Ack);
+        assert_eq!(classify_reply(&json!({"type":"fish_event","event":"bite","armed":true})), ReplyKind::Push);
+        assert_eq!(classify_reply(&json!({"hello":1})), ReplyKind::Unknown);
+    }
+
     use super::*;
 
     #[test]

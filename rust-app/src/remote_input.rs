@@ -99,8 +99,11 @@ impl RemoteInputs {
                 let Some(req) = next else { continue };
                 let msg = match req {
                     RemoteInput::LaunchWow => match launch_wow() {
-                        Ok(true) => "魔獸已經開著，已切到最前面".to_owned(),
-                        Ok(false) => {
+                        Ok(LaunchResult::Focused) => "魔獸已經開著，已切到最前面".to_owned(),
+                        Ok(LaunchResult::FocusRefused) => {
+                            "魔獸已經開著，但 Windows 不讓它切到最前面；可在畫面上點一下魔獸視窗".to_owned()
+                        }
+                        Ok(LaunchResult::Launching) => {
                             launching = Some(Instant::now());
                             "已請 Battle.net 啟動魔獸，視窗出現後會通知".to_owned()
                         }
@@ -226,11 +229,20 @@ fn click_at(sink: &CommandSink, x: i32, y: i32, btn: ClickBtn) -> Result<(), Str
     r.map(|_| ()).map_err(|e| format!("送出點擊失敗：{}", e))
 }
 
-/// 啟動魔獸：已開著就切到最前面（回傳 true），否則請 Battle.net 啟動
-fn launch_wow() -> Result<bool, String> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LaunchResult {
+    /// 已開著，且確認切到最前面
+    Focused,
+    /// 已開著，但 Windows 前景鎖定擋下（實際仍在後面）
+    FocusRefused,
+    /// 已請 Battle.net 啟動
+    Launching,
+}
+
+/// 啟動魔獸：已開著就切到最前面，否則請 Battle.net 啟動
+fn launch_wow() -> Result<LaunchResult, String> {
     if platform::wow_window().is_some() {
-        platform::bring_wow_front();
-        return Ok(true);
+        return Ok(if platform::bring_wow_front() { LaunchResult::Focused } else { LaunchResult::FocusRefused });
     }
     let exe = battle_net_exe().ok_or("找不到 Battle.net（預設安裝路徑與登錄檔都沒有）")?;
     let mut cmd = std::process::Command::new(&exe);
@@ -240,7 +252,7 @@ fn launch_wow() -> Result<bool, String> {
         cmd.raw_arg("--exec=\"launch WoW\"");
     }
     cmd.spawn().map_err(|e| format!("啟動 Battle.net 失敗：{}", e))?;
-    Ok(false)
+    Ok(LaunchResult::Launching)
 }
 
 fn battle_net_exe() -> Option<std::path::PathBuf> {
@@ -294,14 +306,27 @@ mod platform {
         None
     }
 
-    pub fn bring_wow_front() {
-        if let Some(h) = wow_window() {
-            unsafe {
-                if IsIconic(h).as_bool() {
-                    let _ = ShowWindow(h, SW_RESTORE);
-                }
-                let _ = SetForegroundWindow(h);
+    /// 把魔獸切到最前面，回傳是否真的成為前景視窗。
+    /// 背景程式直接 SetForegroundWindow 會被 Windows 前景鎖定擋下（只閃工作列），
+    /// 所以先暫時接上目前前景視窗的輸入佇列再切換，最後再確認一次。
+    pub fn bring_wow_front() -> bool {
+        use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+        use windows::Win32::UI::WindowsAndMessaging::{BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId};
+        let Some(h) = wow_window() else { return false };
+        unsafe {
+            if IsIconic(h).as_bool() {
+                let _ = ShowWindow(h, SW_RESTORE);
             }
+            let fg = GetForegroundWindow();
+            let fg_tid = GetWindowThreadProcessId(fg, None);
+            let me = GetCurrentThreadId();
+            let attached = fg_tid != 0 && fg_tid != me && AttachThreadInput(me, fg_tid, true).as_bool();
+            let _ = SetForegroundWindow(h);
+            let _ = BringWindowToTop(h);
+            if attached {
+                let _ = AttachThreadInput(me, fg_tid, false);
+            }
+            GetForegroundWindow() == h
         }
     }
 
@@ -350,7 +375,9 @@ mod platform {
     pub fn wow_window() -> Option<()> {
         None
     }
-    pub fn bring_wow_front() {}
+    pub fn bring_wow_front() -> bool {
+        false
+    }
     pub fn battle_net_registry_dir() -> Option<String> {
         None
     }

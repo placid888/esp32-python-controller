@@ -330,6 +330,9 @@ impl ControllerApp {
             "away" => self.phone_away_set(arg),
             "timer" => self.phone_timer_set(arg),
             "prof_admin" => self.phone_profile_admin(arg),
+            "char_sync" => match self.switch_to_game_character(true) {
+                Ok(m) | Err(m) => m,
+            },
             "loot_clear" => {
                 self.clear_loot();
                 "已清空拾取統計".to_owned()
@@ -459,6 +462,7 @@ impl ControllerApp {
         let refresh = Instant::now() >= self.phone_slow_at;
         self.pump_game_feeds(refresh);
         self.poll_away();
+        self.poll_auto_character();
         let st = self.phone_ctl_status();
         // 「最近回覆秒數」每秒都在變，簽章只取粗略分級，避免每秒重送
         let mut sig_src = st.clone();

@@ -247,6 +247,7 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     "away",
     "timer",
     "loot_clear",
+    "char_sync",
     // 設定檔管理：複製、改名、刪除
     "prof_admin",
     // 遠端操作：啟動魔獸、滑鼠點擊、單鍵（主控台手機執行緒直接處理）

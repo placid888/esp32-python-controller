@@ -10,7 +10,7 @@ use eframe::egui::{self, RichText};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// 「測試」按鈕延遲擷取秒數（Python 是隱藏視窗 250ms；Rust 給時間切回遊戲）
 const TEST_DELAY_SECS: u64 = 3;
@@ -275,21 +275,75 @@ impl ControllerApp {
         self.cs.dirty = true;
     }
 
+    /// 只讀即時身分色條（遊戲畫面上看得到才讀得到）
+    pub(crate) fn read_live_character(&self) -> Option<cs::CharacterSnapshot> {
+        use crate::safety_guards::{decode_identity_cells, quantize_rgb, IDENTITY_CELLS, IDENTITY_CELL_W};
+        let cfg = self.active_profile_summary().map(|s| s.identity_guard)?;
+        let row = crate::vision::capture_row_rgb(cfg.x, cfg.y, IDENTITY_CELLS as i32 * IDENTITY_CELL_W).ok()?;
+        let cells: Vec<_> = (0..IDENTITY_CELLS)
+            .map(|i| {
+                row.get(i * IDENTITY_CELL_W as usize + IDENTITY_CELL_W as usize / 2)
+                    .and_then(|&rgb| quantize_rgb(rgb, cfg.tolerance))
+            })
+            .collect();
+        decode_identity_cells(&cells).and_then(|id| cs::snapshot_from_identity(&id))
+    }
+
+    /// 依遊戲人物切到同名設定檔。已有設定檔時只切換（UDP 連線中也可以）；
+    /// 沒有時改走 `cs_sync_character` 建立（需先中斷 UDP）。
+    /// `allow_saved`：讀不到即時色條時，是否改讀 SavedVariables（可能是上次 /reload 時的角色）。
+    pub(crate) fn switch_to_game_character(&mut self, allow_saved: bool) -> Result<String, String> {
+        let live = self.read_live_character();
+        let from_live = live.is_some();
+        let snap = if allow_saved { live.or_else(|| self.read_game_character()) } else { live }
+            .ok_or("讀不到遊戲人物：請在遊戲內開啟 /eab 身分色條，並讓魔獸視窗在最前面")?;
+        let name = snap.player_name.clone();
+        if name.is_empty() {
+            return Err("讀到的角色沒有名字，無法對應設定檔".to_owned());
+        }
+        let src = if from_live { "即時色條" } else { "遊戲存檔（上次 /reload）" };
+        if name == self.selected_profile {
+            return Ok(format!("目前已是「{}」的設定檔（{}）", name, src));
+        }
+        let exists = self.loaded_config.doc.as_ref().is_some_and(|d| d.profiles.contains_key(&name));
+        if exists {
+            if self.vision.snapshot().running {
+                return Err("戰鬥循環執行中，請先停止再切換設定檔".to_owned());
+            }
+            self.switch_profile_from_cyd(&name);
+            self.cyd_client.reset_throttle();
+            return Ok(format!("已依遊戲角色切到「{}」（{}）", name, src));
+        }
+        self.cs_sync_character();
+        Err(format!("沒有「{}」的設定檔：{}", name, self.cs.hint))
+    }
+
+    /// 每 5 秒讀一次即時身分色條；遊戲換角色且已有同名設定檔時自動切換（戰鬥／釣魚中不動）
+    pub(crate) fn poll_auto_character(&mut self) {
+        let now = Instant::now();
+        if self.char_probe_at.is_some_and(|t| now.duration_since(t) < Duration::from_secs(5)) {
+            return;
+        }
+        self.char_probe_at = Some(now);
+        if self.vision.snapshot().running || self.fishing_telemetry.armed {
+            return;
+        }
+        let Some(snap) = self.read_live_character() else { return };
+        if snap.player_name.is_empty() || snap.player_name == self.selected_profile {
+            return;
+        }
+        let exists = self.loaded_config.doc.as_ref().is_some_and(|d| d.profiles.contains_key(&snap.player_name));
+        if exists {
+            let name = snap.player_name.clone();
+            self.switch_profile_from_cyd(&name);
+            self.cyd_client.reset_throttle();
+            self.push_log(format!("[角色連動] 遊戲換成「{}」，已自動切換設定檔", name));
+        }
+    }
+
     /// 讀遊戲人物（唯讀）：先讀即時身分色條，失敗再讀 SavedVariables
     pub(crate) fn read_game_character(&self) -> Option<cs::CharacterSnapshot> {
-        use crate::safety_guards::{decode_identity_cells, quantize_rgb, IDENTITY_CELLS, IDENTITY_CELL_W};
-        let ig = self.active_profile_summary().map(|s| s.identity_guard);
-        let live = ig.and_then(|cfg| {
-            let row = crate::vision::capture_row_rgb(cfg.x, cfg.y, IDENTITY_CELLS as i32 * IDENTITY_CELL_W).ok()?;
-            let cells: Vec<_> = (0..IDENTITY_CELLS)
-                .map(|i| {
-                    row.get(i * IDENTITY_CELL_W as usize + IDENTITY_CELL_W as usize / 2)
-                        .and_then(|&rgb| quantize_rgb(rgb, cfg.tolerance))
-                })
-                .collect();
-            decode_identity_cells(&cells).and_then(|id| cs::snapshot_from_identity(&id))
-        });
-        live.or_else(|| {
+        self.read_live_character().or_else(|| {
             let path = crate::eab_sync::find_saved_variables()?;
             let text = std::fs::read_to_string(path).ok()?;
             let db = crate::eab_sync::parse_saved_variables_lua(&text).ok()?;

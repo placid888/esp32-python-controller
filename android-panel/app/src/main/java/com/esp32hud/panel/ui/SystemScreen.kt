@@ -205,6 +205,17 @@ private fun Profiles(state: PanelState) {
             }
         }
     }
+    OutlinedButton(
+        onClick = { PanelRepository.remote("char_sync") },
+        enabled = !state.live.running,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
+    ) { Text("依遊戲角色切換") }
+    Text(
+        "主控台會讀遊戲畫面的身分色條，切到同名設定檔；遊戲換角色時也會自動切換（要開 /eab 身分色條）。",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
+    )
     ProfileAdminSection(state)
 }
 
