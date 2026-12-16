@@ -1,9 +1,12 @@
 //! 遊戲畫面串流到手機：手機看得到魔獸畫面，也能在畫面上直接抓點。
 //!
 //! 手機每幾秒送一次 `gview` 續約（由手機執行緒直接寫入 [`ViewWants`]，主控台最小化也有效）：
-//! - `gview:1`：整個魔獸視窗（找不到魔獸就截主螢幕），縮到寬 960，約每秒 2 張
+//! - `gview:1`：整個魔獸視窗（找不到魔獸就截主螢幕），縮到寬 960，約每秒 2 張；同時開放大圖時降為每秒 1 張
 //! - `gview:2,x,y,size`：以桌面座標 (x, y) 為中心、size×size 的原始像素放大圖，約每秒 4 張（抓點用）
-//! - `gview:0`：停止
+//! - `gview:3`：只停放大圖
+//! - `gview:0`：全部停止
+//!
+//! 全畫面與放大圖各自續約、可同時進行（App 2.4 起）；舊版 App 只續約其中一種，另一種 8 秒後自然過期。
 //!
 //! 每張畫面組成：`來源左(i32) 來源上(i32) 來源寬(i32) 來源高(i32) 圖寬(u16) 圖高(u16)` + JPEG，
 //! 切成小封包經 UDP 8891 送出：`'G' 'V' 版本 種類 畫面序號(u32) 第幾片(u16) 共幾片(u16)` + 資料（小端序）。
@@ -44,10 +47,45 @@ impl ViewReq {
         }
     }
 
-    fn interval(self) -> Duration {
+    /// 送圖間隔；同一支手機同時開放大圖時，全畫面放慢，把頻寬留給抓點
+    fn interval(self, with_zoom: bool) -> Duration {
         match self {
+            Self::Full if with_zoom => Duration::from_millis(1000),
             Self::Full => Duration::from_millis(480),
             Self::Zoom { .. } => Duration::from_millis(250),
+        }
+    }
+}
+
+/// `gview` 指令
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ViewCmd {
+    Want(ViewReq),
+    StopZoom,
+    StopAll,
+}
+
+impl ViewCmd {
+    pub fn parse(arg: &str) -> Self {
+        if arg.trim() == "3" {
+            return Self::StopZoom;
+        }
+        ViewReq::parse(arg).map_or(Self::StopAll, Self::Want)
+    }
+}
+
+/// 套用一筆指令到某支手機的需求清單（同種類只留最新一筆）
+pub fn apply_cmd(list: &mut Vec<ViewWant>, addr: SocketAddr, cmd: ViewCmd, allowed: bool, now: Instant) {
+    match cmd {
+        ViewCmd::StopAll => list.retain(|x| x.addr != addr),
+        ViewCmd::StopZoom => list.retain(|x| !(x.addr == addr && x.req.kind() == 2)),
+        ViewCmd::Want(req) => {
+            list.retain(|x| !(x.addr == addr && x.req.kind() == req.kind()));
+            if allowed {
+                list.push(ViewWant { addr, at: now, req });
+            } else {
+                list.retain(|x| x.addr != addr);
+            }
         }
     }
 }
@@ -65,10 +103,7 @@ pub type ViewWants = Arc<Mutex<Vec<ViewWant>>>;
 pub fn update_wants(wants: &ViewWants, phone_ip: std::net::IpAddr, arg: &str, allowed: bool) {
     let addr = SocketAddr::new(phone_ip, GAME_VIEW_PORT);
     if let Ok(mut w) = wants.lock() {
-        w.retain(|x| x.addr != addr);
-        if let (Some(req), true) = (ViewReq::parse(arg), allowed) {
-            w.push(ViewWant { addr, at: Instant::now(), req });
-        }
+        apply_cmd(&mut w, addr, ViewCmd::parse(arg), allowed, Instant::now());
     }
 }
 
@@ -79,7 +114,7 @@ pub fn start(wants: ViewWants) {
 fn run(wants: ViewWants) {
     let Ok(sock) = UdpSocket::bind("0.0.0.0:0") else { return };
     let mut frame: u32 = 0;
-    let mut next_at: Vec<(SocketAddr, Instant)> = Vec::new();
+    let mut next_at: Vec<(SocketAddr, u8, Instant)> = Vec::new();
     loop {
         thread::sleep(Duration::from_millis(40));
         let list: Vec<ViewWant> = match wants.lock() {
@@ -89,14 +124,16 @@ fn run(wants: ViewWants) {
             }
             Err(_) => continue,
         };
-        next_at.retain(|(a, _)| list.iter().any(|w| w.addr == *a));
-        for w in list {
+        next_at.retain(|(a, k, _)| list.iter().any(|w| w.addr == *a && w.req.kind() == *k));
+        for w in &list {
             let now = Instant::now();
-            if next_at.iter().any(|(a, t)| *a == w.addr && *t > now) {
+            let kind = w.req.kind();
+            if next_at.iter().any(|(a, k, t)| *a == w.addr && *k == kind && *t > now) {
                 continue;
             }
-            next_at.retain(|(a, _)| *a != w.addr);
-            next_at.push((w.addr, now + w.req.interval()));
+            let with_zoom = list.iter().any(|x| x.addr == w.addr && x.req.kind() == 2);
+            next_at.retain(|(a, k, _)| !(*a == w.addr && *k == kind));
+            next_at.push((w.addr, kind, now + w.req.interval(with_zoom)));
             let Some(src) = source_rect(w.req) else { continue };
             let Ok(bgra) = capture_rect_bgra(src.left, src.top, src.width, src.height) else { continue };
             let (img_w, img_h, rgb) = match w.req {
@@ -106,7 +143,7 @@ fn run(wants: ViewWants) {
             let quality = if matches!(w.req, ViewReq::Full) { 55 } else { 92 };
             let Some(jpeg) = encode_jpeg(&rgb, img_w, img_h, quality) else { continue };
             frame = frame.wrapping_add(1);
-            for p in packets(w.req.kind(), frame, &meta(src, img_w, img_h), &jpeg) {
+            for p in packets(kind, frame, &meta(src, img_w, img_h), &jpeg) {
                 let _ = sock.send_to(&p, w.addr);
             }
         }
@@ -284,6 +321,33 @@ mod tests {
         assert_eq!(ViewReq::parse("2,1,2,9999"), Some(ViewReq::Zoom { x: 1, y: 2, size: ZOOM_MAX }));
         assert_eq!(ViewReq::parse("0"), None);
         assert_eq!(ViewReq::parse("2,1"), None);
+    }
+
+    #[test]
+    fn full_and_zoom_coexist_per_phone() {
+        let a: SocketAddr = "10.0.0.2:8891".parse().unwrap();
+        let b: SocketAddr = "10.0.0.3:8891".parse().unwrap();
+        let now = Instant::now();
+        let mut l = Vec::new();
+        apply_cmd(&mut l, a, ViewCmd::parse("1"), true, now);
+        apply_cmd(&mut l, a, ViewCmd::parse("2,5,6,64"), true, now);
+        apply_cmd(&mut l, b, ViewCmd::parse("1"), true, now);
+        assert_eq!(l.len(), 3);
+        // 放大圖換位置：取代舊的，不重複
+        apply_cmd(&mut l, a, ViewCmd::parse("2,7,8,64"), true, now);
+        assert_eq!(l.iter().filter(|w| w.addr == a).count(), 2);
+        assert!(l.contains(&ViewWant { addr: a, at: now, req: ViewReq::Zoom { x: 7, y: 8, size: 64 } }));
+        // 只停放大圖
+        apply_cmd(&mut l, a, ViewCmd::parse("3"), true, now);
+        assert_eq!(l.iter().filter(|w| w.addr == a).map(|w| w.req).collect::<Vec<_>>(), vec![ViewReq::Full]);
+        // 全停只影響自己
+        apply_cmd(&mut l, a, ViewCmd::parse("0"), true, now);
+        assert_eq!(l.len(), 1);
+        assert_eq!(l[0].addr, b);
+        // 遠端關閉時不接受新需求，並清掉這支手機的舊需求
+        apply_cmd(&mut l, b, ViewCmd::parse("2,1,1,64"), false, now);
+        assert!(l.is_empty());
+        assert!(ViewReq::Full.interval(true) > ViewReq::Full.interval(false));
     }
 
     #[test]

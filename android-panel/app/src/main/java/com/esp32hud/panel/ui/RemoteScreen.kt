@@ -55,6 +55,7 @@ fun RemoteTab(now: Long) {
     var waking by remember { mutableStateOf(false) }
     var editHost by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var fullscreen by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         GameViewClient.acquire()
@@ -143,6 +144,7 @@ fun RemoteTab(now: Long) {
             color = if (age != null && age > 5) Flag.Yellow else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp),
         )
+        FullscreenButton(enabled = f != null) { fullscreen = true }
 
         SectionTitle("滑鼠")
         val p = point
@@ -187,6 +189,29 @@ fun RemoteTab(now: Long) {
             )
         }
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (fullscreen) {
+        val age = full?.let { ((now - it.atMs) / 1000).coerceAtLeast(0) }
+        val st by PanelRepository.state.collectAsStateWithLifecycle()
+        val ok = st.linkAlive(now) && st.control.known && st.control.allowed
+        GameViewerDialog(
+            frame = full,
+            marks = listOfNotNull(point?.let { Mark(it.first, it.second, Flag.Green) }),
+            status = point?.let { "已選 (${it.first}, ${it.second}) · ${ageText(age)}" } ?: "點畫面選位置 · ${ageText(age)}",
+            onTap = { x, y -> point = x to y },
+            onClose = { fullscreen = false },
+            actions = {
+                val p = point
+                for ((label, how) in listOf("點一下" to "left", "點兩下" to "double", "右鍵" to "right")) {
+                    FilledTonalButton(
+                        onClick = { p?.let { PanelRepository.remote("mouse", "${it.first},${it.second},$how") } },
+                        enabled = ok && p != null,
+                        modifier = Modifier.padding(start = 8.dp).height(48.dp),
+                    ) { Text(label) }
+                }
+            },
+        )
     }
 
     if (editHost) {

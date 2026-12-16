@@ -347,6 +347,18 @@ class ProtocolTest {
     }
 
     @Test
+    fun fullscreenViewerClamps() {
+        assertEquals(1f, com.esp32hud.panel.ui.clampZoom(0.3f))
+        assertEquals(6f, com.esp32hud.panel.ui.clampZoom(20f))
+        // 1 倍時不能平移；2 倍時最多移半個寬
+        assertEquals(0f, com.esp32hud.panel.ui.clampPan(50f, 1f, 1000f))
+        assertEquals(500f, com.esp32hud.panel.ui.clampPan(900f, 2f, 1000f))
+        assertEquals(-500f, com.esp32hud.panel.ui.clampPan(-900f, 2f, 1000f))
+        assertEquals("剛更新", com.esp32hud.panel.ui.ageText(0))
+        assertEquals("3 秒前", com.esp32hud.panel.ui.ageText(3))
+    }
+
+    @Test
     fun estopShortcutTexts() {
         val e = com.esp32hud.panel.EstopShortcut
         assertEquals(null, e.note(com.esp32hud.panel.StopState.IDLE))

@@ -116,7 +116,7 @@ fun ScreenTab(now: Long, target: String, onTarget: (String) -> Unit) {
     }
     val chosen = choices.firstOrNull { it.id == target }
 
-    // 這頁開著才收畫面；放大時只要放大圖，省流量
+    // 這頁開著才收畫面；全畫面與放大圖各自續約（放大時主控台會把全畫面放慢）
     DisposableEffect(Unit) {
         GameViewClient.acquire()
         onDispose {
@@ -126,12 +126,15 @@ fun ScreenTab(now: Long, target: String, onTarget: (String) -> Unit) {
         }
     }
     LaunchedEffect(zoomCenter) {
+        val z = zoomCenter
+        if (z == null) PanelRepository.quietRemote("gview", "3")
         while (true) {
-            val z = zoomCenter
-            PanelRepository.quietRemote("gview", if (z == null) "1" else "2,${z.first},${z.second},$ZOOM_SIZE")
+            PanelRepository.quietRemote("gview", "1")
+            if (z != null) PanelRepository.quietRemote("gview", "2,${z.first},${z.second},$ZOOM_SIZE")
             delay(3_000)
         }
     }
+    var fullscreen by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         val ok = RemoteGate(now)
@@ -170,13 +173,13 @@ fun ScreenTab(now: Long, target: String, onTarget: (String) -> Unit) {
         Text(
             when {
                 f == null -> "點畫面上的位置可以放大、精確抓點"
-                zoomCenter != null -> "放大中：畫面暫停更新"
-                else -> "桌面 ${f.srcW}×${f.srcH} · ${if (age == 0L) "剛更新" else "$age 秒前"}"
+                else -> "桌面 ${f.srcW}×${f.srcH} · ${ageText(age)}" + if (zoomCenter != null) " · 放大中每秒更新 1 次" else ""
             },
             style = MaterialTheme.typography.labelMedium,
-            color = if (age != null && age > 5 && zoomCenter == null) Flag.Yellow else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (age != null && age > 5) Flag.Yellow else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp),
         )
+        FullscreenButton(enabled = f != null) { fullscreen = true }
 
         val p = point
         if (p != null && zoomCenter != null) {
@@ -226,6 +229,23 @@ fun ScreenTab(now: Long, target: String, onTarget: (String) -> Unit) {
         Spacer(Modifier.height(24.dp))
     }
 
+    if (fullscreen) {
+        val age = full?.let { ((now - it.atMs) / 1000).coerceAtLeast(0) }
+        GameViewerDialog(
+            frame = full,
+            marks = listOfNotNull(
+                chosen?.let { Mark(it.x, it.y, Flag.Yellow) },
+                point?.let { Mark(it.first, it.second, Flag.Green) },
+            ),
+            status = point?.let { "已選 (${it.first}, ${it.second}) · ${ageText(age)}" } ?: "點畫面選位置 · ${ageText(age)}",
+            onTap = { x, y ->
+                point = x to y
+                zoomCenter = x to y
+            },
+            onClose = { fullscreen = false },
+        )
+    }
+
     val p = point
     if (confirm && p != null && chosen != null) {
         AlertDialog(
@@ -247,6 +267,23 @@ fun ScreenTab(now: Long, target: String, onTarget: (String) -> Unit) {
 
 internal data class Mark(val x: Int, val y: Int, val color: Color)
 
+/** 畫面多久前更新 */
+internal fun ageText(age: Long?): String = when (age) {
+    null -> "還沒有畫面"
+    0L -> "剛更新"
+    else -> "$age 秒前"
+}
+
+/** 開橫向全螢幕觀看 */
+@Composable
+internal fun FullscreenButton(enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
+    ) { Text("橫向全螢幕觀看") }
+}
+
 /** 顯示一張畫面；點擊回傳桌面座標，並在 marks 的位置畫十字 */
 @Composable
 internal fun FrameImage(
@@ -254,10 +291,11 @@ internal fun FrameImage(
     filter: FilterQuality,
     marks: List<Mark>,
     onTap: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     val ratio = frame.bitmap.width.toFloat() / frame.bitmap.height.coerceAtLeast(1)
     Box(
-        Modifier.fillMaxWidth().aspectRatio(ratio).pointerInput(frame.srcLeft, frame.srcTop, frame.srcW, frame.srcH) {
+        modifier.aspectRatio(ratio).pointerInput(frame.srcLeft, frame.srcTop, frame.srcW, frame.srcH) {
             detectTapGestures { o ->
                 val (x, y) = frame.toDesktop(o.x / size.width, o.y / size.height)
                 onTap(x, y)
@@ -305,9 +343,9 @@ private fun ZoomPanel(zoom: ViewFrame?, point: Pair<Int, Int>, onPoint: (Pair<In
                 Text("等待放大畫面…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            FrameImage(zoom, FilterQuality.None, listOf(Mark(point.first, point.second, Flag.Green))) { x, y ->
+            FrameImage(zoom, FilterQuality.None, listOf(Mark(point.first, point.second, Flag.Green)), onTap = { x, y ->
                 onPoint(x to y)
-            }
+            })
         }
     }
     Row(
