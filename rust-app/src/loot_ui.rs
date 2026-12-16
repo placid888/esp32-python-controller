@@ -124,6 +124,18 @@ impl ControllerApp {
         }
     }
 
+    /// 手機專屬：拾取統計（有聊天紀錄用聊天紀錄，否則用插件色塊累計）
+    pub(crate) fn loot_phone_payload(&self) -> serde_json::Value {
+        let (src, rows): (&str, Vec<(String, u32)>) = if self.loot.tally.total > 0 {
+            ("chat", self.loot.tally.sorted().into_iter().map(|(n, c, _)| (n, c)).collect())
+        } else {
+            let mut v: Vec<(String, u32)> = self.loot.strip_counts.iter().map(|(k, c)| (k.clone(), *c)).collect();
+            v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+            ("strip", v)
+        };
+        lt::cmd_phone_loot(src, &rows, &self.loot.latest_item)
+    }
+
     pub(crate) fn clear_loot(&mut self) {
         self.loot.tally.clear();
         self.loot.strip_counts.clear();

@@ -174,8 +174,19 @@ object PanelRepository {
         org.json.JSONObject()
             .put("thr", c.threshold).put("mc", c.maxCasts).put("mk", c.maxCatches)
             .put("li", c.lureIntervalS).put("oe", c.openEvery).put("te", c.trashEvery)
+            .put("ck", c.castKey).put("ik", c.interactKey).put("lk", c.lureKey)
+            .put("ok", c.openKey).put("tk", c.trashKey)
             .toString(),
     )
+
+    /** 離開模式：開關與觸發警示 */
+    fun remoteAway(on: Boolean, kinds: List<Int>): Boolean = remote(
+        "away",
+        org.json.JSONObject().put("on", on).put("k", org.json.JSONArray(kinds)).toString(),
+    )
+
+    /** 定時停止（分鐘，0 取消） */
+    fun remoteTimer(minutes: Int): Boolean = remote("timer", minutes.toString())
 
     fun remoteProfStart(key: String, count: Int, ms: Int): Boolean = remote(
         "prof_start",

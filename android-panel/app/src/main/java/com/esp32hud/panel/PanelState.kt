@@ -72,6 +72,52 @@ data class FishConfig(
     val lureIntervalS: Int = 600,
     val openEvery: Int = 0,
     val trashEvery: Int = 0,
+    /** 按鍵：甩竿、互動、魚餌、開物、清廢（空白＝主控台預設鍵） */
+    val castKey: String = "",
+    val interactKey: String = "",
+    val lureKey: String = "",
+    val openKey: String = "",
+    val trashKey: String = "",
+)
+
+/** 離開模式與定時停止（主控台執行，手機只設定與顯示） */
+data class Away(
+    val enabled: Boolean = false,
+    /** 觸發自動停止的遊戲警示種類 */
+    val kinds: List<Int> = emptyList(),
+    /** 收到時的定時剩餘秒數，-1 沒計時；手機以 [atMs] 起算自己倒數 */
+    val leftS: Int = -1,
+    val atMs: Long = 0,
+    val timerMin: Int = 0,
+    val reason: String = "",
+    val hitId: Int = 0,
+) {
+    fun remainingS(nowMs: Long): Int =
+        if (leftS < 0) -1 else (leftS - ((nowMs - atMs) / 1000).toInt()).coerceAtLeast(0)
+
+    companion object {
+        /** 可選的觸發警示：種類代碼 → 名稱（與主控台 game_alerts 同步） */
+        val CHOICES = listOf(
+            8 to "收到密語",
+            13 to "你死了",
+            14 to "失去控制",
+            4 to "首領點名你",
+            15 to "交易請求",
+            9 to "組隊邀請",
+            10 to "決鬥請求",
+        )
+        val DEFAULT_KINDS = listOf(8, 13, 14)
+    }
+}
+
+/** 釣魚拾取統計（主控台 `loot`） */
+data class LootStats(
+    /** chat＝遊戲聊天紀錄、strip＝插件即時色塊 */
+    val source: String = "",
+    val total: Long = 0,
+    val kinds: Int = 0,
+    val latest: String = "",
+    val items: List<Pair<String, Int>> = emptyList(),
 )
 
 /** 主控台戰鬥紀錄檔（fight_*.jsonl）的單場分析 */
@@ -178,6 +224,7 @@ data class Control(
     val aoeBeep: Boolean = true,
     val vision: Boolean = false,
     val fish: FishConfig = FishConfig(),
+    val away: Away = Away(),
     val profRunning: Boolean = false,
     val profKey: String = "",
     val profCount: Int = 20,
@@ -221,6 +268,8 @@ data class PanelState(
     val fish: FishState = FishState(),
     val fishLoot: List<String> = emptyList(),
     val fishSinceMs: Long = 0,
+    /** 主控台的拾取統計；舊版主控台不會送 */
+    val loot: LootStats? = null,
     val profiles: List<String> = emptyList(),
     val currentProfile: String = "",
     val nodes: List<VisionNode> = emptyList(),
@@ -263,6 +312,8 @@ sealed interface Signal {
     data class RemoteMsg(val msg: String) : Signal
     /** 遊戲裡發生的警示（插件 → 主控台 → 手機） */
     data class GameAlert(val id: Long, val kind: Int, val label: String, val text: String) : Signal
+    /** 主控台因離開模式或定時停止，自動停止了全部操作 */
+    data class AwayStopped(val reason: String) : Signal
 }
 
 /** 一筆遊戲警示紀錄 */

@@ -176,6 +176,38 @@ impl ControllerApp {
                     if let Some(n) = get("te") {
                         c.trash_every = n;
                     }
+                    // 按鍵：空白沿用預設鍵，超過 15 字元拒絕
+                    let keys = [("ck", "甩竿"), ("ik", "互動"), ("lk", "魚餌"), ("ok", "開物"), ("tk", "清廢")];
+                    let mut bad = None;
+                    for (k, label) in keys {
+                        if let Some(s) = v.get(k).and_then(|x| x.as_str()) {
+                            if s.trim().chars().count() > 15 {
+                                bad = Some(format!("{label}按鍵超過 15 字元"));
+                            }
+                        }
+                    }
+                    if let Some(msg) = bad {
+                        self.phone_reply(msg.clone());
+                        return;
+                    }
+                    let key = |k: &str| v.get(k).and_then(|x| x.as_str()).map(|s| s.trim().to_owned());
+                    let c = &mut self.fishing_cfg;
+                    if let Some(s) = key("ck") {
+                        c.cast_key = s;
+                    }
+                    if let Some(s) = key("ik") {
+                        c.interact_key = s;
+                    }
+                    if let Some(s) = key("lk") {
+                        c.lure_key = s;
+                    }
+                    if let Some(s) = key("ok") {
+                        c.open_key = s;
+                    }
+                    if let Some(s) = key("tk") {
+                        c.trash_key = s;
+                    }
+                    *c = c.normalized();
                     let can_send =
                         self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
                     self.save_and_push_fishing_config(can_send);
@@ -295,6 +327,12 @@ impl ControllerApp {
             "party_set" => self.phone_party_set(arg),
             "boost_set" => self.phone_boost_set(arg),
             "pause" => self.phone_pause(arg),
+            "away" => self.phone_away_set(arg),
+            "timer" => self.phone_timer_set(arg),
+            "loot_clear" => {
+                self.clear_loot();
+                "已清空拾取統計".to_owned()
+            }
             _ => return,
         };
         // 狀態可能變了：較重的手機資料（戰報分析、技能計算）立刻重送
@@ -309,6 +347,7 @@ impl ControllerApp {
         let c = &self.fishing_cfg;
         let esp = find_esp32_speaker(&self.audio_devices);
         let gs = self.game_audio.as_ref().map(|g| g.status()).unwrap_or_default();
+        let aw = self.away.with(|s| s.clone());
         PhoneCtlStatus {
             allowed: self.cyd_phone_control,
             udp_open: self.transport.is_open(),
@@ -336,6 +375,19 @@ impl ControllerApp {
             aoe_beep: self.aoe_beep_enabled,
             vision: self.vision.is_running(),
             fish: [c.threshold, c.max_casts, c.max_catches, c.lure_interval_s, c.open_every, c.trash_every],
+            fish_keys: [
+                c.cast_key.clone(),
+                c.interact_key.clone(),
+                c.lure_key.clone(),
+                c.open_key.clone(),
+                c.trash_key.clone(),
+            ],
+            away_on: aw.enabled,
+            away_kinds: aw.kinds.clone(),
+            away_left: aw.remaining_s(Instant::now()),
+            away_min: aw.timer_min,
+            away_reason: aw.last_reason.clone(),
+            away_hit: aw.hit_id,
             prof_running: self.prof_runner.is_running(),
             prof_key: self.prof_key.clone(),
             prof_count: self.prof_count_str.trim().parse().unwrap_or(0),
@@ -370,7 +422,11 @@ impl ControllerApp {
     /// 遊戲警示與聲音串流：啟動背景執行緒、更新讀取位置、把警示寫進主控台紀錄
     fn pump_game_feeds(&mut self, refresh_pos: bool) {
         if self.game_alerts.is_none() {
-            self.game_alerts = Some(crate::game_alerts::AlertWatcher::start(self.cyd_client.phones.send_handle()));
+            let guard = self.away.clone();
+            self.game_alerts = Some(crate::game_alerts::AlertWatcher::start(
+                self.cyd_client.phones.send_handle(),
+                std::sync::Arc::new(move |kind| guard.on_alert(kind)),
+            ));
             self.game_audio = Some(crate::game_audio::GameAudio::start(self.cyd_client.phones.audio_wants()));
             crate::game_view::start(self.cyd_client.phones.view_wants());
         }
@@ -401,6 +457,7 @@ impl ControllerApp {
     pub(crate) fn sync_phone_ctl(&mut self) {
         let refresh = Instant::now() >= self.phone_slow_at;
         self.pump_game_feeds(refresh);
+        self.poll_away();
         let st = self.phone_ctl_status();
         // 「最近回覆秒數」每秒都在變，簽章只取粗略分級，避免每秒重送
         let mut sig_src = st.clone();
@@ -409,6 +466,10 @@ impl ControllerApp {
             0..=5 => 0,
             _ => 1,
         };
+        // 定時剩餘秒數每 30 秒才算變化（手機自己倒數）
+        if sig_src.away_left > 0 {
+            sig_src.away_left /= 30;
+        }
         let sig = format!("{:?}", sig_src);
         let payload = cmd_phone_ctl(&st);
         self.cyd_client.sync_keyed_phone(
@@ -439,6 +500,8 @@ impl ControllerApp {
                 Duration::ZERO,
                 Duration::from_secs(15),
             );
+            let loot = self.loot_phone_payload();
+            self.cyd_client.sync_keyed_phone("loot", loot.to_string(), &loot, Duration::ZERO, Duration::from_secs(15));
             let tac = self.tactics_phone_payload();
             self.cyd_client.sync_keyed_phone("tac", tac.to_string(), &tac, Duration::ZERO, Duration::from_secs(15));
             let calc = self.calc_phone_payload();

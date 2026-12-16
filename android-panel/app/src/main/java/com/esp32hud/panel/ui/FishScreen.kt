@@ -12,19 +12,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.esp32hud.panel.LootStats
 import com.esp32hud.panel.PanelRepository
 
 @Composable
@@ -37,6 +44,18 @@ fun FishScreen(now: Long) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         SectionTitle(if (f.armed) "自動釣魚中" else "自動釣魚未啟動")
+        val awayLeft = state.control.away.remainingS(now)
+        if (awayLeft >= 0 || state.control.away.enabled) {
+            Text(
+                listOfNotNull(
+                    "離開模式開啟".takeIf { state.control.away.enabled },
+                    "定時停止剩 ${mmss(awayLeft * 1000L)}".takeIf { awayLeft >= 0 },
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.labelLarge,
+                color = Flag.Yellow,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -107,7 +126,9 @@ fun FishScreen(now: Long) {
 
         FishRemote(now, state.control)
 
-        SectionTitle("拾取紀錄（${state.fishLoot.size}）")
+        LootStatsSection(now, state.loot)
+
+        SectionTitle("最近拾取（${state.fishLoot.size}）")
         if (state.fishLoot.isEmpty()) {
             EmptyNote("上鉤後撿到的物品會依序列在這裡，最多保留 30 筆。")
         } else {
@@ -116,5 +137,56 @@ fun FishScreen(now: Long) {
             }
         }
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** 主控台的拾取統計：依數量排序，可清空 */
+@Composable
+private fun LootStatsSection(now: Long, loot: LootStats?) {
+    var confirm by remember { mutableStateOf(false) }
+    val full by PanelRepository.state.collectAsStateWithLifecycle()
+    // 遙控條件同 RemoteGate，但不重複顯示提示（上面的釣魚工具已經顯示過）
+    val ok = full.linkAlive(now) && full.control.known && full.control.allowed
+    if (loot == null) return
+    SectionTitle("拾取統計（共 ${loot.total} 件 · ${loot.kinds} 種）")
+    Text(
+        when (loot.source) {
+            "chat" -> "來源：遊戲聊天紀錄（需在遊戲輸入 /chatlog）"
+            "strip" -> "來源：插件即時色塊（本次開啟主控台後累計）"
+            else -> "等待主控台資料"
+        },
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 4.dp),
+    )
+    if (loot.items.isEmpty()) {
+        EmptyNote("還沒有拾取。釣魚時在主控台釣魚頁或開釣後會自動累計。")
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            loot.items.forEach { (name, n) ->
+                val pct = if (loot.total > 0) n * 100.0 / loot.total else 0.0
+                TowerRow(name, "$n（${"%.0f".format(pct)}%）", MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton(
+        onClick = { confirm = true },
+        enabled = ok && loot.total > 0,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+    ) { Text("清空拾取統計") }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("清空拾取統計？") },
+            text = { Text("只清主控台畫面上的累計，已寫入的拾取 CSV 不會刪。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = false
+                    PanelRepository.remote("loot_clear")
+                }) { Text("清空", color = Flag.Red) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("取消") } },
+        )
     }
 }

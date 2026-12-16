@@ -274,4 +274,64 @@ class ProtocolTest {
         val live = Protocol.apply(PanelState(), JSONObject("""{"cmd":"state","run":true,"pz":true}"""), 0).state.live
         assertTrue(live.paused)
     }
+
+    @Test
+    fun controlParsesFishKeysAndAway() {
+        val ctl = """{"cmd":"ctl","on":true,"fc":[60,0,0,600,5,10],"fk":["-","f","8","9","0"],""" +
+            """"aw":[true,120,2,"",0],"awk":[8,13],"msg":"","mid":1}"""
+        val r = apply(PanelState(), ctl, now = 10_000)
+        val c = r.state.control
+        assertEquals("f", c.fish.interactKey)
+        assertEquals("0", c.fish.trashKey)
+        assertTrue(c.away.enabled)
+        assertEquals(listOf(8, 13), c.away.kinds)
+        assertEquals(120, c.away.remainingS(10_000))
+        assertEquals(90, c.away.remainingS(40_000))
+        assertEquals(0, c.away.remainingS(500_000))
+        assertTrue(r.signals.none { it is Signal.AwayStopped })
+    }
+
+    @Test
+    fun awayHitIdChangeRaisesSignalOnce() {
+        val first = apply(PanelState(), """{"cmd":"ctl","aw":[true,-1,0,"",0],"mid":1}""")
+        val hit = Protocol.apply(first.state, Protocol.parse("""{"cmd":"ctl","aw":[true,-1,0,"離開模式：你死了",1],"mid":1}""")!!, 2_000)
+        assertEquals(listOf<Signal>(Signal.AwayStopped("離開模式：你死了")), hit.signals.filterIsInstance<Signal.AwayStopped>())
+        assertEquals(-1, hit.state.control.away.remainingS(2_000))
+        val again = Protocol.apply(hit.state, Protocol.parse("""{"cmd":"ctl","aw":[true,-1,0,"離開模式：你死了",1],"mid":1}""")!!, 3_000)
+        assertTrue(again.signals.none { it is Signal.AwayStopped })
+    }
+
+    @Test
+    fun oldConsoleWithoutAwayKeepsDefaults() {
+        val r = apply(PanelState(), """{"cmd":"ctl","fc":[60,0,0,600,5,10],"mid":1}""")
+        assertFalse(r.state.control.away.enabled)
+        assertEquals(-1, r.state.control.away.remainingS(5_000))
+        assertEquals("", r.state.control.fish.castKey)
+    }
+
+    @Test
+    fun lootStatsParse() {
+        val r = apply(PanelState(), """{"cmd":"loot","src":"chat","n":7,"kinds":2,"last":"鮭魚 x2","l":[["鮭魚",5],["鯉魚",2]]}""")
+        val l = r.state.loot
+        assertNotNull(l)
+        assertEquals(7L, l!!.total)
+        assertEquals("鮭魚" to 5, l.items[0])
+        assertEquals("chat", l.source)
+    }
+
+    @Test
+    fun awayHitMessageThenCtlDoesNotDoubleNotify() {
+        val first = apply(PanelState(), """{"cmd":"ctl","aw":[true,600,10,"",0],"mid":1}""")
+        val hit = Protocol.apply(first.state, Protocol.parse("""{"cmd":"awayhit","id":1,"t":"定時停止時間到"}""")!!, 2_000)
+        assertEquals(1, hit.signals.filterIsInstance<Signal.AwayStopped>().size)
+        assertEquals(-1, hit.state.control.away.remainingS(2_000))
+        val dup = Protocol.apply(hit.state, Protocol.parse("""{"cmd":"awayhit","id":1,"t":"定時停止時間到"}""")!!, 2_100)
+        assertTrue(dup.signals.isEmpty())
+        val ctl = Protocol.apply(dup.state, Protocol.parse("""{"cmd":"ctl","aw":[true,-1,0,"定時停止時間到",1],"mid":1}""")!!, 3_000)
+        assertTrue(ctl.signals.none { it is Signal.AwayStopped })
+        // 延遲到的舊 ctl（流水號 0）不能讓下一筆 ctl 重複提醒
+        val stale = Protocol.apply(ctl.state, Protocol.parse("""{"cmd":"ctl","aw":[true,-1,0,"",0],"mid":1}""")!!, 3_100)
+        val fresh = Protocol.apply(stale.state, Protocol.parse("""{"cmd":"ctl","aw":[true,-1,0,"定時停止時間到",1],"mid":1}""")!!, 3_200)
+        assertTrue(fresh.signals.none { it is Signal.AwayStopped })
+    }
 }

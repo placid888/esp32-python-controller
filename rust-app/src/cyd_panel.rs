@@ -243,6 +243,10 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     "party_set",
     "boost_set",
     "pause",
+    // 離開模式、定時停止、釣魚拾取統計歸零
+    "away",
+    "timer",
+    "loot_clear",
     // 遠端操作：啟動魔獸、滑鼠點擊、單鍵（主控台手機執行緒直接處理）
     "wowlaunch",
     "mouse",
@@ -852,6 +856,15 @@ pub struct PhoneCtlStatus {
     pub vision: bool,
     /// 水花門檻、目標竿數、目標上鉤、上餌間隔秒、每幾竿開物、每幾竿清廢
     pub fish: [u32; 6],
+    /// 釣魚按鍵：甩竿、互動、魚餌、開物、清廢
+    pub fish_keys: [String; 5],
+    /// 離開模式：開關、觸發警示種類、定時剩餘秒數（-1 沒計時）、定時分鐘、最近自動停止原因
+    pub away_on: bool,
+    pub away_kinds: Vec<u8>,
+    pub away_left: i32,
+    pub away_min: u32,
+    pub away_reason: String,
+    pub away_hit: u32,
     pub prof_running: bool,
     pub prof_key: String,
     pub prof_count: u32,
@@ -892,6 +905,9 @@ pub fn cmd_phone_ctl(s: &PhoneCtlStatus) -> Value {
         "beep": s.aoe_beep,
         "vis": s.vision,
         "fc": s.fish,
+        "fk": s.fish_keys.iter().map(|k| truncate_chars(k, 15)).collect::<Vec<_>>(),
+        "aw": [s.away_on, s.away_left, s.away_min, truncate_chars(&s.away_reason, 40), s.away_hit],
+        "awk": s.away_kinds,
         "pr": [s.prof_running, truncate_chars(&s.prof_key, 16), s.prof_count, s.prof_ms, s.prof_done, s.prof_total],
         "ga": [s.gather_pending, truncate_chars(&s.gather_mount, 16), s.gather_ms],
         "gs": [s.gs_state, truncate_chars(&s.gs_text, 40), s.gs_n],
@@ -2069,6 +2085,10 @@ mod tests {
         let ctl = cmd_phone_ctl(&PhoneCtlStatus { allowed: true, fish: [60, 0, 0, 600, 5, 10], ..Default::default() });
         assert_eq!(ctl["cmd"], "ctl");
         assert_eq!(ctl["fc"][3], 600);
+        assert_eq!(ctl["fk"].as_array().map(Vec::len), Some(5));
+        assert_eq!(ctl["aw"][1], 0);
+        let ev = parse_cyd_inbound_line(r#"{"cyd_event":"rc","val":"timer:30"}"#, "UDP");
+        assert!(matches!(ev, Some(CydEvent::Touch { action: CydTouchAction::Remote { ref cmd, ref arg }, .. }) if cmd == "timer" && arg == "30"));
         let ev = parse_cyd_inbound_line("{\"cyd_event\":\"set_profile\",\"val\":\"法師\"}", "USB");
         assert!(matches!(ev, Some(CydEvent::Touch { action: CydTouchAction::SetProfile(ref n), .. }) if n == "法師"));
         let ack = parse_cyd_inbound_line("{\"cyd_ack\":\"pong\",\"gamma\":2,\"pair\":\"012345\"}", "USB");

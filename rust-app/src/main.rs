@@ -54,6 +54,7 @@ mod lcd_sync;
 mod party_healer;
 mod phone_panel;
 mod phone_pick;
+mod phone_away;
 mod phone_tactics;
 mod phone_remote;
 mod profession;
@@ -464,6 +465,8 @@ struct ControllerApp {
     phone_ctl_msg_id: u32,
     /// 戰報分析與技能計算這類較重的手機資料，下次重算時間
     phone_slow_at: Instant,
+    /// 手機離開模式與定時停止（主控台執行）
+    away: phone_away::AwayGuard,
     /// 遊戲警示轉發與遊戲聲音串流（背景執行緒，第一次同步手機狀態時啟動）
     game_alerts: Option<game_alerts::AlertWatcher>,
     game_audio: Option<game_audio::GameAudio>,
@@ -536,6 +539,7 @@ impl ControllerApp {
                 ctx.request_repaint();
             })
         };
+        let away_guard = phone_away::AwayGuard::start(transport.command_sink(), vision.halt_handle(), cc.egui_ctx.clone());
         // 介面快照模式不註冊全域熱鍵，避免背景執行時誤觸
         if ui_snapshot::snapshot_dir().is_none() {
             hotkeys.start(initial_aoe_hotkey);
@@ -725,6 +729,7 @@ impl ControllerApp {
             phone_ctl_msg: String::new(),
             phone_ctl_msg_id: 0,
             phone_slow_at: Instant::now(),
+            away: away_guard,
             game_alerts: None,
             game_audio: None,
             cyd_phone_draft: ("手機".to_owned(), String::new(), String::new()),
@@ -732,6 +737,7 @@ impl ControllerApp {
             cyd_phone_log_at: Instant::now(),
         };
         app.cyd_client.phones.set_fast_stop(phone_fast_stop);
+        app.away.set_phones(app.cyd_client.phones.send_handle());
         app.cyd_client.phones.set_combat_pause(app.vision.pause_handle(), app.vision.combat_live_handle());
         let remote_inputs = remote_input::RemoteInputs::start(
             app.transport.command_sink(),

@@ -54,11 +54,13 @@ object Protocol {
             )
             "log" -> Result(s.copy(log = (s.log + strings(obj.optJSONArray("l"))).takeLast(LOG_KEEP)))
             "cfg" -> Result(s.copy(longPressStart = obj.optBoolean("lp", s.longPressStart)))
-            "ctl" -> control(s, obj)
+            "ctl" -> control(s, obj, nowMs)
             "anal" -> Result(s.copy(analysis = analysis(obj)))
             "calc" -> Result(s.copy(calc = calc(obj)))
             "ncfg" -> Result(s.copy(nodeCfg = nodeCfg(obj)))
             "tac" -> Result(s.copy(tactics = if (obj.optBoolean("ok")) tactics(obj) else null))
+            "loot" -> Result(s.copy(loot = loot(obj)))
+            "awayhit" -> awayHit(s, obj)
             "galert" -> {
                 val a = Signal.GameAlert(
                     id = obj.optLong("id"),
@@ -75,12 +77,27 @@ object Protocol {
         }
     }
 
-    private fun control(s: PanelState, o: JSONObject): Result {
+    private fun control(s: PanelState, o: JSONObject, nowMs: Long): Result {
         val fc = o.optJSONArray("fc")
         val pr = o.optJSONArray("pr")
         val ga = o.optJSONArray("ga")
         val au = o.optJSONArray("au")
         val gs = o.optJSONArray("gs")
+        val fk = o.optJSONArray("fk")
+        val aw = o.optJSONArray("aw")
+        val awk = o.optJSONArray("awk")
+        val away = if (aw != null && aw.length() >= 5) Away(
+            enabled = aw.optBoolean(0),
+            kinds = awk?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: Away.DEFAULT_KINDS,
+            leftS = aw.optInt(1, -1),
+            atMs = nowMs,
+            timerMin = aw.optInt(2),
+            reason = aw.optString(3),
+            hitId = aw.optInt(4),
+        ).let { a ->
+            // 背景 awayhit 可能比舊的 ctl 先到：流水號不倒退，避免同一次停止提醒兩次
+            if (a.hitId < s.control.away.hitId) a.copy(hitId = s.control.away.hitId, reason = s.control.away.reason) else a
+        } else s.control.away
         val c = Control(
             known = true,
             allowed = o.optBoolean("on"),
@@ -101,7 +118,13 @@ object Protocol {
                 lureIntervalS = fc.optInt(3),
                 openEvery = fc.optInt(4),
                 trashEvery = fc.optInt(5),
+                castKey = fk?.optString(0).orEmpty(),
+                interactKey = fk?.optString(1).orEmpty(),
+                lureKey = fk?.optString(2).orEmpty(),
+                openKey = fk?.optString(3).orEmpty(),
+                trashKey = fk?.optString(4).orEmpty(),
             ) else s.control.fish,
+            away = away,
             profRunning = pr?.optBoolean(0) ?: false,
             profKey = pr?.optString(1).orEmpty(),
             profCount = pr?.optInt(2) ?: 0,
@@ -124,12 +147,37 @@ object Protocol {
             msgId = o.optInt("mid"),
         )
         // 流水號變了才算新的回覆；第一次收到不提示舊訊息
-        val signals = if (s.control.known && c.msgId != s.control.msgId && c.msg.isNotBlank()) {
-            listOf(Signal.ControlReply(c.msg))
-        } else {
-            emptyList()
+        val signals = mutableListOf<Signal>()
+        if (s.control.known && c.msgId != s.control.msgId && c.msg.isNotBlank()) {
+            signals += Signal.ControlReply(c.msg)
+        }
+        if (s.control.known && away.hitId != s.control.away.hitId && away.hitId > 0) {
+            signals += Signal.AwayStopped(away.reason.ifBlank { "離開模式" })
         }
         return Result(s.copy(control = c), signals)
+    }
+
+    /** 主控台背景直接送的自動停止通知（視窗最小化時 ctl 不會更新）；id 與 ctl 的 aw[4] 共用去重 */
+    private fun awayHit(s: PanelState, o: JSONObject): Result {
+        val id = o.optInt("id")
+        if (id <= 0 || id == s.control.away.hitId) return Result(s)
+        val reason = o.optString("t").ifBlank { "離開模式" }
+        val away = s.control.away.copy(hitId = id, reason = reason, leftS = if (reason.startsWith("定時")) -1 else s.control.away.leftS)
+        return Result(s.copy(control = s.control.copy(away = away)), listOf(Signal.AwayStopped(reason)))
+    }
+
+    private fun loot(o: JSONObject): LootStats {
+        val l = o.optJSONArray("l") ?: JSONArray()
+        return LootStats(
+            source = o.optString("src"),
+            total = o.optLong("n"),
+            kinds = o.optInt("kinds"),
+            latest = o.optString("last"),
+            items = (0 until l.length()).mapNotNull { i ->
+                val a = l.optJSONArray(i) ?: return@mapNotNull null
+                a.optString(0) to a.optInt(1)
+            },
+        )
     }
 
     private fun analysis(o: JSONObject): Analysis {

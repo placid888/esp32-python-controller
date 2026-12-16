@@ -143,6 +143,16 @@ class PanelService : Service() {
         }
     }
 
+    /** 離開模式或定時停止觸發：一定要讓人知道（不受遊戲警示開關影響） */
+    private fun onAwayStopped(reason: String) {
+        SoundBoard.play(SfxEvent.ESTOP)
+        val prefs = PanelRepository.prefs.value
+        if (prefs.vibrate) vibrate(true)
+        if (prefs.voice && ttsReady) tts?.speak("已自動停止，$reason".take(80), TextToSpeech.QUEUE_ADD, null, "away")
+        notify("已自動停止全部操作", reason)
+        PanelRepository.showRemoteMsg("已自動停止：$reason")
+    }
+
     /** 失聯偵測：戰鬥或釣魚中斷線 → 提醒；恢復也告知 */
     private suspend fun watchLink() {
         var lostDuringWork = false
@@ -190,6 +200,7 @@ class PanelService : Service() {
                     PanelRepository.showRemoteMsg(sig.msg)
                 }
                 is Signal.GameAlert -> onGameAlert(sig)
+                is Signal.AwayStopped -> onAwayStopped(sig.reason)
                 else -> {}
             }
         }

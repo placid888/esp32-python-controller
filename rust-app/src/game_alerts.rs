@@ -86,13 +86,14 @@ pub struct AlertWatcher {
 }
 
 impl AlertWatcher {
-    pub fn start(phones: PhoneSendHandle) -> Self {
+    /// `on_alert`：每筆新警示的種類（離開模式在這個背景執行緒裡直接判斷，視窗最小化也有效）
+    pub fn start(phones: PhoneSendHandle, on_alert: OnAlert) -> Self {
         let pos: AlertPos = Arc::new(Mutex::new(None));
         let (log_tx, log_rx) = mpsc::sync_channel::<GameAlert>(32);
         let p = Arc::clone(&pos);
         let _ = thread::Builder::new()
             .name("game-alerts".to_owned())
-            .spawn(move || watch(p, phones, log_tx));
+            .spawn(move || watch(p, phones, log_tx, on_alert));
         Self { pos, log_rx }
     }
 
@@ -101,7 +102,9 @@ impl AlertWatcher {
     }
 }
 
-fn watch(pos: AlertPos, phones: PhoneSendHandle, log: SyncSender<GameAlert>) {
+pub type OnAlert = std::sync::Arc<dyn Fn(u8) + Send + Sync>;
+
+fn watch(pos: AlertPos, phones: PhoneSendHandle, log: SyncSender<GameAlert>, on_alert: OnAlert) {
     let mut last_seq: Option<u8> = None;
     // 每次啟動從不同的 id 起算，手機才不會把新警示當成重複
     let mut id: u32 = std::time::SystemTime::now()
@@ -125,6 +128,7 @@ fn watch(pos: AlertPos, phones: PhoneSendHandle, log: SyncSender<GameAlert>) {
             _ => last_seq = Some(a.seq),
         }
         id = id.wrapping_add(1);
+        on_alert(a.kind);
         let raw = cmd_game_alert(&a, id).to_string();
         // UDP 可能掉包：同一筆送兩次，手機依 id 去重
         phones.send(raw.clone());

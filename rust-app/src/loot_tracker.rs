@@ -287,6 +287,24 @@ impl LootTally {
     }
 }
 
+/// 手機專屬：拾取統計（依數量排序，最多 40 種）
+pub fn cmd_phone_loot(src: &str, rows: &[(String, u32)], latest: &str) -> Value {
+    let total: u64 = rows.iter().map(|(_, c)| u64::from(*c)).sum();
+    let list: Vec<Value> = rows
+        .iter()
+        .take(40)
+        .map(|(n, c)| json!([n.chars().take(24).collect::<String>(), c]))
+        .collect();
+    json!({
+        "cmd": "loot",
+        "src": src,
+        "n": total,
+        "kinds": rows.len(),
+        "last": latest.chars().take(32).collect::<String>(),
+        "l": list,
+    })
+}
+
 /// 拾取 CSV（與 Python `uac_fishing_loot.csv` 欄位相同，UTF-8 BOM）
 pub fn append_loot_csv(path: &Path, rows: &[(String, String, u32, u32, u32)]) -> std::io::Result<()> {
     use std::io::Write;
@@ -308,6 +326,18 @@ pub fn append_loot_csv(path: &Path, rows: &[(String, String, u32, u32, u32)]) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn phone_loot_payload_totals_and_caps() {
+        let rows: Vec<(String, u32)> = (0..50).map(|i| (format!("魚{i}"), 50 - i)).collect();
+        let v = cmd_phone_loot("chat", &rows, "魚0 x2");
+        assert_eq!(v["cmd"], "loot");
+        assert_eq!(v["kinds"], 50);
+        assert_eq!(v["n"], (1..=50).sum::<u32>());
+        assert_eq!(v["l"].as_array().unwrap().len(), 40);
+        assert_eq!(v["l"][0][0], "魚0");
+        assert_eq!(v["l"][0][1], 50);
+    }
 
     #[test]
     fn parses_loot_lines_like_python() {

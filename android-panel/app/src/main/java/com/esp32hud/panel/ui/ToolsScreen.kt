@@ -55,7 +55,7 @@ fun ToolsScreen(now: Long) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // 抓點目標：在「按鍵」頁點「重新抓點」會帶過來
     var pickTarget by rememberSaveable { mutableStateOf("") }
-    val tabs = listOf("主機", "遠端", "畫面", "按鍵", "戰術", "釣魚", "專業", "技能", "分析")
+    val tabs = listOf("主機", "遠端", "畫面", "按鍵", "戰術", "釣魚", "專業", "技能", "分析", "離開")
     Column(Modifier.fillMaxSize()) {
         PrimaryScrollableTabRow(
             selectedTabIndex = tab,
@@ -81,7 +81,8 @@ fun ToolsScreen(now: Long) {
             5 -> FishScreen(now)
             6 -> ProfessionTab(now)
             7 -> SkillTab(now)
-            else -> AnalysisTab(now)
+            8 -> AnalysisTab(now)
+            else -> AwayTab(now)
         }
     }
 }
@@ -282,6 +283,22 @@ fun FishRemote(now: Long, c: Control) {
         NumberField("每幾竿開物", draft.openEvery, Modifier.weight(1f)) { set(draft.copy(openEvery = it.coerceIn(0, 9999))) }
         NumberField("每幾竿清廢", draft.trashEvery, Modifier.weight(1f)) { set(draft.copy(trashEvery = it.coerceIn(0, 9999))) }
     }
+    Text(
+        "按鍵（空白＝主控台預設鍵）",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        KeyField("甩竿", draft.castKey, Modifier.weight(1f)) { set(draft.copy(castKey = it)) }
+        KeyField("互動", draft.interactKey, Modifier.weight(1f)) { set(draft.copy(interactKey = it)) }
+        KeyField("魚餌", draft.lureKey, Modifier.weight(1f)) { set(draft.copy(lureKey = it)) }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        KeyField("開物", draft.openKey, Modifier.weight(1f)) { set(draft.copy(openKey = it)) }
+        KeyField("清廢", draft.trashKey, Modifier.weight(1f)) { set(draft.copy(trashKey = it)) }
+        Spacer(Modifier.weight(1f))
+    }
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
@@ -298,7 +315,7 @@ fun FishRemote(now: Long, c: Control) {
         ) { Text("儲存並推送") }
     }
     Text(
-        "竿數、上鉤、開物、清廢填 0 表示不限或不做。按鍵設定（甩竿、互動、魚餌…）仍在主控台的釣魚頁調整。",
+        "竿數、上鉤、開物、清廢填 0 表示不限或不做。按鍵填遊戲裡綁的鍵，例如 f、8、shift+1。",
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 8.dp),
@@ -440,6 +457,18 @@ private fun Label(text: String) {
 }
 
 /** 整數輸入框：編輯中允許清空，清空視為 0 */
+/** 單一按鍵欄位：最多 15 字元，不允許空白字元 */
+@Composable
+fun KeyField(label: String, value: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { t -> onChange(t.filterNot(Char::isWhitespace).take(15)) },
+        label = { Text(label, maxLines = 1) },
+        singleLine = true,
+        modifier = modifier,
+    )
+}
+
 @Composable
 fun NumberField(
     label: String,
