@@ -12,17 +12,22 @@ import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.LinkedBlockingDeque
+import java.util.concurrent.TimeUnit
 
 /**
  * 收聽主控台串流的遊戲聲音（UDP 8890）。
  *
  * 封包：`'G' 'A' 版本 聲道數 取樣率(u32) 序號(u32)` + i16 PCM（小端序），格式見主控台 game_audio.rs。
- * 只收目前主控台 IP 送來的封包；緩衝超過 [MAX_LAG_MS] 就丟掉新封包，讓延遲維持在低點。
+ * 收和播分成兩條執行緒：收音執行緒把封包解成 PCM 放進佇列，播放執行緒先攢夠 [PREBUFFER_MS]
+ * 才開始播，之後持續寫入。網路一陣一陣到（行動網路、Tailscale 常見）也不會斷斷續續；
+ * 佇列超過 [MAX_QUEUE_MS] 就丟最舊的，讓延遲維持在低點。
  */
 object GameAudioPlayer {
     const val PORT = 8890
-    private const val START_MS = 60
-    private const val MAX_LAG_MS = 160
+    private const val PREBUFFER_MS = 150
+    private const val MAX_QUEUE_MS = 450
+    private const val IDLE_RESET_MS = 1500L
 
     data class Status(
         val running: Boolean = false,
@@ -30,21 +35,47 @@ object GameAudioPlayer {
         val rate: Int = 0,
         val channels: Int = 0,
         val lastRxMs: Long = 0,
+        /** 佇列太長丟掉的封包數 */
         val dropped: Long = 0,
         val error: String = "",
         /** 最近 0.5 秒收到的最大音量（0~100%，放大前） */
         val level: Int = 0,
-        /** 播放頭卡住而重建播放器的次數 */
+        /** 播放頭卡住或寫入失敗而重建播放器的次數 */
         val rebuilds: Int = 0,
+        /** 收到的聲音量佔即時所需的百分比（100% 表示網路跟得上） */
+        val rxPercent: Int = 0,
+        /** 佇列裡等著播的聲音長度 */
+        val queuedMs: Int = 0,
+        /** 播放器是否正在播 */
+        val playing: Boolean = false,
+        /** 播放器累計斷音（沒資料可播）次數 */
+        val underruns: Int = 0,
+        /** 已寫進播放器的秒數 */
+        val playedSec: Int = 0,
+        /** 最近一次寫入錯誤碼（0 表示沒有） */
+        val writeErr: Int = 0,
     )
+
+    private class Chunk(val rate: Int, val ch: Int, val pcm: ShortArray)
 
     private val _status = MutableStateFlow(Status())
     val status: StateFlow<Status> = _status.asStateFlow()
 
-    @Volatile private var thread: Thread? = null
+    @Volatile private var rxThread: Thread? = null
+    @Volatile private var playThread: Thread? = null
     @Volatile private var socket: DatagramSocket? = null
     @Volatile private var volume = 0.9f
     @Volatile private var boost = 1
+
+    private val queue = LinkedBlockingDeque<Chunk>()
+
+    // 播放執行緒回報給狀態列的數字
+    @Volatile private var pPlaying = false
+    @Volatile private var pUnderruns = 0
+    @Volatile private var pRebuilds = 0
+    @Volatile private var pWrittenFrames = 0L
+    @Volatile private var pWriteErr = 0
+    @Volatile private var pError = ""
 
     fun setVolume(percent: Int) {
         volume = (percent.coerceIn(0, 100) / 100f)
@@ -67,6 +98,13 @@ object GameAudioPlayer {
         return peak
     }
 
+    /** 佇列裡的聲音有幾毫秒；每塊給（幀數, 取樣率），各塊可能不同格式 */
+    fun queuedMs(chunks: Iterable<Pair<Int, Int>>): Int {
+        var ms = 0L
+        for ((frames, rate) in chunks) if (rate > 0) ms += frames * 1000L / rate
+        return ms.toInt()
+    }
+
     /** 用和遊戲聲音相同的播放方式響一聲，確認手機這端出得了聲音 */
     fun testTone() {
         Thread({
@@ -87,23 +125,39 @@ object GameAudioPlayer {
 
     @Synchronized
     fun start() {
-        if (thread != null) return
-        val t = Thread({ loop() }, "game-audio")
-        t.isDaemon = true
-        thread = t
+        if (rxThread != null) return
+        queue.clear()
+        pPlaying = false
+        pUnderruns = 0
+        pRebuilds = 0
+        pWrittenFrames = 0
+        pWriteErr = 0
+        pError = ""
         _status.value = Status(running = true)
-        t.start()
+        val rx = Thread({ receiveLoop() }, "game-audio-rx")
+        val play = Thread({ playLoop() }, "game-audio-play")
+        rx.isDaemon = true
+        play.isDaemon = true
+        rxThread = rx
+        playThread = play
+        rx.start()
+        play.start()
     }
 
     @Synchronized
     fun stop() {
-        thread = null
+        rxThread = null
+        playThread?.interrupt()
+        playThread = null
         socket?.close()
         socket = null
+        queue.clear()
         _status.value = Status()
     }
 
-    private fun loop() {
+    private fun queuedMsNow(): Int = queuedMs(queue.map { (it.pcm.size / it.ch) to it.rate })
+
+    private fun receiveLoop() {
         val me = Thread.currentThread()
         val s = try {
             DatagramSocket(null).apply {
@@ -114,37 +168,28 @@ object GameAudioPlayer {
             }
         } catch (e: Exception) {
             _status.value = Status(running = true, error = "無法開啟 UDP $PORT：${e.message}")
-            thread = null
+            rxThread = null
             return
         }
         socket = s
         val buf = ByteArray(2048)
         val pkt = DatagramPacket(buf, buf.size)
-        var track: AudioTrack? = null
-        var rate = 0
-        var ch = 0
-        var written = 0L
-        var playing = false
         var dropped = 0L
         var lastStatusMs = 0L
         var lastRx = 0L
-        val pcm = ShortArray(1024)
         var peakWin = 0
-        var lastHead = -1L
-        var headMovedAt = 0L
-        var rebuilds = 0
+        var framesWin = 0L
+        var winStart = System.currentTimeMillis()
+        var rate = 0
+        var ch = 0
+        var rxPercent = 0
         try {
-            while (thread === me) {
+            while (rxThread === me) {
                 try {
                     s.receive(pkt)
                 } catch (_: SocketTimeoutException) {
-                    // 串流停了：放掉播放器，下次有聲音再重新開始
-                    if (track != null && System.currentTimeMillis() - lastRx > 1500) {
-                        track.release()
-                        track = null
-                        playing = false
-                        written = 0
-                        _status.value = _status.value.copy(receiving = false)
+                    if (lastRx != 0L && System.currentTimeMillis() - lastRx > IDLE_RESET_MS) {
+                        _status.value = _status.value.copy(receiving = false, playing = pPlaying)
                     }
                     continue
                 }
@@ -156,69 +201,178 @@ object GameAudioPlayer {
                 val pc = buf[3].toInt()
                 val pr = bb.getInt(4)
                 if (pc !in 1..2 || pr !in 8_000..96_000) continue
+                val count = (n - 12) / 2 / pc * pc
+                if (count <= 0) continue
                 lastRx = System.currentTimeMillis()
-                if (track == null || pr != rate || pc != ch) {
-                    track?.release()
-                    rate = pr
-                    ch = pc
-                    track = newTrack(rate, ch)
-                    written = 0
-                    playing = false
+                if (lastRx - winStart > 5000) {
+                    // 斷了一陣子才又收到：重新起算速率
+                    framesWin = 0
+                    winStart = lastRx
                 }
-                val t = track ?: continue
-                val frames = (n - 12) / 2 / ch
-                val count = minOf(frames * ch, pcm.size)
+                rate = pr
+                ch = pc
+                val pcm = ShortArray(count)
                 ByteBuffer.wrap(buf, 12, count * 2).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm, 0, count)
                 peakWin = maxOf(peakWin, amplify(pcm, count, boost))
-                // 播放頭位置是 32 位元無號數
-                val played = t.playbackHeadPosition.toLong() and 0xFFFF_FFFFL
-                if (played != lastHead) {
-                    lastHead = played
-                    headMovedAt = lastRx
-                } else if (playing && lastRx - headMovedAt > 1000) {
-                    // 播放頭超過 1 秒沒動：播放器被系統卡住，重建
-                    t.release()
-                    track = newTrack(rate, ch)
-                    written = 0
-                    playing = false
-                    lastHead = -1
-                    headMovedAt = lastRx
-                    rebuilds++
-                    continue
-                }
-                val lagMs = (written - played) * 1000 / rate
-                if (playing && lagMs > MAX_LAG_MS) {
+                framesWin += count / pc
+                queue.offerLast(Chunk(pr, pc, pcm))
+                // 延遲太大：丟最舊的，追上即時
+                while (queuedMsNow() > MAX_QUEUE_MS) {
+                    if (queue.pollFirst() == null) break
                     dropped++
-                } else {
-                    t.setVolume(volume)
-                    val w = t.write(pcm, 0, count, AudioTrack.WRITE_NON_BLOCKING)
-                    if (w > 0) written += w / ch
-                    if (!playing && written * 1000 / rate >= START_MS) {
-                        t.play()
-                        playing = true
-                        headMovedAt = lastRx
-                    }
                 }
-                if (lastRx - lastStatusMs > 500) {
-                    lastStatusMs = lastRx
-                    _status.value = Status(true, true, rate, ch, lastRx, dropped, "", peakWin * 100 / 32768, rebuilds)
+                val now = lastRx
+                if (now - winStart >= 2000) {
+                    rxPercent = (framesWin * 100_000 / ((now - winStart) * rate)).toInt()
+                    framesWin = 0
+                    winStart = now
+                }
+                if (now - lastStatusMs > 500) {
+                    lastStatusMs = now
+                    _status.value = Status(
+                        running = true,
+                        receiving = true,
+                        rate = rate,
+                        channels = ch,
+                        lastRxMs = now,
+                        dropped = dropped,
+                        error = pError,
+                        level = peakWin * 100 / 32768,
+                        rebuilds = pRebuilds,
+                        rxPercent = rxPercent,
+                        queuedMs = queuedMsNow(),
+                        playing = pPlaying,
+                        underruns = pUnderruns,
+                        playedSec = (pWrittenFrames / rate).toInt(),
+                        writeErr = pWriteErr,
+                    )
                     peakWin = 0
                 }
             }
         } catch (e: Exception) {
-            if (thread === me) _status.value = _status.value.copy(error = e.message ?: "串流中斷")
+            if (rxThread === me) _status.value = _status.value.copy(error = e.message ?: "串流中斷")
         } finally {
-            track?.release()
             s.close()
-            if (thread === me) thread = null
+            if (rxThread === me) rxThread = null
+        }
+    }
+
+    private fun playLoop() {
+        val me = Thread.currentThread()
+        var track: AudioTrack? = null
+        var rate = 0
+        var ch = 0
+        var started = false
+        var writtenFrames = 0L
+        var lastData = System.currentTimeMillis()
+        var lastHead = -1L
+        var headMovedAt = 0L
+        fun release() {
+            try {
+                track?.stop()
+            } catch (_: Exception) {
+            }
+            track?.release()
+            track = null
+            started = false
+            writtenFrames = 0
+            lastHead = -1
+            pPlaying = false
+        }
+        fun begin(t: AudioTrack) {
+            t.play()
+            started = true
+            pPlaying = true
+            headMovedAt = System.currentTimeMillis()
+        }
+        try {
+            while (playThread === me) {
+                val c = queue.pollFirst(300, TimeUnit.MILLISECONDS)
+                val now = System.currentTimeMillis()
+                if (c == null) {
+                    // 串流停了：放掉播放器，下次有聲音再重新攢緩衝
+                    if (track != null && now - lastData > IDLE_RESET_MS) release()
+                    continue
+                }
+                lastData = now
+                if (track == null || c.rate != rate || c.ch != ch) {
+                    release()
+                    rate = c.rate
+                    ch = c.ch
+                    val t = try {
+                        newTrack(rate, ch)
+                    } catch (e: Exception) {
+                        pError = "播放器建立失敗：${e.message}"
+                        continue
+                    }
+                    if (t.state != AudioTrack.STATE_INITIALIZED) {
+                        t.release()
+                        pError = "播放器初始化失敗"
+                        continue
+                    }
+                    pError = ""
+                    track = t
+                }
+                val t = track ?: continue
+                t.setVolume(volume)
+                var off = 0
+                var fullSince = 0L
+                var failed = false
+                while (off < c.pcm.size && playThread === me) {
+                    val w = t.write(c.pcm, off, c.pcm.size - off, AudioTrack.WRITE_NON_BLOCKING)
+                    if (w < 0) {
+                        pWriteErr = w
+                        failed = true
+                        break
+                    }
+                    off += w
+                    writtenFrames += w / ch
+                    if (!started && writtenFrames * 1000 / rate >= PREBUFFER_MS) begin(t)
+                    if (w == 0) {
+                        // 播放器滿了：還沒開始就先開始，已開始就等它播掉一些
+                        if (!started) begin(t)
+                        val tn = System.currentTimeMillis()
+                        if (fullSince == 0L) fullSince = tn
+                        if (tn - fullSince > 1000) break
+                        Thread.sleep(5)
+                    } else {
+                        fullSince = 0L
+                    }
+                }
+                pWrittenFrames = writtenFrames
+                if (failed) {
+                    release()
+                    pRebuilds++
+                    continue
+                }
+                if (started) {
+                    val head = t.playbackHeadPosition.toLong() and 0xFFFF_FFFFL
+                    val tn = System.currentTimeMillis()
+                    if (head != lastHead) {
+                        lastHead = head
+                        headMovedAt = tn
+                    } else if (tn - headMovedAt > 1000) {
+                        // 播放頭超過 1 秒沒動：播放器被系統卡住，重建
+                        release()
+                        pRebuilds++
+                        continue
+                    }
+                    pUnderruns = t.underrunCount
+                }
+            }
+        } catch (_: InterruptedException) {
+        } catch (e: Exception) {
+            pError = e.message ?: "播放中斷"
+        } finally {
+            release()
         }
     }
 
     private fun newTrack(rate: Int, ch: Int): AudioTrack {
         val mask = if (ch == 2) AudioFormat.CHANNEL_OUT_STEREO else AudioFormat.CHANNEL_OUT_MONO
         val min = AudioTrack.getMinBufferSize(rate, mask, AudioFormat.ENCODING_PCM_16BIT)
-        // 緩衝放得下約 0.3 秒，實際延遲由 MAX_LAG_MS 控制
-        val size = maxOf(min, rate * ch * 2 * 3 / 10)
+        // 緩衝放得下約 0.4 秒；延遲由佇列上限控制
+        val size = maxOf(min, rate * ch * 2 * 4 / 10)
         return AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -235,7 +389,6 @@ object GameAudioPlayer {
             )
             .setBufferSizeInBytes(size)
             .setTransferMode(AudioTrack.MODE_STREAM)
-            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
             .build()
     }
 }

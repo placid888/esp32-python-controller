@@ -358,6 +358,20 @@ class ProtocolTest {
     }
 
     @Test
+    fun gameAudioQueueLengthAndDiag() {
+        val ms = com.esp32hud.panel.GameAudioPlayer.queuedMs(listOf(2400 to 24_000, 4800 to 48_000, 10 to 0))
+        assertEquals(200, ms)
+        val d = com.esp32hud.panel.ui.audioDiag(
+            com.esp32hud.panel.GameAudioPlayer.Status(level = 30, rxPercent = 98, queuedMs = 160, playing = true, playedSec = 12, underruns = 3, writeErr = -3)
+        )
+        assertTrue(d.contains("網路速率 98%"))
+        assertTrue(d.contains("播放中（已播 12 秒）"))
+        assertTrue(d.contains("斷音 3 次"))
+        assertTrue(d.contains("寫入錯誤 -3"))
+        assertTrue(!d.contains("丟棄"))
+    }
+
+    @Test
     fun fullscreenViewerClamps() {
         assertEquals(1f, com.esp32hud.panel.ui.clampZoom(0.3f))
         assertEquals(6f, com.esp32hud.panel.ui.clampZoom(20f))

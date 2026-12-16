@@ -107,7 +107,7 @@ fun GameFeedSection() {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).heightIn(min = 48.dp),
             ) { Text("播放測試音") }
             Text(
-                "聽得到測試音、卻聽不到遊戲：看上面「收到音量」有沒有跳動。一直是 0% 表示主控台傳來的是無聲；有跳動卻聽不到，請把手機媒體音量調高或改用放大。",
+                "聽得到測試音、卻聽不到遊戲：看上面「收到音量」有沒有跳動。一直是 0% 表示主控台傳來的是無聲；「網路速率」遠低於 100% 表示網路跟不上；播放器一直「等待緩衝」或出現寫入錯誤，請截圖回報。",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -161,11 +161,15 @@ fun GameFeedSection() {
     }
 }
 
-/** 收音診斷：收到的音量、丟棄封包、播放器重建次數 */
+/** 收音診斷：收到的音量與網路速率、播放器狀態、異常次數 */
 internal fun audioDiag(p: GameAudioPlayer.Status): String = buildString {
-    append("收到音量 ${p.level}%")
+    append("收到音量 ${p.level}% · 網路速率 ${p.rxPercent}% · 緩衝 ${p.queuedMs} ms")
+    append("\n播放器：")
+    append(if (p.playing) "播放中（已播 ${p.playedSec} 秒）" else "等待緩衝")
+    if (p.underruns > 0) append(" · 斷音 ${p.underruns} 次")
     if (p.dropped > 0) append(" · 丟棄 ${p.dropped} 包")
-    if (p.rebuilds > 0) append(" · 播放器重建 ${p.rebuilds} 次")
+    if (p.rebuilds > 0) append(" · 重建 ${p.rebuilds} 次")
+    if (p.writeErr != 0) append(" · 寫入錯誤 ${p.writeErr}")
 }
 
 @Composable
