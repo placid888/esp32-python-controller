@@ -180,10 +180,12 @@ fn click_at(sink: &CommandSink, x: i32, y: i32, btn: ClickBtn) -> Result<(), Str
     if x < desk.0 || y < desk.1 || x >= desk.0 + desk.2 || y >= desk.1 + desk.3 {
         return Err("點擊位置超出螢幕".to_owned());
     }
+    // 主控台就在這台電腦上：先直接把游標放到目標（不受「提高指標精確度」與縮放影響），
+    // 放不到（例如被其他程式限制游標範圍）才改用 ESP32 相對移動逐步逼近
+    let mut ok = platform::place_cursor(x, y);
     let mut stalled = 0u32;
     let mut moved_once = false;
-    let mut ok = false;
-    for _ in 0..80 {
+    for _ in 0..if ok { 0 } else { 80 } {
         let (cx, cy) = platform::cursor().ok_or("讀不到游標位置")?;
         let (dx, dy) = (x - cx, y - cy);
         if dx.abs() <= 1 && dy.abs() <= 1 {
@@ -282,6 +284,16 @@ mod platform {
         unsafe { GetCursorPos(&mut p).ok().map(|_| (p.x, p.y)) }
     }
 
+    /// 直接把游標放到 (x, y)，確認誤差在 1 像素內
+    pub fn place_cursor(x: i32, y: i32) -> bool {
+        use windows::Win32::UI::WindowsAndMessaging::SetCursorPos;
+        if unsafe { SetCursorPos(x, y) }.is_err() {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(15));
+        cursor().is_some_and(|(cx, cy)| (cx - x).abs() <= 1 && (cy - y).abs() <= 1)
+    }
+
     /// (left, top, width, height)
     pub fn virtual_desktop() -> (i32, i32, i32, i32) {
         unsafe {
@@ -376,6 +388,9 @@ mod platform {
         None
     }
     pub fn bring_wow_front() -> bool {
+        false
+    }
+    pub fn place_cursor(_x: i32, _y: i32) -> bool {
         false
     }
     pub fn battle_net_registry_dir() -> Option<String> {

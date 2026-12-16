@@ -69,6 +69,8 @@ fn run(wants: AudioWants, status: Arc<Mutex<StreamStatus>>) {
         match platform::Capture::open() {
             Ok(mut cap) => {
                 let mode = cap.mode;
+                // 錄的是哪一個魔獸程序：魔獸重開後 PID 會變，要重新開錄音，否則一直錄到已結束的舊程序（沒聲音）
+                let opened_pid = if mode == 1 { platform::wow_pid() } else { None };
                 let label = if mode == 1 { "串流魔獸聲音" } else { "串流系統全部聲音（找不到魔獸程式）" };
                 let mut pk = Packer::default();
                 let mut last_check = Instant::now();
@@ -94,6 +96,10 @@ fn run(wants: AudioWants, status: Arc<Mutex<StreamStatus>>) {
                         }
                         // 原本錄全部聲音、後來魔獸開了 → 改成只錄魔獸
                         if mode == 2 && platform::wow_pid().is_some() {
+                            break;
+                        }
+                        // 魔獸關掉或重開 → 重新開錄音
+                        if mode == 1 && platform::wow_pid() != opened_pid {
                             break;
                         }
                         set_status(&status, mode, label, listeners.len());
@@ -451,6 +457,21 @@ mod tests {
             m += own.read().expect("read own").len();
         }
         println!("程序錄音 mode={} 讀到 {} 個取樣", own.mode, m);
+    }
+
+    /// 實機診斷：錄魔獸 3 秒，印出最大音量（cargo test wow_level_smoke -- --ignored --nocapture）
+    #[test]
+    #[ignore]
+    fn wow_level_smoke() {
+        let mut cap = platform::Capture::open().expect("open");
+        let t = Instant::now();
+        let (mut n, mut peak) = (0usize, 0i32);
+        while t.elapsed() < Duration::from_secs(3) {
+            let f = cap.read().expect("read");
+            n += f.len();
+            peak = peak.max(f.iter().map(|v| (*v as i32).abs()).max().unwrap_or(0));
+        }
+        println!("mode={} 取樣 {} 個，最大振幅 {} / 32767", cap.mode, n, peak);
     }
 
     /// 實機測試：串流到本機 UDP，確認收得到封包（cargo test stream_smoke -- --ignored --nocapture）
