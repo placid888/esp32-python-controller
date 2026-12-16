@@ -40,6 +40,20 @@ pub fn find_esp32_speaker(devices: &[AudioDevice]) -> Option<&AudioDevice> {
     devices.iter().find(|d| is_esp32_speaker_label(&d.label))
 }
 
+/// 「還原原本喇叭」的對象：有記住的原本裝置就用它；
+/// 沒有（例如主控台重開後記憶消失）而目前預設是 ESP32 釣魚喇叭時，改用第一個非 ESP32 的播放裝置
+pub fn restore_target(devices: &[AudioDevice], remembered: Option<&str>, current: Option<&str>) -> Option<String> {
+    if let Some(id) = remembered {
+        return Some(id.to_owned());
+    }
+    let cur = current?;
+    let cur_is_esp = devices.iter().any(|d| d.id.eq_ignore_ascii_case(cur) && is_esp32_speaker_label(&d.label));
+    if !cur_is_esp {
+        return None;
+    }
+    devices.iter().find(|d| !is_esp32_speaker_label(&d.label)).map(|d| d.id.clone())
+}
+
 /// 依裝置 ID 查詢友善名稱
 pub fn label_for_id<'a>(devices: &'a [AudioDevice], id: &str) -> &'a str {
     devices
@@ -323,6 +337,19 @@ mod platform {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn restore_target_falls_back_to_non_esp_device() {
+        let devs = vec![
+            AudioDevice { id: "A".into(), label: "喇叭 (Realtek(R) Audio)".into() },
+            AudioDevice { id: "E".into(), label: "喇叭 (ESP32 Fishing Speaker)".into() },
+        ];
+        assert_eq!(restore_target(&devs, Some("X"), Some("E")).as_deref(), Some("X"));
+        assert_eq!(restore_target(&devs, None, Some("E")).as_deref(), Some("A"));
+        assert_eq!(restore_target(&devs, None, Some("A")), None);
+        assert_eq!(restore_target(&devs, None, None), None);
+    }
+
     use super::*;
 
     #[test]

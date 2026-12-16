@@ -411,7 +411,12 @@ impl ControllerApp {
                 (Some(d), Some(cur)) => d.id.eq_ignore_ascii_case(cur),
                 _ => false,
             },
-            audio_can_restore: self.audio_prev_default_id.is_some(),
+            audio_can_restore: crate::audio_switcher::restore_target(
+                &self.audio_devices,
+                self.audio_prev_default_id.as_deref(),
+                self.audio_current_default_id.as_deref(),
+            )
+            .is_some(),
             gs_state: gs.state,
             gs_text: gs.text,
             gs_n: gs.listeners,
@@ -643,7 +648,12 @@ impl ControllerApp {
 
     /// 還原切到釣魚喇叭之前的預設播放裝置
     pub(crate) fn audio_restore(&mut self) {
-        let Some(prev_id) = self.audio_prev_default_id.clone() else {
+        let cur = get_default_playback_id().or_else(|| self.audio_current_default_id.clone());
+        let Some(prev_id) = crate::audio_switcher::restore_target(
+            &self.audio_devices,
+            self.audio_prev_default_id.as_deref(),
+            cur.as_deref(),
+        ) else {
             self.fishing_hint = "沒有可還原的原本喇叭。".to_owned();
             return;
         };
