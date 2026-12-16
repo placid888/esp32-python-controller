@@ -41,6 +41,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -129,7 +132,7 @@ fun ScreenTab(now: Long, target: String, onTarget: (String) -> Unit) {
         val z = zoomCenter
         if (z == null) PanelRepository.quietRemote("gview", "3")
         while (true) {
-            PanelRepository.quietRemote("gview", "1")
+            PanelRepository.quietRemote("gview", GameViewClient.fullArg())
             if (z != null) PanelRepository.quietRemote("gview", "2,${z.first},${z.second},$ZOOM_SIZE")
             delay(3_000)
         }
@@ -272,6 +275,37 @@ internal fun ageText(age: Long?): String = when (age) {
     null -> "還沒有畫面"
     0L -> "剛更新"
     else -> "$age 秒前"
+}
+
+/** 畫面傳送方式：圖片（舊方式）或影片三種畫質 */
+@Composable
+internal fun ViewQualityRow(selected: Int, onSelect: (Int) -> Unit) {
+    val opts = listOf("圖片", "省流量", "一般", "流暢")
+    Text(
+        "傳送方式",
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        opts.forEachIndexed { i, label ->
+            SegmentedButton(
+                selected = selected == i,
+                onClick = { onSelect(i) },
+                shape = SegmentedButtonDefaults.itemShape(i, opts.size),
+            ) { Text(label) }
+        }
+    }
+    Text(
+        when (selected) {
+            0 -> "每秒約 2 張圖片，最省電，適合只看狀態。"
+            1 -> "影片每秒 12 格，約 0.7 Mbps，適合行動網路。"
+            3 -> "影片每秒 30 格，約 2.5 Mbps，建議用 Wi-Fi。"
+            else -> "影片每秒 20 格，約 1.5 Mbps。"
+        },
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
+    )
 }
 
 /** 開橫向全螢幕觀看 */

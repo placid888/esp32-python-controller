@@ -15,6 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,6 +71,8 @@ internal fun GameViewerDialog(
     onTap: (Int, Int) -> Unit,
     onClose: () -> Unit,
     actions: (@Composable () -> Unit)? = null,
+    /** 顯示「搖桿」切換：開啟後畫面上疊十字鍵、類比搖桿與自訂按鍵，直接操作魔獸 */
+    gamepad: Boolean = false,
 ) {
     val activity = LocalContext.current.findActivity()
     DisposableEffect(activity) {
@@ -92,6 +97,8 @@ internal fun GameViewerDialog(
             }
             onDispose { }
         }
+        var padOn by remember { mutableStateOf(false) }
+        var editing by remember { mutableStateOf(false) }
         var zoom by remember { mutableFloatStateOf(1f) }
         var panX by remember { mutableFloatStateOf(0f) }
         var panY by remember { mutableFloatStateOf(0f) }
@@ -99,7 +106,9 @@ internal fun GameViewerDialog(
             Modifier
                 .fillMaxSize()
                 .background(Color.Black)
-                .pointerInput(Unit) {
+                .pointerInput(padOn) {
+                    // 搖桿模式：畫面不縮放、不平移，觸控都留給搖桿
+                    if (padOn) return@pointerInput
                     detectTransformGestures { _, pan, gz, _ ->
                         zoom = clampZoom(zoom * gz)
                         panX = clampPan(panX + pan.x, zoom, size.width.toFloat())
@@ -115,7 +124,7 @@ internal fun GameViewerDialog(
                     frame = frame,
                     filter = if (zoom > 2f) FilterQuality.None else FilterQuality.Low,
                     marks = marks,
-                    onTap = onTap,
+                    onTap = { x, y -> if (!padOn) onTap(x, y) },
                     modifier = Modifier.graphicsLayer {
                         scaleX = zoom
                         scaleY = zoom
@@ -124,11 +133,33 @@ internal fun GameViewerDialog(
                     },
                 )
             }
+            if (padOn) {
+                GamepadOverlay(editing = editing, onEditDone = { editing = false })
+            }
             Row(
                 Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                if (gamepad) {
+                    FilterChip(
+                        selected = padOn,
+                        onClick = {
+                            padOn = !padOn
+                            editing = false
+                            if (padOn) {
+                                zoom = 1f
+                                panX = 0f
+                                panY = 0f
+                            }
+                        },
+                        label = { Text("搖桿", color = Color.White) },
+                        modifier = Modifier.padding(end = 4.dp).heightIn(min = 48.dp),
+                    )
+                    if (padOn && !editing) {
+                        TextButton(onClick = { editing = true }) { Text("編輯按鍵", color = Color.White) }
+                    }
+                }
+                if (!padOn) Text(
                     status,
                     color = Color.White,
                     modifier = Modifier
@@ -142,7 +173,7 @@ internal fun GameViewerDialog(
                     Icon(Icons.Outlined.Close, contentDescription = "關閉全螢幕")
                 }
             }
-            if (actions != null) {
+            if (actions != null && !padOn) {
                 Row(
                     Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,

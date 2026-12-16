@@ -1685,6 +1685,9 @@ pub fn capture_row_rgb(x: i32, y: i32, width: i32) -> Result<Vec<(u8, u8, u8)>, 
 }
 
 /// 擷取一塊矩形的 BGRA（GDI 單次擷取；供獵人印記圖示偵測與各項「測試」按鈕使用）
+/// 連續擷取同一範圍用的擷取器（優先 DXGI，必要時回退 GDI）
+pub use platform::ScreenCapturer;
+
 pub fn capture_rect_bgra(left: i32, top: i32, width: i32, height: i32) -> Result<Vec<u8>, String> {
     if width <= 0 || height <= 0 {
         return Err("擷取範圍的寬高必須大於 0".to_owned());

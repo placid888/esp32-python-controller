@@ -31,6 +31,12 @@ data class Prefs(
     val gameAudioVolume: Int = 90,
     /** 遊戲聲音放大倍數 1／2／4 */
     val gameAudioBoost: Int = 1,
+    /** 遊戲畫面傳送方式：0 圖片（舊方式）、1 影片省流量、2 影片一般、3 影片流暢 */
+    val viewQuality: Int = 2,
+    /** 全螢幕虛擬搖桿：是否顯示十字鍵與類比搖桿、鏡頭靈敏度 1~100、自訂按鍵（JSON，空字串用預設） */
+    val padSticks: Boolean = true,
+    val padSens: Int = 30,
+    val padButtons: String = "",
     /** 主按鍵器 ESP32 的 IP（從主控台學來，喚醒電腦時手機直接送給它） */
     val espHost: String = "",
     /** S31 開機板（網孔接基座，送網路喚醒封包）的 IP */
@@ -64,6 +70,10 @@ class PrefsStore(context: Context) {
             gameAudioQuality = sp.getInt("gs_q", 1).coerceIn(1, 2),
             gameAudioVolume = sp.getInt("gs_vol", 90),
             gameAudioBoost = sp.getInt("gs_boost", 1).coerceIn(1, 4),
+            viewQuality = sp.getInt("gv_q", 2).coerceIn(0, 3),
+            padSticks = sp.getBoolean("pad_sticks", true),
+            padSens = sp.getInt("pad_sens", 30).coerceIn(1, 100),
+            padButtons = sp.getString("pad_buttons", "") ?: "",
             espHost = sp.getString("esp_host", "") ?: "",
             wakerHost = sp.getString("waker_host", "") ?: "",
         )
@@ -86,6 +96,10 @@ class PrefsStore(context: Context) {
             putInt("gs_q", p.gameAudioQuality)
             putInt("gs_vol", p.gameAudioVolume)
             putInt("gs_boost", p.gameAudioBoost)
+            putInt("gv_q", p.viewQuality)
+            putBoolean("pad_sticks", p.padSticks)
+            putInt("pad_sens", p.padSens)
+            putString("pad_buttons", p.padButtons)
             putString("esp_host", p.espHost)
             putString("waker_host", p.wakerHost)
         }

@@ -4,11 +4,15 @@
 //! - `gview:1`：整個魔獸視窗（找不到魔獸就截主螢幕），縮到寬 960，約每秒 2 張；同時開放大圖時降為每秒 1 張
 //! - `gview:2,x,y,size`：以桌面座標 (x, y) 為中心、size×size 的原始像素放大圖，約每秒 4 張（抓點用）
 //! - `gview:3`：只停放大圖
+//! - `gview:4,fps,kbps`：整個魔獸視窗改用 H.264 影片串流（App 2.8 起；見 [`crate::game_video`]），
+//!   每秒 fps 格、目標位元率 kbps；和 `gview:1` 互相取代
+//! - `gview:5`：影片掉包了，請下一格送關鍵格
 //! - `gview:0`：全部停止
 //!
 //! 全畫面與放大圖各自續約、可同時進行（App 2.4 起）；舊版 App 只續約其中一種，另一種 8 秒後自然過期。
 //!
 //! 每張畫面組成：`來源左(i32) 來源上(i32) 來源寬(i32) 來源高(i32) 圖寬(u16) 圖高(u16)` + JPEG，
+//! 影片格（種類 3）是 `中繼資料 旗標(u8，bit0=關鍵格)` + H.264 Annex-B 位元流，序號每支手機各自連續。
 //! 切成小封包經 UDP 8891 送出：`'G' 'V' 版本 種類 畫面序號(u32) 第幾片(u16) 共幾片(u16)` + 資料（小端序）。
 
 use crate::vision::{capture_rect_bgra, Rect};
@@ -27,6 +31,7 @@ const ZOOM_MAX: i32 = 400;
 pub enum ViewReq {
     Full,
     Zoom { x: i32, y: i32, size: i32 },
+    Video { fps: u8, kbps: u16 },
 }
 
 impl ViewReq {
@@ -36,6 +41,8 @@ impl ViewReq {
         match parts.as_slice() {
             [1, ..] => Some(Self::Full),
             [2, x, y, size, ..] => Some(Self::Zoom { x: *x, y: *y, size: (*size).clamp(16, ZOOM_MAX) }),
+            [4, fps, kbps, ..] => Some(Self::Video { fps: (*fps).clamp(5, 30) as u8, kbps: (*kbps).clamp(300, 8000) as u16 }),
+            [4] => Some(Self::Video { fps: 20, kbps: 1500 }),
             _ => None,
         }
     }
@@ -44,7 +51,13 @@ impl ViewReq {
         match self {
             Self::Full => 1,
             Self::Zoom { .. } => 2,
+            Self::Video { .. } => 3,
         }
+    }
+
+    /// 全畫面（JPEG 或影片）：同一支手機只留一種
+    fn is_full(self) -> bool {
+        matches!(self, Self::Full | Self::Video { .. })
     }
 
     /// 送圖間隔；同一支手機同時開放大圖時，全畫面放慢，把頻寬留給抓點
@@ -53,6 +66,7 @@ impl ViewReq {
             Self::Full if with_zoom => Duration::from_millis(1000),
             Self::Full => Duration::from_millis(480),
             Self::Zoom { .. } => Duration::from_millis(250),
+            Self::Video { fps, .. } => Duration::from_millis(1000 / fps.max(1) as u64),
         }
     }
 }
@@ -62,13 +76,16 @@ impl ViewReq {
 pub enum ViewCmd {
     Want(ViewReq),
     StopZoom,
+    Keyframe,
     StopAll,
 }
 
 impl ViewCmd {
     pub fn parse(arg: &str) -> Self {
-        if arg.trim() == "3" {
-            return Self::StopZoom;
+        match arg.trim() {
+            "3" => return Self::StopZoom,
+            "5" => return Self::Keyframe,
+            _ => {}
         }
         ViewReq::parse(arg).map_or(Self::StopAll, Self::Want)
     }
@@ -79,10 +96,17 @@ pub fn apply_cmd(list: &mut Vec<ViewWant>, addr: SocketAddr, cmd: ViewCmd, allow
     match cmd {
         ViewCmd::StopAll => list.retain(|x| x.addr != addr),
         ViewCmd::StopZoom => list.retain(|x| !(x.addr == addr && x.req.kind() == 2)),
+        ViewCmd::Keyframe => {
+            for w in list.iter_mut().filter(|x| x.addr == addr && x.req.kind() == 3) {
+                w.key = true;
+            }
+        }
         ViewCmd::Want(req) => {
-            list.retain(|x| !(x.addr == addr && x.req.kind() == req.kind()));
+            // 續約時保留還沒處理的關鍵格要求
+            let key = list.iter().any(|x| x.addr == addr && x.req.kind() == 3 && x.key);
+            list.retain(|x| !(x.addr == addr && (x.req.kind() == req.kind() || (x.req.is_full() && req.is_full()))));
             if allowed {
-                list.push(ViewWant { addr, at: now, req });
+                list.push(ViewWant { addr, at: now, req, key: key && req.kind() == 3 });
             } else {
                 list.retain(|x| x.addr != addr);
             }
@@ -95,6 +119,8 @@ pub struct ViewWant {
     pub addr: SocketAddr,
     pub at: Instant,
     pub req: ViewReq,
+    /// 手機要求下一格送關鍵格（只用在影片）
+    pub key: bool,
 }
 
 pub type ViewWants = Arc<Mutex<Vec<ViewWant>>>;
@@ -115,17 +141,45 @@ fn run(wants: ViewWants) {
     let Ok(sock) = UdpSocket::bind("0.0.0.0:0") else { return };
     let mut frame: u32 = 0;
     let mut next_at: Vec<(SocketAddr, u8, Instant)> = Vec::new();
+    let mut videos: Vec<crate::game_video::VideoSession> = Vec::new();
     loop {
-        thread::sleep(Duration::from_millis(40));
+        thread::sleep(Duration::from_millis(5));
         let list: Vec<ViewWant> = match wants.lock() {
             Ok(mut w) => {
                 w.retain(|x| x.at.elapsed() < WANT_TTL);
-                w.clone()
+                let snapshot = w.clone();
+                for x in w.iter_mut() {
+                    x.key = false;
+                }
+                snapshot
             }
             Err(_) => continue,
         };
         next_at.retain(|(a, k, _)| list.iter().any(|w| w.addr == *a && w.req.kind() == *k));
+        videos.retain(|v| list.iter().any(|w| w.addr == v.addr && w.req.kind() == 3));
+        for w in list.iter().filter(|w| w.key) {
+            if let Some(v) = videos.iter_mut().find(|v| v.addr == w.addr) {
+                v.request_key();
+            }
+        }
         for w in &list {
+            // 影片：擷取執行緒自己控制節奏，這裡有新畫面就編碼送出
+            if let ViewReq::Video { fps, kbps } = w.req {
+                let idx = match videos.iter().position(|v| v.addr == w.addr) {
+                    Some(i) => i,
+                    None => {
+                        videos.push(crate::game_video::VideoSession::new(w.addr));
+                        videos.len() - 1
+                    }
+                };
+                let src = platform::wow_client_rect().or_else(platform::primary_screen);
+                if let Some(src) = src {
+                    for p in videos[idx].frame(src, fps, kbps) {
+                        let _ = sock.send_to(&p, w.addr);
+                    }
+                }
+                continue;
+            }
             let now = Instant::now();
             let kind = w.req.kind();
             if next_at.iter().any(|(a, k, t)| *a == w.addr && *k == kind && *t > now) {
@@ -138,7 +192,7 @@ fn run(wants: ViewWants) {
             let Ok(bgra) = capture_rect_bgra(src.left, src.top, src.width, src.height) else { continue };
             let (img_w, img_h, rgb) = match w.req {
                 ViewReq::Full => downscale(&bgra, src.width, src.height, FULL_MAX_W),
-                ViewReq::Zoom { .. } => (src.width, src.height, to_rgb(&bgra)),
+                _ => (src.width, src.height, to_rgb(&bgra)),
             };
             let quality = if matches!(w.req, ViewReq::Full) { 55 } else { 92 };
             let Some(jpeg) = encode_jpeg(&rgb, img_w, img_h, quality) else { continue };
@@ -154,7 +208,7 @@ fn run(wants: ViewWants) {
 fn source_rect(req: ViewReq) -> Option<Rect> {
     let desk = platform::virtual_desktop();
     match req {
-        ViewReq::Full => platform::wow_client_rect().or_else(platform::primary_screen),
+        ViewReq::Full | ViewReq::Video { .. } => platform::wow_client_rect().or_else(platform::primary_screen),
         ViewReq::Zoom { x, y, size } => {
             let size = size.min(desk.width).min(desk.height);
             let left = (x - size / 2).clamp(desk.left, desk.left + desk.width - size);
@@ -164,7 +218,7 @@ fn source_rect(req: ViewReq) -> Option<Rect> {
     }
 }
 
-fn meta(src: Rect, w: i32, h: i32) -> Vec<u8> {
+pub(crate) fn meta(src: Rect, w: i32, h: i32) -> Vec<u8> {
     let mut m = Vec::with_capacity(20);
     for v in [src.left, src.top, src.width, src.height] {
         m.extend_from_slice(&v.to_le_bytes());
@@ -208,30 +262,42 @@ pub fn downscale(bgra: &[u8], w: i32, h: i32, max_w: i32) -> (i32, i32, Vec<u8>)
     if w <= max_w {
         return (w, h, to_rgb(bgra));
     }
-    let nw = max_w;
-    let nh = ((h as i64 * nw as i64) / w as i64).max(1) as i32;
-    let mut out = Vec::with_capacity((nw * nh * 3) as usize);
+    let (w, h) = (w as usize, h as usize);
+    let nw = max_w as usize;
+    let nh = (h * nw / w).max(1);
+    // 每個目標欄／列對應的來源範圍先算好，內層迴圈只剩加法
+    let cols: Vec<(usize, usize)> = (0..nw)
+        .map(|o| {
+            let a = o * w / nw;
+            (a, ((o + 1) * w / nw).max(a + 1).min(w))
+        })
+        .collect();
+    let mut out = vec![0u8; nw * nh * 3];
+    let mut acc = vec![[0u32; 3]; nw];
     for oy in 0..nh {
-        let y0 = (oy as i64 * h as i64 / nh as i64) as i32;
-        let y1 = (((oy + 1) as i64 * h as i64 / nh as i64) as i32).max(y0 + 1).min(h);
-        for ox in 0..nw {
-            let x0 = (ox as i64 * w as i64 / nw as i64) as i32;
-            let x1 = (((ox + 1) as i64 * w as i64 / nw as i64) as i32).max(x0 + 1).min(w);
-            let (mut r, mut g, mut b, mut n) = (0u32, 0u32, 0u32, 0u32);
-            for y in y0..y1 {
-                let row = (y * w) as usize * 4;
-                for x in x0..x1 {
-                    let i = row + x as usize * 4;
-                    b += bgra[i] as u32;
-                    g += bgra[i + 1] as u32;
-                    r += bgra[i + 2] as u32;
-                    n += 1;
+        let y0 = oy * h / nh;
+        let y1 = ((oy + 1) * h / nh).max(y0 + 1).min(h);
+        acc.iter_mut().for_each(|a| *a = [0; 3]);
+        for y in y0..y1 {
+            let row = &bgra[y * w * 4..(y + 1) * w * 4];
+            for (a, &(x0, x1)) in acc.iter_mut().zip(&cols) {
+                for px in row[x0 * 4..x1 * 4].chunks_exact(4) {
+                    a[0] += px[2] as u32;
+                    a[1] += px[1] as u32;
+                    a[2] += px[0] as u32;
                 }
             }
-            out.extend_from_slice(&[(r / n) as u8, (g / n) as u8, (b / n) as u8]);
+        }
+        let rows = (y1 - y0) as u32;
+        let o = &mut out[oy * nw * 3..(oy + 1) * nw * 3];
+        for ((a, &(x0, x1)), dst) in acc.iter().zip(&cols).zip(o.chunks_exact_mut(3)) {
+            let n = rows * (x1 - x0) as u32;
+            dst[0] = (a[0] / n) as u8;
+            dst[1] = (a[1] / n) as u8;
+            dst[2] = (a[2] / n) as u8;
         }
     }
-    (nw, nh, out)
+    (nw as i32, nh as i32, out)
 }
 
 fn encode_jpeg(rgb: &[u8], w: i32, h: i32, quality: u8) -> Option<Vec<u8>> {
@@ -336,7 +402,7 @@ mod tests {
         // 放大圖換位置：取代舊的，不重複
         apply_cmd(&mut l, a, ViewCmd::parse("2,7,8,64"), true, now);
         assert_eq!(l.iter().filter(|w| w.addr == a).count(), 2);
-        assert!(l.contains(&ViewWant { addr: a, at: now, req: ViewReq::Zoom { x: 7, y: 8, size: 64 } }));
+        assert!(l.contains(&ViewWant { addr: a, at: now, req: ViewReq::Zoom { x: 7, y: 8, size: 64 }, key: false }));
         // 只停放大圖
         apply_cmd(&mut l, a, ViewCmd::parse("3"), true, now);
         assert_eq!(l.iter().filter(|w| w.addr == a).map(|w| w.req).collect::<Vec<_>>(), vec![ViewReq::Full]);

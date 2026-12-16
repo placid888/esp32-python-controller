@@ -372,6 +372,42 @@ class ProtocolTest {
     }
 
     @Test
+    fun videoYuvToArgbAndPresets() {
+        val px = com.esp32hud.panel.VideoDecoder.yuvPixel(16, 0, 0)
+        assertEquals(0xFF000000.toInt(), px)
+        assertEquals(0xFFFFFFFF.toInt(), com.esp32hud.panel.VideoDecoder.yuvPixel(235, 0, 0))
+        // 純紅（BT.601 有限範圍 Y=81 U=90 V=240）
+        val red = com.esp32hud.panel.VideoDecoder.yuvPixel(81, 90 - 128, 240 - 128)
+        assertTrue((red shr 16 and 0xFF) > 245 && (red shr 8 and 0xFF) < 10 && (red and 0xFF) < 10)
+        assertEquals("4,12,700", com.esp32hud.panel.GameViewClient.videoArg(1))
+        assertEquals("4,20,1500", com.esp32hud.panel.GameViewClient.videoArg(2))
+        assertEquals("4,30,2500", com.esp32hud.panel.GameViewClient.videoArg(3))
+    }
+
+    @Test
+    fun gamepadDpadStickAndButtons() {
+        val g = com.esp32hud.panel.Gamepad
+        assertEquals(emptySet<Char>(), g.dpadKeys(0.1f, 0.1f))
+        assertEquals(setOf('w'), g.dpadKeys(0f, -0.9f))
+        assertEquals(setOf('s'), g.dpadKeys(0f, 0.9f))
+        assertEquals(setOf('q'), g.dpadKeys(-0.9f, 0f))
+        assertEquals(setOf('e'), g.dpadKeys(0.9f, 0f))
+        assertEquals(setOf('w', 'e'), g.dpadKeys(0.7f, -0.7f))
+        assertEquals(0f, g.stickSpeed(0.05f, 50))
+        assertEquals(50f, g.stickSpeed(1f, 50))
+        assertEquals(-12.5f, g.stickSpeed(-0.5f, 50))
+        assertEquals('_', g.normalizeKey("空白"))
+        assertEquals('f', g.normalizeKey("F"))
+        assertEquals(null, g.normalizeKey("F1"))
+        assertEquals(null, g.normalizeKey("!"))
+        assertEquals("7|1fw|1|3|-2", g.encodeState(7, setOf('w', 'f', '1'), true, 3, -2))
+        val list = listOf(com.esp32hud.panel.PadButton(9, "採礦", 'f', 0.25f, 0.75f))
+        assertEquals(list, g.decodeButtons(g.encodeButtons(list)))
+        assertEquals(g.DEFAULT_BUTTONS, g.decodeButtons(""))
+        assertEquals(g.DEFAULT_BUTTONS, g.decodeButtons("壞掉的"))
+    }
+
+    @Test
     fun fullscreenViewerClamps() {
         assertEquals(1f, com.esp32hud.panel.ui.clampZoom(0.3f))
         assertEquals(6f, com.esp32hud.panel.ui.clampZoom(20f))

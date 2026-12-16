@@ -46,6 +46,10 @@ mod game_alerts;
 mod game_audio;
 mod remote_input;
 mod game_view;
+mod gamepad;
+mod game_video;
+#[cfg(windows)]
+mod hw_video;
 mod game_reload;
 mod global_hotkeys;
 mod hardware;
@@ -748,6 +752,12 @@ impl ControllerApp {
             app.cyd_client.phones.send_handle(),
         );
         app.cyd_client.phones.set_remote_inputs(remote_inputs);
+        let gamepad = gamepad::Gamepad::start(
+            app.transport.command_sink(),
+            app.vision.combat_live_handle(),
+            app.cyd_client.phones.send_handle(),
+        );
+        app.cyd_client.phones.set_gamepad(gamepad);
         if app.cyd_mode != CydLinkMode::Off {
             app.connect_cyd_panel(false);
         }

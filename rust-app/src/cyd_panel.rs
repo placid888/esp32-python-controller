@@ -254,6 +254,8 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     "wowlaunch",
     "mouse",
     "gkey",
+    // 虛擬搖桿（全螢幕畫面）
+    "pad",
     // 技能計算
     "calc_scen",
     "calc_stand",

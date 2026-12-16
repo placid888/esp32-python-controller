@@ -49,6 +49,7 @@ import kotlinx.coroutines.delay
 fun RemoteTab(now: Long) {
     val full by GameViewClient.full.collectAsStateWithLifecycle()
     val viewError by GameViewClient.error.collectAsStateWithLifecycle()
+    val videoInfo by GameViewClient.videoInfo.collectAsStateWithLifecycle()
     val reply by PanelRepository.remoteMsg.collectAsStateWithLifecycle()
     var point by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val prefs by PanelRepository.prefs.collectAsStateWithLifecycle()
@@ -64,10 +65,10 @@ fun RemoteTab(now: Long) {
             PanelRepository.quietRemote("gview", "0")
         }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(prefs.viewQuality) {
         GameViewClient.clearZoom()
         while (true) {
-            PanelRepository.quietRemote("gview", "1")
+            PanelRepository.quietRemote("gview", GameViewClient.fullArg())
             delay(3_000)
         }
     }
@@ -144,7 +145,15 @@ fun RemoteTab(now: Long) {
             color = if (age != null && age > 5) Flag.Yellow else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp),
         )
+        if (videoInfo.isNotBlank() && prefs.viewQuality != 0) {
+            Text(
+                videoInfo,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         FullscreenButton(enabled = f != null) { fullscreen = true }
+        ViewQualityRow(prefs.viewQuality) { q -> PanelRepository.updatePrefs { it.copy(viewQuality = q) } }
 
         SectionTitle("滑鼠")
         val p = point
@@ -201,6 +210,7 @@ fun RemoteTab(now: Long) {
             status = point?.let { "已選 (${it.first}, ${it.second}) · ${ageText(age)}" } ?: "點畫面選位置 · ${ageText(age)}",
             onTap = { x, y -> point = x to y },
             onClose = { fullscreen = false },
+            gamepad = true,
             actions = {
                 val p = point
                 for ((label, how) in listOf("點一下" to "left", "點兩下" to "double", "右鍵" to "right")) {
