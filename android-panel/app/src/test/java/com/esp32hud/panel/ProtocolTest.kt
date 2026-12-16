@@ -245,4 +245,33 @@ class ProtocolTest {
         assertEquals(listOf("1", "3", "2"), l.moved(2, 1))
         assertEquals(l, l.moved(0, -1))
     }
+
+    @Test
+    fun partyBoostAndPause() {
+        val r = Protocol.apply(
+            PanelState(),
+            JSONObject(
+                """{"cmd":"tac","ok":true,"sp":["1"],"paused":true,
+                "party":{"en":true,"strategy":"holy","strategies":[["holy","神聖"]],"slot":2,
+                  "keys":[["heal","常規單補","f"]],"pct":[30,60,70],"min":3,"tk":["f1","f2","f3","f4","f5"],"roi_ok":false},
+                "boosts":[[true,"3","爆發",100,200,10,20,30,40,"1",true]]}"""
+            ),
+            0,
+        )
+        val t = r.state.tactics!!
+        assertTrue(t.paused)
+        val p = t.party!!
+        assertEquals(2, p.slot)
+        assertEquals(listOf(30, 60, 70), p.pct)
+        assertEquals(Triple("heal", "常規單補", "f"), p.keys[0])
+        assertEquals(5, p.targetKeys.size)
+        assertFalse(p.roiOk)
+        val b = t.boosts[0]
+        assertEquals("3", b.skill)
+        assertEquals("1", b.before)
+        assertEquals(200, b.y)
+        assertEquals(40, b.tolerance)
+        val live = Protocol.apply(PanelState(), JSONObject("""{"cmd":"state","run":true,"pz":true}"""), 0).state.live
+        assertTrue(live.paused)
+    }
 }

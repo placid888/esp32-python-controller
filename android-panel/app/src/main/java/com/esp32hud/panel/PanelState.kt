@@ -16,6 +16,8 @@ data class LiveState(
     val identity: Int = 0,
     /** 0=關閉 1=魔獸在前景 2=已暫停送鍵 */
     val foreground: Int = 0,
+    /** 從手機暫停送鍵中（戰鬥循環照跑） */
+    val paused: Boolean = false,
     val apm: Int = 0,
     val keyHistory: List<String> = emptyList(),
 )
@@ -299,6 +301,37 @@ data class Tactics(
     val keys: Map<String, String> = emptyMap(),
     val guards: List<TacGuard> = emptyList(),
     val boost: String = "",
+    val party: TacParty? = null,
+    val boosts: List<TacBoost> = emptyList(),
+    val paused: Boolean = false,
+)
+
+/** 小隊補師；keys 是 (代號, 名稱, 按鍵)，pct 是 緊急／常規／群補 血線 */
+data class TacParty(
+    val enabled: Boolean = false,
+    val strategy: String = "",
+    val strategies: List<Pair<String, String>> = emptyList(),
+    val slot: Int = 0,
+    val keys: List<Triple<String, String, String>> = emptyList(),
+    val pct: List<Int> = listOf(0, 0, 0),
+    val minCount: Int = 3,
+    val targetKeys: List<String> = emptyList(),
+    val roiOk: Boolean = false,
+)
+
+/** 條件式插隊規則：skill／before 用格子代號，before 空白＝排最前面 */
+data class TacBoost(
+    val enabled: Boolean,
+    val skill: String,
+    val label: String,
+    val x: Int,
+    val y: Int,
+    val r: Int,
+    val g: Int,
+    val b: Int,
+    val tolerance: Int,
+    val before: String,
+    val requireBase: Boolean,
 )
 
 data class NodeCfg(

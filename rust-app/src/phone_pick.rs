@@ -117,6 +117,9 @@ impl ControllerApp {
         self.f8_last_sample = Some((x, y, rgb));
         let (r, g, b) = rgb;
 
+        if let Some(i) = target.strip_prefix("boost:") {
+            return self.phone_pick_boost(i, x, y, rgb);
+        }
         if let Some(name) = target.strip_prefix("node:") {
             self.f8_selected_node = name.to_owned();
             let mut f = Map::new();

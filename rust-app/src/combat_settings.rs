@@ -286,7 +286,7 @@ pub fn barbed_preset(mode: &str) -> Option<(Option<Value>, Option<Value>)> {
     })
 }
 
-fn active_spec_mut<'a>(root: &'a mut Map<String, Value>, profile: &str) -> Result<&'a mut Map<String, Value>, String> {
+pub(crate) fn active_spec_mut<'a>(root: &'a mut Map<String, Value>, profile: &str) -> Result<&'a mut Map<String, Value>, String> {
     let p = root
         .get_mut("profiles")
         .and_then(|v| v.get_mut(profile))

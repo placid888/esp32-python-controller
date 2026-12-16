@@ -238,8 +238,11 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     // 手機抓點與節點按鍵設定
     "pick",
     "node_set",
-    // 手機戰術設定
+    // 手機戰術設定、小隊補師、條件式插隊、暫停送鍵
     "tac_set",
+    "party_set",
+    "boost_set",
+    "pause",
     // 遠端操作：啟動魔獸、滑鼠點擊、單鍵（主控台手機執行緒直接處理）
     "wowlaunch",
     "mouse",
@@ -296,6 +299,8 @@ pub struct CydLiveState {
     pub id_state: u8,
     /// 前景守衛：0=關閉, 1=魔獸前景中, 2=非魔獸已暫停送鍵
     pub fg_state: u8,
+    /// 手機暫停送鍵中（戰鬥循環照跑）
+    pub paused: bool,
     pub apm: u16,
     /// 最近送出的按鍵序列（舊→新，以空白分隔）
     pub key_history: String,
@@ -315,6 +320,7 @@ impl Default for CydLiveState {
             hb_state: 0,
             id_state: 0,
             fg_state: 0,
+            paused: false,
             apm: 0,
             key_history: String::new(),
         }
@@ -337,6 +343,7 @@ impl CydLiveState {
             "hb": self.hb_state.min(3),
             "id_ok": self.id_state.min(2),
             "fg_ok": self.fg_state.min(2),
+            "pz": self.paused,
             "apm": self.apm,
             "kh": truncate_chars(&self.key_history, 24),
         })
@@ -1801,6 +1808,7 @@ impl CydPanelClient {
                 || prev.hb_state != state.hb_state
                 || prev.id_state != state.id_state
                 || prev.fg_state != state.fg_state
+                || prev.paused != state.paused
         });
 
         let should_send = (critical_changed && elapsed >= Duration::from_millis(60))

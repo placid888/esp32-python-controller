@@ -6,6 +6,11 @@
 //!   - `{"bsp":"3,1"}` 王戰技能順序
 //!   - `{"aoe":"1,3"}` AoE 白名單（空字串＝不限）
 //!   - `{"g":"lowhp","en":true,"key":"shift+5"}` 開關與按鍵（g 見 [`GUARDS`]）
+//! - 遙控 `party_set:{...}` 小隊補師：`en`、`strategy`、`slot`、`key`+`v`、`pct`+`v`、`pcts`（三條血線一次改）、`min`、`tk`
+//! - 遙控 `boost_set:{...}` 條件式插隊：`op` = toggle / del / up / put（色塊位置用 `pick:boost:序號,x,y` 抓）
+//! - 遙控 `pause:1|0` 暫停／繼續送鍵（手機執行緒先切換，這裡只回覆）
+//!
+//! 戰鬥循環執行中存檔後，會用新設定立刻重啟戰鬥執行緒（見 `reload_running_combat`）。
 //!
 //! 存檔時從設定檔重建一份再改，不會把主控台上還沒存的編輯一起寫進去。
 
@@ -154,7 +159,277 @@ pub(crate) fn apply_tac(p: &mut RuntimeSettingsPatch, v: &Value) -> Result<Strin
     Ok(parts.join("、"))
 }
 
+/// 小隊補師可改的按鍵：(代號, 名稱)
+pub(crate) const PARTY_KEYS: [(&str, &str); 5] = [
+    ("emergency", "緊急大補"),
+    ("heal", "常規單補"),
+    ("aoe", "群補"),
+    ("shield", "護盾／HoT"),
+    ("assist", "協助主坦目標"),
+];
+
+pub(crate) const PARTY_STRATEGIES: [&str; 5] = ["holy", "direct_heal", "discipline", "preventive_heal", "ally_utility"];
+
+/// 套用手機送來的小隊補師修改
+pub(crate) fn apply_party(p: &mut RuntimeSettingsPatch, v: &Value) -> Result<String, String> {
+    let ps = &mut p.party_support;
+    let mut parts = Vec::new();
+    if let Some(en) = v.get("en").and_then(Value::as_bool) {
+        ps.enabled = en;
+        parts.push(if en { "小隊補師開啟".to_owned() } else { "小隊補師關閉".to_owned() });
+    }
+    if let Some(st) = v.get("strategy").and_then(Value::as_str) {
+        if !PARTY_STRATEGIES.contains(&st) {
+            return Err(format!("不認得的補師策略「{st}」"));
+        }
+        ps.strategy = st.to_owned();
+        parts.push(format!("策略 {}", crate::zh::party_strategy(st)));
+    }
+    if let Some(slot) = v.get("slot").and_then(Value::as_u64) {
+        ps.support_slot = slot.min(5) as usize;
+        parts.push(if slot == 0 { "支援對象：自動選最低血量".to_owned() } else { format!("支援對象：第 {slot} 格") });
+    }
+    if let Some(which) = v.get("key").and_then(Value::as_str) {
+        let label = PARTY_KEYS.iter().find(|k| k.0 == which).map(|k| k.1).ok_or_else(|| format!("不認得的按鍵項目「{which}」"))?;
+        let raw = v.get("v").and_then(Value::as_str).unwrap_or_default();
+        let key = if which == "assist" && raw.trim().is_empty() { String::new() } else { check_key(raw)? };
+        match which {
+            "emergency" => ps.emergency_key = key.clone(),
+            "heal" => ps.heal_key = key.clone(),
+            "aoe" => ps.aoe_key = key.clone(),
+            "shield" => ps.shield_key = key.clone(),
+            _ => ps.assist_key = key.clone(),
+        }
+        parts.push(format!("{label}鍵 {}", if key.is_empty() { "不用" } else { &key }));
+    }
+    if let Some(which) = v.get("pct").and_then(Value::as_str) {
+        let n = v.get("v").and_then(Value::as_u64).ok_or("血線要填數字")?.min(100) as u8;
+        let label = match which {
+            "emergency" => {
+                ps.emergency_pct = n;
+                "緊急血線"
+            }
+            "heal" => {
+                ps.heal_pct = n;
+                "常規血線"
+            }
+            "aoe" => {
+                ps.aoe_pct = n;
+                "群補血線"
+            }
+            _ => return Err(format!("不認得的血線項目「{which}」")),
+        };
+        parts.push(format!("{label} {n}%"));
+    }
+    if let Some(arr) = v.get("pcts").and_then(Value::as_array) {
+        let n: Vec<u8> = arr.iter().filter_map(Value::as_u64).map(|x| x.min(100) as u8).collect();
+        if n.len() != 3 {
+            return Err("血線要 3 個數字".to_owned());
+        }
+        (ps.emergency_pct, ps.heal_pct, ps.aoe_pct) = (n[0], n[1], n[2]);
+        parts.push(format!("血線 緊急 {}%／常規 {}%／群補 {}%", n[0], n[1], n[2]));
+    }
+    if let Some(n) = v.get("min").and_then(Value::as_u64) {
+        ps.aoe_min_count = n as usize;
+        parts.push(format!("群補人數 {n}"));
+    }
+    if let Some(raw) = v.get("tk").and_then(Value::as_str) {
+        let keys = raw.split(',').map(check_key).collect::<Result<Vec<_>, _>>()?;
+        if keys.len() != 5 {
+            return Err("選隊友按鍵要剛好 5 個".to_owned());
+        }
+        parts.push(format!("選隊友鍵 {}", keys.join(" ")));
+        p.party_scanner.target_keys = keys;
+    }
+    if parts.is_empty() {
+        return Err("沒有要改的欄位".to_owned());
+    }
+    p.validate()?;
+    Ok(parts.join("、"))
+}
+
+/// "3" → "Skill_3"；空字串保持空
+fn slot_long(short: &str) -> Result<String, String> {
+    let t = short.trim();
+    if t.is_empty() {
+        return Ok(String::new());
+    }
+    let name = if t.starts_with("Skill_") { t.to_owned() } else { format!("Skill_{t}") };
+    if !crate::decision::SKILL_PRIORITY.contains(&name.as_str()) {
+        return Err(format!("沒有「{t}」這個技能格"));
+    }
+    Ok(name)
+}
+
+/// 套用手機送來的插隊規則修改（直接改設定檔 JSON 的 priority_boosts）
+pub(crate) fn apply_boost(rules: &mut Vec<Value>, v: &Value) -> Result<String, String> {
+    use crate::combat_tactics::{validate_priority_boosts, PriorityBoostRule, MAX_PRIORITY_BOOST_RULES};
+    let op = v.get("op").and_then(Value::as_str).unwrap_or_default();
+    let idx = v.get("i").and_then(Value::as_i64).unwrap_or(-1);
+    let at = |n: usize| -> Result<usize, String> {
+        usize::try_from(idx).ok().filter(|i| *i < n).ok_or_else(|| "沒有這條插隊規則".to_owned())
+    };
+    let msg = match op {
+        "toggle" => {
+            let i = at(rules.len())?;
+            let en = v.get("en").and_then(Value::as_bool).unwrap_or(true);
+            rules[i]["enabled"] = json!(en);
+            format!("第 {} 條插隊{}", i + 1, if en { "開啟" } else { "關閉" })
+        }
+        "del" => {
+            let i = at(rules.len())?;
+            rules.remove(i);
+            format!("已刪除第 {} 條插隊", i + 1)
+        }
+        "up" => {
+            let i = at(rules.len())?;
+            if i == 0 {
+                return Err("已經是第一條".to_owned());
+            }
+            rules.swap(i, i - 1);
+            format!("第 {} 條插隊往前移", i + 1)
+        }
+        "put" => {
+            let skill = slot_long(v.get("skill").and_then(Value::as_str).unwrap_or_default())?;
+            if skill.is_empty() {
+                return Err("要選插隊的技能".to_owned());
+            }
+            let before = slot_long(v.get("before").and_then(Value::as_str).unwrap_or_default())?;
+            let label: String = v.get("label").and_then(Value::as_str).unwrap_or_default().trim().chars().take(16).collect();
+            let i = if idx < 0 {
+                if rules.len() >= MAX_PRIORITY_BOOST_RULES {
+                    return Err(format!("插隊規則最多 {MAX_PRIORITY_BOOST_RULES} 條"));
+                }
+                // 新規則從預設值開始；色塊位置之後用手機畫面抓
+                let d = PriorityBoostRule::default();
+                rules.push(json!({
+                    "enabled": true, "x": d.x, "y": d.y, "r": d.r, "g": d.g, "b": d.b,
+                    "tolerance": d.tolerance, "sample_mode": d.sample_mode, "match_ratio": d.match_ratio,
+                }));
+                rules.len() - 1
+            } else {
+                at(rules.len())?
+            };
+            let r = rules[i].as_object_mut().ok_or("插隊規則格式錯誤")?;
+            r.insert("skill".into(), json!(skill));
+            r.insert("before".into(), json!(before));
+            r.insert("label".into(), json!(label));
+            if let Some(t) = v.get("tol").and_then(Value::as_u64) {
+                r.insert("tolerance".into(), json!(t.min(255)));
+            }
+            if let Some(b) = v.get("base").and_then(Value::as_bool) {
+                r.insert("require_base".into(), json!(b));
+            }
+            let wh = if before.is_empty() { "最前面".to_owned() } else { format!("{} 前面", slot_short(&before)) };
+            format!("第 {} 條插隊：{} 排到{}", i + 1, slot_short(&skill), wh)
+        }
+        _ => return Err(format!("不認得的插隊操作「{op}」")),
+    };
+    let parsed: Vec<PriorityBoostRule> =
+        serde_json::from_value(Value::Array(rules.clone())).map_err(|e| format!("插隊規則格式錯誤：{e}"))?;
+    validate_priority_boosts(&parsed)?;
+    Ok(msg)
+}
+
 impl ControllerApp {
+    /// 存檔成功後的共同收尾：重載設定、戰鬥中立即套用
+    fn after_tactics_save(&mut self, what: String) -> String {
+        self.backup_files = list_backups();
+        self.reload_config();
+        match self.reload_running_combat() {
+            Some(note) => format!("{what}（已存檔並備份；{note}）"),
+            None => format!("{what}（已存檔並備份）"),
+        }
+    }
+
+    /// 手機暫停／繼續送鍵（旗標已由手機執行緒切換，這裡補做並回覆）
+    pub(crate) fn phone_pause(&mut self, arg: &str) -> String {
+        if !self.vision.is_combat_running() {
+            self.vision.set_paused(false);
+            return "戰鬥循環沒在跑，不需要暫停".to_owned();
+        }
+        let pause = arg == "1";
+        self.vision.set_paused(pause);
+        if pause {
+            let _ = self.transport.send_release_all();
+            "已暫停送鍵（戰鬥循環照跑，按「繼續」恢復）".to_owned()
+        } else {
+            "已繼續送鍵".to_owned()
+        }
+    }
+
+    /// 手機改小隊補師
+    pub(crate) fn phone_party_set(&mut self, arg: &str) -> String {
+        let Ok(v) = serde_json::from_str::<Value>(arg) else {
+            return "補師設定格式錯誤".to_owned();
+        };
+        let Some(sum) = self.active_profile_summary() else {
+            return "沒有載入角色設定".to_owned();
+        };
+        let mut patch = Self::draft_from_summary(&sum);
+        let what = match apply_party(&mut patch, &v) {
+            Ok(w) => w,
+            Err(e) => return format!("沒有存檔：{e}"),
+        };
+        let (Some(cfg), Some(bdir)) = (self.loaded_config.source_path.clone(), backup_directory()) else {
+            return "找不到 config.json，無法存檔".to_owned();
+        };
+        if let Err(e) = save_runtime_settings_safely(&cfg, &bdir, &sum.profile_name, &patch) {
+            return format!("存檔失敗：{e}");
+        }
+        if self.settings_draft_profile == sum.profile_name {
+            let _ = apply_party(&mut self.settings_draft, &v);
+        }
+        self.after_tactics_save(what)
+    }
+
+    /// 手機改條件式插隊規則
+    pub(crate) fn phone_boost_set(&mut self, arg: &str) -> String {
+        let Ok(v) = serde_json::from_str::<Value>(arg) else {
+            return "插隊設定格式錯誤".to_owned();
+        };
+        let (Some(cfg), Some(bdir)) = (self.loaded_config.source_path.clone(), backup_directory()) else {
+            return "找不到 config.json，無法存檔".to_owned();
+        };
+        let profile = self.selected_profile.clone();
+        let res = crate::profile_admin::modify_config(&cfg, &bdir, |root| {
+            let spec = cs::active_spec_mut(root, &profile)?;
+            let mut rules = spec.get("priority_boosts").and_then(Value::as_array).cloned().unwrap_or_default();
+            let msg = apply_boost(&mut rules, &v)?;
+            spec.insert("priority_boosts".into(), Value::Array(rules));
+            Ok(msg)
+        });
+        match res {
+            Ok((_, msg)) => self.after_tactics_save(msg),
+            Err(e) => format!("沒有存檔：{e}"),
+        }
+    }
+
+    /// 手機抓插隊色塊：`boost:序號`
+    pub(crate) fn phone_pick_boost(&mut self, idx: &str, x: i32, y: i32, rgb: (u8, u8, u8)) -> String {
+        let Ok(i) = idx.parse::<usize>() else {
+            return "插隊規則序號錯誤".to_owned();
+        };
+        let (Some(cfg), Some(bdir)) = (self.loaded_config.source_path.clone(), backup_directory()) else {
+            return "找不到 config.json，無法存檔".to_owned();
+        };
+        let profile = self.selected_profile.clone();
+        let (r, g, b) = rgb;
+        let res = crate::profile_admin::modify_config(&cfg, &bdir, |root| {
+            let spec = cs::active_spec_mut(root, &profile)?;
+            let rules = spec.get_mut("priority_boosts").and_then(Value::as_array_mut).ok_or("沒有插隊規則")?;
+            let rule = rules.get_mut(i).and_then(Value::as_object_mut).ok_or("沒有這條插隊規則")?;
+            for (k, v) in [("x", json!(x)), ("y", json!(y)), ("r", json!(r)), ("g", json!(g)), ("b", json!(b))] {
+                rule.insert(k.to_owned(), v);
+            }
+            Ok(format!("第 {} 條插隊色塊改到 ({x}, {y}) RGB({r},{g},{b})", i + 1))
+        });
+        match res {
+            Ok((_, msg)) => self.after_tactics_save(msg),
+            Err(e) => format!("沒有存檔：{e}"),
+        }
+    }
+
     /// 手機戰術頁的資料
     pub(crate) fn tactics_phone_payload(&self) -> Value {
         let Some(sum) = self.active_profile_summary() else {
@@ -183,8 +458,37 @@ impl ControllerApp {
                 Some(json!([id, label, en, if *has_key { key } else { String::new() }, desc, has_key]))
             })
             .collect();
+        let ps = &sum.party_support;
+        let party = json!({
+            "en": ps.enabled,
+            "strategy": ps.strategy,
+            "strategies": PARTY_STRATEGIES.iter().map(|s| json!([s, crate::zh::party_strategy(s)])).collect::<Vec<_>>(),
+            "slot": ps.support_slot,
+            "keys": PARTY_KEYS.iter().map(|(id, label)| {
+                let k = match *id {
+                    "emergency" => &ps.emergency_key,
+                    "heal" => &ps.heal_key,
+                    "aoe" => &ps.aoe_key,
+                    "shield" => &ps.shield_key,
+                    _ => &ps.assist_key,
+                };
+                json!([id, label, k])
+            }).collect::<Vec<_>>(),
+            "pct": [ps.emergency_pct, ps.heal_pct, ps.aoe_pct],
+            "min": ps.aoe_min_count,
+            "tk": sum.party_scanner.target_keys,
+            "roi_ok": sum.party_scanner.roi_calibrated,
+        });
+        let boosts: Vec<Value> = sum
+            .priority_boosts
+            .iter()
+            .map(|r| json!([r.enabled, slot_short(&r.skill), r.label, r.x, r.y, r.r, r.g, r.b, r.tolerance, slot_short(&r.before), r.require_base]))
+            .collect();
         json!({
             "cmd": "tac",
+            "party": party,
+            "boosts": boosts,
+            "paused": self.vision.is_combat_running() && self.vision.is_paused(),
             "ok": true,
             "spec": crate::zh::class_spec(&sum.selected_class, &sum.selected_spec),
             "running": self.vision.is_combat_running(),
@@ -220,13 +524,7 @@ impl ControllerApp {
         if self.settings_draft_profile == sum.profile_name {
             let _ = apply_tac(&mut self.settings_draft, &v);
         }
-        self.backup_files = list_backups();
-        self.reload_config();
-        let mut msg = format!("{what}（已存檔並備份）");
-        if self.vision.is_combat_running() {
-            msg.push_str("；戰鬥循環執行中，停止後重新啟動才會生效");
-        }
-        msg
+        self.after_tactics_save(what)
     }
 }
 
@@ -271,5 +569,50 @@ mod tests {
         assert!(apply_tac(&mut p, &json!({"g": "nope", "en": true})).is_err());
         assert!(apply_tac(&mut p, &json!({"g": "int", "key": "不是鍵"})).is_err());
         assert!(apply_tac(&mut p, &json!({})).is_err());
+    }
+
+    #[test]
+    fn party_changes_are_validated() {
+        let mut p = patch();
+        let msg = apply_party(&mut p, &json!({"en": true, "strategy": "holy"})).unwrap();
+        assert!(p.party_support.enabled);
+        assert!(msg.contains("小隊補師開啟"));
+        apply_party(&mut p, &json!({"key": "heal", "v": "Shift+2"})).unwrap();
+        assert_eq!(p.party_support.heal_key, "shift+2");
+        apply_party(&mut p, &json!({"key": "assist", "v": ""})).unwrap();
+        assert!(p.party_support.assist_key.is_empty());
+        // 緊急血線不可高於常規血線
+        let heal = p.party_support.heal_pct as u64;
+        assert!(apply_party(&mut p, &json!({"pct": "emergency", "v": heal + 1})).is_err());
+        assert!(apply_party(&mut p, &json!({"strategy": "nope"})).is_err());
+        let msg = apply_party(&mut p, &json!({"pcts": [20, 60, 70], "min": 4})).unwrap();
+        assert!(msg.contains("群補人數 4"));
+        assert_eq!((p.party_support.emergency_pct, p.party_support.heal_pct), (20, 60));
+        assert!(apply_party(&mut p, &json!({"pcts": [80, 60, 70]})).is_err());
+        assert!(apply_party(&mut p, &json!({"tk": "f1,f2,f3"})).is_err());
+        // 選隊友鍵不能跟補血鍵撞
+        assert!(apply_party(&mut p, &json!({"tk": "shift+2,f2,f3,f4,f5"})).is_err());
+    }
+
+    #[test]
+    fn boost_rules_edit() {
+        let mut rules: Vec<Value> = Vec::new();
+        let msg = apply_boost(&mut rules, &json!({"op": "put", "i": -1, "skill": "3", "before": "1", "label": "爆發"})).unwrap();
+        assert!(msg.contains("3 排到1 前面"), "{msg}");
+        assert_eq!(rules[0]["skill"], "Skill_3");
+        assert_eq!(rules[0]["before"], "Skill_1");
+        apply_boost(&mut rules, &json!({"op": "put", "i": -1, "skill": "5"})).unwrap();
+        apply_boost(&mut rules, &json!({"op": "up", "i": 1})).unwrap();
+        assert_eq!(rules[0]["skill"], "Skill_5");
+        apply_boost(&mut rules, &json!({"op": "toggle", "i": 0, "en": false})).unwrap();
+        assert_eq!(rules[0]["enabled"], false);
+        assert!(apply_boost(&mut rules, &json!({"op": "put", "i": 0, "skill": "4", "before": "4"})).is_err());
+        assert!(apply_boost(&mut rules, &json!({"op": "put", "i": -1, "skill": "x"})).is_err());
+        apply_boost(&mut rules, &json!({"op": "del", "i": 0})).unwrap();
+        assert_eq!(rules.len(), 1);
+        for _ in 0..4 {
+            apply_boost(&mut rules, &json!({"op": "put", "i": -1, "skill": "2"})).unwrap();
+        }
+        assert!(apply_boost(&mut rules, &json!({"op": "put", "i": -1, "skill": "2"})).is_err(), "最多 5 條");
     }
 }

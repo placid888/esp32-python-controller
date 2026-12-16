@@ -199,6 +199,36 @@ object Protocol {
                 TacGuard(a.optString(0), a.optString(1), a.optBoolean(2), a.optString(3), a.optString(4), a.optBoolean(5))
             },
             boost = o.optString("boost"),
+            party = o.optJSONObject("party")?.let { p ->
+                val pct = p.optJSONArray("pct")
+                TacParty(
+                    enabled = p.optBoolean("en"),
+                    strategy = p.optString("strategy"),
+                    strategies = arrays(p.optJSONArray("strategies")).map { it.optString(0) to it.optString(1) },
+                    slot = p.optInt("slot"),
+                    keys = arrays(p.optJSONArray("keys")).map { Triple(it.optString(0), it.optString(1), it.optString(2)) },
+                    pct = (0 until 3).map { pct?.optInt(it) ?: 0 },
+                    minCount = p.optInt("min", 3),
+                    targetKeys = p.optJSONArray("tk")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
+                    roiOk = p.optBoolean("roi_ok"),
+                )
+            },
+            boosts = arrays(o.optJSONArray("boosts")).map { a ->
+                TacBoost(
+                    enabled = a.optBoolean(0),
+                    skill = a.optString(1),
+                    label = a.optString(2),
+                    x = a.optInt(3),
+                    y = a.optInt(4),
+                    r = a.optInt(5),
+                    g = a.optInt(6),
+                    b = a.optInt(7),
+                    tolerance = a.optInt(8),
+                    before = a.optString(9),
+                    requireBase = a.optBoolean(10),
+                )
+            },
+            paused = o.optBoolean("paused"),
         )
     }
 
@@ -276,6 +306,7 @@ object Protocol {
             heartbeat = o.optInt("hb"),
             identity = o.optInt("id_ok"),
             foreground = o.optInt("fg_ok"),
+            paused = o.optBoolean("pz"),
             apm = o.optInt("apm"),
             keyHistory = o.optString("kh").split(' ').filter { it.isNotBlank() },
         )

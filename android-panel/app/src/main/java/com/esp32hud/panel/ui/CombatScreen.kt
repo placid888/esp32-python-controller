@@ -20,6 +20,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -108,6 +111,9 @@ private fun KeyPanel(live: LiveState) {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (live.running && live.paused) {
+                        Text("已暫停送鍵", style = MaterialTheme.typography.titleMedium, color = Flag.Yellow)
+                    }
                     Text(
                         "APM ${live.apm}",
                         style = MaterialTheme.typography.titleMedium,
@@ -151,6 +157,24 @@ private fun Controls(state: PanelState, alive: Boolean) {
         enabled = alive,
         onToggle = { PanelRepository.toggleCombat() },
     )
+    if (live.running) {
+        Spacer(Modifier.height(8.dp))
+        // 暫停只停送鍵，戰鬥循環照跑；比「停止施放」輕，跑位或過場時用
+        if (live.paused) {
+            Button(
+                onClick = { PanelRepository.remote("pause", "0") },
+                enabled = alive,
+                colors = ButtonDefaults.buttonColors(containerColor = Flag.Yellow, contentColor = Flag.on(Flag.Yellow)),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) { Text("繼續送鍵", style = MaterialTheme.typography.titleMedium) }
+        } else {
+            OutlinedButton(
+                onClick = { PanelRepository.remote("pause", "1") },
+                enabled = alive,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) { Text("暫停送鍵（戰鬥循環照跑）") }
+        }
+    }
     Spacer(Modifier.height(12.dp))
     Text("目標", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(4.dp))

@@ -133,6 +133,8 @@ pub struct PhoneHub {
     audio_wants: AudioWants,
     view_wants: crate::game_view::ViewWants,
     remote_inputs: Option<crate::remote_input::RemoteInputs>,
+    /// 手機暫停送鍵：(暫停旗標, 戰鬥執行緒存活旗標)，在背景執行緒直接切換（主控台最小化也有效）
+    combat_pause: Option<(Arc<AtomicBool>, Arc<AtomicBool>)>,
 }
 
 impl Default for PhoneHub {
@@ -155,6 +157,7 @@ impl PhoneHub {
             audio_wants: Arc::new(Mutex::new(Vec::new())),
             view_wants: Arc::new(Mutex::new(Vec::new())),
             remote_inputs: None,
+            combat_pause: None,
         }
     }
 
@@ -179,6 +182,10 @@ impl PhoneHub {
     }
 
     /// 設定手機急停時在背景直接執行的動作（下次 configure 起生效）
+    pub fn set_combat_pause(&mut self, paused: Arc<AtomicBool>, combat_live: Arc<AtomicBool>) {
+        self.combat_pause = Some((paused, combat_live));
+    }
+
     pub fn set_remote_inputs(&mut self, r: crate::remote_input::RemoteInputs) {
         self.remote_inputs = Some(r);
     }
@@ -240,6 +247,7 @@ impl PhoneHub {
         let audio_wants = Arc::clone(&self.audio_wants);
         let view_wants = Arc::clone(&self.view_wants);
         let remote_inputs = self.remote_inputs.clone();
+        let combat_pause = self.combat_pause.clone();
         let (msg_tx, msg_rx) = mpsc::sync_channel::<PhoneMsg>(128);
         let (ev_tx, ev_rx) = mpsc::sync_channel::<CydEvent>(64);
 
@@ -365,6 +373,16 @@ impl PhoneHub {
                                         if let CydEvent::Touch { action: CydTouchAction::EmergencyStop, .. } = &ev {
                                             if let Some(f) = &fast_stop {
                                                 f();
+                                            }
+                                        }
+                                        // 暫停／繼續送鍵：這裡先切換，UI 之後只負責回覆
+                                        if let CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. } = &ev {
+                                            if cmd == "pause" && remote_allowed.load(Ordering::Relaxed) {
+                                                if let Some((p, live)) = &combat_pause {
+                                                    if live.load(Ordering::SeqCst) {
+                                                        p.store(arg == "1", Ordering::SeqCst);
+                                                    }
+                                                }
                                             }
                                         }
                                         if let Ok(mut st) = status.lock() {

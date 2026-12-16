@@ -55,6 +55,7 @@ fun trackStatus(s: PanelState, nowMs: Long, stop: StopState): TrackStatus {
         l.heartbeat == 3 -> TrackStatus(Flag.Red, "插件失聯", "遊戲插件沒有心跳")
         l.running && l.dryRun -> TrackStatus(Flag.Yellow, "模擬中", "只判斷、不送鍵")
         l.running && l.foreground == 2 -> TrackStatus(Flag.Yellow, "暫停送鍵", "魔獸不在前景")
+        l.running && l.paused -> TrackStatus(Flag.Yellow, "已暫停送鍵", "戰鬥循環照跑")
         l.running && l.aoe -> TrackStatus(Flag.Yellow, "施放中 · AoE", "群怪模式")
         l.running -> TrackStatus(Flag.Green, "施放中", "單體模式")
         s.fish.armed -> TrackStatus(Flag.Blue, "自動釣魚", s.fish.state.ifBlank { "等待上鉤" })

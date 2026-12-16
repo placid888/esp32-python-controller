@@ -109,6 +109,10 @@ fun ScreenTab(now: Long, target: String, onTarget: (String) -> Unit) {
         cfg?.nodes?.forEach {
             add(PickChoice("node:${it.name}", it.label, "${it.label} · 按鍵 ${it.key.ifBlank { "未設定" }}", it.x, it.y))
         }
+        state.tactics?.boosts?.forEachIndexed { i, b ->
+            val name = "插隊 ${i + 1}"
+            add(PickChoice("boost:$i", name, "$name：技能 ${b.skill} 的色塊", b.x, b.y))
+        }
     }
     val chosen = choices.firstOrNull { it.id == target }
 

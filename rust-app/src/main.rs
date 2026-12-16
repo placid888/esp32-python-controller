@@ -732,6 +732,7 @@ impl ControllerApp {
             cyd_phone_log_at: Instant::now(),
         };
         app.cyd_client.phones.set_fast_stop(phone_fast_stop);
+        app.cyd_client.phones.set_combat_pause(app.vision.pause_handle(), app.vision.combat_live_handle());
         let remote_inputs = remote_input::RemoteInputs::start(
             app.transport.command_sink(),
             app.vision.combat_live_handle(),
@@ -1448,6 +1449,60 @@ impl ControllerApp {
         self.push_log(format!("[LCD 結算] {}", self.report_hint));
     }
 
+    /// 由角色設定組出戰鬥執行緒的設定
+    fn combat_config_from(&self, sum: ProfileSummary) -> CombatConfig {
+        CombatConfig {
+            combat_mode: sum.combat_mode,
+            selected_class: sum.selected_class.clone(),
+            selected_spec: sum.selected_spec.clone(),
+            skill_priority: sum.skill_priority,
+            aoe_mode: sum.aoe_mode,
+            heartbeat_guard: sum.heartbeat_guard,
+            identity_guard: sum.identity_guard,
+            cast_guard: sum.cast_guard,
+            reflex_guard: sum.reflex_guard,
+            dispel_guard: sum.dispel_guard,
+            boss_priority: sum.boss_priority,
+            priority_boosts: sum.priority_boosts,
+            hunter_mark: sum.hunter_mark,
+            party_scanner: sum.party_scanner,
+            party_support: sum.party_support,
+            profession_assist: sum.profession_assist,
+            require_wow_foreground: self.require_wow_foreground,
+        }
+    }
+
+    /// 戰鬥循環執行中改了設定：用新設定立刻重啟戰鬥執行緒（AoE 狀態與暫停狀態保留，戰鬥紀錄繼續寫）。
+    /// 沒在戰鬥就回傳 None。
+    pub(crate) fn reload_running_combat(&mut self) -> Option<String> {
+        if !self.vision.is_combat_running()
+            || !self.vision.combat_live_handle().load(std::sync::atomic::Ordering::SeqCst)
+            || self.vision.halt_handle().load(std::sync::atomic::Ordering::SeqCst)
+        {
+            return None;
+        }
+        let Some(sum) = self.active_profile_summary() else {
+            return Some("找不到角色設定，戰鬥循環沿用舊設定".to_owned());
+        };
+        let nodes = self.effective_active_nodes();
+        if nodes.is_empty() {
+            return Some("目前角色沒有啟用的採色節點，戰鬥循環沿用舊設定".to_owned());
+        }
+        let cfg = self.combat_config_from(sum);
+        let sink = self.transport.command_sink();
+        match self.vision.start_combat(nodes, 25, cfg, sink) {
+            Ok(()) => {
+                self.push_log("[戰鬥循環] 已用新設定立即重新套用。");
+                Some("戰鬥中已立即生效".to_owned())
+            }
+            Err(e) => {
+                self.finish_combat_recording();
+                self.push_log(format!("[戰鬥錯誤] 新設定無法套用，戰鬥循環已停止：{e}"));
+                Some(format!("新設定無法套用，戰鬥循環已停止：{e}"))
+            }
+        }
+    }
+
     fn toggle_combat_loop(&mut self) {
         if self.vision.is_combat_running() {
             self.vision.stop();
@@ -1471,25 +1526,9 @@ impl ControllerApp {
         let class_for_rec = sum.selected_class.clone();
         let spec_for_rec = sum.selected_spec.clone();
         let diag_info = (sum.profile_name.clone(), sum.combat_mode.clone(), sum.skill_priority.clone());
-        let combat_cfg = CombatConfig {
-            combat_mode: sum.combat_mode,
-            selected_class: sum.selected_class.clone(),
-            selected_spec: sum.selected_spec.clone(),
-            skill_priority: sum.skill_priority,
-            aoe_mode: sum.aoe_mode,
-            heartbeat_guard: sum.heartbeat_guard,
-            identity_guard: sum.identity_guard,
-            cast_guard: sum.cast_guard,
-            reflex_guard: sum.reflex_guard,
-            dispel_guard: sum.dispel_guard,
-            boss_priority: sum.boss_priority,
-            priority_boosts: sum.priority_boosts,
-            hunter_mark: sum.hunter_mark,
-            party_scanner: sum.party_scanner,
-            party_support: sum.party_support,
-            profession_assist: sum.profession_assist,
-            require_wow_foreground: self.require_wow_foreground,
-        };
+        let combat_cfg = self.combat_config_from(sum);
+        // 新一輪戰鬥從「未暫停」開始
+        self.vision.set_paused(false);
         let sink = self.transport.command_sink();
         match self.vision.start_combat(nodes, 25, combat_cfg, sink) {
             Ok(()) => {
@@ -2811,6 +2850,7 @@ impl ControllerApp {
             hb_state,
             id_state,
             fg_state,
+            paused: self.vision.is_combat_running() && self.vision.is_paused(),
             apm,
             key_history: self.cyd_key_hist.iter().cloned().collect::<Vec<_>>().join(" "),
         };

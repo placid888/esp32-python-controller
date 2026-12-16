@@ -292,6 +292,9 @@ impl ControllerApp {
             "pick" => self.phone_pick(arg),
             "node_set" => self.phone_node_set(arg),
             "tac_set" => self.phone_tac_set(arg),
+            "party_set" => self.phone_party_set(arg),
+            "boost_set" => self.phone_boost_set(arg),
+            "pause" => self.phone_pause(arg),
             _ => return,
         };
         // 狀態可能變了：較重的手機資料（戰報分析、技能計算）立刻重送

@@ -545,6 +545,8 @@ pub struct VisionMonitor {
     halt: Arc<AtomicBool>,
     /// 戰鬥執行緒是否仍在跑（執行緒結束時自動清除）
     combat_live: Arc<AtomicBool>,
+    /// 手機暫停送鍵：迴圈照跑、狀態照更新，只是不送鍵（重新套用設定時保留）
+    paused: Arc<AtomicBool>,
     combat_running: bool,
     snapshot: Arc<Mutex<VisionSnapshot>>,
     log_rx: Option<mpsc::Receiver<String>>,
@@ -561,6 +563,7 @@ impl VisionMonitor {
             fg_required: Arc::new(AtomicBool::new(false)),
             halt: Arc::new(AtomicBool::new(false)),
             combat_live: Arc::new(AtomicBool::new(false)),
+            paused: Arc::new(AtomicBool::new(false)),
             combat_running: false,
             snapshot: Arc::new(Mutex::new(VisionSnapshot::default())),
             log_rx: None,
@@ -596,6 +599,18 @@ impl VisionMonitor {
     }
 
     /// 執行緒仍存活才算運作中（初始化失敗或急停後執行緒已結束，就不再回報運作中）
+    pub fn set_paused(&self, paused: bool) {
+        self.paused.store(paused, Ordering::SeqCst);
+    }
+
+    pub fn pause_handle(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.paused)
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.paused.load(Ordering::SeqCst)
+    }
+
     pub fn is_running(&self) -> bool {
         self.handle.as_ref().is_some_and(|h| !h.is_finished())
             && !self.stop_flag.load(Ordering::Relaxed)
@@ -708,6 +723,7 @@ impl VisionMonitor {
         let stop_flag = Arc::new(AtomicBool::new(false));
         let aoe_flag = Arc::clone(&self.aoe_active);
         let fg_flag = Arc::clone(&self.fg_required);
+        let pause_flag = Arc::clone(&self.paused);
         let snapshot = Arc::clone(&self.snapshot);
         if let Ok(mut guard) = snapshot.lock() {
             *guard = VisionSnapshot {
@@ -750,6 +766,7 @@ impl VisionMonitor {
                     combat,
                     aoe_flag,
                     fg_flag,
+                    pause_flag,
                     worker_stop,
                     worker_snap,
                     log_tx,
@@ -802,6 +819,7 @@ fn run_vision_loop(
     combat_cfg: Option<CombatConfig>,
     aoe_active_flag: Arc<AtomicBool>,
     fg_required_flag: Arc<AtomicBool>,
+    pause_flag: Arc<AtomicBool>,
     stop_flag: Arc<AtomicBool>,
     snapshot: Arc<Mutex<VisionSnapshot>>,
     log_tx: mpsc::SyncSender<String>,
@@ -1224,7 +1242,18 @@ fn run_vision_loop(
                     let fg_ok = fg_guard.as_mut().map(|g| g.check(now)).unwrap_or(true);
                     let mut active_boosts_labels: Vec<String> = Vec::new();
 
-                    let mut snap = if !fg_ok {
+                    let mut snap = if pause_flag.load(Ordering::Relaxed) {
+                        engine.reset();
+                        if let Some(pe) = &mut party_engine {
+                            pe.reset();
+                        }
+                        if let Some(pl) = &mut post_loot {
+                            pl.reset();
+                        }
+                        let mut s = engine.snapshot(aoe_now);
+                        s.gate_reason = "已從手機暫停送鍵".to_owned();
+                        s
+                    } else if !fg_ok {
                         foreground_hold_count = foreground_hold_count.saturating_add(1);
                         engine.reset();
                         if let Some(pe) = &mut party_engine {

@@ -74,7 +74,10 @@ fun ToolsScreen(now: Long) {
                 pickTarget = it
                 tab = 2
             }
-            4 -> TacticsTab(now)
+            4 -> TacticsTab(now) {
+                pickTarget = it
+                tab = 2
+            }
             5 -> FishScreen(now)
             6 -> ProfessionTab(now)
             7 -> SkillTab(now)
