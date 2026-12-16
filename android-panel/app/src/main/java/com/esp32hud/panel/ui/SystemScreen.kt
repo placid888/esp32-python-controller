@@ -169,6 +169,8 @@ private fun ConnectionTab(now: Long) {
         PrefSwitch("螢幕常亮", "開著 App 時不自動關螢幕", prefs.keepScreenOn) { v ->
             PanelRepository.updatePrefs { it.copy(keepScreenOn = v) }
         }
+
+        EstopShortcutSection()
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -203,6 +205,7 @@ private fun Profiles(state: PanelState) {
             }
         }
     }
+    ProfileAdminSection(state)
 }
 
 @Composable

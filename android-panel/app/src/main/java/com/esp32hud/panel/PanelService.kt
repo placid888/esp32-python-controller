@@ -11,9 +11,6 @@ import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -36,6 +33,8 @@ class PanelService : Service() {
     private var ttsReady = false
     private var multicastLock: WifiManager.MulticastLock? = null
     private var linkWasAlive = false
+    /** 通知上的急停結果短句；幾秒後清掉 */
+    @Volatile private var stopNote: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -60,12 +59,20 @@ class PanelService : Service() {
         scope.launch { watchLink() }
         scope.launch { watchSounds() }
         scope.launch { watchGameAudio() }
+        scope.launch { watchStop() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_ESTOP) {
+            // 通知上的「緊急停止」：鎖定畫面也能按
+            if (!EstopShortcut.fire(this)) {
+                stopNote = "急停未送出：還沒有主控台"
+                updateNotification(linkWasAlive)
+            }
         }
         return START_STICKY
     }
@@ -231,15 +238,24 @@ class PanelService : Service() {
         }
     }
 
-    private fun vibrate(strong: Boolean) {
-        val v: Vibrator = if (Build.VERSION.SDK_INT >= 31) {
-            getSystemService(VibratorManager::class.java).defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+    private fun vibrate(strong: Boolean) = Haptics.vibrate(this, strong)
+
+    /** 急停結果顯示在常駐通知上，送達或失敗後 8 秒清掉 */
+    private suspend fun watchStop() {
+        var clearJob: kotlinx.coroutines.Job? = null
+        PanelRepository.stop.collect { st ->
+            val note = EstopShortcut.note(st) ?: return@collect
+            clearJob?.cancel()
+            stopNote = note
+            updateNotification(linkWasAlive)
+            if (st != StopState.SENDING) {
+                clearJob = scope.launch {
+                    delay(8_000)
+                    stopNote = null
+                    updateNotification(linkWasAlive)
+                }
+            }
         }
-        val pattern = if (strong) longArrayOf(0, 300, 150, 300, 150, 300) else longArrayOf(0, 120, 80, 120)
-        v.vibrate(VibrationEffect.createWaveform(pattern, -1))
     }
 
     private fun createChannels() {
@@ -259,12 +275,20 @@ class PanelService : Service() {
             this, 1, Intent(this, PanelService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
+        val estop = PendingIntent.getService(
+            this, 2, Intent(this, PanelService::class.java).setAction(ACTION_ESTOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
         return NotificationCompat.Builder(this, CH_LINK)
             .setSmallIcon(R.drawable.ic_stat_panel)
             .setContentTitle(if (alive) "已連線主控台" else "等待主控台")
-            .setContentText("Wi-Fi ${UdpLink.localIp()}:${Protocol.PORT}")
+            .setContentText(stopNote ?: "Wi-Fi ${UdpLink.localIp()}:${Protocol.PORT}")
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            // 鎖定畫面也顯示，讓「緊急停止」不必解鎖就能按
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openAppIntent())
+            .addAction(R.drawable.ic_tile_estop, "緊急停止", estop)
             .addAction(0, "結束連線", stop)
             .build()
     }
@@ -292,6 +316,7 @@ class PanelService : Service() {
         private const val ONGOING_ID = 1
         private const val ALERT_ID = 100
         const val ACTION_STOP = "com.esp32hud.panel.STOP"
+        const val ACTION_ESTOP = "com.esp32hud.panel.ESTOP"
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, PanelService::class.java))

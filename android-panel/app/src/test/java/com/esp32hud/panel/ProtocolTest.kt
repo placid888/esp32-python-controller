@@ -334,4 +334,25 @@ class ProtocolTest {
         val fresh = Protocol.apply(stale.state, Protocol.parse("""{"cmd":"ctl","aw":[true,-1,0,"定時停止時間到",1],"mid":1}""")!!, 3_200)
         assertTrue(fresh.signals.none { it is Signal.AwayStopped })
     }
+
+    @Test
+    fun profileNameRulesMatchConsole() {
+        val names = listOf("法師", "盜賊")
+        assertEquals(null, com.esp32hud.panel.ui.profileNameError("法師 複本", names, null))
+        assertNotNull(com.esp32hud.panel.ui.profileNameError("盜賊", names, null))
+        assertNotNull(com.esp32hud.panel.ui.profileNameError(" 法師2", names, null))
+        assertNotNull(com.esp32hud.panel.ui.profileNameError("", names, null))
+        assertNotNull(com.esp32hud.panel.ui.profileNameError("法師", names, "法師"))
+        assertEquals(null, com.esp32hud.panel.ui.profileNameError("冰法", names, "法師"))
+    }
+
+    @Test
+    fun estopShortcutTexts() {
+        val e = com.esp32hud.panel.EstopShortcut
+        assertEquals(null, e.note(com.esp32hud.panel.StopState.IDLE))
+        assertEquals("急停已送達主控台", e.note(com.esp32hud.panel.StopState.CONFIRMED))
+        assertEquals("連線服務未啟動", e.tileSubtitle(false, com.esp32hud.panel.StopState.CONFIRMED))
+        assertEquals("未送達", e.tileSubtitle(true, com.esp32hud.panel.StopState.FAILED))
+        assertEquals("戰術副屏", e.tileSubtitle(true, com.esp32hud.panel.StopState.IDLE))
+    }
 }

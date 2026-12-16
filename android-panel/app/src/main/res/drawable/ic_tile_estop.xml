@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 快速設定／通知用的急停圖示：八角形停止牌，中間一道橫槓 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M8.2,2h7.6l5.2,5.2v7.6l-5.2,5.2h-7.6l-5.2,-5.2v-7.6zM7,10.5v3h10v-3z" />
+</vector>

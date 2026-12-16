@@ -329,6 +329,7 @@ impl ControllerApp {
             "pause" => self.phone_pause(arg),
             "away" => self.phone_away_set(arg),
             "timer" => self.phone_timer_set(arg),
+            "prof_admin" => self.phone_profile_admin(arg),
             "loot_clear" => {
                 self.clear_loot();
                 "已清空拾取統計".to_owned()
@@ -715,6 +716,26 @@ impl ControllerApp {
         } else {
             self.opt_text = format!("{}\n{}", self.opt_text, self.profile_admin_hint);
         }
+    }
+
+    /// 手機管理設定檔：複製目前的、改名、刪除（與主控台相同：先備份，戰鬥或 UDP 連線中拒絕）
+    pub(crate) fn phone_profile_admin(&mut self, arg: &str) -> String {
+        use crate::profile_admin::{self as pa, PhoneProfileOp};
+        let op = match pa::parse_phone_profile_op(arg) {
+            Ok(op) => op,
+            Err(e) => return e,
+        };
+        let cur = self.selected_profile.clone();
+        let ok = match op {
+            PhoneProfileOp::New { name } => self.run_profile_admin(|root| pa::create_profile(root, &cur, &name)),
+            PhoneProfileOp::Rename { from, name } => self.run_profile_admin(|root| pa::rename_profile(root, &from, &name)),
+            PhoneProfileOp::Delete { name } => self.run_profile_admin(|root| pa::delete_profile(root, &name)),
+        };
+        if ok {
+            // 設定檔清單立刻重送給手機
+            self.cyd_client.reset_throttle();
+        }
+        self.profile_admin_hint.clone()
     }
 
     /// 依保留上限刪除最舊的戰鬥紀錄

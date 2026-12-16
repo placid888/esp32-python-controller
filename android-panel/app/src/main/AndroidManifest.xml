@@ -39,5 +39,17 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="區網接收電腦主控台推送的遊戲狀態並回傳觸控指令，需在螢幕關閉時維持 UDP 連線" />
         </service>
+
+        <!-- 快速設定「緊急停止」磚 -->
+        <service
+            android:name=".EstopTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_estop"
+            android:label="緊急停止"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

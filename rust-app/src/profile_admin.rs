@@ -37,6 +37,26 @@ pub fn validate_profile_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// 手機設定檔管理指令：`{"op":"new","name":"新名稱"}`、`{"op":"rename","from":"舊","name":"新"}`、`{"op":"del","name":"名稱"}`
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PhoneProfileOp {
+    New { name: String },
+    Rename { from: String, name: String },
+    Delete { name: String },
+}
+
+pub fn parse_phone_profile_op(arg: &str) -> Result<PhoneProfileOp, String> {
+    let v: Value = serde_json::from_str(arg).map_err(|_| "設定檔指令格式錯誤".to_owned())?;
+    let s = |k: &str| v.get(k).and_then(Value::as_str).map(str::to_owned);
+    let name = s("name").ok_or("缺少設定檔名稱")?;
+    match v.get("op").and_then(Value::as_str) {
+        Some("new") => Ok(PhoneProfileOp::New { name }),
+        Some("rename") => Ok(PhoneProfileOp::Rename { from: s("from").ok_or("缺少原本的名稱")?, name }),
+        Some("del") => Ok(PhoneProfileOp::Delete { name }),
+        _ => Err("不認得的設定檔操作".to_owned()),
+    }
+}
+
 /// 驗證一份設定檔內容是目前版本（schema_version 4 且至少有一個 Profile）
 pub fn validate_config_bytes(raw: &[u8]) -> Result<Value, String> {
     if raw.len() > CONFIG_LIMIT {
@@ -359,6 +379,19 @@ pub fn restore_backup(config: &Path, backup: &Path, backup_dir: &Path) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn phone_profile_op_parses() {
+        assert_eq!(parse_phone_profile_op(r#"{"op":"new","name":"副本"}"#), Ok(PhoneProfileOp::New { name: "副本".into() }));
+        assert_eq!(
+            parse_phone_profile_op(r#"{"op":"rename","from":"A","name":"B"}"#),
+            Ok(PhoneProfileOp::Rename { from: "A".into(), name: "B".into() })
+        );
+        assert_eq!(parse_phone_profile_op(r#"{"op":"del","name":"A"}"#), Ok(PhoneProfileOp::Delete { name: "A".into() }));
+        assert!(parse_phone_profile_op(r#"{"op":"rename","name":"B"}"#).is_err());
+        assert!(parse_phone_profile_op(r#"{"op":"zap","name":"B"}"#).is_err());
+        assert!(parse_phone_profile_op("x").is_err());
+    }
 
     fn sample() -> &'static str {
         r#"{"schema_version":4,"last_used":"B","profiles":{"B":{"selected_class":"hunter","selected_spec":"bm","classes":{"hunter":{"specs":{"bm":{},"mm":{}}}},"python_only":1},"A":{"selected_class":"hunter","selected_spec":"bm"}}}"#
