@@ -8,8 +8,10 @@ import android.media.MediaFormat
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * H.264 硬體解碼成 Bitmap（主控台 `gview:4` 影片串流用）。
@@ -23,6 +25,15 @@ class VideoDecoder(val width: Int, val height: Int, private val onFrame: (Bitmap
     private val codec: MediaCodec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
     @Volatile private var closed = false
     private var pixels = IntArray(0)
+    private val shown = AtomicInteger(0)
+    @Volatile private var lastFedUs = 0L
+
+    /** 轉色用的工作執行緒：1080p 單執行緒轉不完每秒 30 格 */
+    private val workers = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+    private val pool = Executors.newFixedThreadPool(workers) { r -> Thread(r, "video-yuv").apply { isDaemon = true } }
+
+    /** 上次呼叫後實際顯示的格數 */
+    fun takeShown(): Int = shown.getAndSet(0)
 
     init {
         codec.setCallback(object : MediaCodec.Callback() {
@@ -33,9 +44,14 @@ class VideoDecoder(val width: Int, val height: Int, private val onFrame: (Bitmap
             override fun onOutputBufferAvailable(c: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
                 if (closed) return
                 try {
-                    val img = c.getOutputImage(index)
+                    // 落後超過 3 格就跳過轉換，只追最新畫面，避免延遲越積越長
+                    val behind = lastFedUs - info.presentationTimeUs > 3 * FRAME_US
+                    val img = if (behind) null else c.getOutputImage(index)
                     if (img != null) {
-                        toBitmap(img)?.let(onFrame)
+                        toBitmap(img)?.let {
+                            shown.incrementAndGet()
+                            onFrame(it)
+                        }
                         img.close()
                     }
                     c.releaseOutputBuffer(index, false)
@@ -70,6 +86,7 @@ class VideoDecoder(val width: Int, val height: Int, private val onFrame: (Bitmap
                 return false
             }
             buf.put(data, off, len)
+            lastFedUs = ptsUs
             codec.queueInputBuffer(idx, 0, len, ptsUs, 0)
             true
         } catch (e: Exception) {
@@ -86,6 +103,7 @@ class VideoDecoder(val width: Int, val height: Int, private val onFrame: (Bitmap
         }
         codec.release()
         thread.quitSafely()
+        pool.shutdown()
     }
 
     /** YUV 4:2:0（任何排列）→ ARGB Bitmap，只取主控台送來的可見範圍 */
@@ -120,22 +138,28 @@ class VideoDecoder(val width: Int, val height: Int, private val onFrame: (Bitmap
         val uPix = up.pixelStride
         val vRow = vp.rowStride
         val vPix = vp.pixelStride
-        var o = 0
-        for (y in 0 until h) {
-            val sy = y + y0
-            val yOff = sy * yRow
-            val cy = sy shr 1
-            val uOff = cy * uRow
-            val vOff = cy * vRow
-            for (x in 0 until w) {
-                val sx = x + x0
-                val cx = sx shr 1
-                val yy = ya[yOff + sx * yPix].toInt() and 0xFF
-                val u = (ua[uOff + cx * uPix].toInt() and 0xFF) - 128
-                val v = (va[vOff + cx * vPix].toInt() and 0xFF) - 128
-                out[o++] = yuvPixel(yy, u, v)
+        fun rows(from: Int, to: Int) {
+            var o = from * w
+            for (y in from until to) {
+                val sy = y + y0
+                val yOff = sy * yRow
+                val cy = sy shr 1
+                val uOff = cy * uRow
+                val vOff = cy * vRow
+                for (x in 0 until w) {
+                    val sx = x + x0
+                    val cx = sx shr 1
+                    val yy = ya[yOff + sx * yPix].toInt() and 0xFF
+                    val u = (ua[uOff + cx * uPix].toInt() and 0xFF) - 128
+                    val v = (va[vOff + cx * vPix].toInt() and 0xFF) - 128
+                    out[o++] = yuvPixel(yy, u, v)
+                }
             }
         }
+        val step = (h + workers - 1) / workers
+        val jobs = (step until h step step).map { from -> pool.submit { rows(from, minOf(from + step, h)) } }
+        rows(0, minOf(step, h))
+        jobs.forEach { it.get() }
     }
 
     private fun copyPlane(b: java.nio.ByteBuffer, reuse: ByteArray): ByteArray {
@@ -146,6 +170,9 @@ class VideoDecoder(val width: Int, val height: Int, private val onFrame: (Bitmap
     }
 
     companion object {
+        /** [feed] 的時間戳以每格 1000 計（序號 × 1000） */
+        private const val FRAME_US = 1000L
+
         /** BT.601 有限範圍 YUV → ARGB（OpenH264 預設） */
         fun yuvPixel(y: Int, u: Int, v: Int): Int {
             val c = (y - 16).coerceAtLeast(0) * 1193

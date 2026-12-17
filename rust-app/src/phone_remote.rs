@@ -420,6 +420,7 @@ impl ControllerApp {
             gs_state: gs.state,
             gs_text: gs.text,
             gs_n: gs.listeners,
+            wow_scale: crate::wow_perf::live_scale_pct(),
             boot_auto_audio: self.fishing_cfg.boot_auto_audio,
             sync_game_sound: self.fishing_cfg.sync_game_sound,
             msg: self.phone_ctl_msg.clone(),

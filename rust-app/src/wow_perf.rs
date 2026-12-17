@@ -103,6 +103,28 @@ pub fn apply_restore(text: &str, orig: &[(String, Option<String>)]) -> String {
     orig.iter().fold(text.to_owned(), |t, (k, v)| set_cvar(&t, k, v.as_deref()))
 }
 
+/// 設定檔裡的 3D 解析度百分比；沒有這一行代表遊戲預設 100
+pub fn scale_pct(text: &str) -> u32 {
+    let v = get_cvar(text, "renderScale").and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
+    (v * 100.0).round().clamp(1.0, 200.0) as u32
+}
+
+/// 目前魔獸設定的 3D 解析度百分比（5 秒內重複呼叫用快取，讀不到回傳 0）
+pub fn live_scale_pct() -> u32 {
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+    static CACHE: Mutex<Option<(Instant, u32)>> = Mutex::new(None);
+    let Ok(mut g) = CACHE.lock() else { return 0 };
+    if let Some((at, v)) = *g {
+        if at.elapsed() < Duration::from_secs(5) {
+            return v;
+        }
+    }
+    let v = config_path().and_then(|p| std::fs::read_to_string(p).ok()).map_or(0, |t| scale_pct(&t));
+    *g = Some((Instant::now(), v));
+    v
+}
+
 pub fn config_path() -> Option<PathBuf> {
     crate::wow_paths::flavor_paths(&["_retail_"], &["WTF", "Config.wtf"]).into_iter().find(|p| p.is_file())
 }
@@ -189,5 +211,8 @@ mod tests {
         assert_eq!(PerfMode::parse("phone,67"), Some(PerfMode::Phone(67)));
         assert_eq!(PerfMode::parse("phone,5"), Some(PerfMode::Phone(30)));
         assert_eq!(PerfMode::parse("x"), None);
+        assert_eq!(scale_pct("SET renderScale \"0.6\"\n"), 60);
+        assert_eq!(scale_pct(&apply_phone("", 100)), 100);
+        assert_eq!(scale_pct(""), 100);
     }
 }

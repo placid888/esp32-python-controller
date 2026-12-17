@@ -249,6 +249,8 @@ data class Control(
     val gsState: Int = 0,
     val gsText: String = "",
     val gsListeners: Int = 0,
+    /** 魔獸實際使用的 3D 解析度百分比，0 表示不知道 */
+    val wowScale: Int = 0,
     val msg: String = "",
     val msgId: Int = 0,
 )

@@ -898,6 +898,8 @@ pub struct PhoneCtlStatus {
     pub gs_state: u8,
     pub gs_text: String,
     pub gs_n: usize,
+    /// 魔獸設定檔裡的 3D 解析度百分比（0 讀不到）
+    pub wow_scale: u32,
     pub msg: String,
     pub msg_id: u32,
 }
@@ -925,6 +927,7 @@ pub fn cmd_phone_ctl(s: &PhoneCtlStatus) -> Value {
         "ga": [s.gather_pending, truncate_chars(&s.gather_mount, 16), s.gather_ms],
         "gs": [s.gs_state, truncate_chars(&s.gs_text, 40), s.gs_n],
         "au": [truncate_chars(&s.audio_cur, 40), s.audio_esp, s.audio_is_esp, s.audio_can_restore, s.boot_auto_audio, s.sync_game_sound],
+        "ws": s.wow_scale,
         "msg": truncate_chars(&s.msg, 120),
         "mid": s.msg_id,
     })

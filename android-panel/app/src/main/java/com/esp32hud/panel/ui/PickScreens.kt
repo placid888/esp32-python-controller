@@ -9,12 +9,14 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,15 +37,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -277,22 +277,23 @@ internal fun ageText(age: Long?): String = when (age) {
     else -> "$age 秒前"
 }
 
-/** 畫面傳送方式：圖片（舊方式）或影片三種畫質 */
+/** 畫面傳送方式：圖片（舊方式）或影片五種畫質 */
 @Composable
 internal fun ViewQualityRow(selected: Int, onSelect: (Int) -> Unit) {
-    val opts = listOf("圖片", "省流量", "一般", "流暢", "高畫質")
+    val opts = listOf("圖片", "省流量", "一般", "流暢", "高畫質", "超清")
     Text(
         "傳送方式",
         style = MaterialTheme.typography.labelLarge,
         modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
     )
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         opts.forEachIndexed { i, label ->
-            SegmentedButton(
+            FilterChip(
                 selected = selected == i,
                 onClick = { onSelect(i) },
-                shape = SegmentedButtonDefaults.itemShape(i, opts.size),
-            ) { Text(label, maxLines = 1, softWrap = false) }
+                label = { Text(label) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
         }
     }
     Text(
@@ -301,6 +302,7 @@ internal fun ViewQualityRow(selected: Int, onSelect: (Int) -> Unit) {
             1 -> "影片每秒 12 格，約 0.7 Mbps，適合行動網路。"
             3 -> "影片每秒 30 格，約 2.5 Mbps，建議用 Wi-Fi。"
             4 -> "1280 寬、每秒 30 格，約 5 Mbps，文字更清楚。需要內顯路徑（視窗擷取／DXGI），否則維持 960 寬。"
+            5 -> "1920 寬、每秒 30 格，約 10 Mbps（畫面大動時更高），全螢幕最清楚。只建議在家裡 Wi-Fi 用，手機較耗電。"
             else -> "影片每秒 20 格，約 1.5 Mbps。"
         },
         style = MaterialTheme.typography.labelMedium,

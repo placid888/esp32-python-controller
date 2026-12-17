@@ -44,7 +44,7 @@ impl ViewReq {
             [2, x, y, size, ..] => Some(Self::Zoom { x: *x, y: *y, size: (*size).clamp(16, ZOOM_MAX) }),
             [4, fps, kbps, rest @ ..] => Some(Self::Video {
                 fps: (*fps).clamp(5, 30) as u8,
-                kbps: (*kbps).clamp(300, 8000) as u16,
+                kbps: (*kbps).clamp(300, 12000) as u16,
                 width: rest.first().map_or(960, |w| (*w).clamp(480, 1920)) as u16,
             }),
             [4] => Some(Self::Video { fps: 20, kbps: 1500, width: 960 }),
@@ -389,6 +389,7 @@ mod tests {
     #[test]
     fn parse_requests() {
         assert_eq!(ViewReq::parse("1"), Some(ViewReq::Full));
+        assert_eq!(ViewReq::parse("4,30,10000,1920"), Some(ViewReq::Video { fps: 30, kbps: 10000, width: 1920 }));
         assert_eq!(ViewReq::parse("4,30,5000,1280"), Some(ViewReq::Video { fps: 30, kbps: 5000, width: 1280 }));
         assert_eq!(ViewReq::parse("4,20,1500"), Some(ViewReq::Video { fps: 20, kbps: 1500, width: 960 }));
         assert_eq!(ViewReq::parse("2,100,200,64"), Some(ViewReq::Zoom { x: 100, y: 200, size: 64 }));

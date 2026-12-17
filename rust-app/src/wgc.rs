@@ -126,6 +126,32 @@ mod tests {
 #[cfg(test)]
 mod perf {
     /// 手動：視窗擷取＋內顯編碼，每格各步驟花多少時間
+    /// 各種輸出寬度的編碼耗時、實際格數與流量
+    #[test]
+    #[ignore = "需開著魔獸"]
+    fn wgc_encode_sizes() {
+        use crate::hw_video::HwEncoder;
+        let hwnd = super::wow_hwnd().expect("魔獸沒開");
+        let src = crate::vision::Rect { left: 0, top: 0, width: 1920, height: 1080 };
+        for (w, h, kbps) in [(1280, 720, 5000), (1600, 900, 8000), (1920, 1080, 10000)] {
+            let mut e = HwEncoder::window(hwnd, src, w, h, 30, kbps).unwrap();
+            let start = std::time::Instant::now();
+            let (mut ms, mut out, mut bytes, mut biggest) = (Vec::new(), 0usize, 0usize, 0usize);
+            while start.elapsed().as_secs() < 6 {
+                let t = std::time::Instant::now();
+                for f in e.encode(false).unwrap() {
+                    out += 1;
+                    bytes += f.data.len();
+                    biggest = biggest.max(f.data.len());
+                }
+                ms.push(t.elapsed().as_secs_f64() * 1000.0);
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            ms.sort_by(f64::total_cmp);
+            println!("{w}x{h} {:.1} 格/秒 {:.1} Mbps 最大一格 {} KB encode 中位 {:.1} ms p95 {:.1} ms", out as f64 / 6.0, bytes as f64 * 8.0 / 6e6, biggest / 1024, ms[ms.len() / 2], ms[ms.len() * 95 / 100]);
+        }
+    }
+
     #[test]
     #[ignore]
     fn wgc_encode_timing() {

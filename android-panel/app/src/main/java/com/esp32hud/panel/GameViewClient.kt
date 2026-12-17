@@ -91,6 +91,7 @@ object GameViewClient {
         1 -> "4,12,700"
         3 -> "4,30,2500"
         4 -> "4,30,5000,1280"
+        5 -> "4,30,10000,1920"
         else -> "4,20,1500"
     }
     @Volatile private var socket: DatagramSocket? = null
@@ -260,7 +261,10 @@ object GameViewClient {
             val secs = (now - winStart) / 1000f
             val fps = (winFrames / secs).toInt()
             val kbps = (winBytes * 8 / secs / 1000).toInt()
-            _videoInfo.value = "影片 每秒 $fps 格 · ${if (kbps >= 1000) "%.1f Mbps".format(kbps / 1000f) else "$kbps kbps"} · $lastPath"
+            val shown = (dec.takeShown() / secs).toInt()
+            // 手機解碼跟不上時才多寫一段，方便判斷瓶頸在哪一邊
+            val slow = if (shown < fps - 3) "（手機顯示 $shown）" else ""
+            _videoInfo.value = "影片 每秒 $fps 格$slow · ${if (kbps >= 1000) "%.1f Mbps".format(kbps / 1000f) else "$kbps kbps"} · $lastPath"
             winStart = now
             winFrames = 0
             winBytes = 0

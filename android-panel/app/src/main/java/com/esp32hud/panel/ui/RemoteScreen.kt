@@ -53,6 +53,7 @@ fun RemoteTab(now: Long) {
     val reply by PanelRepository.remoteMsg.collectAsStateWithLifecycle()
     var point by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val prefs by PanelRepository.prefs.collectAsStateWithLifecycle()
+    val state by PanelRepository.state.collectAsStateWithLifecycle()
     var waking by remember { mutableStateOf(false) }
     var editHost by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -161,6 +162,17 @@ fun RemoteTab(now: Long) {
                 onClick = { PanelRepository.updatePrefs { it.copy(wowScale = (it.wowScale + 5).coerceIn(30, 100)) } },
                 modifier = Modifier.height(48.dp),
             ) { Text("＋") }
+        }
+        val realScale = state.control.wowScale
+        if (realScale > 0) {
+            val same = realScale == prefs.wowScale
+            Text(
+                if (same) "✓ 魔獸目前就是 %.2f".format(realScale / 100f)
+                else "！魔獸目前是 %.2f，還沒換成 %.2f。按「配合手機」才會套用，自己重開遊戲不會變。".format(realScale / 100f, prefs.wowScale / 100f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (same) Flag.Green else Flag.Yellow,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
         Hint("配合手機：魔獸每秒最多 30 幀、3D 畫面用上面的解析度繪製（0.50＝一半，介面文字不受影響），並開啟手把支援。數字越大 3D 越清楚、內顯越吃力；高畫質建議 0.67。還原全速：改回第一次套用前的設定。兩者都會關閉魔獸、改設定再自動重開。")
 

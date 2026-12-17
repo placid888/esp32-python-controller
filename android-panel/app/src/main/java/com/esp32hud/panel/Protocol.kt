@@ -111,6 +111,7 @@ object Protocol {
             fgGuard = o.optBoolean("fg"),
             aoeBeep = o.optBoolean("beep", true),
             vision = o.optBoolean("vis"),
+            wowScale = o.optInt("ws"),
             fish = if (fc != null && fc.length() >= 6) FishConfig(
                 threshold = fc.optInt(0),
                 maxCasts = fc.optInt(1),
