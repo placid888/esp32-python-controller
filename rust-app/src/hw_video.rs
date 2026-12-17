@@ -56,6 +56,10 @@ pub struct HwEncoder {
     need_input: u32,
     frame_no: i64,
     seq_header: Vec<u8>,
+    /// 上傳模式：下一格要送進顯示卡的 BGRA
+    upload: Option<Vec<u8>>,
+    /// 測試模式：自己產生畫面
+    test_pattern: bool,
 }
 
 /// 一格編好的 H.264（Annex-B）
@@ -73,10 +77,27 @@ impl HwEncoder {
         Self::build(src, w, h, fps, kbps, true)
     }
 
+    /// 不截圖、由呼叫端上傳畫面（[`Self::encode_bgra`]）：DXGI 不能用（筆電上蓋闔上）時，
+    /// GDI 截好的畫面一樣交給內顯編碼，CPU 只負責截圖
+    pub fn uploader(w: i32, h: i32, fps: u8, kbps: u16) -> Result<Self, String> {
+        Self::build(Rect { left: 0, top: 0, width: w, height: h }, w, h, fps, kbps, false)
+    }
+
     /// 測試用：不截圖，改用程式產生的畫面（螢幕關著也能驗證縮圖與硬體編碼）
     #[cfg(test)]
     fn synthetic(w_src: i32, h_src: i32, w: i32, h: i32, fps: u8, kbps: u16) -> Result<Self, String> {
-        Self::build(Rect { left: 0, top: 0, width: w_src, height: h_src }, w, h, fps, kbps, false)
+        let mut e = Self::build(Rect { left: 0, top: 0, width: w_src, height: h_src }, w, h, fps, kbps, false)?;
+        e.test_pattern = true;
+        Ok(e)
+    }
+
+    /// 上傳一張 BGRA（大小必須是建立時的 w×h）並編碼
+    pub fn encode_bgra(&mut self, bgra: Vec<u8>, force_key: bool) -> Result<Vec<Encoded>, String> {
+        if bgra.len() < (self.src.width * self.src.height * 4) as usize {
+            return Err("上傳的畫面大小不符".to_owned());
+        }
+        self.upload = Some(bgra);
+        self.encode(force_key)
     }
 
     fn build(src: Rect, w: i32, h: i32, fps: u8, kbps: u16, real: bool) -> Result<Self, String> {
@@ -181,8 +202,10 @@ impl HwEncoder {
                 .map_err(err("編碼器接上顯示卡"))?;
             let codec: Option<ICodecAPI> = mft.cast().ok();
             if let Some(c) = &codec {
-                set_codec(c, &CODECAPI_AVEncCommonRateControlMode, VARIANT::from(eAVEncCommonRateControlMode_CBR.0 as u32));
+                // 峰值限制的可變位元率：畫面不動時少傳（省行動網路流量），動起來最多到設定值的 1.5 倍
+                set_codec(c, &CODECAPI_AVEncCommonRateControlMode, VARIANT::from(eAVEncCommonRateControlMode_PeakConstrainedVBR.0 as u32));
                 set_codec(c, &CODECAPI_AVEncCommonMeanBitRate, VARIANT::from(kbps as u32 * 1000));
+                set_codec(c, &CODECAPI_AVEncCommonMaxBitRate, VARIANT::from(kbps as u32 * 1500));
                 set_codec(c, &CODECAPI_AVLowLatencyMode, VARIANT::from(true));
                 set_codec(c, &CODECAPI_AVEncMPVGOPSize, VARIANT::from(fps as u32 * 2));
                 set_codec(c, &CODECAPI_AVEncMPVDefaultBPictureCount, VARIANT::from(0u32));
@@ -240,6 +263,8 @@ impl HwEncoder {
                 need_input: 0,
                 frame_no: 0,
                 seq_header,
+                upload: None,
+                test_pattern: false,
             })
         }
     }
@@ -296,6 +321,15 @@ impl HwEncoder {
     /// 拿最新桌面畫面；沒變化就沿用上一張
     unsafe fn capture(&mut self) -> Result<(), String> {
         let Some(dup) = self.dup.clone() else {
+            if let Some(px) = self.upload.take() {
+                let w = self.src.width as u32;
+                self.ctx.UpdateSubresource(&self.copy, 0, None, px.as_ptr().cast(), w * 4, 0);
+                self.has_frame = true;
+                return Ok(());
+            }
+            if !self.test_pattern {
+                return Ok(());
+            }
             // 測試畫面：每格換顏色的漸層
             let (w, h) = (self.src.width as usize, self.src.height as usize);
             let t = self.frame_no as usize;

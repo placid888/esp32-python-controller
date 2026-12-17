@@ -12,7 +12,7 @@ use crate::vision::{Rect, ScreenCapturer};
 use openh264::encoder::{
     BitRate, Complexity, Encoder, EncoderConfig, FrameRate, FrameType, IntraFramePeriod, RateControlMode, UsageType,
 };
-use openh264::formats::{RgbSliceU8, YUVBuffer};
+use openh264::formats::{BgraSliceU8, RgbSliceU8, YUVBuffer};
 use openh264::OpenH264API;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -28,7 +28,9 @@ struct Captured {
     src: Rect,
     w: i32,
     h: i32,
-    rgb: Vec<u8>,
+    /// 像素：bgra 為 true 時是 BGRA（GDI），否則 RGB
+    pix: Vec<u8>,
+    bgra: bool,
 }
 
 /// 串流執行緒與擷取執行緒共用
@@ -51,6 +53,10 @@ pub struct VideoSession {
     hw: Option<crate::hw_video::HwEncoder>,
     hw_retry_at: Instant,
     hw_next_due: Instant,
+    /// DXGI 不能用時：GDI 截圖上傳給內顯編碼
+    #[cfg(windows)]
+    hw_up: Option<crate::hw_video::HwEncoder>,
+    hw_up_retry_at: Instant,
 }
 
 const FLAG_KEY: u8 = 1;
@@ -87,6 +93,9 @@ impl VideoSession {
             hw: None,
             hw_retry_at: now,
             hw_next_due: now,
+            #[cfg(windows)]
+            hw_up: None,
+            hw_up_retry_at: now,
         }
     }
 
@@ -115,6 +124,12 @@ impl VideoSession {
         if w < 16 || h < 16 {
             return Vec::new();
         }
+        #[cfg(windows)]
+        if c.bgra {
+            if let Some(p) = self.frame_upload(&c, fps, kbps) {
+                return p;
+            }
+        }
         let need_new = !matches!(&self.enc, Some((_, ew, eh, ef, ek)) if *ew == w && *eh == h && *ef == fps && *ek == kbps);
         if need_new {
             match new_encoder(fps, kbps) {
@@ -131,7 +146,12 @@ impl VideoSession {
             enc.force_intra_frame();
             self.want_key = false;
         }
-        let yuv = YUVBuffer::from_rgb8_source(RgbSliceU8::new(&c.rgb, (w as usize, h as usize)));
+        let dims = (w as usize, h as usize);
+        let yuv = if c.bgra {
+            YUVBuffer::from_rgb8_source(BgraSliceU8::new(&c.pix, dims))
+        } else {
+            YUVBuffer::from_rgb8_source(RgbSliceU8::new(&c.pix, dims))
+        };
         let Ok(bs) = enc.encode(&yuv) else {
             self.want_key = true;
             return Vec::new();
@@ -150,6 +170,49 @@ impl VideoSession {
         let mut head = meta(src, w, h);
         head.push(flags);
         packets(KIND_VIDEO, self.seq, &head, data)
+    }
+
+    /// GDI 截圖＋內顯編碼；回傳 None 表示這次改走軟體編碼
+    #[cfg(windows)]
+    fn frame_upload(&mut self, c: &Captured, fps: u8, kbps: u16) -> Option<Vec<Vec<u8>>> {
+        use crate::hw_video::HwEncoder;
+        let now = Instant::now();
+        if matches!(&self.hw_up, Some(e) if e.w != c.w || e.h != c.h || e.fps != fps || e.kbps != kbps) {
+            self.hw_up = None;
+        }
+        if self.hw_up.is_none() {
+            if now < self.hw_up_retry_at {
+                return None;
+            }
+            match HwEncoder::uploader(c.w, c.h, fps, kbps) {
+                Ok(e) => {
+                    self.hw_up = Some(e);
+                    self.want_key = true;
+                }
+                Err(_) => {
+                    self.hw_up_retry_at = now + Duration::from_secs(30);
+                    return None;
+                }
+            }
+        }
+        let key = std::mem::take(&mut self.want_key);
+        let enc = self.hw_up.as_mut()?;
+        match enc.encode_bgra(c.pix.clone(), key) {
+            Ok(frames) => {
+                let mut out = Vec::new();
+                for f in frames {
+                    let flags = FLAG_HW | if f.key { FLAG_KEY } else { 0 };
+                    out.extend(self.pack(c.src, c.w, c.h, &f.data, flags));
+                }
+                Some(out)
+            }
+            Err(_) => {
+                self.hw_up = None;
+                self.want_key = true;
+                self.hw_up_retry_at = now + Duration::from_secs(10);
+                None
+            }
+        }
     }
 
     /// 內顯路徑；回傳 None 表示這次改走軟體編碼
@@ -172,6 +235,7 @@ impl VideoSession {
                         *b = format!("DXGI＋{}", e.name);
                     }
                     self.hw = Some(e);
+                    self.hw_up = None;
                     self.want_key = true;
                     self.hw_next_due = now;
                     // 擷取執行緒暫停，免得兩邊都在截圖
@@ -266,12 +330,12 @@ impl Grabber {
                 }
                 let (w, h, rgb) = downscale(&f.bgra, src.width, src.height, MAX_W);
                 let (w, h, rgb) = crop_even(w, h, rgb);
-                Some(Captured { src, w, h, rgb })
+                Some(Captured { src, w, h, pix: rgb, bgra: false })
             }
             #[cfg(windows)]
             Self::Gdi(g) => {
-                let rgb = g.grab()?;
-                Some(Captured { src, w: g.w, h: g.h, rgb })
+                let pix = g.grab()?;
+                Some(Captured { src, w: g.w, h: g.h, pix, bgra: true })
             }
         }
     }
@@ -383,7 +447,7 @@ pub mod scaled {
             }
         }
 
-        /// 回傳縮好的 RGB（w×h×3）
+        /// 回傳縮好的 BGRA（w×h×4）
         pub fn grab(&mut self) -> Option<Vec<u8>> {
             unsafe {
                 SetStretchBltMode(self.mem, self.mode);
@@ -414,11 +478,7 @@ pub mod scaled {
                     return None;
                 }
             }
-            let mut rgb = Vec::with_capacity((self.w * self.h * 3) as usize);
-            for px in self.bgra.chunks_exact(4) {
-                rgb.extend_from_slice(&[px[2], px[1], px[0]]);
-            }
-            Some(rgb)
+            Some(self.bgra.clone())
         }
     }
 
@@ -459,18 +519,21 @@ mod tests {
         let src = Rect { left: 0, top: 0, width: sw, height: sh };
         let mut v = VideoSession::new("127.0.0.1:9".parse().unwrap());
         let t = std::time::Instant::now();
-        let (mut bytes, mut frames) = (0usize, 0usize);
+        let (mut bytes, mut frames, mut hw_frames) = (0usize, 0usize, 0usize);
         // 照串流執行緒的節奏：每 33 ms 問一次（每秒 30 格）
         while t.elapsed() < Duration::from_secs(3) {
             let ps = v.frame(src, 30, 2500);
             if !ps.is_empty() {
                 frames += 1;
+                if ps[0][12 + 20] & FLAG_HW != 0 {
+                    hw_frames += 1;
+                }
             }
             bytes += ps.iter().map(|p| p.len()).sum::<usize>();
             thread::sleep(Duration::from_millis(33));
         }
         let el = t.elapsed();
-        println!("3 秒 → {frames} 格（每秒 {:.1} 格），{} KB，擷取：{}", frames as f64 / el.as_secs_f64(), bytes / 1024, v.backend());
+        println!("3 秒 → {frames} 格（每秒 {:.1} 格，其中內顯編碼 {hw_frames} 格），{} KB，擷取：{}", frames as f64 / el.as_secs_f64(), bytes / 1024, v.backend());
         assert!(frames > 0);
         // 分段計時
         let mut cap = ScreenCapturer::new(src).unwrap();
