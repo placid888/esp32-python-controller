@@ -65,8 +65,11 @@ idf.py --preview -p COMx flash monitor
 主控台「設定」頁勾「把電腦畫面送到 S31」就會自動找到板子並開始送，不用填 IP。
 
 - Windows 有 1024×600 的延伸螢幕（例如虛擬螢幕驅動）時送那一個，1:1 顯示；沒有就把主螢幕等比例縮小鏡像。
-- 虛擬螢幕用 [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver)（實測 26.12.3）：`C:\VirtualDisplayDriver\vdd_settings.xml` 只留 1024×600 60 Hz，再按 Win+P 選「延伸」。實測每秒約 29 格。
+- 虛擬螢幕用 [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver)（實測 26.12.3）：`C:\VirtualDisplayDriver\vdd_settings.xml` 只留 1024×600 60 Hz，再按 Win+P 選「延伸」。
 - 走 Wi-Fi TCP 8893，每格一張 JPEG（4:2:2），板子用硬體解碼；畫面沒變就不送。格式寫在 `main/pc_screen.h`。
+- 面板只有 RGB565（65,536 色），板子先解成 24 位元再做 4×4 抖色，減少漸層的色帶。
+- 硬體解碼器固定用 BT.601 縮限範圍（Y 16~235）還原，送的一方要照這個範圍壓縮；照一般 JPEG 送會暗部全黑、亮部全白。
+- 解碼（約 14 ms）和抖色（約 33 ms）輪流用外接記憶體；同時跑會 `LCD underrun`（畫面閃動）。
 - 電腦 5 分鐘沒人操作時，板子照常進螢幕保護；一動滑鼠鍵盤就回到畫面。
 - 沒有加密與認證：同一個區域網路的裝置都能送畫面到板子，也能用 `screen.bmp` 看到目前畫面，只適合在自己家裡用。
 
@@ -78,5 +81,5 @@ idf.py --preview -p COMx flash monitor
 
 ## 狀態
 
-2026-12-17 已燒錄到實機：螢幕、Wi-Fi、對時、UDP 指令、三段螢幕保護正常；網路晶片有啟動。電腦副屏連續送不同畫面（每格約 105 KB）實測每秒 18~36 格，隨 2.4 GHz Wi-Fi 狀況變動；主控台設定上限 30 格。
+2026-12-17 已燒錄到實機：螢幕、Wi-Fi、對時、UDP 指令、三段螢幕保護正常；網路晶片有啟動。電腦副屏畫面持續變動時實測每秒約 21 格，漸層平均誤差 0.6 階（0~255）。
 **還沒測**：接網路線到基座、從關機喚醒電腦、實際觸碰螢幕喚醒。

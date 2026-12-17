@@ -6,6 +6,7 @@
 //   長度 0 是保持連線用，畫面沒變時每秒一次
 // 板子 → 主控台，每格收下後回：
 //   "S31A" + 序號 u32
+// JPEG 的顏色要用 BT.601 縮限範圍（Y 16~235），不是一般 JPEG 的 0~255，因為硬體解碼器固定這樣還原。
 // 數字都是 little-endian。4 秒沒收到東西就當斷線，回到狀態頁。
 
 #include <stdbool.h>
@@ -19,8 +20,8 @@ esp_err_t pc_screen_start(void (*notify)(void));
 bool pc_screen_active(void);     // 已連線而且至少收到一格
 bool pc_screen_idle(void);       // 主控台回報電腦閒置中
 uint32_t pc_screen_seq(void);    // 最新一格的編號（0＝沒有）
-// 把最新一格解到 out（RGB565，1024×600；緩衝要 PC_SCREEN_FB_BYTES 並對齊 64）
+// 把最新一格解到 out（RGB565，1024×600，已抖色）
 bool pc_screen_decode(uint16_t *out);
 
-// 解碼器以整個 MCU 為單位寫入，多留 8 行
-#define PC_SCREEN_FB_BYTES (1024 * 608 * 2)
+// 顯示緩衝大小
+#define PC_SCREEN_FB_BYTES (1024 * 600 * 2)

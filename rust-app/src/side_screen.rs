@@ -115,13 +115,34 @@ fn encode(pix: &[u8], color: jpeg_encoder::ColorType) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// 板子的解碼器固定把 JPEG 當成 16~235 範圍還原。照一般 JPEG 的 0~255 送，
+/// 暗部會全黑、亮部會全白，所以自己轉成 BT.601 縮限範圍的 YCbCr
+fn to_ycc(pix: &[u8], rgb: bool) -> Vec<u8> {
+    let one = |r: u8, g: u8, b: u8| {
+        let (r, g, b) = (r as i32, g as i32, b as i32);
+        [
+            ((1_048_576 + 16_829 * r + 33_039 * g + 6_416 * b + 32_768) >> 16) as u8,
+            ((8_388_608 - 9_714 * r - 19_070 * g + 28_784 * b + 32_768) >> 16) as u8,
+            ((8_388_608 + 28_784 * r - 24_103 * g - 4_681 * b + 32_768) >> 16) as u8,
+        ]
+    };
+    let mut out = vec![0u8; pix.len() / if rgb { 3 } else { 4 } * 3];
+    if rgb {
+        out.chunks_exact_mut(3).zip(pix.chunks_exact(3)).for_each(|(o, p)| o.copy_from_slice(&one(p[0], p[1], p[2])));
+    } else {
+        out.chunks_exact_mut(3).zip(pix.chunks_exact(4)).for_each(|(o, p)| o.copy_from_slice(&one(p[2], p[1], p[0])));
+    }
+    out
+}
+
 fn encode_strip(pix: &[u8], h: u16, color: jpeg_encoder::ColorType) -> Option<Vec<u8>> {
+    let ycc = to_ycc(pix, matches!(color, jpeg_encoder::ColorType::Rgb));
     let mut out = Vec::with_capacity(32 * 1024);
     let mut e = jpeg_encoder::Encoder::new(&mut out, QUALITY);
     // 板子的硬體解碼器以 16×8 為單位，高度 600 剛好整除；顏色也比 4:2:0 清楚
     e.set_sampling_factor(jpeg_encoder::SamplingFactor::F_2_1);
     e.set_restart_interval((W as usize / 16 * STRIP_H / 8) as u16);
-    e.encode(pix, W as u16, h, color).ok()?;
+    e.encode(&ycc, W as u16, h, jpeg_encoder::ColorType::Ycbcr).ok()?;
     Some(out)
 }
 
@@ -593,6 +614,13 @@ mod tests {
         let out = fit_rgb(&vec![200u8; 600 * 1200 * 4], 600, 1200);
         assert_eq!(out.len(), (W * H * 3) as usize);
         assert_eq!(out[0], 0);
+    }
+
+    #[test]
+    fn ycc_uses_limited_range() {
+        // BGRA：黑、白、紅
+        assert_eq!(to_ycc(&[0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 255, 255], false), [16, 128, 128, 235, 128, 128, 81, 90, 240]);
+        assert_eq!(to_ycc(&[255, 0, 0], true), [81, 90, 240]);
     }
 
     #[test]
