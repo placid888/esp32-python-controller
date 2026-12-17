@@ -9,18 +9,25 @@
 use std::path::{Path, PathBuf};
 
 /// 「配合手機」要改的設定
-pub const PHONE_SET: &[(&str, &str)] = &[("maxFPS", "30"), ("maxFPSBk", "30"), ("renderScale", "0.5")];
+/// GamePadEnable：開啟魔獸內建手把支援（ESP32 模擬 Xbox 手把時用；沒接手把也無影響）
+pub const PHONE_SET: &[(&str, &str)] =
+    &[("maxFPS", "30"), ("maxFPSBk", "30"), ("renderScale", "0.5"), ("GamePadEnable", "1")];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PerfMode {
-    Phone,
+    /// 3D 解析度百分比（30~100，預設 50）
+    Phone(u8),
     Full,
 }
 
 impl PerfMode {
     pub fn parse(arg: &str) -> Option<Self> {
-        match arg.trim() {
-            "phone" => Some(Self::Phone),
+        let mut it = arg.split(',').map(str::trim);
+        match it.next()? {
+            "phone" => {
+                let pct = it.next().and_then(|v| v.parse::<u8>().ok()).unwrap_or(50).clamp(30, 100);
+                Some(Self::Phone(pct))
+            }
             "full" => Some(Self::Full),
             _ => None,
         }
@@ -73,22 +80,17 @@ pub fn decode_snapshot(raw: &str) -> Vec<(String, Option<String>)> {
         .collect()
 }
 
-pub fn apply_phone(text: &str) -> String {
-    PHONE_SET.iter().fold(text.to_owned(), |t, (k, v)| set_cvar(&t, k, Some(v)))
+/// 套用配合手機；pct＝3D 解析度百分比
+pub fn apply_phone(text: &str, pct: u8) -> String {
+    let scale = format!("{}", pct.clamp(30, 100) as f32 / 100.0);
+    PHONE_SET.iter().fold(text.to_owned(), |t, (k, v)| {
+        let v = if *k == "renderScale" { scale.as_str() } else { v };
+        set_cvar(&t, k, Some(v))
+    })
 }
 
 pub fn apply_restore(text: &str, orig: &[(String, Option<String>)]) -> String {
     orig.iter().fold(text.to_owned(), |t, (k, v)| set_cvar(&t, k, v.as_deref()))
-}
-
-/// 目前是哪一種（之後給手機顯示）
-#[allow(dead_code)]
-pub fn current_mode(text: &str) -> PerfMode {
-    if PHONE_SET.iter().all(|(k, v)| get_cvar(text, k).as_deref() == Some(*v)) {
-        PerfMode::Phone
-    } else {
-        PerfMode::Full
-    }
 }
 
 pub fn config_path() -> Option<PathBuf> {
@@ -104,12 +106,12 @@ pub fn write_mode(cfg: &Path, mode: PerfMode) -> Result<(), String> {
     let text = std::fs::read_to_string(cfg).map_err(|e| format!("讀不到 Config.wtf：{e}"))?;
     let orig_file = orig_path(cfg);
     let new_text = match mode {
-        PerfMode::Phone => {
+        PerfMode::Phone(pct) => {
             if !orig_file.is_file() {
                 let source = std::fs::read_to_string(cfg.with_file_name("Config.wtf.bak-fps")).unwrap_or_else(|_| text.clone());
                 std::fs::write(&orig_file, encode_snapshot(&snapshot(&source))).map_err(|e| format!("無法保存原始設定：{e}"))?;
             }
-            apply_phone(&text)
+            apply_phone(&text, pct)
         }
         PerfMode::Full => {
             let orig = std::fs::read_to_string(&orig_file)
@@ -131,20 +133,24 @@ mod tests {
     fn phone_mode_and_restore_round_trip() {
         let orig = "SET gxMaximize \"1\"\r\nSET maxFPS \"45\"\r\nSET vsync \"1\"\r\n";
         let snap = snapshot(orig);
-        let phone = apply_phone(orig);
+        let phone = apply_phone(orig, 50);
         assert_eq!(get_cvar(&phone, "maxFPS").as_deref(), Some("30"));
         assert_eq!(get_cvar(&phone, "renderScale").as_deref(), Some("0.5"));
         assert_eq!(get_cvar(&phone, "vsync").as_deref(), Some("1"));
         assert!(phone.contains("\r\n") && !phone.contains("\r\r"));
-        assert_eq!(current_mode(&phone), PerfMode::Phone);
         let back = apply_restore(&phone, &decode_snapshot(&encode_snapshot(&snap)));
         assert_eq!(get_cvar(&back, "maxFPS").as_deref(), Some("45"));
         assert_eq!(get_cvar(&back, "maxFPSBk"), None);
         assert_eq!(get_cvar(&back, "renderScale"), None);
-        assert_eq!(current_mode(&back), PerfMode::Full);
+        assert_eq!(get_cvar(&phone, "GamePadEnable").as_deref(), Some("1"));
+        assert_eq!(get_cvar(&back, "GamePadEnable"), None);
         // 只有一行 maxFPS
         assert_eq!(back.matches("maxFPS \"").count(), 1);
-        assert_eq!(PerfMode::parse("phone"), Some(PerfMode::Phone));
+        assert_eq!(get_cvar(&apply_phone(orig, 67), "renderScale").as_deref(), Some("0.67"));
+        assert_eq!(get_cvar(&apply_phone(orig, 100), "renderScale").as_deref(), Some("1"));
+        assert_eq!(PerfMode::parse("phone"), Some(PerfMode::Phone(50)));
+        assert_eq!(PerfMode::parse("phone,67"), Some(PerfMode::Phone(67)));
+        assert_eq!(PerfMode::parse("phone,5"), Some(PerfMode::Phone(30)));
         assert_eq!(PerfMode::parse("x"), None);
     }
 }

@@ -36,9 +36,11 @@ data class Prefs(
     /** 全螢幕虛擬搖桿：是否顯示十字鍵與類比搖桿、鏡頭靈敏度 1~100、自訂按鍵（JSON，空字串用預設） */
     val padSticks: Boolean = true,
     val padSens: Int = 30,
-    /** 左手移動方式：true＝類比搖桿（邊跑邊轉向），false＝十字鍵；轉向速度 1~100 */
-    val padSteer: Boolean = true,
+    /** 左手移動方式：0＝轉向（邊跑邊轉）、1＝平移（W/S＋Q/E，用鏡頭搖桿轉身）、2＝手把（ESP32 模擬 Xbox 手把，需新韌體）、3＝十字鍵；轉向速度 1~100 */
+    val padMove: Int = 0,
     val padTurn: Int = 35,
+    /** 「配合手機」的魔獸 3D 解析度百分比（30~100，預設 50） */
+    val wowScale: Int = 50,
     val padButtons: String = "",
     /** 主按鍵器 ESP32 的 IP（從主控台學來，喚醒電腦時手機直接送給它） */
     val espHost: String = "",
@@ -76,8 +78,9 @@ class PrefsStore(context: Context) {
             viewQuality = sp.getInt("gv_q", 2).coerceIn(0, 4),
             padSticks = sp.getBoolean("pad_sticks", true),
             padSens = sp.getInt("pad_sens", 30).coerceIn(1, 100),
-            padSteer = sp.getBoolean("pad_steer", true),
+            padMove = sp.getInt("pad_move", 0).coerceIn(0, 3),
             padTurn = sp.getInt("pad_turn", 35).coerceIn(1, 100),
+            wowScale = sp.getInt("wow_scale", 50).coerceIn(30, 100),
             padButtons = sp.getString("pad_buttons", "") ?: "",
             espHost = sp.getString("esp_host", "") ?: "",
             wakerHost = sp.getString("waker_host", "") ?: "",
@@ -104,8 +107,9 @@ class PrefsStore(context: Context) {
             putInt("gv_q", p.viewQuality)
             putBoolean("pad_sticks", p.padSticks)
             putInt("pad_sens", p.padSens)
-            putBoolean("pad_steer", p.padSteer)
+            putInt("pad_move", p.padMove)
             putInt("pad_turn", p.padTurn)
+            putInt("wow_scale", p.wowScale)
             putString("pad_buttons", p.padButtons)
             putString("esp_host", p.espHost)
             putString("waker_host", p.wakerHost)

@@ -309,8 +309,8 @@ fn change_perf(mode: crate::wow_perf::PerfMode, out: &PhoneSendHandle) -> Result
     }
     write_mode(&cfg, mode)?;
     let what = match mode {
-        PerfMode::Phone => "已改成配合手機：每秒 30 幀、3D 畫面半解析度",
-        PerfMode::Full => "已還原原本的畫面設定",
+        PerfMode::Phone(pct) => format!("已改成配合手機：每秒 30 幀、3D 解析度 {:.2}", pct as f32 / 100.0),
+        PerfMode::Full => "已還原原本的畫面設定".to_owned(),
     };
     if was_open {
         launch_wow()?;

@@ -1,6 +1,7 @@
 #include "wifi_udp.h"
 #include "wifi_prov.h"
 #include "fish_engine.h"
+#include "xinput.h"
 #include "usb_descriptors.h"
 
 #include <ctype.h>      // 用於 tolower() 處理按鍵字元大小寫
@@ -305,6 +306,7 @@ static char *build_wifi_json(const char *action)
     cJSON_AddStringToObject(root, "action", action);
     cJSON_AddStringToObject(root, "device", "esp32-wow");
     cJSON_AddStringToObject(root, "firmware", "uac-fishing");
+    cJSON_AddBoolToObject(root, "xpad", true);
     cJSON_AddStringToObject(root, "ip", s_ip_str);
     cJSON_AddStringToObject(root, "mac", ws.mac);
     cJSON_AddNumberToObject(root, "port", UDP_SERVER_PORT);
@@ -450,8 +452,31 @@ static char *handle_udp_json(const char *payload, const struct sockaddr_in *send
                 r == USB_WAKE_NOT_ALLOWED ? "wake_not_allowed" :
                 r == USB_WAKE_NOT_MOUNTED ? "usb_not_mounted" : "wake_failed");
         }
+    } else if (strcmp(action, "xpad") == 0) {
+        // 虛擬手把：{"action":"xpad","lx":..,"ly":..,"rx":..,"ry":..,"b":按鍵位元,"lt":..,"rt":..}
+        // 搖桿 -32767~32767（往上為正）；400 ms 沒更新自動回中
+        int v[7] = {0};
+        const char *keys[7] = {"lx", "ly", "rx", "ry", "b", "lt", "rt"};
+        for (int i = 0; i < 7; i++) {
+            cJSON *j = cJSON_GetObjectItem(doc, keys[i]);
+            v[i] = cJSON_IsNumber(j) ? j->valueint : 0;
+        }
+        for (int i = 0; i < 4; i++) {
+            if (v[i] < -32767) v[i] = -32767;
+            if (v[i] > 32767) v[i] = 32767;
+        }
+        if (v[5] < 0) v[5] = 0;
+        if (v[5] > 255) v[5] = 255;
+        if (v[6] < 0) v[6] = 0;
+        if (v[6] > 255) v[6] = 255;
+        if (!xinput_ready()) {
+            reply = make_error_json("xpad", "xpad_not_ready");
+        } else {
+            xinput_set((uint16_t)v[4], (int16_t)v[0], (int16_t)v[1], (int16_t)v[2], (int16_t)v[3], (uint8_t)v[5], (uint8_t)v[6]);
+        }
     } else if (strcmp(action, "release_all") == 0) {
         usb_hid_release_all();
+        xinput_neutral();
         lcd_ctrl_note_hid_action("REL ALL", "ALL UP", false);
     } else if (strcmp(action, "lcd_test") == 0) {
         cJSON *jm = cJSON_GetObjectItem(doc, "message");

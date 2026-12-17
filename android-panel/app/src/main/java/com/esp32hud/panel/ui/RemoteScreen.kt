@@ -109,7 +109,11 @@ fun RemoteTab(now: Long) {
                 text = { Text(act.body) },
                 confirmButton = {
                     TextButton(onClick = {
-                        if (act == WowAction.Quit) PanelRepository.remote("wowquit") else PanelRepository.remote("wowperf", act.arg)
+                        when (act) {
+                            WowAction.Quit -> PanelRepository.remote("wowquit")
+                            WowAction.Phone -> PanelRepository.remote("wowperf", "phone,${prefs.wowScale}")
+                            WowAction.Full -> PanelRepository.remote("wowperf", "full")
+                        }
                         confirmWow = null
                     }) { Text(act.confirm) }
                 },
@@ -142,7 +146,23 @@ fun RemoteTab(now: Long) {
                 modifier = Modifier.weight(1f).height(48.dp),
             ) { Text("還原全速") }
         }
-        Hint("配合手機：魔獸每秒最多 30 幀、3D 畫面半解析度（介面文字照常清楚），電腦負擔小很多，串流更順。還原全速：改回第一次套用前的設定。兩者都會關閉魔獸、改設定再自動重開。")
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text("3D 解析度", Modifier.weight(1f))
+            OutlinedButton(
+                onClick = { PanelRepository.updatePrefs { it.copy(wowScale = (it.wowScale - 5).coerceIn(30, 100)) } },
+                modifier = Modifier.height(48.dp),
+            ) { Text("－") }
+            Text(
+                "%.2f".format(prefs.wowScale / 100f),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            OutlinedButton(
+                onClick = { PanelRepository.updatePrefs { it.copy(wowScale = (it.wowScale + 5).coerceIn(30, 100)) } },
+                modifier = Modifier.height(48.dp),
+            ) { Text("＋") }
+        }
+        Hint("配合手機：魔獸每秒最多 30 幀、3D 畫面用上面的解析度繪製（0.50＝一半，介面文字不受影響），並開啟手把支援。數字越大 3D 越清楚、內顯越吃力；高畫質建議 0.67。還原全速：改回第一次套用前的設定。兩者都會關閉魔獸、改設定再自動重開。")
 
         SectionTitle("畫面")
         val f = full
@@ -331,7 +351,7 @@ private enum class WowAction(val title: String, val body: String, val confirm: S
     Quit("關閉魔獸？", "會直接關閉遊戲，人物會離線。", "關閉", ""),
     Phone(
         "改成配合手機？",
-        "魔獸會先關閉、改設定後自動重開，需要重新選角色。之後每秒最多 30 幀、3D 畫面半解析度。",
+        "魔獸會先關閉、改設定後自動重開，需要重新選角色。之後每秒最多 30 幀、3D 畫面依設定的解析度繪製。",
         "套用並重開",
         "phone",
     ),

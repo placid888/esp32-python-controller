@@ -2,6 +2,7 @@ idf_component_register(
     SRCS
         "main.c"
         "usb_descriptors.c"
+        "xinput.c"
         "lcd_ui.c"
         "wow_screensaver.c"
         "wifi_udp.c"

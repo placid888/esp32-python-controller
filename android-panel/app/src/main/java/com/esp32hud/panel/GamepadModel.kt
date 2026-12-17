@@ -110,7 +110,16 @@ object Gamepad {
         }
     }
 
-    /** 組成送給主控台的一筆狀態 */
-    fun encodeState(seq: Int, keys: Set<Char>, rmb: Boolean, dx: Int, dy: Int): String =
-        "$seq|${keys.sorted().joinToString("")}|${if (rmb) 1 else 0}|$dx|$dy"
+    /** 搖桿（-1~1，往下為正）→ 手把數值（-100~100，往上為正），含小死區 */
+    fun xpadAxis(v: Float, up: Boolean = false): Int {
+        val c = v.coerceIn(-1f, 1f)
+        if (abs(c) < 0.06f) return 0
+        val r = (c * 100).toInt()
+        return if (up) -r else r
+    }
+
+    /** 組成送給主控台的一筆狀態；xpad＝手把模式的 lx, ly, rx, ry */
+    fun encodeState(seq: Int, keys: Set<Char>, rmb: Boolean, dx: Int, dy: Int, xpad: IntArray? = null): String =
+        "$seq|${keys.sorted().joinToString("")}|${if (rmb) 1 else 0}|$dx|$dy" +
+            (xpad?.let { "|" + it.joinToString(",") } ?: "")
 }

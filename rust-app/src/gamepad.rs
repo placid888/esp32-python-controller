@@ -29,10 +29,12 @@ pub struct PadState {
     pub rmb: bool,
     pub dx: i32,
     pub dy: i32,
+    /// 手把模式（ESP32 模擬 Xbox 手把）：左右搖桿 lx, ly, rx, ry，各 -100~100，往上為正
+    pub xpad: Option<[i32; 4]>,
 }
 
 impl PadState {
-    /// 解析 `序號|鍵|右鍵|dx|dy`；不合法的字元直接丟掉
+    /// 解析 `序號|鍵|右鍵|dx|dy[|lx,ly,rx,ry]`；不合法的字元直接丟掉
     pub fn parse(arg: &str) -> Option<Self> {
         let parts: Vec<&str> = arg.split('|').collect();
         if parts.len() < 5 {
@@ -48,12 +50,22 @@ impl PadState {
             .take(8)
             .collect();
         let num = |s: &str| s.trim().parse::<i32>().ok().map(|v| v.clamp(-MAX_MOVE, MAX_MOVE));
-        Some(Self { keys, rmb: parts[2].trim() == "1", dx: num(parts[3])?, dy: num(parts[4])? })
+        let xpad = parts.get(5).and_then(|s| {
+            let v: Vec<i32> = s.split(',').filter_map(|x| x.trim().parse::<i32>().ok()).collect();
+            (v.len() == 4).then(|| [v[0], v[1], v[2], v[3]].map(|x| x.clamp(-100, 100)))
+        });
+        Some(Self { keys, rmb: parts[2].trim() == "1", dx: num(parts[3])?, dy: num(parts[4])?, xpad })
     }
 
     fn idle(&self) -> bool {
-        self.keys.is_empty() && !self.rmb
+        self.keys.is_empty() && !self.rmb && self.xpad.is_none_or(|v| v == [0; 4])
     }
+}
+
+/// 手把指令：-100~100 換成 XInput 的 -32767~32767
+pub fn xpad_cmd(v: Option<[i32; 4]>) -> serde_json::Value {
+    let [lx, ly, rx, ry] = v.unwrap_or([0; 4]).map(|x| x.clamp(-100, 100) * 32767 / 100);
+    json!({"action": "xpad", "lx": lx, "ly": ly, "rx": rx, "ry": ry, "b": 0})
 }
 
 /// 從舊狀態到新狀態要送的指令（按下、放開、滑鼠移動）
@@ -157,6 +169,10 @@ fn run(rx: Receiver<(u32, PadState, bool)>, sink: CommandSink, combat_live: Arc<
                         break;
                     }
                 }
+                // 手把：每筆都送（ESP32 400 ms 沒更新會自動回中）；從有到沒有時送一次回中
+                if ok && (next.xpad.is_some() || held.xpad.is_some_and(|v| v != [0; 4])) {
+                    ok = sink.send(&xpad_cmd(next.xpad), "手機手把").is_ok();
+                }
                 held = PadState { dx: 0, dy: 0, ..next };
                 if !ok {
                     // 送失敗時狀態不確定：全部放開，下一筆重新按
@@ -187,6 +203,14 @@ mod tests {
         assert_eq!(s.keys, ['w', '1', ' '].into_iter().collect());
         assert!(s.rmb);
         assert_eq!((s.dx, s.dy), (MAX_MOVE, -3));
+        assert_eq!(s.xpad, None);
+        let p = PadState::parse("8||0|0|0|100,-50,0,250").unwrap();
+        assert_eq!(p.xpad, Some([100, -50, 0, 100]));
+        assert!(!p.idle());
+        assert!(PadState::parse("8||0|0|0|0,0,0,0").unwrap().idle());
+        assert_eq!(xpad_cmd(Some([100, -50, 0, 0]))["lx"], 32767);
+        assert_eq!(xpad_cmd(Some([100, -50, 0, 0]))["ly"], -16383);
+        assert_eq!(xpad_cmd(None)["rx"], 0);
         assert!(PadState::parse("1|w|0").is_none());
         assert!(PadState::parse("1|w|0|x|0").is_none());
     }

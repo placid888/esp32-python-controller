@@ -7,11 +7,17 @@ enum {
     ITF_NUM_AUDIO_CONTROL = 0,
     ITF_NUM_AUDIO_STREAMING,
     ITF_NUM_HID,
+    ITF_NUM_XINPUT,     // Xbox 360 手把（XInput），魔獸內建手把支援用
     ITF_NUM_TOTAL
 };
 
 #define EPNUM_AUDIO_OUT     0x01
 #define EPNUM_HID_IN        0x82
+#define EPNUM_XINPUT_IN     0x83
+#define EPNUM_XINPUT_OUT    0x03
+
+// Windows 用 MS OS 1.0 描述把 XInput 介面配給內建 Xbox 驅動（相容 ID「XUSB10」）
+#define MS_OS_VENDOR_CODE   0x90
 
 // HID Report IDs (shared on single HID interface)
 #define REPORT_ID_KEYBOARD  1

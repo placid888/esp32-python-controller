@@ -7,6 +7,7 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "xinput.h"
 
 static const char *TAG = "usb_uac_hid";
 
@@ -23,8 +24,9 @@ static tusb_desc_device_t const desc_device = {
     .bMaxPacketSize0    = CFG_TUD_ENDPOINT0_SIZE,
 
     .idVendor           = 0x303A,
-    .idProduct          = 0x4013, // Updated PID for UAC2 + KB + Mouse composite
-    .bcdDevice          = 0x0101,
+    // 0x4014：加入 XInput 手把介面（換 PID 讓 Windows 重新詢問 MS OS 描述）
+    .idProduct          = 0x4014,
+    .bcdDevice          = 0x0102,
 
     .iManufacturer      = 0x01,
     .iProduct           = 0x02,
@@ -73,7 +75,8 @@ uint8_t const *tud_hid_descriptor_report_cb(uint8_t instance)
 _Static_assert(UAC2_SPEAKER_MONO_ADAPTIVE_DESC_LEN == UAC2_SPEAKER_MONO_DESC_LEN,
                "UAC2_SPEAKER_MONO_DESC_LEN mismatch with TinyUSB UAC2 macros");
 
-#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + UAC2_SPEAKER_MONO_ADAPTIVE_DESC_LEN + TUD_HID_DESC_LEN)
+#define XINPUT_DESC_LEN 40
+#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + UAC2_SPEAKER_MONO_ADAPTIVE_DESC_LEN + TUD_HID_DESC_LEN + XINPUT_DESC_LEN)
 
 static uint8_t const desc_configuration[] = {
     // 宣告支援遠端喚醒：電腦睡眠時可由手機經 ESP32 叫醒（Windows 需允許此裝置喚醒電腦）
@@ -150,7 +153,13 @@ static uint8_t const desc_configuration[] = {
         sizeof(desc_hid_report),
         EPNUM_HID_IN,
         CFG_TUD_HID_EP_BUFSIZE,
-        5)
+        5),
+
+    // ---- Xbox 360 有線手把（ITF 3）：與原廠相同的介面與廠商描述 ----
+    0x09, TUSB_DESC_INTERFACE, ITF_NUM_XINPUT, 0x00, 0x02, 0xFF, 0x5D, 0x01, 0x00,
+    0x11, 0x21, 0x00, 0x01, 0x01, 0x25, EPNUM_XINPUT_IN, 0x14, 0x00, 0x00, 0x00, 0x00, 0x13, EPNUM_XINPUT_OUT, 0x08, 0x00, 0x00,
+    0x07, TUSB_DESC_ENDPOINT, EPNUM_XINPUT_IN, TUSB_XFER_INTERRUPT, 0x20, 0x00, 0x01,
+    0x07, TUSB_DESC_ENDPOINT, EPNUM_XINPUT_OUT, TUSB_XFER_INTERRUPT, 0x20, 0x00, 0x08,
 };
 
 uint8_t const *tud_descriptor_configuration_cb(uint8_t index)
@@ -181,6 +190,12 @@ uint16_t const *tud_descriptor_string_cb(uint8_t index, uint16_t langid)
     if (index == 0) {
         memcpy(&desc_str_buf[1], string_desc_arr[0], 2);
         chr_count = 1;
+    } else if (index == 0xEE) {
+        // MS OS 1.0 字串描述：「MSFT100」＋廠商請求代碼
+        const char *sig = "MSFT100";
+        for (size_t i = 0; i < 7; i++) desc_str_buf[1 + i] = (uint16_t)sig[i];
+        desc_str_buf[8] = MS_OS_VENDOR_CODE;
+        chr_count = 8;
     } else {
         if (index >= sizeof(string_desc_arr) / sizeof(string_desc_arr[0])) {
             return NULL;
@@ -898,8 +913,32 @@ void usb_hid_release_all(void)
     hid_unlock();
 }
 
+// MS OS 1.0 Extended Compat ID：XInput 介面相容 ID「XUSB10」→ Windows 內建 Xbox 手把驅動
+static uint8_t const s_compat_id[40] = {
+    40, 0, 0, 0,             // dwLength
+    0x00, 0x01,              // bcdVersion 1.0
+    0x04, 0x00,              // wIndex = 4（Compat ID）
+    1,                       // bCount
+    0, 0, 0, 0, 0, 0, 0,     // 保留
+    ITF_NUM_XINPUT, 0x01,    // 介面、保留
+    'X', 'U', 'S', 'B', '1', '0', 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,  // subCompatibleID
+    0, 0, 0, 0, 0, 0,        // 保留
+};
+
+bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, tusb_control_request_t const *request)
+{
+    if (stage != CONTROL_STAGE_SETUP) return true;
+    if (request->bRequest == MS_OS_VENDOR_CODE && request->wIndex == 0x0004) {
+        uint16_t n = request->wLength < sizeof(s_compat_id) ? request->wLength : sizeof(s_compat_id);
+        return tud_control_xfer(rhport, request, (void *)(uintptr_t)s_compat_id, n);
+    }
+    return false;
+}
+
 void usb_hid_service(uint32_t now_ms)
 {
+    xinput_service(now_ms);
     bool kb_expired = s_kb_pressed && ((now_ms - s_kb_press_since_ms) >= USB_HID_PRESS_MAX_MS);
     bool ms_expired = s_mouse_pressed && ((now_ms - s_mouse_press_since_ms) >= USB_HID_PRESS_MAX_MS);
     if (!s_pending_release && !kb_expired && !ms_expired) {

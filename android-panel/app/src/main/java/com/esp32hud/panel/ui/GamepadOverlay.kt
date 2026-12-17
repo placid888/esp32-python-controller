@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -26,6 +27,9 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -110,7 +114,7 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
     val sticks = prefs.padSticks
     val sens by rememberUpdatedState(prefs.padSens)
     val turnSens by rememberUpdatedState(prefs.padTurn)
-    val steerMode by rememberUpdatedState(prefs.padSteer)
+    val moveMode by rememberUpdatedState(prefs.padMove)
     val editingNow by rememberUpdatedState(editing)
     val buttonsNow by rememberUpdatedState(buttons)
 
@@ -128,13 +132,26 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
         var rmbLatched = false
         while (isActive) {
             val live = !editingNow
-            val (moveKeys, turn) = if (live && steerMode && moveOn) Gamepad.steer(moveX, moveY) else emptySet<Char>() to 0f
-            val dirKeys = if (steerMode) moveKeys else dpad
+            val xpadMode = moveMode == 2
+            val (moveKeys, turn) = when {
+                !live || !moveOn -> emptySet<Char>() to 0f
+                moveMode == 0 -> Gamepad.steer(moveX, moveY)
+                moveMode == 1 -> Gamepad.dpadKeys(moveX, moveY) to 0f
+                else -> emptySet<Char>() to 0f
+            }
+            val dirKeys = if (moveMode == 3) dpad else moveKeys
             val keys = if (live) dirKeys + buttonsNow.filter { it.id in held }.map { it.key } else emptySet()
-            val camDx = if (live && stickOn) Gamepad.stickSpeed(stickX, sens) else 0f
-            val camDy = if (live && stickOn) Gamepad.stickSpeed(stickY, sens) else 0f
+            // 手把模式：兩支搖桿都直接當 Xbox 手把，不用滑鼠
+            val camDx = if (live && stickOn && !xpadMode) Gamepad.stickSpeed(stickX, sens) else 0f
+            val camDy = if (live && stickOn && !xpadMode) Gamepad.stickSpeed(stickY, sens) else 0f
             val turnDx = Gamepad.stickSpeed(turn, turnSens)
-            val touching = live && (stickOn || (steerMode && moveOn))
+            val xpad = if (xpadMode && live) intArrayOf(
+                if (moveOn) Gamepad.xpadAxis(moveX) else 0,
+                if (moveOn) Gamepad.xpadAxis(moveY, up = true) else 0,
+                if (stickOn) Gamepad.xpadAxis(stickX) else 0,
+                if (stickOn) Gamepad.xpadAxis(stickY, up = true) else 0,
+            ) else null
+            val touching = live && !xpadMode && (stickOn || (moveMode == 0 && moveOn))
             if (!touching) rmbLatched = false
             else if (camDx != 0f || camDy != 0f || turnDx != 0f) rmbLatched = true
             val rmb = rmbLatched
@@ -144,9 +161,9 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
             val dy = fy.toInt()
             fx -= dx
             fy -= dy
-            val idle = keys.isEmpty() && !rmb
+            val idle = keys.isEmpty() && !rmb && (xpad == null || xpad.all { it == 0 })
             if (!idle || idleSent < 3) {
-                PanelRepository.quietRemote("pad", Gamepad.encodeState(PadSeq.next(), keys, rmb, dx, dy))
+                PanelRepository.quietRemote("pad", Gamepad.encodeState(PadSeq.next(), keys, rmb, dx, dy, xpad))
                 idleSent = if (idle) idleSent + 1 else 0
             }
             delay(33)
@@ -162,13 +179,13 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
         val density = LocalDensity.current
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()
-        if (sticks && prefs.padSteer) {
+        if (sticks && prefs.padMove != 3) {
             AnalogStick(
                 x = moveX,
                 y = moveY,
                 on = moveOn,
                 editing = editing,
-                desc = "移動搖桿：往前推跑步，左右偏轉向",
+                desc = "移動搖桿",
                 modifier = Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(start = 28.dp, bottom = 24.dp),
             ) { on, x, y ->
                 moveOn = on
@@ -176,7 +193,7 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
                 moveY = y
             }
         }
-        if (sticks && !prefs.padSteer) {
+        if (sticks && prefs.padMove == 3) {
             // 十字鍵
             Box(
                 Modifier
@@ -304,9 +321,9 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
                 sens = prefs.padSens,
                 onSticks = { v -> PanelRepository.updatePrefs { it.copy(padSticks = v) } },
                 onSens = { v -> PanelRepository.updatePrefs { it.copy(padSens = v) } },
-                steer = prefs.padSteer,
+                move = prefs.padMove,
                 turn = prefs.padTurn,
-                onSteer = { v -> PanelRepository.updatePrefs { it.copy(padSteer = v) } },
+                onMove = { v -> PanelRepository.updatePrefs { it.copy(padMove = v) } },
                 onTurn = { v -> PanelRepository.updatePrefs { it.copy(padTurn = v) } },
                 onAdd = {
                     val id = (buttons.maxOfOrNull { it.id } ?: 0) + 1
@@ -337,9 +354,9 @@ private fun PadEditPanel(
     sens: Int,
     onSticks: (Boolean) -> Unit,
     onSens: (Int) -> Unit,
-    steer: Boolean,
+    move: Int,
     turn: Int,
-    onSteer: (Boolean) -> Unit,
+    onMove: (Int) -> Unit,
     onTurn: (Int) -> Unit,
     onAdd: () -> Unit,
     onReset: () -> Unit,
@@ -364,11 +381,28 @@ private fun PadEditPanel(
                 Text("顯示十字鍵與搖桿", Modifier.weight(1f))
                 Switch(checked = sticks, onCheckedChange = onSticks)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("左手用類比搖桿（關閉＝十字鍵）", Modifier.weight(1f))
-                Switch(checked = steer, onCheckedChange = onSteer)
+            Text("左手移動方式", style = MaterialTheme.typography.labelLarge)
+            val modes = listOf("轉向", "平移", "手把", "十字鍵")
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                modes.forEachIndexed { i, label ->
+                    SegmentedButton(
+                        selected = move == i,
+                        onClick = { onMove(i) },
+                        shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                    ) { Text(label, maxLines = 1, softWrap = false) }
+                }
             }
-            if (steer) {
+            Text(
+                when (move) {
+                    0 -> "往前推跑步，左右偏邊跑邊轉彎。"
+                    1 -> "左右推橫著走（Q/E），用右邊鏡頭搖桿轉身。"
+                    2 -> "ESP32 模擬 Xbox 手把，真正類比移動。需要新韌體，魔獸要開啟手把支援（配合手機會自動開）。"
+                    else -> "W/S 前後、Q/E 平移。"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (move == 0) {
                 Text("轉向速度 ${t.roundToInt()}", style = MaterialTheme.typography.labelLarge)
                 Slider(value = t, onValueChange = { t = it }, onValueChangeFinished = { onTurn(t.roundToInt()) }, valueRange = 1f..100f)
             }
