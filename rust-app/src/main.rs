@@ -2893,6 +2893,7 @@ impl ControllerApp {
 
         if self.active_page == Page::Fishing
             || self.fishing_telemetry.armed
+            || self.cyd_client.fish_shown_armed()
             || self.fishing_telemetry.casts > 0
             || !self.loot.latest_item.is_empty()
         {
@@ -2967,6 +2968,12 @@ impl ControllerApp {
                     );
                     if obs.is_error {
                         self.push_log(format!("[ESP32 錯誤] {}", obs.text));
+                        // 手機按的開始釣魚被韌體拒絕：把原因告訴手機
+                        if reply.get("action").and_then(|v| v.as_str()) == Some("fish_start") {
+                            let code = reply.get("msg").and_then(|v| v.as_str()).unwrap_or("");
+                            let text = format!("沒有開始釣魚：{}", firmware_replies::error_text(code));
+                            self.cyd_client.phones.send_handle().send(json!({"cmd": "rcmsg", "t": text}).to_string());
+                        }
                         if obs.stop {
                             self.push_log("[安全保護] 連續致命錯誤達門檻，自動停止全部操作！");
                             self.stop_all();

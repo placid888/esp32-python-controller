@@ -22,7 +22,7 @@ fn is_transient_error(code: &str) -> bool {
 pub fn error_text(code: &str) -> &str {
     match code {
         "unknown_action" => "韌體不認得這個指令（韌體版本可能太舊）",
-        "boot_button_required" => "基於安全，請按 ESP32 上的 BOOT 鍵開始釣魚",
+        "boot_button_required" => "這版 ESP32 韌體只能按板子上的 BOOT 鍵開始釣魚（更新韌體後才能從手機開始）",
         "busy" => "按鍵通道忙碌中（另一個按鍵動作進行中）",
         "usb_not_ready" => "USB 尚未就緒（請確認 ESP32 已接上電腦）",
         "release_pending" => "上一個按鍵還沒放開，已暫停新的按鍵",

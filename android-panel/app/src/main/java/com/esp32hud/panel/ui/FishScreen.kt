@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.esp32hud.panel.LootStats
 import com.esp32hud.panel.PanelRepository
+import kotlinx.coroutines.delay
 
 @Composable
 fun FishScreen(now: Long) {
@@ -104,12 +106,15 @@ fun FishScreen(now: Long) {
         }
 
         Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = { PanelRepository.fishStop() },
-            enabled = alive && f.armed,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Flag.Red, contentColor = Color.White),
-        ) { Text("停止釣魚", style = MaterialTheme.typography.titleMedium) }
+        FishToggleButton(now, Modifier.fillMaxWidth().heightIn(min = 56.dp))
+        if (!f.armed) {
+            Text(
+                "開始要按兩次，避免誤觸。按下前請先讓角色面向水面，魔獸會切到最前面。",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(
@@ -137,6 +142,53 @@ fun FishScreen(now: Long) {
             }
         }
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+/**
+ * 開始／停止釣魚（釣魚頁與全螢幕搖桿共用）。
+ * 開始要在 3 秒內按第二次才送出，停止按一次就停。
+ */
+@Composable
+internal fun FishToggleButton(now: Long, modifier: Modifier = Modifier) {
+    val state by PanelRepository.state.collectAsStateWithLifecycle()
+    val fishing = state.fish.armed
+    val alive = state.linkAlive(now)
+    var confirm by remember { mutableStateOf(false) }
+    LaunchedEffect(confirm, fishing) {
+        if (confirm) {
+            if (!fishing) delay(3_000)
+            confirm = false
+        }
+    }
+    Button(
+        onClick = {
+            when {
+                fishing -> PanelRepository.fishStop()
+                !confirm -> confirm = true
+                else -> {
+                    confirm = false
+                    PanelRepository.remote("fishstart")
+                }
+            }
+        },
+        enabled = alive && (fishing || (state.control.known && state.control.allowed)),
+        modifier = modifier,
+        colors = when {
+            fishing -> ButtonDefaults.buttonColors(containerColor = Flag.Red, contentColor = Color.White)
+            confirm -> ButtonDefaults.buttonColors(containerColor = Flag.Yellow, contentColor = Color.Black)
+            else -> ButtonDefaults.buttonColors(containerColor = Flag.Green, contentColor = Color.Black)
+        },
+    ) {
+        Text(
+            when {
+                fishing -> "停止釣魚"
+                confirm -> "再按一次開始"
+                else -> "開始釣魚"
+            },
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+        )
     }
 }
 

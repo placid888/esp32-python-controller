@@ -254,6 +254,7 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     "wowlaunch",
     "wowquit",
     "wowperf",
+    "fishstart",
     "mouse",
     "gkey",
     // 虛擬搖桿（全螢幕畫面）
@@ -1866,6 +1867,11 @@ impl CydPanelClient {
             self.last_sent_tiles = Some((tiles.to_vec(), scene_buttons));
             self.last_tiles_at = Some(now);
         }
+    }
+
+    /// 上次告訴副螢幕與手機的狀態是「釣魚中」：停止後還要再送一次，畫面才會跟著改
+    pub fn fish_shown_armed(&self) -> bool {
+        self.last_sent_fish.as_ref().is_some_and(|f| f.armed)
     }
 
     /// 智慧節流推送自動釣魚水花與拾取狀態（釣魚啟動時最快每 220ms 更新一次水花條）

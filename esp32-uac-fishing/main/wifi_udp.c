@@ -623,9 +623,18 @@ static char *handle_udp_json(const char *payload, const struct sockaddr_in *send
     }
     // ---- UAC 音訊釣魚控制與遙測協定 ----
     else if (strcmp(action, "fish_start") == 0) {
-        // 基於安全考量，僅允許透過 ESP32 實體 BOOT 鍵啟動釣魚
+        // 防誤觸：預設只能按實體 BOOT 鍵；手機連按兩次確認後，主控台才會帶 confirm=phone
+        cJSON *jc = cJSON_GetObjectItem(doc, "confirm");
+        bool confirmed = cJSON_IsString(jc) && jc->valuestring && strcmp(jc->valuestring, "phone") == 0;
         lcd_ctrl_wake(true);
-        reply = make_error_json("fish_start", "boot_button_required");
+        if (!confirmed) {
+            reply = make_error_json("fish_start", "boot_button_required");
+        } else if (!tud_mounted()) {
+            reply = make_error_json("fish_start", "usb_not_ready");
+        } else {
+            fish_engine_set_armed(true);
+            reply = build_status_json("fish_start");
+        }
     } else if (strcmp(action, "fish_stop") == 0) {
         fish_engine_set_armed(false);
         lcd_ctrl_wake(true);

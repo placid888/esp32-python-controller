@@ -24,6 +24,8 @@ pub enum RemoteInput {
     LaunchWow,
     /// 關閉魔獸
     QuitWow,
+    /// 開始自動釣魚（手機已按兩次確認）
+    FishStart,
     /// 改魔獸效能設定（會關閉→改檔→重開）
     WowPerf(crate::wow_perf::PerfMode),
 }
@@ -64,6 +66,7 @@ impl RemoteInput {
             }
             "wowlaunch" => Ok(Self::LaunchWow),
             "wowquit" => Ok(Self::QuitWow),
+            "fishstart" => Ok(Self::FishStart),
             "wowperf" => crate::wow_perf::PerfMode::parse(arg).map(Self::WowPerf).ok_or_else(|| "效能設定格式錯誤".to_owned()),
             _ => Err(format!("未知的遠端操作：{}", cmd)),
         }
@@ -129,6 +132,23 @@ impl RemoteInputs {
                                 });
                             });
                             "正在關閉魔獸…".to_owned()
+                        }
+                    }
+                    RemoteInput::FishStart => {
+                        if combat_live.load(Ordering::Relaxed) {
+                            "戰鬥循環執行中，先停止再開始釣魚".to_owned()
+                        } else if sink.is_dry_run() {
+                            "主控台是模擬模式，請先切到實機".to_owned()
+                        } else if platform::wow_window().is_none() {
+                            "魔獸沒有開著，無法開始釣魚".to_owned()
+                        } else if !platform::bring_wow_front() {
+                            // 釣魚會一直送按鍵，魔獸不在最前面就會打進別的視窗
+                            "魔獸沒辦法切到最前面，先不開始；請在畫面上點一下魔獸視窗再試".to_owned()
+                        } else {
+                            match sink.send(&crate::fishing::cmd_fish_start_confirmed(), "手機開始釣魚") {
+                                Ok(_) => "已送出開始釣魚".to_owned(),
+                                Err(e) => format!("送出失敗：{}", e),
+                            }
                         }
                     }
                     RemoteInput::WowPerf(mode) => {
@@ -507,6 +527,10 @@ mod tests {
         assert_eq!(RemoteInput::parse("gkey", "Enter"), Ok(RemoteInput::Key("enter".into())));
         assert!(RemoteInput::parse("gkey", "f1").is_err());
         assert_eq!(RemoteInput::parse("wowlaunch", ""), Ok(RemoteInput::LaunchWow));
+        assert_eq!(RemoteInput::parse("fishstart", ""), Ok(RemoteInput::FishStart));
+        assert!(crate::cyd_panel::PHONE_REMOTE_CMDS.contains(&"fishstart"));
+        // 韌體只認這個確認標記
+        assert_eq!(crate::fishing::cmd_fish_start_confirmed()["confirm"], "phone");
     }
 
     #[test]

@@ -550,6 +550,11 @@ pub fn append_fishing_csv(tel: &FishingTelemetry, event: &str) -> Result<(), Str
     append_fishing_csv_to(&path, tel, event)
 }
 
+/// 開始釣魚：`confirm` 代表手機已按兩次確認，韌體沒看到它會拒絕（防誤觸）
+pub fn cmd_fish_start_confirmed() -> Value {
+    json!({ "action": "fish_start", "confirm": "phone" })
+}
+
 pub fn cmd_fish_stop() -> Value {
     json!({ "action": "fish_stop" })
 }

@@ -158,6 +158,7 @@ internal fun GameViewerDialog(
                     )
                     if (padOn && !editing) {
                         TextButton(onClick = { editing = true }) { Text("編輯按鍵", color = Color.White) }
+                        FishToggleButton(rememberNow(), Modifier.padding(start = 4.dp).heightIn(min = 48.dp))
                     }
                 }
                 if (!padOn) Text(
