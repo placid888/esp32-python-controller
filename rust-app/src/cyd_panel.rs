@@ -252,6 +252,8 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     "prof_admin",
     // 遠端操作：啟動魔獸、滑鼠點擊、單鍵（主控台手機執行緒直接處理）
     "wowlaunch",
+    "wowquit",
+    "wowperf",
     "mouse",
     "gkey",
     // 虛擬搖桿（全螢幕畫面）

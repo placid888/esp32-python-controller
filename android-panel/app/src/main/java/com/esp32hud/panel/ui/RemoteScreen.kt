@@ -57,6 +57,7 @@ fun RemoteTab(now: Long) {
     var editHost by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var fullscreen by remember { mutableStateOf(false) }
+    var confirmWow by remember { mutableStateOf<WowAction?>(null) }
 
     DisposableEffect(Unit) {
         GameViewClient.acquire()
@@ -101,6 +102,20 @@ fun RemoteTab(now: Long) {
 
         val ok = RemoteGate(now)
 
+        confirmWow?.let { act ->
+            AlertDialog(
+                onDismissRequest = { confirmWow = null },
+                title = { Text(act.title) },
+                text = { Text(act.body) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (act == WowAction.Quit) PanelRepository.remote("wowquit") else PanelRepository.remote("wowperf", act.arg)
+                        confirmWow = null
+                    }) { Text(act.confirm) }
+                },
+                dismissButton = { TextButton(onClick = { confirmWow = null }) { Text("取消") } },
+            )
+        }
         SectionTitle("魔獸")
         Button(
             onClick = { PanelRepository.remote("wowlaunch") },
@@ -108,6 +123,26 @@ fun RemoteTab(now: Long) {
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text("啟動魔獸") }
         Hint("透過 Battle.net 啟動；已經開著就切到最前面。Battle.net 要保持登入，密碼與驗證碼不會由程式輸入。")
+        OutlinedButton(
+            onClick = { confirmWow = WowAction.Quit },
+            enabled = ok,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
+        ) { Text("關閉魔獸") }
+
+        SectionTitle("遊戲效能")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            FilledTonalButton(
+                onClick = { confirmWow = WowAction.Phone },
+                enabled = ok,
+                modifier = Modifier.weight(1f).height(48.dp),
+            ) { Text("配合手機") }
+            OutlinedButton(
+                onClick = { confirmWow = WowAction.Full },
+                enabled = ok,
+                modifier = Modifier.weight(1f).height(48.dp),
+            ) { Text("還原全速") }
+        }
+        Hint("配合手機：魔獸每秒最多 30 幀、3D 畫面半解析度（介面文字照常清楚），電腦負擔小很多，串流更順。還原全速：改回第一次套用前的設定。兩者都會關閉魔獸、改設定再自動重開。")
 
         SectionTitle("畫面")
         val f = full
@@ -290,4 +325,15 @@ private fun Hint(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 8.dp),
     )
+}
+
+private enum class WowAction(val title: String, val body: String, val confirm: String, val arg: String) {
+    Quit("關閉魔獸？", "會直接關閉遊戲，人物會離線。", "關閉", ""),
+    Phone(
+        "改成配合手機？",
+        "魔獸會先關閉、改設定後自動重開，需要重新選角色。之後每秒最多 30 幀、3D 畫面半解析度。",
+        "套用並重開",
+        "phone",
+    ),
+    Full("還原全速？", "魔獸會先關閉、改回原本的設定後自動重開，需要重新選角色。", "還原並重開", "full"),
 }

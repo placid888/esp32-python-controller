@@ -22,6 +22,10 @@ pub enum RemoteInput {
     Click { x: i32, y: i32, btn: ClickBtn },
     Key(String),
     LaunchWow,
+    /// 關閉魔獸
+    QuitWow,
+    /// 改魔獸效能設定（會關閉→改檔→重開）
+    WowPerf(crate::wow_perf::PerfMode),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -59,6 +63,8 @@ impl RemoteInput {
                 }
             }
             "wowlaunch" => Ok(Self::LaunchWow),
+            "wowquit" => Ok(Self::QuitWow),
+            "wowperf" => crate::wow_perf::PerfMode::parse(arg).map(Self::WowPerf).ok_or_else(|| "效能設定格式錯誤".to_owned()),
             _ => Err(format!("未知的遠端操作：{}", cmd)),
         }
     }
@@ -109,6 +115,39 @@ impl RemoteInputs {
                         }
                         Err(e) => e,
                     },
+                    RemoteInput::QuitWow => {
+                        if combat_live.load(Ordering::Relaxed) {
+                            "戰鬥循環執行中，先停止再關閉魔獸".to_owned()
+                        } else if platform::wow_window().is_none() {
+                            "魔獸沒有開著".to_owned()
+                        } else {
+                            let o = out.clone();
+                            let _ = thread::Builder::new().name("wow-quit".to_owned()).spawn(move || {
+                                send_msg(&o, &match close_wow() {
+                                    Ok(()) => "魔獸已關閉".to_owned(),
+                                    Err(e) => e,
+                                });
+                            });
+                            "正在關閉魔獸…".to_owned()
+                        }
+                    }
+                    RemoteInput::WowPerf(mode) => {
+                        if combat_live.load(Ordering::Relaxed) {
+                            "戰鬥循環執行中，先停止再改設定".to_owned()
+                        } else if PERF_BUSY.swap(true, Ordering::AcqRel) {
+                            "上一次的設定還在處理中".to_owned()
+                        } else {
+                            let o = out.clone();
+                            let _ = thread::Builder::new().name("wow-perf".to_owned()).spawn(move || {
+                                send_msg(&o, &match change_perf(mode, &o) {
+                                    Ok(m) => m,
+                                    Err(e) => e,
+                                });
+                                PERF_BUSY.store(false, Ordering::Release);
+                            });
+                            String::new()
+                        }
+                    }
                     RemoteInput::Key(k) => {
                         if combat_live.load(Ordering::Relaxed) {
                             "戰鬥中不開放遠端按鍵".to_owned()
@@ -241,6 +280,46 @@ enum LaunchResult {
     Launching,
 }
 
+static PERF_BUSY: AtomicBool = AtomicBool::new(false);
+
+/// 請魔獸關閉（等同按視窗的關閉鈕），等視窗消失後再多等幾秒讓它寫完設定檔
+fn close_wow() -> Result<(), String> {
+    if !platform::close_wow_window() {
+        return Ok(());
+    }
+    let start = Instant::now();
+    while platform::wow_window().is_some() {
+        if start.elapsed() > Duration::from_secs(60) {
+            return Err("等了 1 分鐘魔獸還沒關閉，可能有確認視窗，請看一下畫面".to_owned());
+        }
+        thread::sleep(Duration::from_millis(500));
+    }
+    thread::sleep(Duration::from_secs(5));
+    Ok(())
+}
+
+/// 關閉魔獸 → 改 Config.wtf → 原本開著就重新啟動
+fn change_perf(mode: crate::wow_perf::PerfMode, out: &PhoneSendHandle) -> Result<String, String> {
+    use crate::wow_perf::{config_path, write_mode, PerfMode};
+    let cfg = config_path().ok_or("找不到魔獸的 Config.wtf")?;
+    let was_open = platform::wow_window().is_some();
+    if was_open {
+        send_msg(out, "正在關閉魔獸以套用設定…");
+        close_wow()?;
+    }
+    write_mode(&cfg, mode)?;
+    let what = match mode {
+        PerfMode::Phone => "已改成配合手機：每秒 30 幀、3D 畫面半解析度",
+        PerfMode::Full => "已還原原本的畫面設定",
+    };
+    if was_open {
+        launch_wow()?;
+        Ok(format!("{what}，正在重新啟動魔獸（需要重新選角色）"))
+    } else {
+        Ok(format!("{what}，下次開魔獸生效"))
+    }
+}
+
 /// 啟動魔獸：已開著就切到最前面，否則請 Battle.net 啟動
 fn launch_wow() -> Result<LaunchResult, String> {
     if platform::wow_window().is_some() {
@@ -342,6 +421,14 @@ mod platform {
         }
     }
 
+    /// 對魔獸視窗送關閉訊息；沒有視窗回傳 false
+    pub fn close_wow_window() -> bool {
+        use windows::Win32::Foundation::{LPARAM, WPARAM};
+        use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+        let Some(h) = wow_window() else { return false };
+        unsafe { PostMessageW(h, WM_CLOSE, WPARAM(0), LPARAM(0)) }.is_ok()
+    }
+
     pub fn battle_net_registry_dir() -> Option<String> {
         let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
         let value = wide("InstallLocation");
@@ -395,6 +482,9 @@ mod platform {
     }
     pub fn battle_net_registry_dir() -> Option<String> {
         None
+    }
+    pub fn close_wow_window() -> bool {
+        false
     }
 }
 

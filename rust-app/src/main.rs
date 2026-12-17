@@ -48,6 +48,7 @@ mod remote_input;
 mod game_view;
 mod gamepad;
 mod net_test;
+mod wow_perf;
 mod game_video;
 #[cfg(windows)]
 mod hw_video;

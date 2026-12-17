@@ -1,0 +1,150 @@
+//! 手機遠端遊玩時的魔獸效能設定（`wowperf:phone` / `wowperf:full`）與關閉魔獸（`wowquit`）。
+//!
+//! 「配合手機」：限制幀數 30、3D 畫面以一半解析度繪製（介面文字不受影響）——手機只收 960 寬、每秒 30 格，
+//! 多畫的都是浪費，內顯省下來給截圖與壓縮。「還原全速」：改回第一次套用前的原始值。
+//!
+//! 魔獸關閉時會把設定寫回 Config.wtf，所以一定要先關遊戲、改檔、再重新啟動。
+//! 原始值存在 `Config.wtf.esp32-orig`（每行 `鍵=值`，值空白代表原本沒有這一行）。
+
+use std::path::{Path, PathBuf};
+
+/// 「配合手機」要改的設定
+pub const PHONE_SET: &[(&str, &str)] = &[("maxFPS", "30"), ("maxFPSBk", "30"), ("renderScale", "0.5")];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PerfMode {
+    Phone,
+    Full,
+}
+
+impl PerfMode {
+    pub fn parse(arg: &str) -> Option<Self> {
+        match arg.trim() {
+            "phone" => Some(Self::Phone),
+            "full" => Some(Self::Full),
+            _ => None,
+        }
+    }
+}
+
+/// 讀 `SET 鍵 "值"` 的值
+pub fn get_cvar(text: &str, key: &str) -> Option<String> {
+    text.lines().find_map(|l| {
+        let rest = l.trim().strip_prefix("SET ")?;
+        let (k, v) = rest.split_once(' ')?;
+        k.eq_ignore_ascii_case(key).then(|| v.trim().trim_matches('"').to_owned())
+    })
+}
+
+/// 設定（Some）或移除（None）一個鍵，回傳新內容；保留原本的換行格式
+pub fn set_cvar(text: &str, key: &str, value: Option<&str>) -> String {
+    let nl = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut lines: Vec<String> = text
+        .lines()
+        .filter(|l| {
+            let t = l.trim();
+            !t.strip_prefix("SET ")
+                .and_then(|r| r.split_once(' '))
+                .is_some_and(|(k, _)| k.eq_ignore_ascii_case(key))
+        })
+        .map(str::to_owned)
+        .collect();
+    if let Some(v) = value {
+        lines.push(format!("SET {key} \"{v}\""));
+    }
+    let mut out = lines.join(nl);
+    out.push_str(nl);
+    out
+}
+
+/// 原始值快照（鍵, 原本的值）
+pub fn snapshot(text: &str) -> Vec<(String, Option<String>)> {
+    PHONE_SET.iter().map(|(k, _)| (k.to_string(), get_cvar(text, k))).collect()
+}
+
+pub fn encode_snapshot(s: &[(String, Option<String>)]) -> String {
+    s.iter().map(|(k, v)| format!("{k}={}\n", v.as_deref().unwrap_or(""))).collect()
+}
+
+pub fn decode_snapshot(raw: &str) -> Vec<(String, Option<String>)> {
+    raw.lines()
+        .filter_map(|l| l.split_once('='))
+        .map(|(k, v)| (k.trim().to_owned(), Some(v.trim().to_owned()).filter(|v| !v.is_empty())))
+        .collect()
+}
+
+pub fn apply_phone(text: &str) -> String {
+    PHONE_SET.iter().fold(text.to_owned(), |t, (k, v)| set_cvar(&t, k, Some(v)))
+}
+
+pub fn apply_restore(text: &str, orig: &[(String, Option<String>)]) -> String {
+    orig.iter().fold(text.to_owned(), |t, (k, v)| set_cvar(&t, k, v.as_deref()))
+}
+
+/// 目前是哪一種（之後給手機顯示）
+#[allow(dead_code)]
+pub fn current_mode(text: &str) -> PerfMode {
+    if PHONE_SET.iter().all(|(k, v)| get_cvar(text, k).as_deref() == Some(*v)) {
+        PerfMode::Phone
+    } else {
+        PerfMode::Full
+    }
+}
+
+pub fn config_path() -> Option<PathBuf> {
+    crate::wow_paths::flavor_paths(&["_retail_"], &["WTF", "Config.wtf"]).into_iter().find(|p| p.is_file())
+}
+
+fn orig_path(cfg: &Path) -> PathBuf {
+    cfg.with_file_name("Config.wtf.esp32-orig")
+}
+
+/// 改設定檔（魔獸必須已關閉）。第一次套用時保存原始值；早先手動備份的 `Config.wtf.bak-fps` 優先當原始值。
+pub fn write_mode(cfg: &Path, mode: PerfMode) -> Result<(), String> {
+    let text = std::fs::read_to_string(cfg).map_err(|e| format!("讀不到 Config.wtf：{e}"))?;
+    let orig_file = orig_path(cfg);
+    let new_text = match mode {
+        PerfMode::Phone => {
+            if !orig_file.is_file() {
+                let source = std::fs::read_to_string(cfg.with_file_name("Config.wtf.bak-fps")).unwrap_or_else(|_| text.clone());
+                std::fs::write(&orig_file, encode_snapshot(&snapshot(&source))).map_err(|e| format!("無法保存原始設定：{e}"))?;
+            }
+            apply_phone(&text)
+        }
+        PerfMode::Full => {
+            let orig = std::fs::read_to_string(&orig_file)
+                .map(|r| decode_snapshot(&r))
+                // 沒有快照：移除這幾個限制，回到遊戲預設（不限幀、全解析度）
+                .unwrap_or_else(|_| PHONE_SET.iter().map(|(k, _)| (k.to_string(), None)).collect());
+            apply_restore(&text, &orig)
+        }
+    };
+    let _ = std::fs::copy(cfg, cfg.with_file_name("Config.wtf.esp32-last"));
+    std::fs::write(cfg, new_text).map_err(|e| format!("寫入 Config.wtf 失敗：{e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn phone_mode_and_restore_round_trip() {
+        let orig = "SET gxMaximize \"1\"\r\nSET maxFPS \"45\"\r\nSET vsync \"1\"\r\n";
+        let snap = snapshot(orig);
+        let phone = apply_phone(orig);
+        assert_eq!(get_cvar(&phone, "maxFPS").as_deref(), Some("30"));
+        assert_eq!(get_cvar(&phone, "renderScale").as_deref(), Some("0.5"));
+        assert_eq!(get_cvar(&phone, "vsync").as_deref(), Some("1"));
+        assert!(phone.contains("\r\n") && !phone.contains("\r\r"));
+        assert_eq!(current_mode(&phone), PerfMode::Phone);
+        let back = apply_restore(&phone, &decode_snapshot(&encode_snapshot(&snap)));
+        assert_eq!(get_cvar(&back, "maxFPS").as_deref(), Some("45"));
+        assert_eq!(get_cvar(&back, "maxFPSBk"), None);
+        assert_eq!(get_cvar(&back, "renderScale"), None);
+        assert_eq!(current_mode(&back), PerfMode::Full);
+        // 只有一行 maxFPS
+        assert_eq!(back.matches("maxFPS \"").count(), 1);
+        assert_eq!(PerfMode::parse("phone"), Some(PerfMode::Phone));
+        assert_eq!(PerfMode::parse("x"), None);
+    }
+}

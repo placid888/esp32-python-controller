@@ -366,7 +366,7 @@ impl PhoneHub {
                                     }
                                     // 啟動魔獸、遠端滑鼠與單鍵：交給背景執行緒（最小化時也有效）
                                     Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. })
-                                        if matches!(cmd.as_str(), "wowlaunch" | "mouse" | "gkey") =>
+                                        if matches!(cmd.as_str(), "wowlaunch" | "wowquit" | "wowperf" | "mouse" | "gkey") =>
                                     {
                                         if let Some(ri) = &remote_inputs {
                                             ri.submit(&cmd, &arg, remote_allowed.load(Ordering::Relaxed));
