@@ -65,6 +65,7 @@ idf.py --preview -p COMx flash monitor
 主控台「設定」頁勾「把電腦畫面送到 S31」就會自動找到板子並開始送，不用填 IP。
 
 - Windows 有 1024×600 的延伸螢幕（例如虛擬螢幕驅動）時送那一個，1:1 顯示；沒有就把主螢幕等比例縮小鏡像。
+- 虛擬螢幕用 [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver)（實測 26.12.3）：`C:\VirtualDisplayDriver\vdd_settings.xml` 只留 1024×600 60 Hz，再按 Win+P 選「延伸」。實測每秒約 29 格。
 - 走 Wi-Fi TCP 8893，每格一張 JPEG（4:2:2），板子用硬體解碼；畫面沒變就不送。格式寫在 `main/pc_screen.h`。
 - 電腦 5 分鐘沒人操作時，板子照常進螢幕保護；一動滑鼠鍵盤就回到畫面。
 - 沒有加密與認證：同一個區域網路的裝置都能送畫面到板子，也能用 `screen.bmp` 看到目前畫面，只適合在自己家裡用。
