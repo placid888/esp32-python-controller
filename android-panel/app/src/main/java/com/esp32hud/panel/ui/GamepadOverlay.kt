@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -115,6 +117,7 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
     val sens by rememberUpdatedState(prefs.padSens)
     val turnSens by rememberUpdatedState(prefs.padTurn)
     val moveMode by rememberUpdatedState(prefs.padMove)
+    val alwaysRun by rememberUpdatedState(prefs.padRun)
     val editingNow by rememberUpdatedState(editing)
     val buttonsNow by rememberUpdatedState(buttons)
 
@@ -145,9 +148,10 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
             val camDx = if (live && stickOn && !xpadMode) Gamepad.stickSpeed(stickX, sens) else 0f
             val camDy = if (live && stickOn && !xpadMode) Gamepad.stickSpeed(stickY, sens) else 0f
             val turnDx = Gamepad.stickSpeed(turn, turnSens)
+            val (walkX, walkY) = if (alwaysRun) Gamepad.fullPush(moveX, moveY) else moveX to moveY
             val xpad = if (xpadMode && live) intArrayOf(
-                if (moveOn) Gamepad.xpadAxis(moveX) else 0,
-                if (moveOn) Gamepad.xpadAxis(moveY, up = true) else 0,
+                if (moveOn) Gamepad.xpadAxis(walkX) else 0,
+                if (moveOn) Gamepad.xpadAxis(walkY, up = true) else 0,
                 if (stickOn) Gamepad.xpadAxis(stickX) else 0,
                 if (stickOn) Gamepad.xpadAxis(stickY, up = true) else 0,
             ) else null
@@ -325,6 +329,8 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
                 turn = prefs.padTurn,
                 onMove = { v -> PanelRepository.updatePrefs { it.copy(padMove = v) } },
                 onTurn = { v -> PanelRepository.updatePrefs { it.copy(padTurn = v) } },
+                run = prefs.padRun,
+                onRun = { v -> PanelRepository.updatePrefs { it.copy(padRun = v) } },
                 onAdd = {
                     val id = (buttons.maxOfOrNull { it.id } ?: 0) + 1
                     val nb = PadButton(id, "鍵$id", '4', 0.5f, 0.5f)
@@ -358,6 +364,8 @@ private fun PadEditPanel(
     turn: Int,
     onMove: (Int) -> Unit,
     onTurn: (Int) -> Unit,
+    run: Boolean,
+    onRun: (Boolean) -> Unit,
     onAdd: () -> Unit,
     onReset: () -> Unit,
     onDone: () -> Unit,
@@ -370,7 +378,11 @@ private fun PadEditPanel(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            // 橫向時螢幕不高，內容放不下要能捲動
+            Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Text("編輯按鍵", style = MaterialTheme.typography.titleMedium)
             Text(
                 "拖曳按鍵改位置，點一下改名稱與對應的鍵。",
@@ -402,6 +414,19 @@ private fun PadEditPanel(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (move == 2) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("一推就快跑")
+                        Text(
+                            if (run) "搖桿一離開中心就全速跑。" else "推越多走越快，輕推是慢走。",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = run, onCheckedChange = onRun)
+                }
+            }
             if (move == 0) {
                 Text("轉向速度 ${t.roundToInt()}", style = MaterialTheme.typography.labelLarge)
                 Slider(value = t, onValueChange = { t = it }, onValueChangeFinished = { onTurn(t.roundToInt()) }, valueRange = 1f..100f)

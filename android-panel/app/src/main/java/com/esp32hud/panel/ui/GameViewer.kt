@@ -77,7 +77,8 @@ internal fun GameViewerDialog(
     val activity = LocalContext.current.findActivity()
     DisposableEffect(activity) {
         val before = activity?.requestedOrientation
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        // 固定同一個橫向：不看手機有沒有鎖定方向，手機晃動或翻面也不跟著轉
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         onDispose {
             if (before != null) activity.requestedOrientation = before
         }

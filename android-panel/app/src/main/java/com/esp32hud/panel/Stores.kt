@@ -39,6 +39,8 @@ data class Prefs(
     /** 左手移動方式：0＝轉向（邊跑邊轉）、1＝平移（W/S＋Q/E，用鏡頭搖桿轉身）、2＝手把（ESP32 模擬 Xbox 手把，需新韌體）、3＝十字鍵；轉向速度 1~100 */
     val padMove: Int = 0,
     val padTurn: Int = 35,
+    /** 手把模式：true＝左搖桿一推就全速跑，false＝推越多越快（輕推慢走） */
+    val padRun: Boolean = false,
     /** 「配合手機」的魔獸 3D 解析度百分比（30~100，預設 50） */
     val wowScale: Int = 50,
     val padButtons: String = "",
@@ -80,6 +82,7 @@ class PrefsStore(context: Context) {
             padSens = sp.getInt("pad_sens", 30).coerceIn(1, 100),
             padMove = sp.getInt("pad_move", 0).coerceIn(0, 3),
             padTurn = sp.getInt("pad_turn", 35).coerceIn(1, 100),
+            padRun = sp.getBoolean("pad_run", false),
             wowScale = sp.getInt("wow_scale", 50).coerceIn(30, 100),
             padButtons = sp.getString("pad_buttons", "") ?: "",
             espHost = sp.getString("esp_host", "") ?: "",
@@ -109,6 +112,7 @@ class PrefsStore(context: Context) {
             putInt("pad_sens", p.padSens)
             putInt("pad_move", p.padMove)
             putInt("pad_turn", p.padTurn)
+            putBoolean("pad_run", p.padRun)
             putInt("wow_scale", p.wowScale)
             putString("pad_buttons", p.padButtons)
             putString("esp_host", p.espHost)

@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,6 +111,12 @@ fun PanelApp() {
     val status = trackStatus(state, now, stop)
     val title = listOf(state.live.role, state.live.spec).filter { it.isNotBlank() }.joinToString(" · ")
 
+    // 直向與橫向版面共用同一份頁面：轉向時只搬位置、不重建，
+    // 否則「遠端」的全螢幕、選到的分頁都會消失（全螢幕一轉橫就被關掉又轉回直向）
+    val screen = remember {
+        movableContentOf { d: Dest, t: Long, wide: Boolean -> Screen(d, t, wide) }
+    }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -149,13 +156,13 @@ fun PanelApp() {
                             Modifier.weight(1f).windowInsetsPadding(
                                 WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Bottom)
                             )
-                        ) { Screen(dest, now, wide = true) }
+                        ) { screen(dest, now, true) }
                     }
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
                     strip(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                    Box(Modifier.weight(1f)) { Screen(dest, now, wide = false) }
+                    Box(Modifier.weight(1f)) { screen(dest, now, false) }
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Dest.entries.forEach { d ->
                             NavigationBarItem(

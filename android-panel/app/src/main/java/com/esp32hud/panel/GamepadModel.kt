@@ -118,6 +118,12 @@ object Gamepad {
         return if (up) -r else r
     }
 
+    /** 「一推就快跑」：離開中心（15%）就當成推到底，方向不變 */
+    fun fullPush(x: Float, y: Float): Pair<Float, Float> {
+        val d = hypot(x, y)
+        return if (d < 0.15f) 0f to 0f else x / d to y / d
+    }
+
     /** 組成送給主控台的一筆狀態；xpad＝手把模式的 lx, ly, rx, ry */
     fun encodeState(seq: Int, keys: Set<Char>, rmb: Boolean, dx: Int, dy: Int, xpad: IntArray? = null): String =
         "$seq|${keys.sorted().joinToString("")}|${if (rmb) 1 else 0}|$dx|$dy" +

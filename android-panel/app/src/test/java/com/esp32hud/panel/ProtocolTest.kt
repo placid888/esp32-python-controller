@@ -423,6 +423,13 @@ class ProtocolTest {
         assertEquals(setOf('w') to 0.5f, g.steer(0.5f, -0.8f))
         assertEquals(emptySet<Char>() to -1f, g.steer(-1f, 0f))
         assertEquals(setOf('s') to 0.15f, g.steer(0.3f, 0.9f))
+        // 一推就快跑：輕推也是全速、方向不變；中心附近不動
+        assertEquals(0f to 0f, g.fullPush(0.1f, 0f))
+        assertEquals(0f to -1f, g.fullPush(0f, -0.2f))
+        val (rx, ry) = g.fullPush(0.3f, 0.3f)
+        assertEquals(0.7071f, rx, 0.001f)
+        assertEquals(0.7071f, ry, 0.001f)
+        assertEquals(100, g.xpadAxis(g.fullPush(0f, -0.2f).second, up = true))
         assertEquals('_', g.normalizeKey("空白"))
         assertEquals('f', g.normalizeKey("F"))
         assertEquals(null, g.normalizeKey("F1"))
