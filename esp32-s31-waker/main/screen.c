@@ -515,7 +515,7 @@ esp_err_t screen_start(screen_info_fn info)
     s_fb_lock = xSemaphoreCreateMutex();
 
     if (!touch_init()) ESP_LOGW(TAG, "找不到觸控晶片，只能用指令喚醒螢幕");
-    if (xTaskCreatePinnedToCore(ui_task, "ui", 6144, NULL, 4, &s_ui, 1) != pdPASS) return ESP_ERR_NO_MEM;
+    if (xTaskCreatePinnedToCore(ui_task, "ui", 6144, NULL, 19, &s_ui, 1) != pdPASS) return ESP_ERR_NO_MEM;
     r = pc_screen_start(ui_wake);
     if (r != ESP_OK) ESP_LOGE(TAG, "電腦副屏無法使用：%s", esp_err_to_name(r));
     return ESP_OK;

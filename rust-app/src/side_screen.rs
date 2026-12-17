@@ -13,8 +13,8 @@ pub const W: i32 = 1024;
 pub const H: i32 = 600;
 const PORT: u16 = 8893;
 const IDLE_MS: u32 = 5 * 60 * 1000;
-/// 抓得比板子能顯示的（約 30 格）快一點，板子一空下來就有新畫面；實際速度由回覆控制
-const FRAME_GAP: Duration = Duration::from_millis(25);
+/// 抓得比板子能顯示的（面板每秒更新約 40 次）快一點，板子一空下來就有新畫面；實際速度由回覆控制
+const FRAME_GAP: Duration = Duration::from_millis(20);
 const IN_FLIGHT: u32 = 2;
 /// 文字副屏要清楚：品質高一點，區域網路負擔得起
 const QUALITY: u8 = 85;

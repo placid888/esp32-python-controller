@@ -306,7 +306,7 @@ esp_err_t pc_screen_start(void (*notify)(void))
         s_buf[i] = jpeg_alloc_decoder_mem(MAX_JPEG, &mc, &got);
         if (!s_buf[i] || got < MAX_JPEG) return ESP_ERR_NO_MEM;
     }
-    if (xTaskCreatePinnedToCore(put_task, "dither", 3072, NULL, 4, NULL, 0) != pdPASS) return ESP_ERR_NO_MEM;
+    if (xTaskCreatePinnedToCore(put_task, "dither", 3072, NULL, 19, NULL, 0) != pdPASS) return ESP_ERR_NO_MEM;
     jpeg_decode_engine_cfg_t ec = { .timeout_ms = 200 };
     r = jpeg_new_decoder_engine(&ec, &s_dec);
     if (r != ESP_OK) return r;
