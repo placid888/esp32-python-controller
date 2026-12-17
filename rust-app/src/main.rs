@@ -1066,6 +1066,14 @@ impl ControllerApp {
             .doc
             .as_ref()
             .and_then(|doc| doc.summarize_profile(&self.selected_profile))
+            .map(|mut s| {
+                // 色塊位置以插件為準（身分、拾取、傷害、警示四排共用），設定檔的座標只是後備
+                if let Some((x, y)) = crate::eab_sync::live_strip_pos() {
+                    s.identity_guard.x = x;
+                    s.identity_guard.y = y;
+                }
+                s
+            })
     }
 
     /// 取得套用「本次試測覆寫」後的啟用節點清單（絕不修改硬碟上的 config.json）
@@ -2945,6 +2953,7 @@ impl ControllerApp {
                 catches: self.fishing_telemetry.catches,
                 rate,
                 loot: self.loot.latest_item.clone(),
+                loot_seq: self.loot.picked,
             };
             self.cyd_client.sync_fish_state(&fish);
         }

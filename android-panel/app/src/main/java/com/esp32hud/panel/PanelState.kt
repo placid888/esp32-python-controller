@@ -60,6 +60,8 @@ data class FishState(
     val catches: Int = 0,
     val rate: String = "",
     val loot: String = "",
+    /** 主控台累計拾取次數；舊版主控台沒有這欄，為 0 */
+    val lootSeq: Int = 0,
 )
 
 data class VisionNode(val name: String, val matched: Boolean)
@@ -302,6 +304,9 @@ data class PanelState(
 sealed interface Signal {
     data class Acked(val seq: Int) : Signal
     data object Catch : Signal
+
+    /** 釣魚中撿到新物品，[item] 已整理成好唸的文字 */
+    data class Loot(val item: String) : Signal
     data object IdentityMismatch : Signal
     data object HeartbeatLost : Signal
     data class ReportDone(val report: Report) : Signal

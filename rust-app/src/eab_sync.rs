@@ -358,6 +358,44 @@ pub fn find_saved_variables() -> Option<PathBuf> {
     best.map(|(_, p)| p)
 }
 
+/// 插件存檔裡身分色塊的左上位置（拾取、傷害、警示三排都以它為準）
+pub fn strip_pos_from_lua(raw: &str) -> Option<(i32, i32)> {
+    let db = parse_saved_variables_lua(raw).ok()?;
+    let t = db.get("identityStrip")?.as_table()?;
+    Some((t.get("x")?.as_i32()?, t.get("y")?.as_i32()?))
+}
+
+/// 目前插件色塊的位置；在遊戲內拖動並 /reload 後幾秒內跟上。讀不到回傳 None（沿用設定檔的座標）
+pub fn live_strip_pos() -> Option<(i32, i32)> {
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+    struct Cache {
+        at: Instant,
+        file: Option<(PathBuf, SystemTime)>,
+        pos: Option<(i32, i32)>,
+    }
+    static CACHE: Mutex<Option<Cache>> = Mutex::new(None);
+    let mut g = CACHE.lock().ok()?;
+    if let Some(c) = g.as_ref() {
+        if c.at.elapsed() < Duration::from_secs(5) {
+            return c.pos;
+        }
+    }
+    let file = find_saved_variables().and_then(|p| Some((p.clone(), std::fs::metadata(&p).ok()?.modified().ok()?)));
+    let old = g.take();
+    let pos = match (&file, old) {
+        (Some(f), Some(c)) if c.file.as_ref() == Some(f) => c.pos,
+        // 遊戲正在寫檔而解析失敗時，先沿用上次的位置
+        (Some((p, _)), old) => std::fs::read_to_string(p)
+            .ok()
+            .and_then(|raw| strip_pos_from_lua(&raw))
+            .or(old.and_then(|c| c.pos)),
+        (None, _) => None,
+    };
+    *g = Some(Cache { at: Instant::now(), file, pos });
+    pos
+}
+
 /// 從指定路徑解析並整理 `/eab` 節點摘要
 pub fn load_eab_summary_from_path(class_id: &str, path: &Path) -> EabSyncSummary {
     let wow_class = class_id_to_wow(class_id).to_owned();
@@ -483,6 +521,21 @@ pub fn load_default_eab_summary(class_id: &str) -> EabSyncSummary {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn strip_pos_reads_addon_position() {
+        let lua = "ESP32AssistBlocksDB = {\n[\"identityStrip\"] = {\n[\"enabled\"] = true,\n[\"x\"] = 540,\n[\"y\"] = 48,\n},\n}\n";
+        assert_eq!(strip_pos_from_lua(lua), Some((540, 48)));
+        assert_eq!(strip_pos_from_lua("ESP32AssistBlocksDB = {\n}\n"), None);
+    }
+
+    /// 開著魔獸時：用插件存檔的位置讀身分與拾取色塊
+    #[test]
+    #[ignore = "需開著魔獸"]
+    fn live_strips_readable() {
+        let (x, y) = live_strip_pos().expect("插件存檔沒有位置");
+        println!("pos=({x},{y}) loot={:?}", crate::loot_tracker::read_strip_loot(x, y, 30));
+    }
 
     #[test]
     fn parse_sample_saved_variables_lua() {

@@ -53,6 +53,17 @@ class ProtocolTest {
         val r = apply(s, """{"cmd":"fish","armed":true,"catches":1,"loot":"大比目魚"}""", now = 200)
         assertTrue(r.signals.contains(Signal.Catch))
         assertEquals(listOf("大比目魚"), r.state.fishLoot)
+        // 連續撿到同一種：序號變了就是新的一筆；只是水花更新則不重複記
+        val same = apply(r.state, """{"cmd":"fish","armed":true,"catches":2,"loot":"大比目魚","ls":2}""", now = 300).state
+        assertEquals(2, same.fishLoot.size)
+        // 通知與語音報的是物品名稱
+        val named = apply(same, """{"cmd":"fish","armed":true,"catches":3,"loot":"火鰭鯛 x1","ls":3}""", now = 350)
+        assertTrue(named.signals.contains(Signal.Loot("火鰭鯛")))
+        assertEquals("火鰭鯛 3 個", Protocol.lootText("火鰭鯛 x3"))
+        // 剛連上時畫面留著的舊物品不報
+        assertTrue(apply(PanelState(), """{"cmd":"fish","armed":true,"loot":"火鰭鯛 x1","ls":3}""", now = 1).signals.isEmpty())
+        val splash = apply(same, """{"cmd":"fish","armed":true,"catches":2,"lvl":50,"loot":"大比目魚","ls":2}""", now = 400).state
+        assertEquals(2, splash.fishLoot.size)
         s = apply(r.state, """{"cmd":"fish","armed":false,"catches":1}""").state
         assertEquals(0, s.fishSinceMs)
     }

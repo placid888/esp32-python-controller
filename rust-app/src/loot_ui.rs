@@ -16,6 +16,10 @@ pub struct LootState {
     strip_counts: BTreeMap<String, u32>,
     strip_seen: bool,
     strip_seq: Option<u8>,
+    /// 看得到身分色塊、但還沒有拾取色塊：代表接下來出現的第一筆就是新的
+    strip_blank: bool,
+    /// 累計拾取次數
+    pub picked: u32,
     last_log_poll: Option<Instant>,
     last_strip_poll: Option<Instant>,
     pub latest_item: String,
@@ -29,6 +33,23 @@ fn due(last: &mut Option<Instant>, every: Duration) -> bool {
     }
     *last = Some(now);
     true
+}
+
+fn loot_timestamp() -> String {
+    let (y, mo, d, h, mi, s) = crate::class_logic::local_now();
+    format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}")
+}
+
+/// 顯示用統計：有聊天紀錄用聊天紀錄，否則用插件色塊累計
+fn shown_rows(tally: &LootTally, strip: &BTreeMap<String, u32>) -> Vec<(String, u32, f64)> {
+    if tally.total > 0 {
+        return tally.sorted();
+    }
+    let mut t = LootTally::default();
+    for (n, c) in strip {
+        t.add(n, *c);
+    }
+    t.sorted()
 }
 
 impl ControllerApp {
@@ -68,10 +89,15 @@ impl ControllerApp {
     fn poll_loot_strip(&mut self) {
         let Some(sum) = self.active_profile_summary() else { return };
         let g = sum.identity_guard;
-        let Some(loot) = lt::read_strip_loot(g.x, g.y, g.tolerance) else { return };
+        let Some(loot) = lt::read_strip_loot(g.x, g.y, g.tolerance) else {
+            if self.loot.strip_seq.is_none() && !self.loot.strip_blank {
+                self.loot.strip_blank = self.read_live_character().is_some();
+            }
+            return;
+        };
         self.loot.strip_seen = true;
         match self.loot.strip_seq {
-            None => {
+            None if !self.loot.strip_blank => {
                 // 開啟時畫面上的是舊拾取，不重複顯示
                 self.loot.strip_seq = Some(loot.seq);
                 return;
@@ -86,6 +112,15 @@ impl ControllerApp {
             *c
         };
         self.loot.latest_item = format!("{} x{qty}", loot.name);
+        self.loot.picked = self.loot.picked.wrapping_add(1);
+        // 有聊天紀錄時由聊天紀錄寫 CSV，避免同一件記兩次
+        if self.loot.tally.total == 0 {
+            let all: u32 = self.loot.strip_counts.values().sum();
+            let row = (loot_timestamp(), loot.name.clone(), qty, total, all);
+            if let Err(e) = lt::append_loot_csv(&self.loot_csv_path(), &[row]) {
+                self.loot.status = format!("拾取 CSV 寫入失敗：{e}");
+            }
+        }
         self.send_lcd_quiet(&lt::loot_command(&loot.name, qty, Some(loot.quality), total));
         self.send_lcd_quiet(&lt::loot_big_command(&loot.name, qty, Some(loot.quality)));
         self.push_log(format!("🎣 即時拾取：{} x{qty}", loot.name));
@@ -96,10 +131,7 @@ impl ControllerApp {
         if items.is_empty() {
             return;
         }
-        let ts = {
-            let (y, mo, d, h, mi, s) = crate::class_logic::local_now();
-            format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}")
-        };
+        let ts = loot_timestamp();
         let mut rows = Vec::new();
         let mut logs = Vec::new();
         for (name, qty) in &items {
@@ -117,6 +149,7 @@ impl ControllerApp {
         if !self.loot.strip_seen {
             if let Some((name, qty)) = items.last() {
                 self.loot.latest_item = format!("{name} x{qty}");
+                self.loot.picked = self.loot.picked.wrapping_add(1);
                 let total = self.loot.tally.counts.get(name).copied().unwrap_or(0);
                 self.send_lcd_quiet(&lt::loot_command(name, *qty, None, total));
                 self.send_lcd_quiet(&lt::loot_big_command(name, *qty, None));
@@ -126,13 +159,9 @@ impl ControllerApp {
 
     /// 手機專屬：拾取統計（有聊天紀錄用聊天紀錄，否則用插件色塊累計）
     pub(crate) fn loot_phone_payload(&self) -> serde_json::Value {
-        let (src, rows): (&str, Vec<(String, u32)>) = if self.loot.tally.total > 0 {
-            ("chat", self.loot.tally.sorted().into_iter().map(|(n, c, _)| (n, c)).collect())
-        } else {
-            let mut v: Vec<(String, u32)> = self.loot.strip_counts.iter().map(|(k, c)| (k.clone(), *c)).collect();
-            v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-            ("strip", v)
-        };
+        let src = if self.loot.tally.total > 0 { "chat" } else { "strip" };
+        let rows: Vec<(String, u32)> =
+            shown_rows(&self.loot.tally, &self.loot.strip_counts).into_iter().map(|(n, c, _)| (n, c)).collect();
         lt::cmd_phone_loot(src, &rows, &self.loot.latest_item)
     }
 
@@ -183,7 +212,7 @@ impl ControllerApp {
                 }
             });
             ui.add_space(4.0);
-            let rows = self.loot.tally.sorted();
+            let rows = shown_rows(&self.loot.tally, &self.loot.strip_counts);
             if rows.is_empty() {
                 ui.label(RichText::new("尚無拾取紀錄。插件拾取色塊（v4.3.1）會即時推到 ESP32 釣魚畫面；聊天紀錄則用來統計。").size(11.5).color(Palette::FG_MUTED));
             } else {

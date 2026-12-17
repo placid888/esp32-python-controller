@@ -376,6 +376,8 @@ pub struct CydFishState {
     pub catches: u32,
     pub rate: String,
     pub loot: String,
+    /// 本次累計拾取次數：連續撿到同一種物品時，手機靠它分辨是新的一筆
+    pub loot_seq: u32,
 }
 
 impl CydFishState {
@@ -391,6 +393,7 @@ impl CydFishState {
             "catches": self.catches,
             "rate": truncate_chars(&self.rate, 12),
             "loot": truncate_chars(&self.loot, 20),
+            "ls": self.loot_seq,
         })
     }
 }
@@ -1893,6 +1896,7 @@ impl CydPanelClient {
                 || prev.catches != fish.catches
                 || prev.casts != fish.casts
                 || prev.loot != fish.loot
+                || prev.loot_seq != fish.loot_seq
         });
 
         if (catch_changed || elapsed >= Duration::from_millis(220))

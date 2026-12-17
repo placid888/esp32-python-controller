@@ -402,6 +402,13 @@ object Protocol {
         )
     }
 
+    /** 主控台送的是「名稱 x數量」：一件只留名稱，多件寫成「名稱 3 個」 */
+    fun lootText(raw: String): String {
+        val m = Regex("""^(.*) x(\d+)$""").find(raw.trim()) ?: return raw.trim()
+        val (name, qty) = m.destructured
+        return if (qty == "1") name else "$name $qty 個"
+    }
+
     private fun fish(s: PanelState, o: JSONObject, nowMs: Long): Result {
         val f = FishState(
             armed = o.optBoolean("armed"),
@@ -413,6 +420,7 @@ object Protocol {
             catches = o.optInt("catches"),
             rate = o.optString("rate"),
             loot = o.optString("loot"),
+            lootSeq = o.optInt("ls"),
         )
         val since = when {
             f.armed && !s.fish.armed -> nowMs
@@ -420,8 +428,12 @@ object Protocol {
             else -> s.fishSinceMs
         }
         var loot = s.fishLoot
-        if (f.loot.isNotBlank() && f.loot != s.fish.loot) loot = (listOf(f.loot) + loot).take(LOOT_KEEP)
-        val signals = if (s.fish.armed && f.catches > s.fish.catches) listOf(Signal.Catch) else emptyList()
+        val newLoot = f.loot.isNotBlank() && (f.loot != s.fish.loot || f.lootSeq != s.fish.lootSeq)
+        if (newLoot) loot = (listOf(f.loot) + loot).take(LOOT_KEEP)
+        val signals = buildList {
+            if (s.fish.armed && f.catches > s.fish.catches) add(Signal.Catch)
+            if (s.fish.armed && newLoot) add(Signal.Loot(lootText(f.loot)))
+        }
         return Result(s.copy(fish = f, fishSinceMs = since, fishLoot = loot), signals)
     }
 

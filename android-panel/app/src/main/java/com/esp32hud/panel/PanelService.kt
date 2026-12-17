@@ -16,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -28,6 +29,13 @@ import java.util.Locale
  */
 class PanelService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** 等待物品名稱的上鉤通知 */
+    @Volatile
+    private var catchJob: Job? = null
+
+    @Volatile
+    private var lootAtMs = 0L
     private lateinit var link: UdpLink
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -187,7 +195,12 @@ class PanelService : Service() {
             when (sig) {
                 Signal.Catch -> {
                     SoundBoard.play(SfxEvent.CATCH)
-                    alert("上鉤了", "自動釣魚已收竿", strong = false)
+                    onCatch()
+                }
+                is Signal.Loot -> {
+                    catchJob?.cancel()
+                    lootAtMs = System.currentTimeMillis()
+                    alert("釣到 ${sig.item}", "自動釣魚已收竿", strong = false)
                 }
                 Signal.IdentityMismatch -> {
                     SoundBoard.play(SfxEvent.IDENTITY)
@@ -211,6 +224,16 @@ class PanelService : Service() {
                 is Signal.AwayStopped -> onAwayStopped(sig.reason)
                 else -> {}
             }
+        }
+    }
+
+    /** 上鉤後等物品名稱（通常 1～2 秒），由 [Signal.Loot] 報出；等不到才只說上鉤了 */
+    private fun onCatch() {
+        if (System.currentTimeMillis() - lootAtMs < 1_000) return
+        catchJob?.cancel()
+        catchJob = scope.launch {
+            delay(4_000)
+            alert("上鉤了", "這一竿沒有讀到物品", strong = false)
         }
     }
 
