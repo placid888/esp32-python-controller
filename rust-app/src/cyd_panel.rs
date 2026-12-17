@@ -256,6 +256,8 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     "gkey",
     // 虛擬搖桿（全螢幕畫面）
     "pad",
+    // 連線速度測試
+    "nettest",
     // 技能計算
     "calc_scen",
     "calc_stand",

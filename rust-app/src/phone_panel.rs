@@ -358,6 +358,12 @@ impl PhoneHub {
                                             }
                                         }
                                     }
+                                    // 連線速度測試：不操作電腦，配對過就能用
+                                    Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. })
+                                        if cmd == "nettest" =>
+                                    {
+                                        crate::net_test::handle(src.ip(), &arg);
+                                    }
                                     // 啟動魔獸、遠端滑鼠與單鍵：交給背景執行緒（最小化時也有效）
                                     Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. })
                                         if matches!(cmd.as_str(), "wowlaunch" | "mouse" | "gkey") =>

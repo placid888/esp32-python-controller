@@ -47,6 +47,7 @@ mod game_audio;
 mod remote_input;
 mod game_view;
 mod gamepad;
+mod net_test;
 mod game_video;
 #[cfg(windows)]
 mod hw_video;

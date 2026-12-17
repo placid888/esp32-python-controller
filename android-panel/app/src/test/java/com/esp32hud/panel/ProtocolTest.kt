@@ -385,6 +385,27 @@ class ProtocolTest {
     }
 
     @Test
+    fun netSpeedTestAnalysis() {
+        val t = com.esp32hud.panel.NetSpeedTest
+        assertEquals(1302, t.packetsFor(25))
+        val sent = intArrayOf(52, 156, 312, 625, 1302)
+        // 全部收到：25 Mbps 以上，建議流暢
+        val all = t.analyze(30, sent, sent.copyOf())
+        assertEquals(25, all.okMbps)
+        assertEquals(true, all.topReached)
+        assertEquals(3, all.suggest)
+        // 12 Mbps 開始大量掉包
+        val mid = t.analyze(40, sent, intArrayOf(52, 155, 300, 400, 500))
+        assertEquals(6, mid.okMbps)
+        assertEquals(3, mid.suggest)
+        // 延遲很高時不建議流暢
+        assertEquals(2, t.analyze(300, sent, sent.copyOf()).suggest)
+        // 3 Mbps 就掉包
+        assertEquals(1, t.analyze(40, sent, intArrayOf(52, 100, 100, 100, 100)).suggest)
+        assertEquals(0, t.analyze(40, sent, intArrayOf(10, 0, 0, 0, 0)).suggest)
+    }
+
+    @Test
     fun gamepadDpadStickAndButtons() {
         val g = com.esp32hud.panel.Gamepad
         assertEquals(emptySet<Char>(), g.dpadKeys(0.1f, 0.1f))

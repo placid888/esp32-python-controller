@@ -154,6 +154,7 @@ fun RemoteTab(now: Long) {
         }
         FullscreenButton(enabled = f != null) { fullscreen = true }
         ViewQualityRow(prefs.viewQuality) { q -> PanelRepository.updatePrefs { it.copy(viewQuality = q) } }
+        NetTestRow(prefs.viewQuality) { q -> PanelRepository.updatePrefs { it.copy(viewQuality = q) } }
 
         SectionTitle("滑鼠")
         val p = point
