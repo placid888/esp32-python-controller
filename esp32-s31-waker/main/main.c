@@ -9,6 +9,7 @@
 //   {"action":"ping"}                 → {"status":"ok","action":"pong","dev":"s31-waker",...}
 //   {"action":"wake"[,"mac":"AA:.."]} → 送網路喚醒封包
 //   {"action":"wol_set","mac":"AA:.."} → 手動指定目標 MAC
+//   {"action":"screen"[,"show":"status|saver|off"][,"saver_s":60][,"off_s":600][,"bright":70][,"dim":12]}
 
 #include <stdio.h>
 #include <string.h>
@@ -30,6 +31,8 @@
 #include "cJSON.h"
 #include "lwip/sockets.h"
 #include "ethernet_init.h"
+#include "esp_netif_sntp.h"
+#include "screen.h"
 
 #if __has_include("wifi_secrets.h")
 #include "wifi_secrets.h"
@@ -53,6 +56,7 @@ static bool s_target_set;
 static bool s_target_manual;          // 使用者手動指定的就不再自動覆蓋
 static int64_t s_target_seen_us;      // 最後一次看到目標送出封包
 static bool s_wifi_up;
+static bool s_setup_ap;
 static char s_wifi_ip[16] = "";
 static int s_wakes_sent;
 
@@ -249,6 +253,7 @@ static void add_status(cJSON *o)
     int64_t ago = s_target_seen_us ? (esp_timer_get_time() - s_target_seen_us) / 1000000 : -1;
     cJSON_AddNumberToObject(o, "seen_s", (double)ago);
     cJSON_AddNumberToObject(o, "sent", s_wakes_sent);
+    cJSON_AddStringToObject(o, "screen", screen_mode_name());
 }
 
 static char *handle_cmd(const char *payload)
@@ -295,6 +300,7 @@ static char *handle_cmd(const char *payload)
             char t[18];
             mac_to_str(mac, t);
             ESP_LOGI(TAG, "已送網路喚醒封包給 %s", t);
+            screen_notice("已送出喚醒封包，電腦開機中");
         }
     } else if (strcmp(action, "wol_set") == 0) {
         const cJSON *jm = cJSON_GetObjectItem(doc, "mac");
@@ -321,6 +327,37 @@ static char *handle_cmd(const char *payload)
         } else {
             out = error_json("wol_set", "bad_mac");
         }
+    } else if (strcmp(action, "screen") == 0) {
+        screen_cfg_t c = screen_get_cfg();
+        bool change = false;
+        const cJSON *j;
+        // 先夾在欄位放得下的範圍，細部上下限由 screen_set_cfg 處理
+#define NUM(key, field, max) \
+        if (cJSON_IsNumber(j = cJSON_GetObjectItem(doc, key))) { \
+            double v = j->valuedouble; \
+            c.field = v < 0 ? 0 : v > (max) ? (max) : v; \
+            change = true; \
+        }
+        NUM("saver_s", saver_s, 3600)
+        NUM("off_s", off_s, 86400)
+        NUM("bright", bright, 100)
+        NUM("dim", dim, 100)
+#undef NUM
+        if (change) c = screen_set_cfg(c);
+        j = cJSON_GetObjectItem(doc, "show");
+        const char *show = cJSON_IsString(j) ? j->valuestring : "";
+        if (strcmp(show, "status") == 0) screen_show(SCREEN_STATUS);
+        else if (strcmp(show, "saver") == 0) screen_show(SCREEN_SAVER);
+        else if (strcmp(show, "off") == 0) screen_show(SCREEN_OFF);
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "status", "ok");
+        cJSON_AddStringToObject(o, "action", "screen");
+        cJSON_AddStringToObject(o, "screen", show[0] ? show : screen_mode_name());
+        cJSON_AddNumberToObject(o, "saver_s", c.saver_s);
+        cJSON_AddNumberToObject(o, "off_s", c.off_s);
+        cJSON_AddNumberToObject(o, "bright", c.bright);
+        cJSON_AddNumberToObject(o, "dim", c.dim);
+        out = reply_json(o);
     } else {
         out = error_json(action, "unknown_action");
     }
@@ -454,8 +491,19 @@ static esp_err_t page_save(httpd_req_t *req)
     return ESP_OK;
 }
 
+// 連上家裡 Wi-Fi 後只提供目前畫面的截圖（檢查顯示用）；設定頁只在熱點模式開
+static void start_screen_http(void)
+{
+    httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
+    httpd_handle_t srv = NULL;
+    if (httpd_start(&srv, &cfg) != ESP_OK) return;
+    httpd_uri_t u = { .uri = "/screen.bmp", .method = HTTP_GET, .handler = screen_bmp_handler };
+    httpd_register_uri_handler(srv, &u);
+}
+
 static void start_setup_ap(void)
 {
+    s_setup_ap = true;
     esp_netif_create_default_wifi_ap();
     wifi_config_t ap = { 0 };
     snprintf((char *)ap.ap.ssid, sizeof(ap.ap.ssid), "%s", SETUP_AP_SSID);
@@ -498,6 +546,24 @@ static void start_wifi(void)
     // 一直連著才收得到手機指令：關掉省電
     esp_wifi_start();
     esp_wifi_set_ps(WIFI_PS_NONE);
+
+    // 時鐘對時（台灣時間）
+    setenv("TZ", "CST-8", 1);
+    tzset();
+    esp_sntp_config_t sc = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+    esp_netif_sntp_init(&sc);
+    start_screen_http();
+}
+
+static void fill_info(screen_info_t *o)
+{
+    o->wifi_up = s_wifi_up;
+    o->setup_ap = s_setup_ap;
+    snprintf(o->ip, sizeof(o->ip), "%s", s_wifi_ip);
+    o->eth_ok = s_eth != NULL;
+    o->eth_link = s_eth_link;
+    o->target_set = s_target_set;
+    if (s_target_set) mac_to_str(s_target, o->target);
 }
 
 void app_main(void)
@@ -510,6 +576,10 @@ void app_main(void)
     esp_netif_init();
     esp_event_loop_create_default();
     load_target();
+
+    // 螢幕失敗不影響開機功能
+    esp_err_t sr = screen_start(fill_info);
+    if (sr != ESP_OK) ESP_LOGE(TAG, "螢幕無法使用：%s", esp_err_to_name(sr));
 
     if (!eth_start()) {
         ESP_LOGE(TAG, "網孔無法使用，只能回報狀態");

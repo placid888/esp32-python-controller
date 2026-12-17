@@ -43,7 +43,22 @@ idf.py --preview -p COMx flash monitor
 | `{"action":"wake"}`（可帶 `"mac"`） | `{"status":"ok","action":"wake","via":"wol",…}` 或錯誤 `no_target_mac` / `eth_no_link` / `eth_send_failed` |
 | `{"action":"wol_set","mac":"…"}` | `{"status":"ok","action":"wol_set",…}` |
 
+| `{"action":"screen"}`（可帶下表欄位與 `"show":"status"`／`"saver"`／`"off"`） | 目前模式與生效的設定 |
+
 每次喚醒送 3 輪：EtherType 0x0842（廣播＋直送）與 UDP 埠 9 廣播。
+
+## 螢幕與螢幕保護
+
+面板是 IPS，不會像 OLED 永久燒屏，但固定畫面久了會殘影、背光會老化，所以沒有操作時分三段：
+
+| 模式 | 內容 | 設定（存在 NVS） |
+|---|---|---|
+| 狀態頁 | 時鐘、Wi-Fi、網孔、喚醒目標 | `bright` 亮度 5~100，預設 70 |
+| 螢幕保護 | 全黑底、只有暗色時鐘，每 20 秒淡出後換位置 | `saver_s` 10~3600 秒，預設 60（不能停用）；`dim` 亮度 1~40，預設 12 |
+| 關背光 | 全黑、背光關閉 | `off_s` 預設 600 秒，0＝不關 |
+
+碰一下螢幕、收到有效的 `wake`，或送 `"show":"status"` 就會亮。`http://板子IP/screen.bmp` 可以看目前畫面。
+時間由網路對時（台灣時間）。改了畫面文字要重跑 `python tools/gen_font.py`（需要 Pillow 與 Windows 內建字型），否則新字不會顯示。
 
 ## 要在 BIOS／Windows 確認的事
 
@@ -53,4 +68,5 @@ idf.py --preview -p COMx flash monitor
 
 ## 狀態
 
-已編譯通過（IDF 6.1，約 900 KB）；**尚未燒錄、尚未實機驗證**。
+2026-12-17 已燒錄到實機：螢幕、Wi-Fi、對時、UDP 指令、三段螢幕保護正常；網路晶片有啟動。
+**還沒測**：接網路線到基座、從關機喚醒電腦、實際觸碰螢幕喚醒。
