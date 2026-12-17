@@ -53,6 +53,8 @@ pub struct VideoSession {
     hw: Option<crate::hw_video::HwEncoder>,
     hw_retry_at: Instant,
     hw_next_due: Instant,
+    /// 目前內顯路徑是視窗擷取（否則 DXGI）
+    hw_wgc: bool,
     /// DXGI 不能用時：GDI 截圖上傳給內顯編碼
     #[cfg(windows)]
     hw_up: Option<crate::hw_video::HwEncoder>,
@@ -62,6 +64,8 @@ pub struct VideoSession {
 const FLAG_KEY: u8 = 1;
 const FLAG_HW: u8 = 2;
 const FLAG_DXGI: u8 = 4;
+/// 視窗擷取（舊版 App 只看 FLAG_DXGI，會顯示成 DXGI）
+const FLAG_WGC: u8 = 8;
 
 impl Drop for VideoSession {
     fn drop(&mut self) {
@@ -93,6 +97,7 @@ impl VideoSession {
             hw: None,
             hw_retry_at: now,
             hw_next_due: now,
+            hw_wgc: false,
             #[cfg(windows)]
             hw_up: None,
             hw_up_retry_at: now,
@@ -229,10 +234,17 @@ impl VideoSession {
             if now < self.hw_retry_at {
                 return None;
             }
-            match HwEncoder::new(src, w, h, fps, kbps) {
-                Ok(e) => {
+            // 先試直接擷取魔獸視窗（上蓋闔上也行），再試 DXGI 桌面截圖
+            let made = crate::wgc::wow_hwnd()
+                .ok_or_else(|| "魔獸沒開".to_owned())
+                .and_then(|wnd| HwEncoder::window(wnd, src, w, h, fps, kbps))
+                .map(|e| (e, true))
+                .or_else(|_| HwEncoder::new(src, w, h, fps, kbps).map(|e| (e, false)));
+            match made {
+                Ok((e, wgc)) => {
+                    self.hw_wgc = wgc;
                     if let Ok(mut b) = self.shared.backend.lock() {
-                        *b = format!("DXGI＋{}", e.name);
+                        *b = format!("{}＋{}", if wgc { "視窗擷取" } else { "DXGI" }, e.name);
                     }
                     self.hw = Some(e);
                     self.hw_up = None;
@@ -266,7 +278,7 @@ impl VideoSession {
             Ok(frames) => {
                 let mut out = Vec::new();
                 for f in frames {
-                    let flags = FLAG_HW | FLAG_DXGI | if f.key { FLAG_KEY } else { 0 };
+                    let flags = FLAG_HW | FLAG_DXGI | if self.hw_wgc { FLAG_WGC } else { 0 } | if f.key { FLAG_KEY } else { 0 };
                     out.extend(self.pack(src, w, h, &f.data, flags));
                 }
                 Some(out)
@@ -519,7 +531,7 @@ mod tests {
         let src = Rect { left: 0, top: 0, width: sw, height: sh };
         let mut v = VideoSession::new("127.0.0.1:9".parse().unwrap());
         let t = std::time::Instant::now();
-        let (mut bytes, mut frames, mut hw_frames) = (0usize, 0usize, 0usize);
+        let (mut bytes, mut frames, mut hw_frames, mut wgc_frames) = (0usize, 0usize, 0usize, 0usize);
         // 照串流執行緒的節奏：每 33 ms 問一次（每秒 30 格）
         while t.elapsed() < Duration::from_secs(3) {
             let ps = v.frame(src, 30, 2500);
@@ -528,12 +540,15 @@ mod tests {
                 if ps[0][12 + 20] & FLAG_HW != 0 {
                     hw_frames += 1;
                 }
+                if ps[0][12 + 20] & FLAG_WGC != 0 {
+                    wgc_frames += 1;
+                }
             }
             bytes += ps.iter().map(|p| p.len()).sum::<usize>();
             thread::sleep(Duration::from_millis(33));
         }
         let el = t.elapsed();
-        println!("3 秒 → {frames} 格（每秒 {:.1} 格，其中內顯編碼 {hw_frames} 格），{} KB，擷取：{}", frames as f64 / el.as_secs_f64(), bytes / 1024, v.backend());
+        println!("3 秒 → {frames} 格（每秒 {:.1} 格，其中內顯編碼 {hw_frames} 格、視窗擷取 {wgc_frames} 格），{} KB，擷取：{}", frames as f64 / el.as_secs_f64(), bytes / 1024, v.backend());
         assert!(frames > 0);
         // 分段計時
         let mut cap = ScreenCapturer::new(src).unwrap();

@@ -220,7 +220,7 @@ object GameViewClient {
         val h = bb.getShort(18).toInt() and 0xFFFF
         val flags = data[META].toInt()
         val key = (flags and 1) == 1
-        lastPath = (if ((flags and 2) != 0) "內顯編碼" else "CPU 編碼") + " · " + (if ((flags and 4) != 0) "DXGI 截圖" else "GDI 截圖")
+        lastPath = (if ((flags and 2) != 0) "內顯編碼" else "CPU 編碼") + " · " + (if ((flags and 8) != 0) "視窗擷取" else if ((flags and 4) != 0) "DXGI 截圖" else "GDI 截圖")
         val seq = p.frame
         val gap = lastSeq != -1 && seq != lastSeq + 1
         lastSeq = seq

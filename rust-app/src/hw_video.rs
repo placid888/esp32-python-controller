@@ -60,6 +60,8 @@ pub struct HwEncoder {
     upload: Option<Vec<u8>>,
     /// 測試模式：自己產生畫面
     test_pattern: bool,
+    /// 視窗擷取（Windows.Graphics.Capture）：上蓋闔上也能用，全程在顯示卡
+    wgc: Option<crate::wgc::WindowCapture>,
 }
 
 /// 一格編好的 H.264（Annex-B）
@@ -75,6 +77,13 @@ fn err<E: std::fmt::Display>(what: &str) -> impl FnOnce(E) -> String + '_ {
 impl HwEncoder {
     pub fn new(src: Rect, w: i32, h: i32, fps: u8, kbps: u16) -> Result<Self, String> {
         Self::build(src, w, h, fps, kbps, true)
+    }
+
+    /// 直接擷取魔獸視窗（src 是視窗內容區的桌面座標，用來對齊點擊位置）
+    pub fn window(hwnd: windows::Win32::Foundation::HWND, src: Rect, w: i32, h: i32, fps: u8, kbps: u16) -> Result<Self, String> {
+        let mut e = Self::build(src, w, h, fps, kbps, false)?;
+        e.wgc = Some(crate::wgc::WindowCapture::new(&e._device, hwnd)?);
+        Ok(e)
     }
 
     /// 不截圖、由呼叫端上傳畫面（[`Self::encode_bgra`]）：DXGI 不能用（筆電上蓋闔上）時，
@@ -265,6 +274,7 @@ impl HwEncoder {
                 seq_header,
                 upload: None,
                 test_pattern: false,
+                wgc: None,
             })
         }
     }
@@ -320,6 +330,28 @@ impl HwEncoder {
 
     /// 拿最新桌面畫面；沒變化就沿用上一張
     unsafe fn capture(&mut self) -> Result<(), String> {
+        if let Some(c) = self.wgc.as_mut() {
+            if let Some((tex, cw, ch)) = c.latest()? {
+                let (sw, sh) = (self.src.width, self.src.height);
+                if cw < sw || ch < sh {
+                    return Err("魔獸視窗大小改變".to_owned());
+                }
+                // 有視窗外框時：左右框一樣寬、上方多標題列
+                let bx = ((cw - sw) / 2).max(0);
+                let by = (ch - sh - bx).max(0);
+                let b = D3D11_BOX {
+                    left: bx as u32,
+                    top: by as u32,
+                    front: 0,
+                    right: (bx + sw) as u32,
+                    bottom: (by + sh) as u32,
+                    back: 1,
+                };
+                self.ctx.CopySubresourceRegion(&self.copy, 0, 0, 0, 0, &tex, 0, Some(&b));
+                self.has_frame = true;
+            }
+            return Ok(());
+        }
         let Some(dup) = self.dup.clone() else {
             if let Some(px) = self.upload.take() {
                 let w = self.src.width as u32;

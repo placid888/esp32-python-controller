@@ -52,6 +52,8 @@ mod wow_perf;
 mod game_video;
 #[cfg(windows)]
 mod hw_video;
+#[cfg(windows)]
+mod wgc;
 mod game_reload;
 mod global_hotkeys;
 mod hardware;
