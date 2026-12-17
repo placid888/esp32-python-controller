@@ -9,6 +9,7 @@
 #include "freertos/semphr.h"
 #include "driver/i2c_master.h"
 #include "driver/ledc.h"
+#include "esp_attr.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_rgb.h"
 #include "esp_heap_caps.h"
@@ -41,11 +42,9 @@ static esp_lcd_panel_handle_t s_panel;
 #define NFB 3
 static uint16_t *s_fb[NFB];
 static int s_back;                       // 下一張要畫的緩衝，前一張就是目前顯示的
-static uint32_t s_vs_at[2];              // 上次、再上一次換頁時的垂直同步計數
-static volatile uint32_t s_vs;
 static TaskHandle_t s_ui;
 static SemaphoreHandle_t s_fb_lock;      // 畫面內容：換頁與截圖互斥
-static SemaphoreHandle_t s_vsync;
+static SemaphoreHandle_t s_switched;     // 面板真的換到新畫面時給
 static i2c_master_dev_handle_t s_touch;
 static screen_info_fn s_info;
 
@@ -131,27 +130,23 @@ static int text(uint16_t *fb, const ui_font_t *f, int x, int y, const char *s, u
     return x;
 }
 
-static bool on_vsync(esp_lcd_panel_handle_t p, const esp_lcd_rgb_panel_event_data_t *e, void *ctx)
+static bool IRAM_ATTR on_switched(esp_lcd_panel_handle_t p, const esp_lcd_rgb_panel_event_data_t *e, void *ctx)
 {
     BaseType_t hp = pdFALSE;
-    s_vs++;
-    xSemaphoreGiveFromISR(s_vsync, &hp);
+    xSemaphoreGiveFromISR(s_switched, &hp);
     return hp == pdTRUE;
 }
 
-// 取得可以畫的緩衝（三張輪流）。這張是在「再上一次」換頁時被換下的，
-// 那之後過了兩次垂直同步就確定沒在掃描
+// 取得可以畫的緩衝（三張輪流）。present() 保證前一次已經換完，面板只會在掃最近兩張，這張一定空著
 static uint16_t *back_fb(void)
 {
-    while (s_vs - s_vs_at[1] < 2 && xSemaphoreTake(s_vsync, pdMS_TO_TICKS(60)) == pdTRUE) {}
     return s_fb[s_back];
 }
 
 static void present(void)
 {
+    if (xSemaphoreTake(s_switched, pdMS_TO_TICKS(100)) != pdTRUE) ESP_LOGW(TAG, "沒等到換頁完成");
     esp_lcd_panel_draw_bitmap(s_panel, 0, 0, W, H, s_fb[s_back]);
-    s_vs_at[1] = s_vs_at[0];
-    s_vs_at[0] = s_vs;
     s_back = (s_back + 1) % NFB;
 }
 
@@ -506,10 +501,12 @@ esp_err_t screen_start(screen_info_fn info)
         if (!s_fb[i]) return ESP_ERR_NO_MEM;
         pc.user_fbs[i] = s_fb[i];
     }
-    s_vsync = xSemaphoreCreateBinary();
+    s_switched = xSemaphoreCreateBinary();
+    if (!s_switched) return ESP_ERR_NO_MEM;
+    xSemaphoreGive(s_switched);
     r = esp_lcd_new_rgb_panel(&pc, &s_panel);
     if (r != ESP_OK) return r;
-    esp_lcd_rgb_panel_event_callbacks_t cb = { .on_vsync = on_vsync };
+    esp_lcd_rgb_panel_event_callbacks_t cb = { .on_frame_buf_complete = on_switched };
     esp_lcd_rgb_panel_register_event_callbacks(s_panel, &cb, NULL);
     esp_lcd_panel_reset(s_panel);
     r = esp_lcd_panel_init(s_panel);

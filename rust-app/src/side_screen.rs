@@ -13,7 +13,8 @@ pub const W: i32 = 1024;
 pub const H: i32 = 600;
 const PORT: u16 = 8893;
 const IDLE_MS: u32 = 5 * 60 * 1000;
-const FRAME_GAP: Duration = Duration::from_millis(33);
+/// 抓得比板子能顯示的（約 30 格）快一點，板子一空下來就有新畫面；實際速度由回覆控制
+const FRAME_GAP: Duration = Duration::from_millis(25);
 const IN_FLIGHT: u32 = 2;
 /// 文字副屏要清楚：品質高一點，區域網路負擔得起
 const QUALITY: u8 = 85;
@@ -61,13 +62,13 @@ impl Drop for SideScreen {
     }
 }
 
-/// 一格的 16 位元組開頭；len 0 是保持連線
+/// 一格的 16 位元組開頭；len 0 是保持連線。不是速度優先就是分條格式
 fn frame_head(len: u32, seq: u32, idle: bool, fast: bool) -> [u8; 16] {
     let mut h = [0u8; 16];
     h[..4].copy_from_slice(b"S31F");
     h[4..8].copy_from_slice(&len.to_le_bytes());
     h[8..12].copy_from_slice(&seq.to_le_bytes());
-    h[12] = idle as u8 | (fast as u8) << 1;
+    h[12] = idle as u8 | (!fast as u8) << 2;
     h
 }
 
@@ -98,12 +99,43 @@ fn fit_rgb(bgra: &[u8], w: i32, h: i32) -> Vec<u8> {
 /// 每條的高度：10 列 MCU（4:2:2 每個 MCU 16×8）
 const STRIP_H: usize = 80;
 
+/// 畫質優先用：每 24 行一張獨立的 JPEG，板子才能一條一條解進內部記憶體抖色。格式見 pc_screen.h
+const SLICE_H: usize = 24;
+
+fn encode_frame(pix: &[u8], color: jpeg_encoder::ColorType, fast: bool) -> Option<Vec<u8>> {
+    if fast {
+        return encode(pix, color);
+    }
+    let row = W as usize * if matches!(color, jpeg_encoder::ColorType::Rgb) { 3 } else { 4 };
+    let pix = pix.get(..row * H as usize)?;
+    let parts: Vec<Option<Vec<u8>>> = std::thread::scope(|sc| {
+        let jobs: Vec<_> = pix
+            .chunks(row * SLICE_H * 4)
+            .map(|c| {
+                sc.spawn(move || {
+                    let mut out = Vec::with_capacity(64 * 1024);
+                    for s in c.chunks(row * SLICE_H) {
+                        let j = encode_strip(s, (s.len() / row) as u16, color, false)?;
+                        out.extend_from_slice(&(j.len() as u32).to_le_bytes());
+                        out.extend_from_slice(&[0; 12]);
+                        out.extend_from_slice(&j);
+                        out.resize(out.len().next_multiple_of(16), 0);
+                    }
+                    Some(out)
+                })
+            })
+            .collect();
+        jobs.into_iter().map(|j| j.join().ok().flatten()).collect()
+    });
+    Some(parts.into_iter().collect::<Option<Vec<_>>>()?.concat())
+}
+
 /// 橫切成幾條同時壓縮，再用重新起始標記（RST）接成一張標準 JPEG
 fn encode(pix: &[u8], color: jpeg_encoder::ColorType) -> Option<Vec<u8>> {
     let row = W as usize * if matches!(color, jpeg_encoder::ColorType::Rgb) { 3 } else { 4 };
     let pix = pix.get(..row * H as usize)?;
     let strips: Vec<Option<Vec<u8>>> = std::thread::scope(|sc| {
-        let jobs: Vec<_> = pix.chunks(row * STRIP_H).map(|c| sc.spawn(move || encode_strip(c, (c.len() / row) as u16, color))).collect();
+        let jobs: Vec<_> = pix.chunks(row * STRIP_H).map(|c| sc.spawn(move || encode_strip(c, (c.len() / row) as u16, color, true))).collect();
         jobs.into_iter().map(|j| j.join().ok().flatten()).collect()
     });
     let mut out = Vec::with_capacity(200 * 1024);
@@ -143,13 +175,15 @@ fn to_ycc(pix: &[u8], rgb: bool) -> Vec<u8> {
     out
 }
 
-fn encode_strip(pix: &[u8], h: u16, color: jpeg_encoder::ColorType) -> Option<Vec<u8>> {
+fn encode_strip(pix: &[u8], h: u16, color: jpeg_encoder::ColorType, join: bool) -> Option<Vec<u8>> {
     let ycc = to_ycc(pix, matches!(color, jpeg_encoder::ColorType::Rgb));
     let mut out = Vec::with_capacity(32 * 1024);
     let mut e = jpeg_encoder::Encoder::new(&mut out, QUALITY);
     // 板子的硬體解碼器以 16×8 為單位，高度 600 剛好整除；顏色也比 4:2:0 清楚
     e.set_sampling_factor(jpeg_encoder::SamplingFactor::F_2_1);
-    e.set_restart_interval((W as usize / 16 * STRIP_H / 8) as u16);
+    if join {
+        e.set_restart_interval((W as usize / 16 * STRIP_H / 8) as u16);
+    }
     e.encode(&ycc, W as u16, h, jpeg_encoder::ColorType::Ycbcr).ok()?;
     Some(out)
 }
@@ -470,14 +504,15 @@ mod worker {
                 l.take()
             };
             if let Some((pix, r)) = next {
+                let quick = fast.load(Ordering::Relaxed);
                 let jpg = if (r.width, r.height) == (W, H) {
-                    encode(&pix, jpeg_encoder::ColorType::Bgra)
+                    encode_frame(&pix, jpeg_encoder::ColorType::Bgra, quick)
                 } else {
-                    encode(&fit_rgb(&pix, r.width, r.height), jpeg_encoder::ColorType::Rgb)
+                    encode_frame(&fit_rgb(&pix, r.width, r.height), jpeg_encoder::ColorType::Rgb, quick)
                 }
                 .ok_or("JPEG 壓縮失敗")?;
                 seq += 1;
-                sock.write_all(&frame_head(jpg.len() as u32, seq, pc_idle(), fast.load(Ordering::Relaxed))).map_err(io)?;
+                sock.write_all(&frame_head(jpg.len() as u32, seq, pc_idle(), quick)).map_err(io)?;
                 sock.write_all(&jpg).map_err(io)?;
                 frames += 1;
                 bytes += jpg.len();
@@ -570,7 +605,7 @@ mod worker {
                 let e = Instant::now();
                 let rgb = fit_rgb(&pix, r.width, r.height);
                 let f = Instant::now();
-                encode(&rgb, jpeg_encoder::ColorType::Rgb).unwrap();
+                encode_frame(&rgb, jpeg_encoder::ColorType::Rgb, false).unwrap();
                 for (s, v) in t.iter_mut().zip([b - a, d - b, e - d, f - e, f.elapsed()]) {
                     *s += v;
                 }
@@ -601,7 +636,7 @@ mod worker {
                     shot[o..o + 320].iter_mut().for_each(|v| *v ^= 0xFF);
                 }
                 let e = Instant::now();
-                let j = encode(&shot, jpeg_encoder::ColorType::Bgra).unwrap();
+                let j = encode_frame(&shot, jpeg_encoder::ColorType::Bgra, false).unwrap();
                 enc += e.elapsed();
                 bytes += j.len();
                 s.write_all(&frame_head(j.len() as u32, i, false, false)).unwrap();
@@ -618,7 +653,7 @@ mod worker {
             // 左到右：紅 綠 藍 白 黑 黃 青 紫
             let c = [[0, 0, 255], [0, 255, 0], [255, 0, 0], [255, 255, 255], [0, 0, 0], [0, 255, 255], [255, 255, 0], [255, 0, 255]];
             let bars: Vec<u8> = (0..W * H).flat_map(|i| { let p = c[(i % W / 128) as usize]; [p[0], p[1], p[2], 255] }).collect();
-            let j = encode(&bars, jpeg_encoder::ColorType::Bgra).unwrap();
+            let j = encode_frame(&bars, jpeg_encoder::ColorType::Bgra, false).unwrap();
             s.write_all(&frame_head(j.len() as u32, n + 1, false, false)).unwrap();
             s.write_all(&j).unwrap();
             s.read_exact(&mut b).unwrap();
@@ -689,10 +724,27 @@ mod tests {
     }
 
     #[test]
+    fn slices_cover_the_frame() {
+        let pix: Vec<u8> = (0..W * H).flat_map(|i| [(i % 251) as u8, (i / W % 256) as u8, 90, 255]).collect();
+        let f = encode_frame(&pix, jpeg_encoder::ColorType::Bgra, false).unwrap();
+        let (mut at, mut rows) = (0, Vec::new());
+        while at < f.len() {
+            let n = u32::from_le_bytes(f[at..at + 4].try_into().unwrap()) as usize;
+            let j = &f[at + 16..at + 16 + n];
+            assert!(j.starts_with(&[0xFF, 0xD8]) && j.ends_with(&[0xFF, 0xD9]));
+            let (sof, _) = scan_start(j).unwrap();
+            rows.push(u16::from_be_bytes([j[sof + 5], j[sof + 6]]));
+            at += (16 + n).next_multiple_of(16);
+        }
+        assert_eq!((at, rows.len(), rows[0], rows[24]), (f.len(), 25, 24, 24));
+        assert_eq!(rows.iter().sum::<u16>(), H as u16);
+    }
+
+    #[test]
     fn head_layout() {
         let h = frame_head(0x0102, 7, true, false);
         assert_eq!(&h[..4], b"S31F");
-        assert_eq!((h[4], h[5], h[8], h[12]), (2, 1, 7, 1));
-        assert_eq!(frame_head(0, 0, false, true)[12], 2);
+        assert_eq!((h[4], h[5], h[8], h[12]), (2, 1, 7, 5));
+        assert_eq!(frame_head(0, 0, false, true)[12], 0);
     }
 }
