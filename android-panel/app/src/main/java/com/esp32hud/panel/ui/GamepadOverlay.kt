@@ -99,6 +99,9 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
     val prefs by PanelRepository.prefs.collectAsStateWithLifecycle()
     var buttons by remember { mutableStateOf(Gamepad.decodeButtons(prefs.padButtons)) }
     var dpad by remember { mutableStateOf(emptySet<Char>()) }
+    var moveX by remember { mutableFloatStateOf(0f) }
+    var moveY by remember { mutableFloatStateOf(0f) }
+    var moveOn by remember { mutableStateOf(false) }
     var stickX by remember { mutableFloatStateOf(0f) }
     var stickY by remember { mutableFloatStateOf(0f) }
     var stickOn by remember { mutableStateOf(false) }
@@ -106,6 +109,8 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
     var editTarget by remember { mutableStateOf<PadButton?>(null) }
     val sticks = prefs.padSticks
     val sens by rememberUpdatedState(prefs.padSens)
+    val turnSens by rememberUpdatedState(prefs.padTurn)
+    val steerMode by rememberUpdatedState(prefs.padSteer)
     val editingNow by rememberUpdatedState(editing)
     val buttonsNow by rememberUpdatedState(buttons)
 
@@ -119,12 +124,22 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
         var fx = 0f
         var fy = 0f
         var idleSent = 0
+        // 右鍵等真的要轉動才按下、手指放開才放：避免「按一下右鍵」誤點到 NPC 或物品
+        var rmbLatched = false
         while (isActive) {
             val live = !editingNow
-            val keys = if (live) dpad + buttonsNow.filter { it.id in held }.map { it.key } else emptySet()
-            val rmb = live && stickOn
-            fx += if (rmb) Gamepad.stickSpeed(stickX, sens) else 0f
-            fy += if (rmb) Gamepad.stickSpeed(stickY, sens) else 0f
+            val (moveKeys, turn) = if (live && steerMode && moveOn) Gamepad.steer(moveX, moveY) else emptySet<Char>() to 0f
+            val dirKeys = if (steerMode) moveKeys else dpad
+            val keys = if (live) dirKeys + buttonsNow.filter { it.id in held }.map { it.key } else emptySet()
+            val camDx = if (live && stickOn) Gamepad.stickSpeed(stickX, sens) else 0f
+            val camDy = if (live && stickOn) Gamepad.stickSpeed(stickY, sens) else 0f
+            val turnDx = Gamepad.stickSpeed(turn, turnSens)
+            val touching = live && (stickOn || (steerMode && moveOn))
+            if (!touching) rmbLatched = false
+            else if (camDx != 0f || camDy != 0f || turnDx != 0f) rmbLatched = true
+            val rmb = rmbLatched
+            fx += if (rmb) camDx + turnDx else 0f
+            fy += if (rmb) camDy else 0f
             val dx = fx.toInt()
             val dy = fy.toInt()
             fx -= dx
@@ -147,7 +162,21 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
         val density = LocalDensity.current
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()
-        if (sticks) {
+        if (sticks && prefs.padSteer) {
+            AnalogStick(
+                x = moveX,
+                y = moveY,
+                on = moveOn,
+                editing = editing,
+                desc = "移動搖桿：往前推跑步，左右偏轉向",
+                modifier = Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(start = 28.dp, bottom = 24.dp),
+            ) { on, x, y ->
+                moveOn = on
+                moveX = x
+                moveY = y
+            }
+        }
+        if (sticks && !prefs.padSteer) {
             // 十字鍵
             Box(
                 Modifier
@@ -187,7 +216,9 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
                     drawCircle(Idle, radius = arm * 0.9f, center = c)
                 }
             }
-            // 類比搖桿
+        }
+        if (sticks) {
+            // 鏡頭搖桿
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
@@ -273,6 +304,10 @@ internal fun GamepadOverlay(editing: Boolean, onEditDone: () -> Unit) {
                 sens = prefs.padSens,
                 onSticks = { v -> PanelRepository.updatePrefs { it.copy(padSticks = v) } },
                 onSens = { v -> PanelRepository.updatePrefs { it.copy(padSens = v) } },
+                steer = prefs.padSteer,
+                turn = prefs.padTurn,
+                onSteer = { v -> PanelRepository.updatePrefs { it.copy(padSteer = v) } },
+                onTurn = { v -> PanelRepository.updatePrefs { it.copy(padTurn = v) } },
                 onAdd = {
                     val id = (buttons.maxOfOrNull { it.id } ?: 0) + 1
                     val nb = PadButton(id, "鍵$id", '4', 0.5f, 0.5f)
@@ -302,12 +337,17 @@ private fun PadEditPanel(
     sens: Int,
     onSticks: (Boolean) -> Unit,
     onSens: (Int) -> Unit,
+    steer: Boolean,
+    turn: Int,
+    onSteer: (Boolean) -> Unit,
+    onTurn: (Int) -> Unit,
     onAdd: () -> Unit,
     onReset: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier,
 ) {
     var s by remember(sens) { mutableFloatStateOf(sens.toFloat()) }
+    var t by remember(turn) { mutableFloatStateOf(turn.toFloat()) }
     Surface(
         modifier = modifier.safeDrawingPadding().padding(8.dp).width(300.dp),
         shape = RoundedCornerShape(12.dp),
@@ -323,6 +363,14 @@ private fun PadEditPanel(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("顯示十字鍵與搖桿", Modifier.weight(1f))
                 Switch(checked = sticks, onCheckedChange = onSticks)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("左手用類比搖桿（關閉＝十字鍵）", Modifier.weight(1f))
+                Switch(checked = steer, onCheckedChange = onSteer)
+            }
+            if (steer) {
+                Text("轉向速度 ${t.roundToInt()}", style = MaterialTheme.typography.labelLarge)
+                Slider(value = t, onValueChange = { t = it }, onValueChangeFinished = { onTurn(t.roundToInt()) }, valueRange = 1f..100f)
             }
             Text("鏡頭轉動速度 ${s.roundToInt()}", style = MaterialTheme.typography.labelLarge)
             Slider(value = s, onValueChange = { s = it }, onValueChangeFinished = { onSens(s.roundToInt()) }, valueRange = 1f..100f)
@@ -371,4 +419,43 @@ private fun PadButtonDialog(button: PadButton, onSave: (PadButton) -> Unit, onDe
             }
         },
     )
+}
+
+/** 類比搖桿：回報 (按著, x, y)，x、y 為 -1~1 */
+@Composable
+private fun AnalogStick(
+    x: Float,
+    y: Float,
+    on: Boolean,
+    editing: Boolean,
+    desc: String,
+    modifier: Modifier,
+    onChange: (Boolean, Float, Float) -> Unit,
+) {
+    val density = LocalDensity.current
+    Box(
+        modifier
+            .size(PAD)
+            .semantics { contentDescription = desc }
+            .pointerInput(editing) {
+                if (editing) return@pointerInput
+                trackPointer { p ->
+                    if (p == null) {
+                        onChange(false, 0f, 0f)
+                    } else {
+                        val r = size.width / 2f
+                        onChange(true, ((p.x - r) / r).coerceIn(-1f, 1f), ((p.y - r) / r).coerceIn(-1f, 1f))
+                    }
+                }
+            },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val r = size.minDimension / 2f
+            drawCircle(Idle, radius = r, center = Offset(r, r))
+            drawCircle(Edge, radius = r, center = Offset(r, r), style = Stroke(width = 3f))
+            val knob = with(density) { KNOB.toPx() } / 2f
+            val reach = r - knob
+            drawCircle(if (on) Pressed else Edge, radius = knob, center = Offset(r + x * reach, r + y * reach))
+        }
+    }
 }

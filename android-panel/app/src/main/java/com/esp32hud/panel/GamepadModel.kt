@@ -93,6 +93,23 @@ object Gamepad {
         return c * abs(c) * sens.coerceIn(1, 100)
     }
 
+    /**
+     * 移動搖桿（-1~1，上為負）→ 按住的鍵與轉向量（-1~1）。像開車：
+     * 往前推＝W 往前跑，同時左右偏多少就轉多少（主控台按住右鍵平滑橫移滑鼠）；
+     * 正左／正右＝原地轉向；往後拉＝S 後退（轉向減半）。
+     */
+    fun steer(fx: Float, fy: Float): Pair<Set<Char>, Float> {
+        val x = fx.coerceIn(-1f, 1f)
+        val y = fy.coerceIn(-1f, 1f)
+        if (hypot(x, y) < 0.2f) return emptySet<Char>() to 0f
+        val turn = if (abs(x) < 0.12f) 0f else x
+        return when {
+            y < -0.25f -> setOf('w') to turn
+            y > 0.5f && abs(x) < 0.7f -> setOf('s') to turn * 0.5f
+            else -> emptySet<Char>() to x
+        }
+    }
+
     /** 組成送給主控台的一筆狀態 */
     fun encodeState(seq: Int, keys: Set<Char>, rmb: Boolean, dx: Int, dy: Int): String =
         "$seq|${keys.sorted().joinToString("")}|${if (rmb) 1 else 0}|$dx|$dy"
