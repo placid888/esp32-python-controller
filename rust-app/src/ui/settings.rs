@@ -1283,7 +1283,20 @@ impl ControllerApp {
                 .on_hover_text("有 1024×600 的延伸螢幕就送那一個，沒有就鏡像主螢幕；電腦 5 分鐘沒人操作，S31 會照常進螢幕保護")
                 .changed()
             {
-                self.side_screen = on.then(crate::side_screen::SideScreen::start);
+                self.side_screen = on.then(|| crate::side_screen::SideScreen::start(self.side_screen_fast));
+                self.save_ui_prefs();
+            }
+            let before = self.side_screen_fast;
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut self.side_screen_fast, false, "畫質優先")
+                    .on_hover_text("漸層和照片比較細緻，畫面一直在動時較慢；適合網頁、文字、看數據");
+                ui.selectable_value(&mut self.side_screen_fast, true, "速度優先")
+                    .on_hover_text("動作比較順，但漸層會有色帶；適合看影片");
+            });
+            if self.side_screen_fast != before {
+                if let Some(s) = &self.side_screen {
+                    s.set_fast(self.side_screen_fast);
+                }
                 self.save_ui_prefs();
             }
             if let Some(s) = &self.side_screen {

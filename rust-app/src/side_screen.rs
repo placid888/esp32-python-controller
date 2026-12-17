@@ -27,19 +27,27 @@ pub struct Status {
 /// 開著就持續找板子、連線、送畫面；丟掉時執行緒自己結束
 pub struct SideScreen {
     stop: Arc<AtomicBool>,
+    fast: Arc<AtomicBool>,
     status: Arc<Mutex<Status>>,
 }
 
 impl SideScreen {
-    pub fn start() -> Self {
+    /// fast：速度優先，板子不做抖色
+    pub fn start(fast: bool) -> Self {
+        let fast = Arc::new(AtomicBool::new(fast));
         let stop = Arc::new(AtomicBool::new(false));
         let status = Arc::new(Mutex::new(Status { connected: false, text: "尋找 S31…".to_owned() }));
         #[cfg(windows)]
         {
-            let (st, s) = (stop.clone(), status.clone());
-            let _ = std::thread::Builder::new().name("side-screen".to_owned()).spawn(move || worker::run(&st, &s));
+            let (st, s, f) = (stop.clone(), status.clone(), fast.clone());
+            let _ = std::thread::Builder::new().name("side-screen".to_owned()).spawn(move || worker::run(&st, &s, &f));
         }
-        Self { stop, status }
+        Self { stop, fast, status }
+    }
+
+    /// 連線中也可以切換，下一格就生效
+    pub fn set_fast(&self, fast: bool) {
+        self.fast.store(fast, Ordering::Relaxed);
     }
 
     pub fn status(&self) -> Status {
@@ -54,12 +62,12 @@ impl Drop for SideScreen {
 }
 
 /// 一格的 16 位元組開頭；len 0 是保持連線
-fn frame_head(len: u32, seq: u32, idle: bool) -> [u8; 16] {
+fn frame_head(len: u32, seq: u32, idle: bool, fast: bool) -> [u8; 16] {
     let mut h = [0u8; 16];
     h[..4].copy_from_slice(b"S31F");
     h[4..8].copy_from_slice(&len.to_le_bytes());
     h[8..12].copy_from_slice(&seq.to_le_bytes());
-    h[12] = idle as u8;
+    h[12] = idle as u8 | (fast as u8) << 1;
     h
 }
 
@@ -186,7 +194,7 @@ mod worker {
 
     const MONITORINFOF_PRIMARY: u32 = 1;
 
-    pub fn run(stop: &AtomicBool, status: &Mutex<Status>) {
+    pub fn run(stop: &AtomicBool, status: &Mutex<Status>, fast: &AtomicBool) {
         let set = |connected: bool, text: String| {
             if let Ok(mut s) = status.lock() {
                 *s = Status { connected, text };
@@ -196,7 +204,7 @@ mod worker {
             match find_board() {
                 Some(ip) => match TcpStream::connect_timeout(&SocketAddr::new(ip, PORT), Duration::from_secs(3)) {
                     Ok(s) => {
-                        if let Err(e) = stream(s, stop, &set) {
+                        if let Err(e) = stream(s, stop, fast, &set) {
                             set(false, format!("已中斷（{e}），重新連線中…"));
                         }
                     }
@@ -381,13 +389,19 @@ mod worker {
         }
     }
 
-    fn capture(slot: &Slot) {
+    fn capture(slot: &Slot, fast: &AtomicBool) {
         let cursor = CursorPainter::new();
         let mut cap: Option<(ScreenCapturer, Rect, bool)> = None;
         let mut next_pick = Instant::now();
         let mut prev: Vec<u8> = Vec::new();
+        let mut mode = fast.load(Ordering::Relaxed);
         while !slot.done.load(Ordering::Relaxed) {
             let began = Instant::now();
+            // 切換模式時就算畫面沒變也要重送一格
+            if mode != fast.load(Ordering::Relaxed) {
+                mode = !mode;
+                prev.clear();
+            }
             // 螢幕配置可能改變（裝了虛擬螢幕、換解析度）
             if began >= next_pick {
                 next_pick = began + Duration::from_secs(2);
@@ -422,16 +436,16 @@ mod worker {
         }
     }
 
-    fn stream(sock: TcpStream, stop: &AtomicBool, set: &dyn Fn(bool, String)) -> Result<(), String> {
+    fn stream(sock: TcpStream, stop: &AtomicBool, fast: &AtomicBool, set: &dyn Fn(bool, String)) -> Result<(), String> {
         let slot = Slot::default();
         std::thread::scope(|sc| {
-            sc.spawn(|| capture(&slot));
+            sc.spawn(|| capture(&slot, fast));
             let _end = Finish(&slot);
-            send_frames(sock, stop, &slot, set)
+            send_frames(sock, stop, fast, &slot, set)
         })
     }
 
-    fn send_frames(mut sock: TcpStream, stop: &AtomicBool, slot: &Slot, set: &dyn Fn(bool, String)) -> Result<(), String> {
+    fn send_frames(mut sock: TcpStream, stop: &AtomicBool, fast: &AtomicBool, slot: &Slot, set: &dyn Fn(bool, String)) -> Result<(), String> {
         let io = |e: std::io::Error| e.to_string();
         sock.set_nodelay(true).map_err(io)?;
         sock.set_write_timeout(Some(Duration::from_secs(4))).map_err(io)?;
@@ -463,13 +477,13 @@ mod worker {
                 }
                 .ok_or("JPEG 壓縮失敗")?;
                 seq += 1;
-                sock.write_all(&frame_head(jpg.len() as u32, seq, pc_idle())).map_err(io)?;
+                sock.write_all(&frame_head(jpg.len() as u32, seq, pc_idle(), fast.load(Ordering::Relaxed))).map_err(io)?;
                 sock.write_all(&jpg).map_err(io)?;
                 frames += 1;
                 bytes += jpg.len();
                 last_send = Instant::now();
             } else if last_send.elapsed() >= Duration::from_secs(1) {
-                sock.write_all(&frame_head(0, seq, pc_idle())).map_err(io)?;
+                sock.write_all(&frame_head(0, seq, pc_idle(), fast.load(Ordering::Relaxed))).map_err(io)?;
                 last_send = Instant::now();
             }
             if win.elapsed() >= Duration::from_secs(1) {
@@ -492,12 +506,49 @@ mod worker {
         fn side_live() {
             let secs: u64 = std::env::var("SIDE_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(10);
             println!("板子 {}　螢幕 {:?}", if find_board().is_some() { "找到" } else { "找不到" }, monitors());
-            let s = SideScreen::start();
+            let s = SideScreen::start(false);
             for _ in 0..secs {
                 std::thread::sleep(Duration::from_secs(1));
                 println!("{}", s.status().text);
             }
             assert!(s.status().connected);
+        }
+
+        /// 畫面靜止時切換模式也要馬上換：比對板子目前畫面（主控台要先關掉）
+        #[test]
+        #[ignore = "需要 S31 開著"]
+        fn side_toggle() {
+            let ip = find_board().expect("找不到 S31");
+            let shot = || {
+                let mut h = TcpStream::connect((ip, 80)).unwrap();
+                h.set_read_timeout(Some(Duration::from_secs(8))).unwrap();
+                h.write_all(b"GET /screen.bmp HTTP/1.0\r\n\r\n").unwrap();
+                let (mut all, mut part) = (Vec::new(), [0u8; 8192]);
+                while let Ok(k) = h.read(&mut part) {
+                    all.extend_from_slice(&part[..k]);
+                    if k == 0 || all.ends_with(b"0\r\n\r\n") {
+                        break;
+                    }
+                }
+                all
+            };
+            let s = SideScreen::start(false);
+            let t = Instant::now();
+            while !s.status().connected && t.elapsed() < Duration::from_secs(15) {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            let settle = || std::thread::sleep(Duration::from_millis(1200));
+            settle();
+            let a = shot();
+            s.set_fast(true);
+            settle();
+            let b = shot();
+            s.set_fast(false);
+            settle();
+            let c = shot();
+            let diff = |x: &[u8], y: &[u8]| x.iter().zip(y).filter(|(p, q)| p != q).count() * 100 / x.len().max(1);
+            println!("截圖 {} bytes；畫質→速度 差 {}%，速度→畫質 差 {}%，兩次畫質 差 {}%", a.len(), diff(&a, &b), diff(&b, &c), diff(&a, &c));
+            assert!(diff(&a, &b) > diff(&a, &c) && diff(&b, &c) > diff(&a, &c));
         }
 
         /// 電腦端各步驟耗時（不需要板子）
@@ -553,7 +604,7 @@ mod worker {
                 let j = encode(&shot, jpeg_encoder::ColorType::Bgra).unwrap();
                 enc += e.elapsed();
                 bytes += j.len();
-                s.write_all(&frame_head(j.len() as u32, i, false)).unwrap();
+                s.write_all(&frame_head(j.len() as u32, i, false, false)).unwrap();
                 s.write_all(&j).unwrap();
                 if i > IN_FLIGHT {
                     s.read_exact(&mut b).unwrap();
@@ -568,7 +619,7 @@ mod worker {
             let c = [[0, 0, 255], [0, 255, 0], [255, 0, 0], [255, 255, 255], [0, 0, 0], [0, 255, 255], [255, 255, 0], [255, 0, 255]];
             let bars: Vec<u8> = (0..W * H).flat_map(|i| { let p = c[(i % W / 128) as usize]; [p[0], p[1], p[2], 255] }).collect();
             let j = encode(&bars, jpeg_encoder::ColorType::Bgra).unwrap();
-            s.write_all(&frame_head(j.len() as u32, n + 1, false)).unwrap();
+            s.write_all(&frame_head(j.len() as u32, n + 1, false, false)).unwrap();
             s.write_all(&j).unwrap();
             s.read_exact(&mut b).unwrap();
             std::thread::sleep(Duration::from_millis(300));
@@ -582,7 +633,7 @@ mod worker {
                 while let Ok(k) = h.read(&mut part) {
                     if k == 0 { break; }
                     all.extend_from_slice(&part[..k]);
-                    let _ = s.write_all(&frame_head(0, n + 1, false));
+                    let _ = s.write_all(&frame_head(0, n + 1, false, false));
                 }
                 std::fs::write(p, all).unwrap();
             }
@@ -639,8 +690,9 @@ mod tests {
 
     #[test]
     fn head_layout() {
-        let h = frame_head(0x0102, 7, true);
+        let h = frame_head(0x0102, 7, true, false);
         assert_eq!(&h[..4], b"S31F");
         assert_eq!((h[4], h[5], h[8], h[12]), (2, 1, 7, 1));
+        assert_eq!(frame_head(0, 0, false, true)[12], 2);
     }
 }

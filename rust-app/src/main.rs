@@ -470,6 +470,7 @@ struct ControllerApp {
     auto_udp: bool,
     /// S31 副屏：有值表示開著
     side_screen: Option<side_screen::SideScreen>,
+    side_screen_fast: bool,
     auto_udp_done: bool,
     /// 手機遙控的最新結果訊息與流水號（推送給手機顯示）
     phone_ctl_msg: String,
@@ -738,7 +739,8 @@ impl ControllerApp {
             cyd_phones_dirty: true,
             cyd_phone_control: ui_prefs.cyd_phone_control,
             auto_udp: ui_prefs.auto_udp,
-            side_screen: ui_prefs.side_screen.then(side_screen::SideScreen::start),
+            side_screen: ui_prefs.side_screen.then(|| side_screen::SideScreen::start(ui_prefs.side_screen_fast)),
+            side_screen_fast: ui_prefs.side_screen_fast,
             auto_udp_done: false,
             phone_ctl_msg: String::new(),
             phone_ctl_msg_id: 0,
@@ -2186,6 +2188,7 @@ impl ControllerApp {
             cyd_phone_control: self.cyd_phone_control,
             auto_udp: self.auto_udp,
             side_screen: self.side_screen.is_some(),
+            side_screen_fast: self.side_screen_fast,
         };
         if let Err(err) = config::save_rust_ui_prefs(&prefs) {
             self.push_log(format!("[偏好設定警告] 無法儲存 rust_ui_prefs.json：{}", err));

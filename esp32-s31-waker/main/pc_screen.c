@@ -23,12 +23,13 @@ typedef struct { char magic[4]; uint32_t len, seq, flags; } frame_head_t;
 typedef struct { char magic[4]; uint32_t seq; } frame_ack_t;
 
 static jpeg_decoder_handle_t s_dec;
-static uint8_t *s_buf;               // 收到的 JPEG
-static SemaphoreHandle_t s_lock;     // 保護 s_last、s_busy、s_unread
-static SemaphoreHandle_t s_mem;      // 解碼與抖色輪流用外接記憶體：同時跑頻寬不夠，面板會 underrun（閃動）
-static SemaphoreHandle_t s_taken;    // 顯示端取走一格時給
-static int s_last = -1, s_busy = -1; // 最新解好的、正在抖色的是哪一塊
+static uint8_t *s_buf[2];            // 一個收、一個是最新完整的 JPEG
+static size_t s_len;                 // 最新一格的長度
+static int s_last;
+static bool s_fast;                  // 最新一格是速度優先
 static bool s_unread;
+static SemaphoreHandle_t s_lock;     // 保護上面幾項與解碼中的緩衝
+static SemaphoreHandle_t s_taken;    // 顯示端解完一格時給
 static volatile bool s_active, s_idle;
 static volatile uint32_t s_count;
 static void (*s_notify)(void);
@@ -39,8 +40,7 @@ static uint32_t s_shown, s_dec_us, s_dit_us;   // 這次連線解了幾格、共
 
 #define DW 1024
 #define DH 600
-static uint8_t *s_rgb[3];                    // 24 位元解碼結果，記憶體順序 B G R：解碼中、最新、抖色中
-static const uint8_t *s_dit_in;
+static uint8_t *s_rgb;                       // 24 位元解碼結果，記憶體順序 B G R
 
 // CPU 直接讀寫外接記憶體每格要 150 ms 以上，所以用 DMA 分條搬進內部記憶體處理；
 // 兩顆核心各做半張，各有自己的 DMA 與緩衝，搬下一條的同時計算這一條
@@ -101,12 +101,12 @@ static bool IRAM_ATTR dma_done(async_memcpy_handle_t h, async_memcpy_event_t *e,
 
 static bool dither_half(lane_t *n, uint16_t *out, int y0, int y1)
 {
-    bool ok = esp_async_memcpy(n->dma, n->in[0], (void *)(s_dit_in + y0 * DW * 3), IN_BYTES, dma_done, n->rd) == ESP_OK;
+    bool ok = esp_async_memcpy(n->dma, n->in[0], s_rgb + y0 * DW * 3, IN_BYTES, dma_done, n->rd) == ESP_OK;
     int k = 0, writing = 0;
     for (int y = y0; ok && y < y1; y += STRIP, k ^= 1) {
         ok = xSemaphoreTake(n->rd, pdMS_TO_TICKS(100)) == pdTRUE;
         if (ok && y + STRIP < y1)
-            ok = esp_async_memcpy(n->dma, n->in[k ^ 1], (void *)(s_dit_in + (y + STRIP) * DW * 3), IN_BYTES, dma_done, n->rd) == ESP_OK;
+            ok = esp_async_memcpy(n->dma, n->in[k ^ 1], s_rgb + (y + STRIP) * DW * 3, IN_BYTES, dma_done, n->rd) == ESP_OK;
         // 同一塊輸出緩衝要等上次寫完才能再用
         if (ok && writing == 2) {
             ok = xSemaphoreTake(n->wr, pdMS_TO_TICKS(100)) == pdTRUE;
@@ -145,9 +145,8 @@ static void helper_task(void *arg)
     }
 }
 
-static bool dither(uint16_t *out, const uint8_t *in)
+static bool dither(uint16_t *out)
 {
-    s_dit_in = in;
     s_dit_out = out;
     xTaskNotifyGive(s_helper);
     bool ok = dither_half(&s_lane[0], out, 0, DH / 2);
@@ -173,25 +172,8 @@ static bool valid_jpeg(const uint8_t *p, size_t n)
     return jpeg_decoder_get_info(p, n, &i) == ESP_OK && i.width == 1024 && i.height == 600;
 }
 
-static bool decode(size_t len, uint8_t *out)
-{
-    const jpeg_decode_cfg_t dc = {
-        .output_format = JPEG_DECODE_OUT_FORMAT_RGB888,
-        .rgb_order = JPEG_DEC_RGB_ELEMENT_ORDER_BGR,
-        .conv_std = JPEG_YUV_RGB_CONV_STD_BT601,      // 以 16~235 範圍還原，主控台照這個範圍壓縮
-    };
-    uint32_t n = 0;
-    xSemaphoreTake(s_mem, portMAX_DELAY);
-    int64_t t = esp_timer_get_time();
-    esp_err_t r = jpeg_decoder_process(s_dec, &dc, s_buf, len, out, RGB_BYTES, &n);
-    s_dec_us += esp_timer_get_time() - t;
-    xSemaphoreGive(s_mem);
-    if (r != ESP_OK) ESP_LOGW(TAG, "解碼失敗：%s", esp_err_to_name(r));
-    return r == ESP_OK;
-}
-
-// 解好的一格交給顯示端；上一格還沒被取走就等一下，送的一方才不會跑太快（螢幕保護時沒人取，最多等 100 ms）
-static void publish(int w)
+// 收好的一格交給顯示端。上一格還沒解就等一下，送的一方才不會跑太快（螢幕保護時沒人取，最多等 100 ms）
+static void publish(int b, size_t len, bool fast)
 {
     xSemaphoreTake(s_taken, 0);
     xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -199,21 +181,14 @@ static void publish(int w)
     xSemaphoreGive(s_lock);
     if (wait) xSemaphoreTake(s_taken, pdMS_TO_TICKS(100));
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    s_last = w;
+    s_last = b;
+    s_len = len;
+    s_fast = fast;
     s_unread = true;
     xSemaphoreGive(s_lock);
     s_count++;
     s_active = true;
     s_notify();
-}
-
-static int free_rgb(void)
-{
-    int w = 0;
-    xSemaphoreTake(s_lock, portMAX_DELAY);
-    while (w == s_last || w == s_busy) w++;
-    xSemaphoreGive(s_lock);
-    return w;
 }
 
 static void serve(int fd)
@@ -237,24 +212,24 @@ static void serve(int fd)
             s_notify();
             continue;
         }
+        uint8_t *rx = s_buf[s_last ^ 1];         // 只有這個工作會改 s_last
         int64_t t = esp_timer_get_time();
-        if (!recv_all(fd, s_buf, h.len)) return;
+        if (!recv_all(fd, rx, h.len)) return;
         rx_us += esp_timer_get_time() - t;
         if (++got % 300 == 0) {
             int64_t all = esp_timer_get_time() - t0;
             ESP_LOGI(TAG, "300 格 %lld ms，每格接收 %lld ms，顯示 %lu 格，每格解碼 %lu ms、抖色 %lu ms", all / 1000, rx_us / 300000,
-                     (unsigned long)s_shown, (unsigned long)(s_dec_us / 300000),
+                     (unsigned long)s_shown, (unsigned long)(s_shown ? s_dec_us / s_shown / 1000 : 0),
                      (unsigned long)(s_shown ? s_dit_us / s_shown / 1000 : 0));
             rx_us = 0;
             s_shown = s_dec_us = s_dit_us = 0;
             t0 = esp_timer_get_time();
         }
-        if (!valid_jpeg(s_buf, h.len)) {
+        if (!valid_jpeg(rx, h.len)) {
             ESP_LOGW(TAG, "不是 1024×600 的 JPEG，中斷連線");
             return;
         }
-        int w = free_rgb();
-        if (decode(h.len, s_rgb[w])) publish(w);
+        publish(s_last ^ 1, h.len, h.flags & 2);
         frame_ack_t a = { .magic = { 'S', '3', '1', 'A' }, .seq = h.seq };
         if (send(fd, &a, sizeof(a), 0) != sizeof(a)) return;
     }
@@ -292,19 +267,18 @@ esp_err_t pc_screen_start(void (*notify)(void))
 {
     s_notify = notify;
     s_lock = xSemaphoreCreateMutex();
-    s_mem = xSemaphoreCreateMutex();
     s_taken = xSemaphoreCreateBinary();
     s_half_done = xSemaphoreCreateBinary();
-    if (!s_lock || !s_mem || !s_taken || !s_half_done || !lane_init(&s_lane[0]) || !lane_init(&s_lane[1])) return ESP_ERR_NO_MEM;
+    if (!s_lock || !s_taken || !s_half_done || !lane_init(&s_lane[0]) || !lane_init(&s_lane[1])) return ESP_ERR_NO_MEM;
     size_t got = 0;
     jpeg_decode_memory_alloc_cfg_t mc = { .buffer_direction = JPEG_DEC_ALLOC_INPUT_BUFFER };
-    s_buf = jpeg_alloc_decoder_mem(MAX_JPEG, &mc, &got);
-    if (!s_buf || got < MAX_JPEG) return ESP_ERR_NO_MEM;
-    mc.buffer_direction = JPEG_DEC_ALLOC_OUTPUT_BUFFER;
-    for (int i = 0; i < 3; i++) {
-        s_rgb[i] = jpeg_alloc_decoder_mem(RGB_BYTES, &mc, &got);
-        if (!s_rgb[i] || got < RGB_BYTES) return ESP_ERR_NO_MEM;
+    for (int i = 0; i < 2; i++) {
+        s_buf[i] = jpeg_alloc_decoder_mem(MAX_JPEG, &mc, &got);
+        if (!s_buf[i] || got < MAX_JPEG) return ESP_ERR_NO_MEM;
     }
+    mc.buffer_direction = JPEG_DEC_ALLOC_OUTPUT_BUFFER;
+    s_rgb = jpeg_alloc_decoder_mem(RGB_BYTES, &mc, &got);
+    if (!s_rgb || got < RGB_BYTES) return ESP_ERR_NO_MEM;
     if (xTaskCreatePinnedToCore(helper_task, "dither", 3072, NULL, 4, &s_helper, 0) != pdPASS) return ESP_ERR_NO_MEM;
     jpeg_decode_engine_cfg_t ec = { .timeout_ms = 200 };
     esp_err_t r = jpeg_new_decoder_engine(&ec, &s_dec);
@@ -316,23 +290,35 @@ bool pc_screen_active(void) { return s_active; }
 bool pc_screen_idle(void) { return s_idle; }
 uint32_t pc_screen_seq(void) { return s_count; }
 
+// 速度優先直接解到畫面緩衝；畫質優先先解成 24 位元再抖色。
+// 兩步一定要先後做：同時搶外接記憶體，或另外整張搬移，面板都會 underrun（畫面閃動）
 bool pc_screen_decode(uint16_t *out)
 {
+    uint32_t n = 0;
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    int r = s_busy = s_last;
+    const bool fast = s_fast;
+    const jpeg_decode_cfg_t dc = {
+        .output_format = fast ? JPEG_DECODE_OUT_FORMAT_RGB565 : JPEG_DECODE_OUT_FORMAT_RGB888,
+        .rgb_order = JPEG_DEC_RGB_ELEMENT_ORDER_BGR,
+        .conv_std = JPEG_YUV_RGB_CONV_STD_BT601,      // 以 16~235 範圍還原，主控台照這個範圍壓縮
+    };
+    int64_t t = esp_timer_get_time();
+    esp_err_t r = !s_len ? ESP_ERR_INVALID_STATE
+                : fast ? jpeg_decoder_process(s_dec, &dc, s_buf[s_last], s_len, (uint8_t *)out, PC_SCREEN_FB_BYTES, &n)
+                       : jpeg_decoder_process(s_dec, &dc, s_buf[s_last], s_len, s_rgb, RGB_BYTES, &n);
     s_unread = false;
     xSemaphoreGive(s_lock);
-    if (r < 0) return false;
     xSemaphoreGive(s_taken);
-    xSemaphoreTake(s_mem, portMAX_DELAY);
-    int64_t t = esp_timer_get_time();
-    bool ok = dither(out, s_rgb[r]);
-    s_dit_us += esp_timer_get_time() - t;
-    xSemaphoreGive(s_mem);
+    s_dec_us += esp_timer_get_time() - t;
     s_shown++;
-    xSemaphoreTake(s_lock, portMAX_DELAY);
-    s_busy = -1;
-    xSemaphoreGive(s_lock);
+    if (r != ESP_OK) {
+        ESP_LOGW(TAG, "解碼失敗：%s", esp_err_to_name(r));
+        return false;
+    }
+    if (fast) return true;
+    t = esp_timer_get_time();
+    bool ok = dither(out);
+    s_dit_us += esp_timer_get_time() - t;
     if (!ok) ESP_LOGW(TAG, "抖色失敗");
     return ok;
 }
