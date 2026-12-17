@@ -320,8 +320,10 @@ fn close_wow() -> Result<(), String> {
 
 /// 關閉魔獸 → 改 Config.wtf → 原本開著就重新啟動
 fn change_perf(mode: crate::wow_perf::PerfMode, out: &PhoneSendHandle) -> Result<String, String> {
-    use crate::wow_perf::{config_path, write_mode, PerfMode};
+    use crate::wow_perf::{config_path, read_cfg, write_mode, PerfMode};
     let cfg = config_path().ok_or("找不到魔獸的 Config.wtf")?;
+    // 先確認讀得到設定檔，免得白關一次遊戲
+    read_cfg(&cfg).map_err(|e| format!("讀不到 Config.wtf：{e}"))?;
     let was_open = platform::wow_window().is_some();
     if was_open {
         send_msg(out, "正在關閉魔獸以套用設定…");

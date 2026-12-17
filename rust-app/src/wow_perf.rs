@@ -103,6 +103,18 @@ pub fn apply_restore(text: &str, orig: &[(String, Option<String>)]) -> String {
     orig.iter().fold(text.to_owned(), |t, (k, v)| set_cvar(&t, k, v.as_deref()))
 }
 
+/// 讀 Config.wtf：每個位元組對應一個字元（Latin-1），寫回時完全不變。
+/// 魔獸會把中文喇叭名稱截斷寫進去（`Sound_OutputDriverName`），檔案不一定是合法 UTF-8。
+pub fn read_cfg(path: &Path) -> std::io::Result<String> {
+    Ok(std::fs::read(path)?.into_iter().map(char::from).collect())
+}
+
+/// 寫回 [`read_cfg`] 讀到的內容；我們加的設定都是 ASCII
+fn write_cfg(path: &Path, text: &str) -> std::io::Result<()> {
+    let bytes: Result<Vec<u8>, _> = text.chars().map(u8::try_from).collect();
+    std::fs::write(path, bytes.map_err(std::io::Error::other)?)
+}
+
 /// 設定檔裡的 3D 解析度百分比；沒有這一行代表遊戲預設 100
 pub fn scale_pct(text: &str) -> u32 {
     let v = get_cvar(text, "renderScale").and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
@@ -120,7 +132,7 @@ pub fn live_scale_pct() -> u32 {
             return v;
         }
     }
-    let v = config_path().and_then(|p| std::fs::read_to_string(p).ok()).map_or(0, |t| scale_pct(&t));
+    let v = config_path().and_then(|p| read_cfg(&p).ok()).map_or(0, |t| scale_pct(&t));
     *g = Some((Instant::now(), v));
     v
 }
@@ -135,12 +147,12 @@ fn orig_path(cfg: &Path) -> PathBuf {
 
 /// 改設定檔（魔獸必須已關閉）。第一次套用時保存原始值；早先手動備份的 `Config.wtf.bak-fps` 優先當原始值。
 pub fn write_mode(cfg: &Path, mode: PerfMode) -> Result<(), String> {
-    let text = std::fs::read_to_string(cfg).map_err(|e| format!("讀不到 Config.wtf：{e}"))?;
+    let text = read_cfg(cfg).map_err(|e| format!("讀不到 Config.wtf：{e}"))?;
     let orig_file = orig_path(cfg);
     let new_text = match mode {
         PerfMode::Phone(pct) => {
             if !orig_file.is_file() {
-                let source = std::fs::read_to_string(cfg.with_file_name("Config.wtf.bak-fps")).unwrap_or_else(|_| text.clone());
+                let source = read_cfg(&cfg.with_file_name("Config.wtf.bak-fps")).unwrap_or_else(|_| text.clone());
                 std::fs::write(&orig_file, encode_snapshot(&snapshot(&source))).map_err(|e| format!("無法保存原始設定：{e}"))?;
             } else {
                 // 舊版存的快照可能少了後來才加的設定：套用前補記目前的值，還原時才改得回去
@@ -162,7 +174,7 @@ pub fn write_mode(cfg: &Path, mode: PerfMode) -> Result<(), String> {
         }
     };
     let _ = std::fs::copy(cfg, cfg.with_file_name("Config.wtf.esp32-last"));
-    std::fs::write(cfg, new_text).map_err(|e| format!("寫入 Config.wtf 失敗：{e}"))
+    write_cfg(cfg, &new_text).map_err(|e| format!("寫入 Config.wtf 失敗：{e}"))
 }
 
 #[cfg(test)]
@@ -211,8 +223,39 @@ mod tests {
         assert_eq!(PerfMode::parse("phone,67"), Some(PerfMode::Phone(67)));
         assert_eq!(PerfMode::parse("phone,5"), Some(PerfMode::Phone(30)));
         assert_eq!(PerfMode::parse("x"), None);
+        // 魔獸寫入的截斷中文喇叭名稱要原封不動
+        let dir = std::env::temp_dir().join(format!("wow-perf-bytes-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let cfg = dir.join("Config.wtf");
+        let name = b"SET Sound_OutputDriverName \"\x87\xed (3- ESP32)\"\r\n";
+        std::fs::write(&cfg, [name.as_slice(), b"SET renderScale \"0.6\"\r\n"].concat()).unwrap();
+        write_mode(&cfg, PerfMode::Phone(100)).unwrap();
+        let out = std::fs::read(&cfg).unwrap();
+        assert!(out.starts_with(name));
+        assert_eq!(scale_pct(&read_cfg(&cfg).unwrap()), 100);
+        std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(scale_pct("SET renderScale \"0.6\"\n"), 60);
         assert_eq!(scale_pct(&apply_phone("", 100)), 100);
         assert_eq!(scale_pct(""), 100);
+    }
+
+    /// 用真正的 Config.wtf 副本試改（不動原檔）：只有要改的設定不同
+    #[test]
+    #[ignore = "需有魔獸設定檔"]
+    fn real_config_copy() {
+        let real = config_path().expect("找不到 Config.wtf");
+        let dir = std::env::temp_dir().join(format!("wow-perf-real-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let cfg = dir.join("Config.wtf");
+        std::fs::copy(&real, &cfg).unwrap();
+        write_mode(&cfg, PerfMode::Phone(100)).unwrap();
+        let (a, b) = (read_cfg(&real).unwrap(), read_cfg(&cfg).unwrap());
+        assert_eq!(scale_pct(&b), 100);
+        let keep = |t: &str| -> Vec<String> {
+            t.lines().filter(|l| !PHONE_SET.iter().any(|(k, _)| l.contains(&format!("SET {k} ")))).map(str::to_owned).collect()
+        };
+        assert_eq!(keep(&a), keep(&b));
+        println!("原檔 {}% → 副本 {}%，其餘 {} 行不變", scale_pct(&a), scale_pct(&b), keep(&b).len());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
