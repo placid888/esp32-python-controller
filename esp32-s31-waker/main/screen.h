@@ -1,12 +1,12 @@
 #pragma once
-// 7 吋螢幕：狀態頁、螢幕保護（變暗＋時鐘換位置）、關背光。觸碰或指令可喚醒。
+// 7 吋螢幕：狀態頁或電腦副屏、螢幕保護（變暗＋時鐘換位置）、關背光。觸碰或指令可喚醒。
 
 #include <stdbool.h>
 #include <stdint.h>
 #include "esp_err.h"
 #include "esp_http_server.h"
 
-typedef enum { SCREEN_STATUS = 0, SCREEN_SAVER, SCREEN_OFF } screen_mode_t;
+typedef enum { SCREEN_STATUS = 0, SCREEN_SAVER, SCREEN_OFF, SCREEN_PC } screen_mode_t;
 
 typedef struct {
     uint16_t saver_s;   // 幾秒沒碰就進螢幕保護（10~3600，不能停用）

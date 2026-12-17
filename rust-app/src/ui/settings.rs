@@ -1268,6 +1268,34 @@ impl ControllerApp {
 
         ui.add_space(10.0);
 
+        // 卡片：S31 電腦副屏
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("S31 電腦副屏（7 吋 1024×600）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            let mut on = self.side_screen.is_some();
+            if ui
+                .checkbox(&mut on, "把電腦畫面送到 S31")
+                .on_hover_text("有 1024×600 的延伸螢幕就送那一個，沒有就鏡像主螢幕；電腦 5 分鐘沒人操作，S31 會照常進螢幕保護")
+                .changed()
+            {
+                self.side_screen = on.then(crate::side_screen::SideScreen::start);
+                self.save_ui_prefs();
+            }
+            if let Some(s) = &self.side_screen {
+                let st = s.status();
+                let (mark, col) = if st.connected { ("●", Palette::GREEN) } else { ("○", Palette::GOLD) };
+                ui.label(RichText::new(format!("{mark} {}", st.text)).size(12.0).color(col));
+                ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+            }
+        });
+
+        ui.add_space(10.0);
+
         // 卡片 2：LCD 顯示測試與 Wi-Fi 設定推送
         card_frame().show(ui, |ui| {
             ui.label(

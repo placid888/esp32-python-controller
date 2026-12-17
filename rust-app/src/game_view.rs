@@ -263,6 +263,9 @@ fn to_rgb(bgra: &[u8]) -> Vec<u8> {
     out
 }
 
+/// 縮圖分給幾條執行緒
+const SCALE_THREADS: usize = 4;
+
 /// 等比例縮到寬度不超過 max_w（每個目標點取來源區塊平均，畫面文字比較不會糊成雜訊）
 pub fn downscale(bgra: &[u8], w: i32, h: i32, max_w: i32) -> (i32, i32, Vec<u8>) {
     if w <= max_w {
@@ -279,14 +282,28 @@ pub fn downscale(bgra: &[u8], w: i32, h: i32, max_w: i32) -> (i32, i32, Vec<u8>)
         })
         .collect();
     let mut out = vec![0u8; nw * nh * 3];
+    let rows_each = nh.div_ceil(SCALE_THREADS);
+    std::thread::scope(|sc| {
+        for (i, part) in out.chunks_mut(rows_each * nw * 3).enumerate() {
+            let cols = &cols;
+            sc.spawn(move || scale_rows(bgra, w, h, nh, cols, i * rows_each, part));
+        }
+    });
+    (nw as i32, nh as i32, out)
+}
+
+/// 算出從第 first 列開始、填滿 out 的目標列
+fn scale_rows(bgra: &[u8], w: usize, h: usize, nh: usize, cols: &[(usize, usize)], first: usize, out: &mut [u8]) {
+    let nw = cols.len();
     let mut acc = vec![[0u32; 3]; nw];
-    for oy in 0..nh {
+    for (k, o) in out.chunks_mut(nw * 3).enumerate() {
+        let oy = first + k;
         let y0 = oy * h / nh;
         let y1 = ((oy + 1) * h / nh).max(y0 + 1).min(h);
         acc.iter_mut().for_each(|a| *a = [0; 3]);
         for y in y0..y1 {
             let row = &bgra[y * w * 4..(y + 1) * w * 4];
-            for (a, &(x0, x1)) in acc.iter_mut().zip(&cols) {
+            for (a, &(x0, x1)) in acc.iter_mut().zip(cols) {
                 for px in row[x0 * 4..x1 * 4].chunks_exact(4) {
                     a[0] += px[2] as u32;
                     a[1] += px[1] as u32;
@@ -295,15 +312,13 @@ pub fn downscale(bgra: &[u8], w: i32, h: i32, max_w: i32) -> (i32, i32, Vec<u8>)
             }
         }
         let rows = (y1 - y0) as u32;
-        let o = &mut out[oy * nw * 3..(oy + 1) * nw * 3];
-        for ((a, &(x0, x1)), dst) in acc.iter().zip(&cols).zip(o.chunks_exact_mut(3)) {
+        for ((a, &(x0, x1)), dst) in acc.iter().zip(cols).zip(o.chunks_exact_mut(3)) {
             let n = rows * (x1 - x0) as u32;
             dst[0] = (a[0] / n) as u8;
             dst[1] = (a[1] / n) as u8;
             dst[2] = (a[2] / n) as u8;
         }
     }
-    (nw as i32, nh as i32, out)
 }
 
 fn encode_jpeg(rgb: &[u8], w: i32, h: i32, quality: u8) -> Option<Vec<u8>> {

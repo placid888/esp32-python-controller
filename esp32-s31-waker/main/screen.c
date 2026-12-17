@@ -16,6 +16,7 @@
 #include "esp_random.h"
 #include "esp_timer.h"
 #include "nvs.h"
+#include "pc_screen.h"
 #include "ui_font.h"
 
 #define W 1024
@@ -37,8 +38,12 @@ static const char *TAG = "screen";
 static const screen_cfg_t CFG_DEFAULT = { .saver_s = 60, .off_s = 600, .bright = 70, .dim = 12 };
 
 static esp_lcd_panel_handle_t s_panel;
-static uint16_t *s_fb[2];
-static int s_back;                       // 下一張要畫的緩衝
+#define NFB 3
+static uint16_t *s_fb[NFB];
+static int s_back;                       // 下一張要畫的緩衝，前一張就是目前顯示的
+static uint32_t s_vs_at[2];              // 上次、再上一次換頁時的垂直同步計數
+static volatile uint32_t s_vs;
+static TaskHandle_t s_ui;
 static SemaphoreHandle_t s_fb_lock;      // 畫面內容：換頁與截圖互斥
 static SemaphoreHandle_t s_vsync;
 static i2c_master_dev_handle_t s_touch;
@@ -129,18 +134,25 @@ static int text(uint16_t *fb, const ui_font_t *f, int x, int y, const char *s, u
 static bool on_vsync(esp_lcd_panel_handle_t p, const esp_lcd_rgb_panel_event_data_t *e, void *ctx)
 {
     BaseType_t hp = pdFALSE;
+    s_vs++;
     xSemaphoreGiveFromISR(s_vsync, &hp);
     return hp == pdTRUE;
 }
 
-// 換上剛畫好的緩衝；等兩次垂直同步，確定舊的那張已經沒在掃描
+// 取得可以畫的緩衝（三張輪流）。這張是在「再上一次」換頁時被換下的，
+// 那之後過了兩次垂直同步就確定沒在掃描
+static uint16_t *back_fb(void)
+{
+    while (s_vs - s_vs_at[1] < 2 && xSemaphoreTake(s_vsync, pdMS_TO_TICKS(60)) == pdTRUE) {}
+    return s_fb[s_back];
+}
+
 static void present(void)
 {
     esp_lcd_panel_draw_bitmap(s_panel, 0, 0, W, H, s_fb[s_back]);
-    s_back ^= 1;
-    xSemaphoreTake(s_vsync, 0);
-    xSemaphoreTake(s_vsync, pdMS_TO_TICKS(60));
-    xSemaphoreTake(s_vsync, pdMS_TO_TICKS(60));
+    s_vs_at[1] = s_vs_at[0];
+    s_vs_at[0] = s_vs;
+    s_back = (s_back + 1) % NFB;
 }
 
 // ---------- 背光 ----------
@@ -267,6 +279,7 @@ static void ui_task(void *arg)
     int64_t last_input = esp_timer_get_time(), moved = 0;
     int sx = 0, sy = 0;
     bool force = true;
+    uint32_t pc_seq = 0;
     struct { screen_info_t in; char hm[8]; char date[40]; char notice[64]; } shown = { 0 }, cur;
 
     for (;;) {
@@ -278,7 +291,8 @@ static void ui_task(void *arg)
         portEXIT_CRITICAL(&s_mux);
 
         bool t = touched();
-        if (t) last_input = now;
+        bool pc = pc_screen_active();
+        if (t || (pc && !pc_screen_idle())) last_input = now;
 
         // 決定模式：只由「多久沒操作」算出來，指令則是把時間撥到對應的位置
         if (req == SCREEN_STATUS) last_input = now;
@@ -287,12 +301,12 @@ static void ui_task(void *arg)
         int64_t idle = (now - last_input) / 1000000;
         screen_mode_t want = req == SCREEN_OFF || (c.off_s && idle >= c.off_s) ? SCREEN_OFF
                            : s_mode == SCREEN_OFF && !c.off_s && idle >= 86400 ? SCREEN_OFF
-                           : idle >= c.saver_s ? SCREEN_SAVER : SCREEN_STATUS;
+                           : idle >= c.saver_s ? SCREEN_SAVER : pc ? SCREEN_PC : SCREEN_STATUS;
 
         if (want != s_mode) {
-            bl_fade(0, want == SCREEN_STATUS ? 0 : 400);
-            ESP_LOGI(TAG, "螢幕：%s → %s", s_mode == SCREEN_STATUS ? "狀態頁" : s_mode == SCREEN_SAVER ? "螢幕保護" : "關背光",
-                     want == SCREEN_STATUS ? "狀態頁" : want == SCREEN_SAVER ? "螢幕保護" : "關背光");
+            static const char *NAME[] = { "狀態頁", "螢幕保護", "關背光", "電腦副屏" };
+            bl_fade(0, want == SCREEN_STATUS || want == SCREEN_PC ? 0 : 400);
+            ESP_LOGI(TAG, "螢幕：%s → %s", NAME[s_mode], NAME[want]);
             s_mode = want;
             force = true;
             moved = 0;
@@ -305,10 +319,19 @@ static void ui_task(void *arg)
         if (now < s_notice_until) memcpy(cur.notice, s_notice, sizeof(cur.notice));
         portEXIT_CRITICAL(&s_mux);
 
-        if (s_mode == SCREEN_STATUS) {
+        if (s_mode == SCREEN_PC) {
+            uint32_t seq = pc_screen_seq();
+            if (force || seq != pc_seq) {
+                xSemaphoreTake(s_fb_lock, portMAX_DELAY);
+                if (pc_screen_decode(back_fb())) present();
+                xSemaphoreGive(s_fb_lock);
+                pc_seq = seq;
+            }
+            if (s_bl_now != c.bright * 10) bl_fade(c.bright * 10, 150);
+        } else if (s_mode == SCREEN_STATUS) {
             if (force || memcmp(&cur, &shown, sizeof(cur)) != 0) {
                 xSemaphoreTake(s_fb_lock, portMAX_DELAY);
-                draw_status(s_fb[s_back], &cur.in, cur.hm, cur.date, cur.notice);
+                draw_status(back_fb(), &cur.in, cur.hm, cur.date, cur.notice);
                 present();
                 xSemaphoreGive(s_fb_lock);
             }
@@ -324,21 +347,26 @@ static void ui_task(void *arg)
                     ESP_LOGI(TAG, "時鐘移到 (%d, %d)", sx, sy);
                 }
                 xSemaphoreTake(s_fb_lock, portMAX_DELAY);
-                draw_saver(s_fb[s_back], &cur.in, cur.hm, cur.date, sx, sy);
+                draw_saver(back_fb(), &cur.in, cur.hm, cur.date, sx, sy);
                 present();
                 xSemaphoreGive(s_fb_lock);
             }
             if (s_bl_now != c.dim * 10) bl_fade(c.dim * 10, 500);
         } else if (force) {
             xSemaphoreTake(s_fb_lock, portMAX_DELAY);
-            fill(s_fb[s_back], 0, 0, W, H, 0);
+            fill(back_fb(), 0, 0, W, H, 0);
             present();
             xSemaphoreGive(s_fb_lock);
         }
         shown = cur;
         force = false;
-        vTaskDelay(pdMS_TO_TICKS(40));
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(40));    // 電腦有新畫面時立刻醒來
     }
+}
+
+static void ui_wake(void)
+{
+    if (s_ui) xTaskNotifyGive(s_ui);
 }
 
 // ---------- 設定與對外介面 ----------
@@ -399,7 +427,8 @@ screen_mode_t screen_mode(void) { return s_mode; }
 
 const char *screen_mode_name(void)
 {
-    return s_mode == SCREEN_STATUS ? "status" : s_mode == SCREEN_SAVER ? "saver" : "off";
+    static const char *N[] = { "status", "saver", "off", "pc" };
+    return N[s_mode];
 }
 
 void screen_show(screen_mode_t m)
@@ -429,7 +458,7 @@ esp_err_t screen_bmp_handler(httpd_req_t *req)
     char *p = heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
     if (!p) return httpd_resp_send_500(req);
     xSemaphoreTake(s_fb_lock, portMAX_DELAY);
-    memcpy(p, s_fb[s_back ^ 1], W * H * 2);
+    memcpy(p, s_fb[(s_back + NFB - 1) % NFB], W * H * 2);
     xSemaphoreGive(s_fb_lock);
     esp_err_t r = httpd_resp_send_chunk(req, (char *)head, sizeof(head));
     for (int off = 0; r == ESP_OK && off < W * H * 2; off += 8192) {
@@ -466,12 +495,17 @@ esp_err_t screen_start(screen_info_fn info)
         .data_width = 16,
         .in_color_format = LCD_COLOR_FMT_RGB565,
         .out_color_format = LCD_COLOR_FMT_RGB565,
-        .num_fbs = 2,
+        .num_fbs = NFB,
         .dma_burst_size = 64,
         .hsync_gpio_num = 44, .vsync_gpio_num = 45, .de_gpio_num = 43, .pclk_gpio_num = 40, .disp_gpio_num = -1,
         .data_gpio_nums = { 36, 37, 38, 39, 46, 7, 35, 48, 49, 50, 51, 4, 5, 0, 1, 6 },
         .flags.fb_in_psram = true,
     };
+    for (int i = 0; i < NFB; i++) {
+        s_fb[i] = heap_caps_aligned_calloc(128, 1, PC_SCREEN_FB_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+        if (!s_fb[i]) return ESP_ERR_NO_MEM;
+        pc.user_fbs[i] = s_fb[i];
+    }
     s_vsync = xSemaphoreCreateBinary();
     r = esp_lcd_new_rgb_panel(&pc, &s_panel);
     if (r != ESP_OK) return r;
@@ -480,11 +514,12 @@ esp_err_t screen_start(screen_info_fn info)
     esp_lcd_panel_reset(s_panel);
     r = esp_lcd_panel_init(s_panel);
     if (r != ESP_OK) return r;
-    r = esp_lcd_rgb_panel_get_frame_buffer(s_panel, 2, (void **)&s_fb[0], (void **)&s_fb[1]);
-    if (r != ESP_OK) return r;
     s_back = 1;
     s_fb_lock = xSemaphoreCreateMutex();
 
     if (!touch_init()) ESP_LOGW(TAG, "找不到觸控晶片，只能用指令喚醒螢幕");
-    return xTaskCreatePinnedToCore(ui_task, "ui", 6144, NULL, 4, NULL, 1) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
+    if (xTaskCreatePinnedToCore(ui_task, "ui", 6144, NULL, 4, &s_ui, 1) != pdPASS) return ESP_ERR_NO_MEM;
+    r = pc_screen_start(ui_wake);
+    if (r != ESP_OK) ESP_LOGE(TAG, "電腦副屏無法使用：%s", esp_err_to_name(r));
+    return ESP_OK;
 }

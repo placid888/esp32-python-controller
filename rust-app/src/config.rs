@@ -1528,6 +1528,8 @@ pub struct RustUiPrefs {
     pub cyd_phone_control: bool,
     /// 啟動主控台時自動初始化 ESP32 UDP（實機模式）
     pub auto_udp: bool,
+    /// 把電腦畫面送到 S31 的 7 吋螢幕
+    pub side_screen: bool,
 }
 
 impl Default for RustUiPrefs {
@@ -1557,6 +1559,7 @@ impl Default for RustUiPrefs {
             cyd_phones: Vec::new(),
             cyd_phone_control: true,
             auto_udp: false,
+            side_screen: false,
         }
     }
 }
@@ -1608,6 +1611,7 @@ impl RustUiPrefs {
             cyd_phones: self.cyd_phones.iter().take(8).map(|p| p.normalized()).collect(),
             cyd_phone_control: self.cyd_phone_control,
             auto_udp: self.auto_udp,
+            side_screen: self.side_screen,
         }
     }
 }
@@ -1711,6 +1715,7 @@ mod tests {
             }],
             cyd_phone_control: false,
             auto_udp: true,
+            side_screen: true,
         };
         save_rust_ui_prefs_to(&path, &prefs).unwrap();
         let loaded = load_rust_ui_prefs_from(&path);
@@ -1735,6 +1740,7 @@ mod tests {
         assert!(loaded.cyd_multi);
         assert!(!loaded.cyd_phone_control);
         assert!(loaded.auto_udp);
+        assert!(loaded.side_screen);
         assert_eq!(loaded.cyd_phones.len(), 1);
         assert_eq!(loaded.cyd_phones[0].pair, "123456");
         let _ = std::fs::remove_dir_all(&dir);

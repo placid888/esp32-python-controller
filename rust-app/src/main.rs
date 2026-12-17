@@ -18,6 +18,7 @@ mod class_presets;
 mod class_logic;
 mod class_logic_ui;
 mod game_bindings;
+mod side_screen;
 mod skill_calc;
 mod talent_guide;
 mod talent_guide_ui;
@@ -467,6 +468,8 @@ struct ControllerApp {
     cyd_phones_dirty: bool,
     cyd_phone_control: bool,
     auto_udp: bool,
+    /// S31 副屏：有值表示開著
+    side_screen: Option<side_screen::SideScreen>,
     auto_udp_done: bool,
     /// 手機遙控的最新結果訊息與流水號（推送給手機顯示）
     phone_ctl_msg: String,
@@ -735,6 +738,7 @@ impl ControllerApp {
             cyd_phones_dirty: true,
             cyd_phone_control: ui_prefs.cyd_phone_control,
             auto_udp: ui_prefs.auto_udp,
+            side_screen: ui_prefs.side_screen.then(side_screen::SideScreen::start),
             auto_udp_done: false,
             phone_ctl_msg: String::new(),
             phone_ctl_msg_id: 0,
@@ -2181,6 +2185,7 @@ impl ControllerApp {
             cyd_phones: self.cyd_phones.clone(),
             cyd_phone_control: self.cyd_phone_control,
             auto_udp: self.auto_udp,
+            side_screen: self.side_screen.is_some(),
         };
         if let Err(err) = config::save_rust_ui_prefs(&prefs) {
             self.push_log(format!("[偏好設定警告] 無法儲存 rust_ui_prefs.json：{}", err));
