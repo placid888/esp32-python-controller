@@ -638,6 +638,7 @@ impl ControllerApp {
                 self.audio_current_default_id = Some(target.id.clone());
                 self.fishing_hint = format!("✅ 已切換 Windows 預設音訊至：{}", target.label);
                 self.push_log(format!("[音訊切換] {}", self.fishing_hint));
+                self.unbind_wow_speaker();
             }
             Err(err) => {
                 self.fishing_hint = format!("❌ 切換音訊失敗：{}", err);

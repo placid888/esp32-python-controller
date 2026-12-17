@@ -1846,6 +1846,40 @@ impl ControllerApp {
         payload.to_owned()
     }
 
+    /// 背景送遊戲音效快捷鍵（要等待，不能卡住介面）；開釣與停釣接得很近時，舊的那次自動作廢
+    fn send_game_sound_keys(&mut self, start: bool) {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static TURN: AtomicU32 = AtomicU32::new(0);
+        if !self.fishing_cfg.sync_game_sound || !self.transport.is_open() {
+            return;
+        }
+        let keys = fishing::game_sound_keys(start, &self.fishing_cfg.normalized().game_sound_hotkey);
+        let sink = self.transport.command_sink();
+        let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
+        let _ = std::thread::Builder::new().name("fish-game-sound".to_owned()).spawn(move || {
+            for (wait_ms, key) in keys {
+                std::thread::sleep(Duration::from_millis(wait_ms));
+                if TURN.load(Ordering::SeqCst) != turn {
+                    return;
+                }
+                let _ = sink.send(&json!({ "action": "tap", "key": key }), "釣魚遊戲音效");
+            }
+        });
+    }
+
+    /// 魔獸若被 Windows 綁在固定喇叭，改回「預設」，聲音才會跟著切到 ESP32（停止後也跟著切回）
+    pub(crate) fn unbind_wow_speaker(&mut self) {
+        match audio_switcher::unbind_wow_output() {
+            Ok(true) => self.push_log("[釣魚音訊] 魔獸原本綁定固定喇叭，已改成跟隨 Windows 預設。"),
+            Ok(false) => {}
+            Err(e) => {
+                self.push_log(format!("[釣魚音訊錯誤] {}", e));
+                let t = format!("魔獸的聲音可能沒有送到 ESP32：{e}");
+                self.cyd_client.phones.send_handle().send(json!({"cmd": "rcmsg", "t": t}).to_string());
+            }
+        }
+    }
+
     /// 處理 ESP32 釣魚啟動／停止邊緣事件：依設定自動切換 Windows 喇叭與遊戲音效熱鍵
     fn handle_fishing_transition(&mut self, tr: FishingTransition) {
         match tr {
@@ -1872,18 +1906,21 @@ impl ControllerApp {
                                 self.push_log(format!("[釣魚自動音訊錯誤] 切換失敗：{}", err));
                             }
                         }
+                        self.unbind_wow_speaker();
                     }
                 }
-                if self.fishing_cfg.sync_game_sound && self.transport.is_open() {
-                    let hk = self.fishing_cfg.normalized().game_sound_hotkey;
-                    let _ = self
-                        .transport
-                        .send_command(&json!({ "action": "tap", "key": hk }), "Fishing.sound_on");
-                }
+                self.send_game_sound_keys(true);
             }
             FishingTransition::Stop => {
                 if self.fishing_cfg.boot_auto_audio {
-                    if let Some(prev_id) = self.audio_prev_default_id.clone() {
+                    // 主控台重開過就不記得原本的喇叭：改用第一個非 ESP32 的裝置
+                    self.audio_devices = list_active_playback_devices();
+                    let target = audio_switcher::restore_target(
+                        &self.audio_devices,
+                        self.audio_prev_default_id.as_deref(),
+                        get_default_playback_id().as_deref(),
+                    );
+                    if let Some(prev_id) = target {
                         match set_default_playback_id(&prev_id) {
                             Ok(()) => {
                                 self.audio_current_default_id = Some(prev_id.clone());
@@ -1899,12 +1936,8 @@ impl ControllerApp {
                         }
                     }
                 }
-                if self.fishing_cfg.sync_game_sound && self.transport.is_open() {
-                    let hk = self.fishing_cfg.normalized().game_sound_hotkey;
-                    let _ = self
-                        .transport
-                        .send_command(&json!({ "action": "tap", "key": hk }), "Fishing.sound_off");
-                }
+                // 先還原 Windows 預設喇叭，再讓魔獸重新認喇叭
+                self.send_game_sound_keys(false);
             }
         }
     }

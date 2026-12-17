@@ -550,6 +550,22 @@ pub fn append_fishing_csv(tel: &FishingTelemetry, event: &str) -> Result<(), Str
     append_fishing_csv_to(&path, tel, event)
 }
 
+/// 開釣／停釣時要送的遊戲音效快捷鍵：(送出前等待毫秒, 按鍵)。
+///
+/// 魔獸只在啟動時或重啟音效系統時才認喇叭，所以要靠插件快捷鍵切換。預設鍵是一組：F10 開、F12 還原；
+/// 插件記得自己「已開啟」時會忽略 F10，因此開釣先送一次 F12 再送 F10。自訂鍵視為單一切換鍵。
+/// 開釣先等一下，避開韌體剛開始時的拋竿鍵。
+pub fn game_sound_keys(start: bool, hotkey: &str) -> Vec<(u64, String)> {
+    const ON: &str = "ctrl+shift+f10";
+    const OFF: &str = "ctrl+shift+f12";
+    match (start, hotkey == ON) {
+        (true, true) => vec![(1200, OFF.to_owned()), (600, ON.to_owned())],
+        (true, false) => vec![(1200, hotkey.to_owned())],
+        (false, true) => vec![(300, OFF.to_owned())],
+        (false, false) => vec![(300, hotkey.to_owned())],
+    }
+}
+
 /// 開始釣魚：`confirm` 代表手機已按兩次確認，韌體沒看到它會拒絕（防誤觸）
 pub fn cmd_fish_start_confirmed() -> Value {
     json!({ "action": "fish_start", "confirm": "phone" })
@@ -624,6 +640,17 @@ pub const FISHING_MACROS: [(&str, &str); 5] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn game_sound_stop_restores_and_start_recovers() {
+        let keys = |s, k| game_sound_keys(s, k).into_iter().map(|(_, k)| k).collect::<Vec<_>>();
+        // 停釣要送還原鍵，不是再送一次開啟鍵
+        assert_eq!(keys(false, "ctrl+shift+f10"), ["ctrl+shift+f12"]);
+        assert_eq!(keys(true, "ctrl+shift+f10"), ["ctrl+shift+f12", "ctrl+shift+f10"]);
+        // 自訂的單一切換鍵：開與關都只按一次
+        assert_eq!(keys(true, "alt+f9"), ["alt+f9"]);
+        assert_eq!(keys(false, "alt+f9"), ["alt+f9"]);
+    }
 
     #[test]
     fn telemetry_parses_fish_reply_tracks_waveform_and_detects_transitions() {

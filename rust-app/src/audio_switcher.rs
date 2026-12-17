@@ -35,6 +35,15 @@ pub fn set_default_playback_id(device_id: &str) -> Result<(), String> {
     platform::set_default_playback_id(device_id)
 }
 
+/// 魔獸在 Windows「音量混音程式」若被綁到固定喇叭，就不會跟著預設裝置切換。
+/// 有綁定就解除（改回「預設」）並回傳 true；沒綁定或魔獸沒開回傳 false。
+pub fn unbind_wow_output() -> Result<bool, String> {
+    match platform::wow_pid() {
+        Some(pid) => platform::unbind_app_output(pid),
+        None => Ok(false),
+    }
+}
+
 /// 尋找目前啟用中的 ESP32 Fishing Speaker 音訊裝置
 pub fn find_esp32_speaker(devices: &[AudioDevice]) -> Option<&AudioDevice> {
     devices.iter().find(|d| is_esp32_speaker_label(&d.label))
@@ -319,6 +328,100 @@ mod platform {
             }
         }
     }
+
+    pub fn wow_pid() -> Option<u32> {
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+        let hwnd = crate::wgc::wow_hwnd()?;
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+        (pid != 0).then_some(pid)
+    }
+
+    /// 各 Windows 版本的 IAudioPolicyConfigFactory（「音量混音程式」用的同一個介面；新版在前）
+    const IID_AUDIO_POLICY_FACTORY: [GUID; 2] = [
+        GUID::from_u128(0xAB3D4648_E242_459F_B02F_541C70306324),
+        GUID::from_u128(0x2A59116D_6C4F_45E0_A74F_707E3FEF9258),
+    ];
+    const SLOT_SET_APP_ENDPOINT: usize = 25;
+    const SLOT_GET_APP_ENDPOINT: usize = 26;
+
+    /// 取得音量混音程式的介面，用完自動釋放
+    struct AppPolicy(*mut c_void);
+
+    impl AppPolicy {
+        fn open() -> Result<Self, String> {
+            use windows::core::{IUnknown, Interface, HSTRING};
+            use windows::Win32::System::WinRT::RoGetActivationFactory;
+            unsafe {
+                let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+                let unk: IUnknown = RoGetActivationFactory(&HSTRING::from("Windows.Media.Internal.AudioPolicyConfig"))
+                    .map_err(|e| format!("無法開啟音量混音設定：{e}"))?;
+                for iid in &IID_AUDIO_POLICY_FACTORY {
+                    let mut out: *mut c_void = std::ptr::null_mut();
+                    if unk.query(iid, &mut out).is_ok() && !out.is_null() {
+                        return Ok(Self(out));
+                    }
+                }
+            }
+            Err("這版 Windows 不支援由程式改魔獸的輸出裝置".to_owned())
+        }
+
+        unsafe fn slot(&self, i: usize) -> *const c_void {
+            *(*(self.0 as *const *const *const c_void)).add(i)
+        }
+
+        /// 這個程式綁定的輸出裝置；沒綁定回傳空字串
+        fn get(&self, pid: u32, role: u32) -> Result<String, String> {
+            use windows::core::HSTRING;
+            let mut id = HSTRING::new();
+            let hr = unsafe {
+                let f: extern "system" fn(*mut c_void, u32, u32, u32, *mut HSTRING) -> i32 =
+                    std::mem::transmute(self.slot(SLOT_GET_APP_ENDPOINT));
+                f(self.0, pid, E_RENDER, role, &mut id)
+            };
+            if hr < 0 {
+                return Err(format!("讀不到魔獸的輸出裝置（0x{:08X}）", hr as u32));
+            }
+            Ok(id.to_string_lossy())
+        }
+
+        /// 改回「預設」
+        fn clear(&self, pid: u32, role: u32) -> Result<(), String> {
+            let hr = unsafe {
+                let f: extern "system" fn(*mut c_void, u32, u32, u32, *mut c_void) -> i32 =
+                    std::mem::transmute(self.slot(SLOT_SET_APP_ENDPOINT));
+                f(self.0, pid, E_RENDER, role, std::ptr::null_mut())
+            };
+            if hr < 0 {
+                return Err(format!("改不了魔獸的輸出裝置（0x{:08X}）", hr as u32));
+            }
+            Ok(())
+        }
+    }
+
+    impl Drop for AppPolicy {
+        fn drop(&mut self) {
+            unsafe { com_release(self.0) };
+        }
+    }
+
+    #[cfg(test)]
+    pub fn app_output_bindings(pid: u32) -> Result<Vec<String>, String> {
+        let p = AppPolicy::open()?;
+        [E_CONSOLE, E_MULTIMEDIA].iter().map(|r| p.get(pid, *r)).collect()
+    }
+
+    pub fn unbind_app_output(pid: u32) -> Result<bool, String> {
+        let p = AppPolicy::open()?;
+        let mut changed = false;
+        for role in [E_CONSOLE, E_MULTIMEDIA] {
+            if !p.get(pid, role)?.is_empty() {
+                p.clear(pid, role)?;
+                changed = true;
+            }
+        }
+        Ok(changed)
+    }
 }
 
 #[cfg(not(windows))]
@@ -332,6 +435,12 @@ mod platform {
     }
     pub fn set_default_playback_id(_device_id: &str) -> Result<(), String> {
         Err("音訊切換目前僅支援 Windows 平台".to_owned())
+    }
+    pub fn wow_pid() -> Option<u32> {
+        None
+    }
+    pub fn unbind_app_output(_pid: u32) -> Result<bool, String> {
+        Ok(false)
     }
 }
 
@@ -351,6 +460,45 @@ mod tests {
     }
 
     use super::*;
+
+    /// 只讀：印出魔獸目前綁定的輸出裝置
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "讀真實的 Windows 音訊設定"]
+    fn app_binding_probe() {
+        let pid = platform::wow_pid().expect("魔獸沒開");
+        println!("self={:?}", platform::app_output_bindings(std::process::id()));
+        println!("wow={:?}", platform::app_output_bindings(pid).unwrap());
+    }
+
+    /// 會真的解除魔獸的喇叭綁定
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "會改 Windows 音訊設定，需開著魔獸"]
+    fn unbind_wow_live() {
+        println!("changed={:?}", unbind_wow_output());
+        let pid = platform::wow_pid().expect("魔獸沒開");
+        assert!(platform::app_output_bindings(pid).unwrap().iter().all(|s| s.is_empty()));
+    }
+
+    /// 先切到電腦喇叭、再切到 ESP32 停 8 秒後還原，期間用 fish_status 看有沒有收到聲音
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "會暫時切換 Windows 預設喇叭"]
+    fn switch_to_esp32_and_back_live() {
+        let prev = get_default_playback_id().expect("沒有預設喇叭");
+        let devs = list_active_playback_devices();
+        let esp = find_esp32_speaker(&devs).expect("沒有 ESP32 喇叭").id.clone();
+        println!("before={}", label_for_id(&devs, &prev));
+        // 一定要真的「換」過裝置，執行中的程式才會收到通知
+        let other = devs.iter().find(|d| !is_esp32_speaker_label(&d.label)).expect("沒有電腦喇叭").id.clone();
+        set_default_playback_id(&other).unwrap();
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        set_default_playback_id(&esp).unwrap();
+        std::thread::sleep(std::time::Duration::from_secs(8));
+        set_default_playback_id(&prev).unwrap();
+        println!("after={}", label_for_id(&devs, &get_default_playback_id().unwrap()));
+    }
 
     #[test]
     fn finds_esp32_fishing_speaker_case_insensitively() {
