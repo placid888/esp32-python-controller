@@ -319,7 +319,7 @@ private fun EspHostDialog(esp: String, waker: String, onDone: (Pair<String, Stri
                     singleLine = true,
                     isError = !ok(a),
                     label = { Text("主按鍵器 IP") },
-                    placeholder = { Text("192.168.31.118") },
+                    placeholder = { Text("192.168.1.50") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )

@@ -114,7 +114,7 @@ class ProtocolTest {
 
     @Test
     fun espWakeHelpers() {
-        assertEquals("192.168.31.118", EspWake.hostOf("192.168.31.118:8888"))
+        assertEquals("192.168.1.50", EspWake.hostOf("192.168.1.50:8888"))
         assertEquals("10.0.0.5", EspWake.hostOf(" 10.0.0.5 "))
         assertEquals(null, EspWake.hostOf(""))
         assertEquals(null, EspWake.hostOf("0.0.0.0"))
