@@ -192,15 +192,47 @@ static bool touch_init(void)
     return false;
 }
 
-static bool touched(void)
+static volatile bool s_touch_now;        // 手指正按著
+static volatile bool s_touch_seen;       // 上次主迴圈之後有按過（很快的一下也不漏）
+static void ui_wake(void);
+
+// 每 10 ms 讀一次第一根手指。副屏顯示中按下才送給電腦；其他頁面按下只用來喚醒，放開前都不送
+static void touch_task(void *arg)
 {
-    if (!s_touch) return false;
-    const uint8_t reg[2] = { 0x81, 0x4E };
-    uint8_t st = 0;
-    if (i2c_master_transmit_receive(s_touch, reg, 2, &st, 1, 20) != ESP_OK || !(st & 0x80)) return false;
-    const uint8_t clr[3] = { 0x81, 0x4E, 0 };
-    i2c_master_transmit(s_touch, clr, 3, 20);
-    return (st & 0x0F) > 0;
+    const uint8_t reg[2] = { 0x81, 0x4E }, clr[3] = { 0x81, 0x4E, 0 };
+    bool down = false, to_pc = false;
+    int x = 0, y = 0;
+    int64_t seen = 0;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+        uint8_t d[6];                    // 狀態、編號、X 低高、Y 低高
+        int64_t now = esp_timer_get_time();
+        bool fresh = i2c_master_transmit_receive(s_touch, reg, 2, d, sizeof(d), 20) == ESP_OK && (d[0] & 0x80);
+        bool press = down;
+        int nx = x, ny = y;
+        if (fresh) {
+            i2c_master_transmit(s_touch, clr, 3, 20);
+            seen = now;
+            press = (d[0] & 0x0F) > 0;
+            if (press) {
+                nx = d[2] | d[3] << 8;
+                ny = d[4] | d[5] << 8;
+                nx = nx >= W ? W - 1 : nx;
+                ny = ny >= H ? H - 1 : ny;
+            }
+        } else if (down && now - seen > 200000) {
+            press = false;               // 按著時晶片會一直回報，沒消息就當作放開
+        }
+        if (press && !down) {
+            to_pc = s_mode == SCREEN_PC;
+            s_touch_seen = true;
+        }
+        if (to_pc && (press != down || (press && (nx != x || ny != y)))) pc_screen_touch(nx, ny, press);
+        if (press != down) ui_wake();
+        x = nx;
+        y = ny;
+        down = s_touch_now = press;
+    }
 }
 
 // ---------- 頁面 ----------
@@ -285,7 +317,8 @@ static void ui_task(void *arg)
         s_request = -1;
         portEXIT_CRITICAL(&s_mux);
 
-        bool t = touched();
+        bool t = s_touch_now || s_touch_seen;
+        s_touch_seen = false;
         bool pc = pc_screen_active();
         if (t || (pc && !pc_screen_idle())) last_input = now;
 
@@ -514,9 +547,11 @@ esp_err_t screen_start(screen_info_fn info)
     s_back = 1;
     s_fb_lock = xSemaphoreCreateMutex();
 
-    if (!touch_init()) ESP_LOGW(TAG, "找不到觸控晶片，只能用指令喚醒螢幕");
+    bool has_touch = touch_init();
+    if (!has_touch) ESP_LOGW(TAG, "找不到觸控晶片，只能用指令喚醒螢幕");
     if (xTaskCreatePinnedToCore(ui_task, "ui", 6144, NULL, 19, &s_ui, 1) != pdPASS) return ESP_ERR_NO_MEM;
     r = pc_screen_start(ui_wake);
+    if (has_touch && xTaskCreatePinnedToCore(touch_task, "touch", 3072, NULL, 6, NULL, 0) != pdPASS) return ESP_ERR_NO_MEM;
     if (r != ESP_OK) ESP_LOGE(TAG, "電腦副屏無法使用：%s", esp_err_to_name(r));
     return ESP_OK;
 }

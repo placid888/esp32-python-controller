@@ -210,6 +210,33 @@ static void publish(int b, size_t len, bool sliced)
     s_notify();
 }
 
+static SemaphoreHandle_t s_tx;       // 保護下面兩項；回覆與觸控由不同工作送出
+static int s_fd = -1;
+static bool s_want_touch;
+
+static bool send_msg(const char *magic, uint32_t v, int flags)
+{
+    frame_ack_t a = { .seq = v };
+    memcpy(a.magic, magic, 4);
+    xSemaphoreTake(s_tx, portMAX_DELAY);
+    bool ok = s_fd >= 0 && send(s_fd, &a, sizeof(a), flags) == sizeof(a);
+    xSemaphoreGive(s_tx);
+    return ok;
+}
+
+void pc_screen_touch(int x, int y, bool down)
+{
+    if (s_want_touch) send_msg("S31T", (uint32_t)x | (uint32_t)y << 12 | (uint32_t)down << 31, MSG_DONTWAIT);
+}
+
+static void set_conn(int fd)
+{
+    xSemaphoreTake(s_tx, portMAX_DELAY);
+    s_fd = fd;
+    s_want_touch = false;
+    xSemaphoreGive(s_tx);
+}
+
 static void serve(int fd)
 {
     struct timeval tv = { .tv_sec = TIMEOUT_S };
@@ -227,6 +254,7 @@ static void serve(int fd)
             return;
         }
         s_idle = h.flags & 1;
+        s_want_touch = h.flags & 8;
         if (h.len == 0) {
             s_notify();
             continue;
@@ -249,8 +277,7 @@ static void serve(int fd)
             return;
         }
         publish(s_last ^ 1, h.len, h.flags & 4);
-        frame_ack_t a = { .magic = { 'S', '3', '1', 'A' }, .seq = h.seq };
-        if (send(fd, &a, sizeof(a), 0) != sizeof(a)) return;
+        if (!send_msg("S31A", h.seq, 0)) return;
     }
 }
 
@@ -274,7 +301,9 @@ static void net_task(void *arg)
         }
         ESP_LOGI(TAG, "電腦副屏已連線，內部記憶體剩 %u KB", (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
         s_idle = false;
+        set_conn(fd);
         serve(fd);
+        set_conn(-1);
         close(fd);
         s_active = false;
         s_notify();
@@ -287,10 +316,11 @@ esp_err_t pc_screen_start(void (*notify)(void))
     s_notify = notify;
     s_lock = xSemaphoreCreateMutex();
     s_taken = xSemaphoreCreateBinary();
+    s_tx = xSemaphoreCreateMutex();
     s_free = xSemaphoreCreateCounting(2, 2);
     s_dma_done = xSemaphoreCreateBinary();
     s_jobs = xQueueCreate(2, sizeof(job_t));
-    if (!s_lock || !s_taken || !s_free || !s_dma_done || !s_jobs) return ESP_ERR_NO_MEM;
+    if (!s_lock || !s_taken || !s_tx || !s_free || !s_dma_done || !s_jobs) return ESP_ERR_NO_MEM;
     for (int i = 0; i < 2; i++) {
         s_slice[i] = heap_caps_aligned_alloc(64, SLICE_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
         if (!s_slice[i]) return ESP_ERR_NO_MEM;

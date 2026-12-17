@@ -1532,6 +1532,8 @@ pub struct RustUiPrefs {
     pub side_screen: bool,
     /// S31 副屏速度優先（不做抖色）
     pub side_screen_fast: bool,
+    /// 點 S31 螢幕等於在電腦上觸控
+    pub side_screen_touch: bool,
 }
 
 impl Default for RustUiPrefs {
@@ -1563,6 +1565,7 @@ impl Default for RustUiPrefs {
             auto_udp: false,
             side_screen: false,
             side_screen_fast: false,
+            side_screen_touch: true,
         }
     }
 }
@@ -1616,6 +1619,7 @@ impl RustUiPrefs {
             auto_udp: self.auto_udp,
             side_screen: self.side_screen,
             side_screen_fast: self.side_screen_fast,
+            side_screen_touch: self.side_screen_touch,
         }
     }
 }
@@ -1721,6 +1725,7 @@ mod tests {
             auto_udp: true,
             side_screen: true,
             side_screen_fast: true,
+            side_screen_touch: false,
         };
         save_rust_ui_prefs_to(&path, &prefs).unwrap();
         let loaded = load_rust_ui_prefs_from(&path);
@@ -1747,6 +1752,7 @@ mod tests {
         assert!(loaded.auto_udp);
         assert!(loaded.side_screen);
         assert!(loaded.side_screen_fast);
+        assert!(!loaded.side_screen_touch);
         assert_eq!(loaded.cyd_phones.len(), 1);
         assert_eq!(loaded.cyd_phones[0].pair, "123456");
         let _ = std::fs::remove_dir_all(&dir);

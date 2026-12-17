@@ -129,7 +129,7 @@ impl ControllerApp {
                 .on_hover_text("有 1024×600 的延伸螢幕就送那一個，沒有就鏡像主螢幕；電腦 5 分鐘沒人操作，S31 會照常進螢幕保護")
                 .changed()
             {
-                self.side_screen = on.then(|| crate::side_screen::SideScreen::start(self.side_screen_fast));
+                self.side_screen = on.then(|| crate::side_screen::SideScreen::start(self.side_screen_fast, self.side_screen_touch));
                 self.save_ui_prefs();
             }
             let before = self.side_screen_fast;
@@ -142,6 +142,16 @@ impl ControllerApp {
             if self.side_screen_fast != before {
                 if let Some(s) = &self.side_screen {
                     s.set_fast(self.side_screen_fast);
+                }
+                self.save_ui_prefs();
+            }
+            if ui
+                .checkbox(&mut self.side_screen_touch, "點 S31 螢幕操作電腦")
+                .on_hover_text("手指點一下等於點滑鼠，滑動可以捲頁，長按等於右鍵；螢幕保護時第一下只會喚醒")
+                .changed()
+            {
+                if let Some(s) = &self.side_screen {
+                    s.set_touch(self.side_screen_touch);
                 }
                 self.save_ui_prefs();
             }

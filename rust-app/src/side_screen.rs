@@ -25,30 +25,41 @@ pub struct Status {
     pub text: String,
 }
 
+/// 連線中可以隨時改的選項
+struct Opts {
+    /// 速度優先：板子不做抖色
+    fast: AtomicBool,
+    /// 點 S31 螢幕等於在電腦上觸控
+    touch: AtomicBool,
+}
+
 /// 開著就持續找板子、連線、送畫面；丟掉時執行緒自己結束
 pub struct SideScreen {
     stop: Arc<AtomicBool>,
-    fast: Arc<AtomicBool>,
+    opts: Arc<Opts>,
     status: Arc<Mutex<Status>>,
 }
 
 impl SideScreen {
-    /// fast：速度優先，板子不做抖色
-    pub fn start(fast: bool) -> Self {
-        let fast = Arc::new(AtomicBool::new(fast));
+    pub fn start(fast: bool, touch: bool) -> Self {
+        let opts = Arc::new(Opts { fast: AtomicBool::new(fast), touch: AtomicBool::new(touch) });
         let stop = Arc::new(AtomicBool::new(false));
         let status = Arc::new(Mutex::new(Status { connected: false, text: "尋找 S31…".to_owned() }));
         #[cfg(windows)]
         {
-            let (st, s, f) = (stop.clone(), status.clone(), fast.clone());
-            let _ = std::thread::Builder::new().name("side-screen".to_owned()).spawn(move || worker::run(&st, &s, &f));
+            let (st, s, o) = (stop.clone(), status.clone(), opts.clone());
+            let _ = std::thread::Builder::new().name("side-screen".to_owned()).spawn(move || worker::run(&st, &s, &o));
         }
-        Self { stop, fast, status }
+        Self { stop, opts, status }
     }
 
     /// 連線中也可以切換，下一格就生效
     pub fn set_fast(&self, fast: bool) {
-        self.fast.store(fast, Ordering::Relaxed);
+        self.opts.fast.store(fast, Ordering::Relaxed);
+    }
+
+    pub fn set_touch(&self, touch: bool) {
+        self.opts.touch.store(touch, Ordering::Relaxed);
     }
 
     pub fn status(&self) -> Status {
@@ -63,13 +74,29 @@ impl Drop for SideScreen {
 }
 
 /// 一格的 16 位元組開頭；len 0 是保持連線。不是速度優先就是分條格式
-fn frame_head(len: u32, seq: u32, idle: bool, fast: bool) -> [u8; 16] {
+fn frame_head(len: u32, seq: u32, idle: bool, fast: bool, touch: bool) -> [u8; 16] {
     let mut h = [0u8; 16];
     h[..4].copy_from_slice(b"S31F");
     h[4..8].copy_from_slice(&len.to_le_bytes());
     h[8..12].copy_from_slice(&seq.to_le_bytes());
-    h[12] = idle as u8 | (!fast as u8) << 2;
+    h[12] = idle as u8 | (!fast as u8) << 2 | (touch as u8) << 3;
     h
+}
+
+/// 板子回傳的觸控：(X, Y, 按著)
+fn parse_touch(v: u32) -> (i32, i32, bool) {
+    ((v & 0xFFF) as i32, (v >> 12 & 0xFFF) as i32, v >> 31 != 0)
+}
+
+/// 板子座標 → 電腦桌面座標，是 fit_rgb 的反向。第二項：是否點在畫面內（鏡像時旁邊有黑邊）
+fn to_desktop(x: i32, y: i32, r: Rect) -> ((i32, i32), bool) {
+    let (w, h) = (r.width.max(1) as i64, r.height.max(1) as i64);
+    let nw = (W as i64).min(H as i64 * w / h).max(1);
+    let nh = (h * nw / w).clamp(1, H as i64);
+    let (px, py) = (x as i64 - (W as i64 - nw) / 2, y as i64 - (H as i64 - nh) / 2);
+    let inside = (0..nw).contains(&px) && (0..nh).contains(&py);
+    let (px, py) = (px.clamp(0, nw - 1), py.clamp(0, nh - 1));
+    ((r.left + (px * w / nw) as i32, r.top + (py * h / nh) as i32), inside)
 }
 
 /// 選來源螢幕：非主螢幕且剛好 1024×600 → (它, 延伸)；否則主螢幕鏡像
@@ -221,14 +248,20 @@ mod worker {
         SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP, HDC, HGDIOBJ, HMONITOR, MONITORINFO,
     };
     use windows::Win32::System::SystemInformation::GetTickCount;
+    use windows::Win32::Foundation::POINT;
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    use windows::Win32::UI::Input::Pointer::{
+        InitializeTouchInjection, InjectTouchInput, POINTER_FLAGS, POINTER_FLAG_DOWN, POINTER_FLAG_INCONTACT,
+        POINTER_FLAG_INRANGE, POINTER_FLAG_UP, POINTER_FLAG_UPDATE, POINTER_INFO, POINTER_TOUCH_INFO, TOUCH_FEEDBACK_DEFAULT,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::PT_TOUCH;
     use windows::Win32::UI::WindowsAndMessaging::{
         DrawIconEx, GetCursorInfo, GetIconInfo, CURSORINFO, CURSOR_SHOWING, DI_NORMAL, ICONINFO,
     };
 
     const MONITORINFOF_PRIMARY: u32 = 1;
 
-    pub fn run(stop: &AtomicBool, status: &Mutex<Status>, fast: &AtomicBool) {
+    pub fn run(stop: &AtomicBool, status: &Mutex<Status>, opts: &Opts) {
         let set = |connected: bool, text: String| {
             if let Ok(mut s) = status.lock() {
                 *s = Status { connected, text };
@@ -238,7 +271,7 @@ mod worker {
             match find_board() {
                 Some(ip) => match TcpStream::connect_timeout(&SocketAddr::new(ip, PORT), Duration::from_secs(3)) {
                     Ok(s) => {
-                        if let Err(e) = stream(s, stop, fast, &set) {
+                        if let Err(e) = stream(s, stop, opts, &set) {
                             set(false, format!("已中斷（{e}），重新連線中…"));
                         }
                     }
@@ -407,12 +440,26 @@ mod worker {
 
     /// 擷取執行緒放最新一格（含指標），送出執行緒取走；沒取走就被更新的蓋掉
     #[derive(Default)]
+    struct Link {
+        seq: u32,
+        broken: Option<String>,
+    }
+
+    #[derive(Default)]
     struct Slot {
         frame: Mutex<Option<(Vec<u8>, Rect)>>,
         ready: Condvar,
         /// 0 沒有螢幕、1 鏡像、2 延伸
         source: AtomicU8,
         done: AtomicBool,
+        /// 目前送出去的螢幕，觸控要對回這裡
+        rect: Mutex<Option<Rect>>,
+        /// 抓不到畫面或觸控送不進去的原因，顯示在狀態列
+        grab_err: Mutex<String>,
+        touch_err: Mutex<String>,
+        /// 板子確認收到的序號；None＝連線斷了
+        acked: Mutex<Link>,
+        reply: Condvar,
     }
 
     /// 離開時通知擷取執行緒結束
@@ -423,16 +470,24 @@ mod worker {
         }
     }
 
-    fn capture(slot: &Slot, fast: &AtomicBool) {
+    fn capture(slot: &Slot, opts: &Opts) {
         let cursor = CursorPainter::new();
         let mut cap: Option<(ScreenCapturer, Rect, bool)> = None;
         let mut next_pick = Instant::now();
         let mut prev: Vec<u8> = Vec::new();
-        let mut mode = fast.load(Ordering::Relaxed);
+        let mut bad_since: Option<Instant> = None;
+        let note = |e: &str| {
+            if let Ok(mut l) = slot.grab_err.lock() {
+                if *l != e {
+                    *l = e.to_owned();
+                }
+            }
+        };
+        let mut mode = opts.fast.load(Ordering::Relaxed);
         while !slot.done.load(Ordering::Relaxed) {
             let began = Instant::now();
             // 切換模式時就算畫面沒變也要重送一格
-            if mode != fast.load(Ordering::Relaxed) {
+            if mode != opts.fast.load(Ordering::Relaxed) {
                 mode = !mode;
                 prev.clear();
             }
@@ -441,14 +496,26 @@ mod worker {
                 next_pick = began + Duration::from_secs(2);
                 let want = pick_source(&monitors());
                 if want != cap.as_ref().map(|(_, r, e)| (*r, *e)) {
-                    cap = want.and_then(|(r, e)| Some((ScreenCapturer::new(r).ok()?, r, e)));
+                    cap = want.and_then(|(r, e)| match ScreenCapturer::new(r) {
+                        Ok(c) => Some((c, r, e)),
+                        Err(m) => {
+                            note(&m);
+                            None
+                        }
+                    });
+                    if let Ok(mut l) = slot.rect.lock() {
+                        *l = cap.as_ref().map(|(_, r, _)| *r);
+                    }
                     prev.clear();
                 }
                 let kind = cap.as_ref().map_or(0, |(_, _, ext)| 1 + *ext as u8);
                 slot.source.store(kind, Ordering::Relaxed);
             }
             if let Some((c, r, _)) = cap.as_mut() {
-                if let Ok(f) = c.grab() {
+                match c.grab() {
+                    Ok(f) => {
+                    bad_since = None;
+                    note("");
                     if f.bgra.len() >= (r.width * r.height * 4) as usize {
                         let mut pix = f.bgra.clone();
                         if let Some(p) = &cursor {
@@ -462,6 +529,15 @@ mod worker {
                             slot.ready.notify_one();
                         }
                     }
+                    }
+                    // 持續抓不到就整個重建（上面每 2 秒重選一次螢幕時）
+                    Err(m) => {
+                        note(&m);
+                        if bad_since.get_or_insert(began).elapsed() > Duration::from_secs(1) {
+                            bad_since = None;
+                            cap = None;
+                        }
+                    }
                 }
             }
             if let Some(rest) = FRAME_GAP.checked_sub(began.elapsed()) {
@@ -470,32 +546,160 @@ mod worker {
         }
     }
 
-    fn stream(sock: TcpStream, stop: &AtomicBool, fast: &AtomicBool, set: &dyn Fn(bool, String)) -> Result<(), String> {
+    fn stream(sock: TcpStream, stop: &AtomicBool, opts: &Opts, set: &dyn Fn(bool, String)) -> Result<(), String> {
         let slot = Slot::default();
         std::thread::scope(|sc| {
-            sc.spawn(|| capture(&slot, fast));
+            sc.spawn(|| capture(&slot, opts));
             let _end = Finish(&slot);
-            send_frames(sock, stop, fast, &slot, set)
+            let rx = sock.try_clone().map_err(|e| e.to_string())?;
+            sc.spawn(|| receive(rx, &slot));
+            send_frames(sock, stop, opts, &slot, set)
         })
     }
 
-    fn send_frames(mut sock: TcpStream, stop: &AtomicBool, fast: &AtomicBool, slot: &Slot, set: &dyn Fn(bool, String)) -> Result<(), String> {
+    /// 用 Windows 的觸控輸入：可以滑動捲頁，也不會拉走滑鼠游標。丟掉時一定放開
+    #[derive(Default)]
+    struct Finger {
+        ready: bool,
+        at: Option<(i32, i32)>,
+    }
+
+    impl Finger {
+        fn inject(&self, (x, y): (i32, i32), flags: POINTER_FLAGS) -> Result<(), String> {
+            let c = POINTER_TOUCH_INFO {
+                pointerInfo: POINTER_INFO {
+                    pointerType: PT_TOUCH,
+                    pointerFlags: flags,
+                    ptPixelLocation: POINT { x, y },
+                    ..Default::default()
+                },
+                touchMask: 1, // TOUCH_MASK_CONTACTAREA
+                rcContact: RECT { left: x - 2, top: y - 2, right: x + 2, bottom: y + 2 },
+                ..Default::default()
+            };
+            unsafe { InjectTouchInput(&[c]) }.map_err(|e| e.message())
+        }
+
+        fn down(&mut self, p: (i32, i32)) -> Result<(), String> {
+            if !self.ready {
+                unsafe { InitializeTouchInjection(1, TOUCH_FEEDBACK_DEFAULT) }.map_err(|e| e.message())?;
+                self.ready = true;
+            }
+            self.inject(p, POINTER_FLAG_DOWN | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT)?;
+            self.at = Some(p);
+            Ok(())
+        }
+
+        /// 手指停著不動時 Windows 也要一直收到更新，不然會自己取消
+        fn hold(&mut self, p: Option<(i32, i32)>) -> Result<(), String> {
+            let Some(p) = p.or(self.at).filter(|_| self.at.is_some()) else { return Ok(()) };
+            self.at = Some(p);
+            self.inject(p, POINTER_FLAG_UPDATE | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT).inspect_err(|_| self.at = None)
+        }
+
+        fn up(&mut self) -> Result<(), String> {
+            self.at.take().map_or(Ok(()), |p| self.inject(p, POINTER_FLAG_UP))
+        }
+    }
+
+    impl Drop for Finger {
+        fn drop(&mut self) {
+            let _ = self.up();
+        }
+    }
+
+    /// Windows 最後一次收到任何輸入，是不是在 tick 之後（GetTickCount 約 16 ms 一跳，留一點餘裕）
+    fn input_since(tick: u32) -> bool {
+        let mut i = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, ..Default::default() };
+        let ok = unsafe { GetLastInputInfo(&mut i) }.as_bool();
+        !ok || i.dwTime.wrapping_sub(tick.wrapping_sub(50)) as i32 >= 0
+    }
+
+    /// 收板子的回覆與觸控；獨立一條執行緒，觸控不用等畫面
+    fn receive(mut sock: TcpStream, slot: &Slot) {
+        let mut finger = Finger::default();
+        let (mut b, mut n) = ([0u8; 8], 0usize);
+        let _ = sock.set_read_timeout(Some(Duration::from_millis(40)));
+        let mut broken = None;
+        let mut pressed = 0u32;
+        while broken.is_none() && !slot.done.load(Ordering::Relaxed) {
+            match sock.read(&mut b[n..]) {
+                Ok(0) => broken = Some("S31 中斷連線".to_owned()),
+                Ok(k) => n += k,
+                Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {
+                    let _ = finger.hold(None);
+                }
+                Err(e) => broken = Some(e.to_string()),
+            }
+            if n < b.len() {
+                continue;
+            }
+            n = 0;
+            let v = u32::from_le_bytes([b[4], b[5], b[6], b[7]]);
+            match &b[..4] {
+                b"S31A" => {
+                    if let Ok(mut l) = slot.acked.lock() {
+                        l.seq = v;
+                    }
+                    slot.reply.notify_all();
+                }
+                b"S31T" => {
+                    let (x, y, down) = parse_touch(v);
+                    let rect = slot.rect.lock().ok().and_then(|r| *r);
+                    let spot = rect.map(|r| to_desktop(x, y, r));
+                    let held = finger.at.is_some();
+                    if down && !held {
+                        pressed = unsafe { GetTickCount() };
+                    }
+                    let res = match (spot, down, held) {
+                        (Some((p, _)), true, true) => finger.hold(Some(p)),
+                        (Some((p, true)), true, false) => finger.down(p),
+                        (_, false, _) | (None, ..) => finger.up(),
+                        _ => Ok(()),
+                    };
+                    if let Ok(mut l) = slot.touch_err.lock() {
+                        match res {
+                            Err(e) => *l = e,
+                            // 前景是系統管理員程式時，Windows 會丟掉觸控卻照樣回報成功，所以放開時再確認有沒有真的收到
+                            Ok(()) if held && !down => {
+                                *l = if input_since(pressed) {
+                                    String::new()
+                                } else {
+                                    "Windows 擋下了，目前在最前面的可能是系統管理員程式，例如工作管理員；先點一下別的視窗".to_owned()
+                                }
+                            }
+                            Ok(()) => {}
+                        }
+                    }
+                }
+                _ => broken = Some("S31 回覆格式不對".to_owned()),
+            }
+        }
+        if let (Some(e), Ok(mut l)) = (broken, slot.acked.lock()) {
+            l.broken = Some(e);
+        }
+        slot.reply.notify_all();
+    }
+
+    fn send_frames(mut sock: TcpStream, stop: &AtomicBool, opts: &Opts, slot: &Slot, set: &dyn Fn(bool, String)) -> Result<(), String> {
         let io = |e: std::io::Error| e.to_string();
         sock.set_nodelay(true).map_err(io)?;
         sock.set_write_timeout(Some(Duration::from_secs(4))).map_err(io)?;
-        sock.set_read_timeout(Some(Duration::from_secs(4))).map_err(io)?;
-        let mut b = [0u8; 8];
-        let (mut seq, mut acked) = (0u32, 0u32);
+        let mut seq = 0u32;
         let mut last_send = Instant::now();
         let (mut win, mut frames, mut bytes) = (Instant::now(), 0u32, 0usize);
         while !stop.load(Ordering::Relaxed) {
             // 先確定板子收得下，再取最新的畫面，送出去的才不會是舊的
-            while seq - acked >= IN_FLIGHT {
-                sock.read_exact(&mut b).map_err(|_| "S31 沒有回應".to_owned())?;
-                if &b[..4] != b"S31A" {
-                    return Err("S31 回覆格式不對".to_owned());
+            {
+                let l = slot.acked.lock().map_err(|e| e.to_string())?;
+                let full = |l: &mut Link| l.broken.is_none() && seq.wrapping_sub(l.seq) >= IN_FLIGHT;
+                let (l, t) = slot.reply.wait_timeout_while(l, Duration::from_secs(4), full).map_err(|e| e.to_string())?;
+                if let Some(e) = &l.broken {
+                    return Err(e.clone());
                 }
-                acked = u32::from_le_bytes([b[4], b[5], b[6], b[7]]);
+                if t.timed_out() {
+                    return Err("S31 沒有回應".to_owned());
+                }
             }
             let next = {
                 let l = slot.frame.lock().map_err(|e| e.to_string())?;
@@ -504,7 +708,7 @@ mod worker {
                 l.take()
             };
             if let Some((pix, r)) = next {
-                let quick = fast.load(Ordering::Relaxed);
+                let quick = opts.fast.load(Ordering::Relaxed);
                 let jpg = if (r.width, r.height) == (W, H) {
                     encode_frame(&pix, jpeg_encoder::ColorType::Bgra, quick)
                 } else {
@@ -512,19 +716,28 @@ mod worker {
                 }
                 .ok_or("JPEG 壓縮失敗")?;
                 seq += 1;
-                sock.write_all(&frame_head(jpg.len() as u32, seq, pc_idle(), quick)).map_err(io)?;
+                sock.write_all(&frame_head(jpg.len() as u32, seq, pc_idle(), quick, opts.touch.load(Ordering::Relaxed))).map_err(io)?;
                 sock.write_all(&jpg).map_err(io)?;
                 frames += 1;
                 bytes += jpg.len();
                 last_send = Instant::now();
             } else if last_send.elapsed() >= Duration::from_secs(1) {
-                sock.write_all(&frame_head(0, seq, pc_idle(), fast.load(Ordering::Relaxed))).map_err(io)?;
+                sock.write_all(&frame_head(0, seq, pc_idle(), opts.fast.load(Ordering::Relaxed), opts.touch.load(Ordering::Relaxed))).map_err(io)?;
                 last_send = Instant::now();
             }
             if win.elapsed() >= Duration::from_secs(1) {
                 let s = win.elapsed().as_secs_f32();
                 let src = ["沒有可用的螢幕", "鏡像主螢幕", "延伸螢幕"][slot.source.load(Ordering::Relaxed).min(2) as usize];
-                set(true, format!("已連線 · {src} · 每秒 {:.0} 格 · {:.1} Mbps", frames as f32 / s, bytes as f32 * 8.0 / s / 1e6));
+                let err = |m: &Mutex<String>| m.lock().map(|e| e.clone()).unwrap_or_default();
+                let (grab, touch) = (err(&slot.grab_err), err(&slot.touch_err));
+                let tail = if !grab.is_empty() {
+                    format!(" · 抓不到電腦畫面，自動重試中（{grab}）")
+                } else if !touch.is_empty() {
+                    format!(" · 觸控沒有送進去（{touch}）")
+                } else {
+                    String::new()
+                };
+                set(true, format!("已連線 · {src} · 每秒 {:.0} 格 · {:.1} Mbps{tail}", frames as f32 / s, bytes as f32 * 8.0 / s / 1e6));
                 (win, frames, bytes) = (Instant::now(), 0, 0);
             }
         }
@@ -541,7 +754,7 @@ mod worker {
         fn side_live() {
             let secs: u64 = std::env::var("SIDE_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(10);
             println!("板子 {}　螢幕 {:?}", if find_board().is_some() { "找到" } else { "找不到" }, monitors());
-            let s = SideScreen::start(false);
+            let s = SideScreen::start(false, false);
             for _ in 0..secs {
                 std::thread::sleep(Duration::from_secs(1));
                 println!("{}", s.status().text);
@@ -567,7 +780,7 @@ mod worker {
                 }
                 all
             };
-            let s = SideScreen::start(false);
+            let s = SideScreen::start(false, false);
             let t = Instant::now();
             while !s.status().connected && t.elapsed() < Duration::from_secs(15) {
                 std::thread::sleep(Duration::from_millis(100));
@@ -584,6 +797,82 @@ mod worker {
             let diff = |x: &[u8], y: &[u8]| x.iter().zip(y).filter(|(p, q)| p != q).count() * 100 / x.len().max(1);
             println!("截圖 {} bytes；畫質→速度 差 {}%，速度→畫質 差 {}%，兩次畫質 差 {}%", a.len(), diff(&a, &b), diff(&b, &c), diff(&a, &c));
             assert!(diff(&a, &b) > diff(&a, &c) && diff(&b, &c) > diff(&a, &c));
+        }
+
+        /// 模擬板子送觸控，點一下、拖曳、按住 1 秒。要先開標題為 S31TouchTest 的 1024×600 視窗，只點它露出來的地方
+        #[test]
+        #[ignore = "需要桌面與測試視窗"]
+        fn side_tap() {
+            use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetAncestor, GetWindowRect, GetWindowTextW, WindowFromPoint, GA_ROOT};
+            #[link(name = "user32")]
+            extern "system" {
+                fn SetProcessDpiAwarenessContext(v: isize) -> i32;
+            }
+            // 和主控台一樣：每個螢幕各自的縮放（V2）
+            unsafe { SetProcessDpiAwarenessContext(-4) };
+            let idle = || {
+                let mut i = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, ..Default::default() };
+                let _ = unsafe { GetLastInputInfo(&mut i) };
+                unsafe { GetTickCount() }.wrapping_sub(i.dwTime) / 1000
+            };
+            println!("點之前閒置 {} 秒", idle());
+            let name: Vec<u16> = "S31TouchTest\0".encode_utf16().collect();
+            let win = unsafe { FindWindowW(None, windows::core::PCWSTR(name.as_ptr())) }.expect("沒有測試視窗");
+            let mut q = RECT::default();
+            unsafe { GetWindowRect(win, &mut q) }.unwrap();
+            let r = Rect { left: q.left, top: q.top, width: q.right - q.left, height: q.bottom - q.top };
+            assert_eq!((r.width, r.height), (W, H));
+            let ours = |x: i32, y: i32| {
+                let ((x, y), _) = to_desktop(x, y, r);
+                unsafe { GetAncestor(WindowFromPoint(POINT { x, y }), GA_ROOT) == win }
+            };
+            // 找一塊 140×80、完全沒被別的視窗蓋住的地方；離邊緣遠一點，從邊緣滑會叫出 Windows 的小工具
+            let free = |x: i32, y: i32| (0..=7).all(|i| (0..=4).all(|j| ours(x + i * 20, y + j * 20)));
+            let (ax, ay) = (0..22).flat_map(|j| (0..37).map(move |i| (i * 20 + 90, j * 18 + 60))).find(|&(x, y)| free(x, y)).expect("測試視窗都被蓋住，不點");
+            let (ax, ay) = (ax as u32, ay as u32);
+            println!("測試點 {ax},{ay}，視窗在 {},{}", r.left, r.top);
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let mut board = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+            let rx = l.accept().unwrap().0;
+            let slot = Slot::default();
+            *slot.rect.lock().unwrap() = Some(r);
+            std::thread::scope(|sc| {
+                sc.spawn(|| receive(rx, &slot));
+                let mut was = false;
+                let mut send = |x: u32, y: u32, down: bool, ms: u64| {
+                    if down && !was && !ours(x as i32, y as i32) {
+                        let ((px, py), _) = to_desktop(x as i32, y as i32, r);
+                        let mut t = [0u16; 64];
+                        let n = unsafe { GetWindowTextW(GetAncestor(WindowFromPoint(POINT { x: px, y: py }), GA_ROOT), &mut t) };
+                        slot.done.store(true, Ordering::Relaxed);
+                        panic!("{x},{y} 現在是「{}」，停", String::from_utf16_lossy(&t[..n as usize]));
+                    }
+                    was = down;
+                    let v = x | y << 12 | (down as u32) << 31;
+                    board.write_all(&[b"S31T".as_slice(), &v.to_le_bytes()].concat()).unwrap();
+                    std::thread::sleep(Duration::from_millis(ms));
+                    let e = slot.touch_err.lock().unwrap().clone();
+                    if !e.is_empty() && !down {
+                        println!("送不進去：{e}");
+                    }
+                };
+                send(ax, ay, true, 60);
+                send(ax, ay, false, 600);
+                send(ax, ay, true, 30);
+                for i in 1..=20 {
+                    send(ax + i * 7, ay + i * 4, true, 15);
+                }
+                send(ax + 140, ay + 80, false, 600);
+                send(ax + 20, ay + 20, true, 1000);
+                send(ax + 20, ay + 20, false, 300);
+                // 按著時斷線也要放開
+                send(ax + 40, ay + 40, true, 100);
+                drop(board);
+            });
+            std::thread::sleep(Duration::from_millis(300));
+            println!("點之後閒置 {} 秒", idle());
+            println!("觸控錯誤：{:?}；斷線：{:?}", slot.touch_err.lock().unwrap(), slot.acked.lock().unwrap().broken);
+            assert!(slot.touch_err.lock().unwrap().is_empty());
         }
 
         /// 電腦端各步驟耗時（不需要板子）
@@ -639,7 +928,7 @@ mod worker {
                 let j = encode_frame(&shot, jpeg_encoder::ColorType::Bgra, false).unwrap();
                 enc += e.elapsed();
                 bytes += j.len();
-                s.write_all(&frame_head(j.len() as u32, i, false, false)).unwrap();
+                s.write_all(&frame_head(j.len() as u32, i, false, false, false)).unwrap();
                 s.write_all(&j).unwrap();
                 if i > IN_FLIGHT {
                     s.read_exact(&mut b).unwrap();
@@ -654,7 +943,7 @@ mod worker {
             let c = [[0, 0, 255], [0, 255, 0], [255, 0, 0], [255, 255, 255], [0, 0, 0], [0, 255, 255], [255, 255, 0], [255, 0, 255]];
             let bars: Vec<u8> = (0..W * H).flat_map(|i| { let p = c[(i % W / 128) as usize]; [p[0], p[1], p[2], 255] }).collect();
             let j = encode_frame(&bars, jpeg_encoder::ColorType::Bgra, false).unwrap();
-            s.write_all(&frame_head(j.len() as u32, n + 1, false, false)).unwrap();
+            s.write_all(&frame_head(j.len() as u32, n + 1, false, false, false)).unwrap();
             s.write_all(&j).unwrap();
             s.read_exact(&mut b).unwrap();
             std::thread::sleep(Duration::from_millis(300));
@@ -668,7 +957,7 @@ mod worker {
                 while let Ok(k) = h.read(&mut part) {
                     if k == 0 { break; }
                     all.extend_from_slice(&part[..k]);
-                    let _ = s.write_all(&frame_head(0, n + 1, false, false));
+                    let _ = s.write_all(&frame_head(0, n + 1, false, false, false));
                 }
                 std::fs::write(p, all).unwrap();
             }
@@ -741,10 +1030,26 @@ mod tests {
     }
 
     #[test]
+    fn touch_maps_back_to_the_desktop() {
+        assert_eq!(parse_touch(1023 | 599 << 12 | 1 << 31), (1023, 599, true));
+        assert_eq!(parse_touch(5 | 7 << 12), (5, 7, false));
+        // 延伸螢幕在主螢幕左邊：1:1
+        let side = Rect { left: -1024, top: 130, width: W, height: H };
+        assert_eq!(to_desktop(0, 0, side), ((-1024, 130), true));
+        assert_eq!(to_desktop(1023, 599, side), ((-1, 729), true));
+        // 鏡像 1920×1080：上下各 12 行黑邊，點黑邊不算
+        let main = Rect { left: 0, top: 0, width: 1920, height: 1080 };
+        assert_eq!(to_desktop(512, 300, main), ((960, 540), true));
+        assert_eq!(to_desktop(512, 11, main), ((960, 0), false));
+        assert!(to_desktop(512, 588, main).0 .1 < 1080 && !to_desktop(512, 588, main).1);
+    }
+
+    #[test]
     fn head_layout() {
-        let h = frame_head(0x0102, 7, true, false);
+        let h = frame_head(0x0102, 7, true, false, false);
         assert_eq!(&h[..4], b"S31F");
         assert_eq!((h[4], h[5], h[8], h[12]), (2, 1, 7, 5));
-        assert_eq!(frame_head(0, 0, false, true)[12], 0);
+        assert_eq!(frame_head(0, 0, false, true, false)[12], 0);
+        assert_eq!(frame_head(0, 0, false, true, true)[12], 8);
     }
 }
