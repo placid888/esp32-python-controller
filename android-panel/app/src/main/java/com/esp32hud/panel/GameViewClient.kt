@@ -90,6 +90,7 @@ object GameViewClient {
     fun videoArg(q: Int): String = when (q) {
         1 -> "4,12,700"
         3 -> "4,30,2500"
+        4 -> "4,30,5000,1280"
         else -> "4,20,1500"
     }
     @Volatile private var socket: DatagramSocket? = null

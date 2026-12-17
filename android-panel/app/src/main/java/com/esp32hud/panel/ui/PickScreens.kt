@@ -280,7 +280,7 @@ internal fun ageText(age: Long?): String = when (age) {
 /** 畫面傳送方式：圖片（舊方式）或影片三種畫質 */
 @Composable
 internal fun ViewQualityRow(selected: Int, onSelect: (Int) -> Unit) {
-    val opts = listOf("圖片", "省流量", "一般", "流暢")
+    val opts = listOf("圖片", "省流量", "一般", "流暢", "高畫質")
     Text(
         "傳送方式",
         style = MaterialTheme.typography.labelLarge,
@@ -292,7 +292,7 @@ internal fun ViewQualityRow(selected: Int, onSelect: (Int) -> Unit) {
                 selected = selected == i,
                 onClick = { onSelect(i) },
                 shape = SegmentedButtonDefaults.itemShape(i, opts.size),
-            ) { Text(label) }
+            ) { Text(label, maxLines = 1, softWrap = false) }
         }
     }
     Text(
@@ -300,6 +300,7 @@ internal fun ViewQualityRow(selected: Int, onSelect: (Int) -> Unit) {
             0 -> "每秒約 2 張圖片，最省電，適合只看狀態。"
             1 -> "影片每秒 12 格，約 0.7 Mbps，適合行動網路。"
             3 -> "影片每秒 30 格，約 2.5 Mbps，建議用 Wi-Fi。"
+            4 -> "1280 寬、每秒 30 格，約 5 Mbps，文字更清楚。需要內顯路徑（視窗擷取／DXGI），否則維持 960 寬。"
             else -> "影片每秒 20 格，約 1.5 Mbps。"
         },
         style = MaterialTheme.typography.labelMedium,

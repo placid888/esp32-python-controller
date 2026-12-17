@@ -70,7 +70,7 @@ class PrefsStore(context: Context) {
             gameAudioQuality = sp.getInt("gs_q", 1).coerceIn(1, 2),
             gameAudioVolume = sp.getInt("gs_vol", 90),
             gameAudioBoost = sp.getInt("gs_boost", 1).coerceIn(1, 4),
-            viewQuality = sp.getInt("gv_q", 2).coerceIn(0, 3),
+            viewQuality = sp.getInt("gv_q", 2).coerceIn(0, 4),
             padSticks = sp.getBoolean("pad_sticks", true),
             padSens = sp.getInt("pad_sens", 30).coerceIn(1, 100),
             padButtons = sp.getString("pad_buttons", "") ?: "",

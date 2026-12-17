@@ -382,6 +382,7 @@ class ProtocolTest {
         assertEquals("4,12,700", com.esp32hud.panel.GameViewClient.videoArg(1))
         assertEquals("4,20,1500", com.esp32hud.panel.GameViewClient.videoArg(2))
         assertEquals("4,30,2500", com.esp32hud.panel.GameViewClient.videoArg(3))
+        assertEquals("4,30,5000,1280", com.esp32hud.panel.GameViewClient.videoArg(4))
     }
 
     @Test
@@ -389,11 +390,11 @@ class ProtocolTest {
         val t = com.esp32hud.panel.NetSpeedTest
         assertEquals(1302, t.packetsFor(25))
         val sent = intArrayOf(52, 156, 312, 625, 1302)
-        // 全部收到：25 Mbps 以上，建議流暢
+        // 全部收到：25 Mbps 以上，建議高畫質
         val all = t.analyze(30, sent, sent.copyOf())
         assertEquals(25, all.okMbps)
         assertEquals(true, all.topReached)
-        assertEquals(3, all.suggest)
+        assertEquals(4, all.suggest)
         // 12 Mbps 開始大量掉包
         val mid = t.analyze(40, sent, intArrayOf(52, 155, 300, 400, 500))
         assertEquals(6, mid.okMbps)

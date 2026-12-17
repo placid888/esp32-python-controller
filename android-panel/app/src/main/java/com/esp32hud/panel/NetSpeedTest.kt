@@ -39,7 +39,7 @@ object NetSpeedTest {
 
     fun packetsFor(mbps: Int): Int = (mbps.toLong() * 1_000_000 / 8 * STEP_MS / 1000 / PACKET).toInt()
 
-    /** 依結果建議傳送方式（對應 Prefs.viewQuality）：0 圖片、1 省流量、2 一般、3 流暢 */
+    /** 依結果建議傳送方式（對應 Prefs.viewQuality）：0 圖片、1 省流量、2 一般、3 流暢、4 高畫質 */
     fun analyze(pingMs: Int, sent: IntArray, recv: IntArray): Result {
         val loss = STEPS_MBPS.indices.map { i ->
             val s = sent.getOrElse(i) { 0 }
@@ -51,6 +51,7 @@ object NetSpeedTest {
         }
         // 畫面動起來時位元率最高到設定值的 1.5 倍，所以留一倍以上的餘裕
         val suggest = when {
+            ok >= 12 && pingMs < 150 -> 4
             ok >= 6 && pingMs < 150 -> 3
             ok >= 3 -> 2
             ok >= 1 -> 1
@@ -63,6 +64,7 @@ object NetSpeedTest {
         0 -> "圖片"
         1 -> "省流量"
         3 -> "流暢"
+        4 -> "高畫質"
         else -> "一般"
     }
 

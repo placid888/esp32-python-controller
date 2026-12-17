@@ -31,7 +31,8 @@ const ZOOM_MAX: i32 = 400;
 pub enum ViewReq {
     Full,
     Zoom { x: i32, y: i32, size: i32 },
-    Video { fps: u8, kbps: u16 },
+    /// width：內顯路徑輸出寬度（480~1920，軟體路徑固定 960）
+    Video { fps: u8, kbps: u16, width: u16 },
 }
 
 impl ViewReq {
@@ -41,8 +42,12 @@ impl ViewReq {
         match parts.as_slice() {
             [1, ..] => Some(Self::Full),
             [2, x, y, size, ..] => Some(Self::Zoom { x: *x, y: *y, size: (*size).clamp(16, ZOOM_MAX) }),
-            [4, fps, kbps, ..] => Some(Self::Video { fps: (*fps).clamp(5, 30) as u8, kbps: (*kbps).clamp(300, 8000) as u16 }),
-            [4] => Some(Self::Video { fps: 20, kbps: 1500 }),
+            [4, fps, kbps, rest @ ..] => Some(Self::Video {
+                fps: (*fps).clamp(5, 30) as u8,
+                kbps: (*kbps).clamp(300, 8000) as u16,
+                width: rest.first().map_or(960, |w| (*w).clamp(480, 1920)) as u16,
+            }),
+            [4] => Some(Self::Video { fps: 20, kbps: 1500, width: 960 }),
             _ => None,
         }
     }
@@ -164,7 +169,7 @@ fn run(wants: ViewWants) {
         }
         for w in &list {
             // 影片：擷取執行緒自己控制節奏，這裡有新畫面就編碼送出
-            if let ViewReq::Video { fps, kbps } = w.req {
+            if let ViewReq::Video { fps, kbps, width } = w.req {
                 let idx = match videos.iter().position(|v| v.addr == w.addr) {
                     Some(i) => i,
                     None => {
@@ -174,6 +179,7 @@ fn run(wants: ViewWants) {
                 };
                 let src = platform::wow_client_rect().or_else(platform::primary_screen);
                 if let Some(src) = src {
+                    videos[idx].max_w = width as i32;
                     for p in videos[idx].frame(src, fps, kbps) {
                         let _ = sock.send_to(&p, w.addr);
                     }
@@ -383,6 +389,8 @@ mod tests {
     #[test]
     fn parse_requests() {
         assert_eq!(ViewReq::parse("1"), Some(ViewReq::Full));
+        assert_eq!(ViewReq::parse("4,30,5000,1280"), Some(ViewReq::Video { fps: 30, kbps: 5000, width: 1280 }));
+        assert_eq!(ViewReq::parse("4,20,1500"), Some(ViewReq::Video { fps: 20, kbps: 1500, width: 960 }));
         assert_eq!(ViewReq::parse("2,100,200,64"), Some(ViewReq::Zoom { x: 100, y: 200, size: 64 }));
         assert_eq!(ViewReq::parse("2,1,2,9999"), Some(ViewReq::Zoom { x: 1, y: 2, size: ZOOM_MAX }));
         assert_eq!(ViewReq::parse("0"), None);

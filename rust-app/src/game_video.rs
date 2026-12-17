@@ -55,6 +55,8 @@ pub struct VideoSession {
     hw_next_due: Instant,
     /// 目前內顯路徑是視窗擷取（否則 DXGI）
     hw_wgc: bool,
+    /// 內顯路徑的輸出寬度（手機「高畫質」用 1280）
+    pub max_w: i32,
     /// DXGI 不能用時：GDI 截圖上傳給內顯編碼
     #[cfg(windows)]
     hw_up: Option<crate::hw_video::HwEncoder>,
@@ -98,6 +100,7 @@ impl VideoSession {
             hw_retry_at: now,
             hw_next_due: now,
             hw_wgc: false,
+            max_w: MAX_W,
             #[cfg(windows)]
             hw_up: None,
             hw_up_retry_at: now,
@@ -226,7 +229,7 @@ impl VideoSession {
         use crate::hw_video::{keep_display_on, HwEncoder};
         let now = Instant::now();
         keep_display_on(true);
-        let (w, h) = scaled_size(src);
+        let (w, h) = scaled_size_to(src, self.max_w);
         if matches!(&self.hw, Some(e) if e.src != src || e.fps != fps || e.kbps != kbps || e.w != w || e.h != h) {
             self.hw = None;
         }
@@ -296,7 +299,11 @@ impl VideoSession {
 
 /// 縮小後的偶數寬高（H.264 4:2:0 需要）
 fn scaled_size(src: Rect) -> (i32, i32) {
-    let w = MAX_W.min(src.width).max(2);
+    scaled_size_to(src, MAX_W)
+}
+
+fn scaled_size_to(src: Rect, max_w: i32) -> (i32, i32) {
+    let w = max_w.min(src.width).max(2);
     let h = ((src.height as i64 * w as i64) / src.width.max(1) as i64) as i32;
     (w & !1, h.max(2) & !1)
 }
