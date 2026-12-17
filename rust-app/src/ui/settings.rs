@@ -114,6 +114,47 @@ impl ControllerApp {
     pub(crate) fn render_settings(&mut self, ui: &mut egui::Ui) {
         let can_send = self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
 
+        // 卡片：S31 電腦副屏
+        card_frame().show(ui, |ui| {
+            ui.label(
+                RichText::new("S31 電腦副屏（7 吋 1024×600）")
+                    .size(14.0)
+                    .strong()
+                    .color(Palette::FG),
+            );
+            ui.add_space(6.0);
+            let mut on = self.side_screen.is_some();
+            if ui
+                .checkbox(&mut on, "把電腦畫面送到 S31")
+                .on_hover_text("有 1024×600 的延伸螢幕就送那一個，沒有就鏡像主螢幕；電腦 5 分鐘沒人操作，S31 會照常進螢幕保護")
+                .changed()
+            {
+                self.side_screen = on.then(|| crate::side_screen::SideScreen::start(self.side_screen_fast));
+                self.save_ui_prefs();
+            }
+            let before = self.side_screen_fast;
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut self.side_screen_fast, false, "畫質優先")
+                    .on_hover_text("漸層和照片比較細緻，畫面一直在動時較慢；適合網頁、文字、看數據");
+                ui.selectable_value(&mut self.side_screen_fast, true, "速度優先")
+                    .on_hover_text("動作比較順，但漸層會有色帶；適合看影片");
+            });
+            if self.side_screen_fast != before {
+                if let Some(s) = &self.side_screen {
+                    s.set_fast(self.side_screen_fast);
+                }
+                self.save_ui_prefs();
+            }
+            if let Some(s) = &self.side_screen {
+                let st = s.status();
+                let (mark, col) = if st.connected { ("●", Palette::GREEN) } else { ("○", Palette::GOLD) };
+                ui.label(RichText::new(format!("{mark} {}", st.text)).size(12.0).color(col));
+                ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+            }
+        });
+
+        ui.add_space(10.0);
+
         // 卡片 0（Phase 9 + 完整 LCD 自訂樣式／戰鬥資訊／電源管理）：ESP32 LCD
         card_frame().show(ui, |ui| {
             ui.label(
@@ -1263,47 +1304,6 @@ impl ControllerApp {
                 self.udp_host = ip.clone();
                 self.udp_port_str = port.to_string();
                 self.hardware_hint = format!("已套用 ESP32 IP：{}:{}", ip, port);
-            }
-        });
-
-        ui.add_space(10.0);
-
-        // 卡片：S31 電腦副屏
-        card_frame().show(ui, |ui| {
-            ui.label(
-                RichText::new("S31 電腦副屏（7 吋 1024×600）")
-                    .size(14.0)
-                    .strong()
-                    .color(Palette::FG),
-            );
-            ui.add_space(6.0);
-            let mut on = self.side_screen.is_some();
-            if ui
-                .checkbox(&mut on, "把電腦畫面送到 S31")
-                .on_hover_text("有 1024×600 的延伸螢幕就送那一個，沒有就鏡像主螢幕；電腦 5 分鐘沒人操作，S31 會照常進螢幕保護")
-                .changed()
-            {
-                self.side_screen = on.then(|| crate::side_screen::SideScreen::start(self.side_screen_fast));
-                self.save_ui_prefs();
-            }
-            let before = self.side_screen_fast;
-            ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.side_screen_fast, false, "畫質優先")
-                    .on_hover_text("漸層和照片比較細緻，畫面一直在動時較慢；適合網頁、文字、看數據");
-                ui.selectable_value(&mut self.side_screen_fast, true, "速度優先")
-                    .on_hover_text("動作比較順，但漸層會有色帶；適合看影片");
-            });
-            if self.side_screen_fast != before {
-                if let Some(s) = &self.side_screen {
-                    s.set_fast(self.side_screen_fast);
-                }
-                self.save_ui_prefs();
-            }
-            if let Some(s) = &self.side_screen {
-                let st = s.status();
-                let (mark, col) = if st.connected { ("●", Palette::GREEN) } else { ("○", Palette::GOLD) };
-                ui.label(RichText::new(format!("{mark} {}", st.text)).size(12.0).color(col));
-                ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
             }
         });
 
