@@ -69,6 +69,16 @@ pub fn snapshot(text: &str) -> Vec<(String, Option<String>)> {
     PHONE_SET.iter().map(|(k, _)| (k.to_string(), get_cvar(text, k))).collect()
 }
 
+/// 補上快照裡沒有的設定（用目前設定檔的值）；已記錄的不動
+pub fn fill_missing(mut snap: Vec<(String, Option<String>)>, text: &str) -> Vec<(String, Option<String>)> {
+    for (k, v) in snapshot(text) {
+        if !snap.iter().any(|(have, _)| *have == k) {
+            snap.push((k, v));
+        }
+    }
+    snap
+}
+
 pub fn encode_snapshot(s: &[(String, Option<String>)]) -> String {
     s.iter().map(|(k, v)| format!("{k}={}\n", v.as_deref().unwrap_or(""))).collect()
 }
@@ -110,6 +120,14 @@ pub fn write_mode(cfg: &Path, mode: PerfMode) -> Result<(), String> {
             if !orig_file.is_file() {
                 let source = std::fs::read_to_string(cfg.with_file_name("Config.wtf.bak-fps")).unwrap_or_else(|_| text.clone());
                 std::fs::write(&orig_file, encode_snapshot(&snapshot(&source))).map_err(|e| format!("無法保存原始設定：{e}"))?;
+            } else {
+                // 舊版存的快照可能少了後來才加的設定：套用前補記目前的值，還原時才改得回去
+                let raw = std::fs::read_to_string(&orig_file).map_err(|e| format!("讀不到原始設定：{e}"))?;
+                let old = decode_snapshot(&raw);
+                let full = fill_missing(old.clone(), &text);
+                if full.len() != old.len() {
+                    std::fs::write(&orig_file, encode_snapshot(&full)).map_err(|e| format!("無法保存原始設定：{e}"))?;
+                }
             }
             apply_phone(&text, pct)
         }
@@ -128,6 +146,25 @@ pub fn write_mode(cfg: &Path, mode: PerfMode) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 舊快照沒有 GamePadEnable：重新套用後還原，手把設定也要改回去
+    #[test]
+    fn old_snapshot_gains_new_settings() {
+        let dir = std::env::temp_dir().join(format!("wow-perf-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let cfg = dir.join("Config.wtf");
+        std::fs::write(&cfg, "SET vsync \"1\"\nSET maxFPS \"30\"\nSET renderScale \"0.5\"\n").unwrap();
+        std::fs::write(orig_path(&cfg), "maxFPS=\nmaxFPSBk=\nrenderScale=\n").unwrap();
+        write_mode(&cfg, PerfMode::Phone(50)).unwrap();
+        // 套用兩次也不能把「1」當成原始值
+        write_mode(&cfg, PerfMode::Phone(67)).unwrap();
+        let on = std::fs::read_to_string(&cfg).unwrap();
+        assert_eq!(get_cvar(&on, "GamePadEnable").as_deref(), Some("1"));
+        write_mode(&cfg, PerfMode::Full).unwrap();
+        let back = std::fs::read_to_string(&cfg).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(back, "SET vsync \"1\"\n");
+    }
 
     #[test]
     fn phone_mode_and_restore_round_trip() {
