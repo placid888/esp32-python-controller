@@ -176,7 +176,7 @@ pub fn packets(samples: &[i16], channels: u8, rate: u32, seq: u32) -> Vec<Vec<u8
 }
 
 #[cfg(windows)]
-mod platform {
+pub mod platform {
     use std::sync::mpsc;
     use std::time::Duration;
     use windows::core::{implement, Interface, PCWSTR};
@@ -188,6 +188,7 @@ mod platform {
         AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMFLAGS_LOOPBACK,
         AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, AUDIOCLIENT_ACTIVATION_PARAMS, AUDIOCLIENT_ACTIVATION_PARAMS_0,
         AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK, AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS,
+        PROCESS_LOOPBACK_MODE, PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
         PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE, VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, WAVEFORMATEX,
         WAVE_FORMAT_PCM,
     };
@@ -258,13 +259,13 @@ mod platform {
     }
     const VT_BLOB: u16 = 65;
 
-    unsafe fn process_client(pid: u32) -> windows::core::Result<IAudioClient> {
+    unsafe fn process_client(pid: u32, which: PROCESS_LOOPBACK_MODE) -> windows::core::Result<IAudioClient> {
         let mut params = AUDIOCLIENT_ACTIVATION_PARAMS {
             ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
             Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
                 ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS {
                     TargetProcessId: pid,
-                    ProcessLoopbackMode: PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE,
+                    ProcessLoopbackMode: which,
                 },
             },
         };
@@ -339,12 +340,21 @@ mod platform {
             }
         }
 
+        /// 錄整台電腦的聲音（主控台自己的除外）；在音量控制之前擷取，電腦靜音也錄得到
+        pub fn open_all() -> Result<Self, String> {
+            Self::open_process(std::process::id(), PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE)
+        }
+
         /// 只錄指定程序（含子程序）的聲音
         pub fn open_pid(pid: u32) -> Result<Self, String> {
+            Self::open_process(pid, PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE)
+        }
+
+        fn open_process(pid: u32, which: PROCESS_LOOPBACK_MODE) -> Result<Self, String> {
             unsafe {
                 let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
                 let fmt = format();
-                let client = process_client(pid).map_err(|e| e.to_string())?;
+                let client = process_client(pid, which).map_err(|e| e.to_string())?;
                 let ev = CreateEventW(None, false, false, None).map_err(|e| e.to_string())?;
                 client
                     .Initialize(

@@ -18,6 +18,7 @@
 #include "esp_timer.h"
 #include "nvs.h"
 #include "pc_screen.h"
+#include "pc_audio.h"
 #include "ui_font.h"
 
 #define W 1024
@@ -171,20 +172,21 @@ static void bl_fade(int permille, int ms)
 
 // ---------- 觸控（GT911） ----------
 
+static i2c_master_bus_handle_t s_i2c;    // 觸控與音效晶片共用
+
 static bool touch_init(void)
 {
-    i2c_master_bus_handle_t bus;
     i2c_master_bus_config_t bc = {
         .i2c_port = I2C_NUM_0, .sda_io_num = 2, .scl_io_num = 3,
         .clk_source = I2C_CLK_SRC_DEFAULT, .glitch_ignore_cnt = 7,
         .flags.enable_internal_pullup = true,
     };
-    if (i2c_new_master_bus(&bc, &bus) != ESP_OK) return false;
+    if (i2c_new_master_bus(&bc, &s_i2c) != ESP_OK) return false;
     const uint8_t addrs[] = { 0x5D, 0x14 };
     for (int i = 0; i < 2; i++) {
-        if (i2c_master_probe(bus, addrs[i], 50) != ESP_OK) continue;
+        if (i2c_master_probe(s_i2c, addrs[i], 50) != ESP_OK) continue;
         i2c_device_config_t dc = { .device_address = addrs[i], .scl_speed_hz = 400000 };
-        if (i2c_master_bus_add_device(bus, &dc, &s_touch) == ESP_OK) {
+        if (i2c_master_bus_add_device(s_i2c, &dc, &s_touch) == ESP_OK) {
             ESP_LOGI(TAG, "觸控 GT911 位址 0x%02X", addrs[i]);
             return true;
         }
@@ -552,6 +554,8 @@ esp_err_t screen_start(screen_info_fn info)
     if (xTaskCreatePinnedToCore(ui_task, "ui", 6144, NULL, 19, &s_ui, 1) != pdPASS) return ESP_ERR_NO_MEM;
     r = pc_screen_start(ui_wake);
     if (has_touch && xTaskCreatePinnedToCore(touch_task, "touch", 3072, NULL, 6, NULL, 0) != pdPASS) return ESP_ERR_NO_MEM;
+    esp_err_t ar = pc_audio_start(s_i2c);
+    if (ar != ESP_OK) ESP_LOGW(TAG, "音效無法使用：%s", esp_err_to_name(ar));
     if (r != ESP_OK) ESP_LOGE(TAG, "電腦副屏無法使用：%s", esp_err_to_name(r));
     return ESP_OK;
 }

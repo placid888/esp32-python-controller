@@ -5,13 +5,14 @@
 //! - 電腦 5 分鐘沒人操作時通知板子可以進螢幕保護，避免固定畫面殘影
 
 use crate::vision::Rect;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 pub const W: i32 = 1024;
 pub const H: i32 = 600;
 const PORT: u16 = 8893;
+const SOUND_PORT: u16 = 8894;
 const IDLE_MS: u32 = 5 * 60 * 1000;
 /// 抓得比板子能顯示的（面板每秒更新約 40 次）快一點，板子一空下來就有新畫面；實際速度由回覆控制
 const FRAME_GAP: Duration = Duration::from_millis(20);
@@ -31,6 +32,8 @@ struct Opts {
     fast: AtomicBool,
     /// 點 S31 螢幕等於在電腦上觸控
     touch: AtomicBool,
+    /// 電腦聲音從 S31 播出的音量 0~100；-1＝不送
+    sound: AtomicI16,
 }
 
 /// 開著就持續找板子、連線、送畫面；丟掉時執行緒自己結束
@@ -41,8 +44,8 @@ pub struct SideScreen {
 }
 
 impl SideScreen {
-    pub fn start(fast: bool, touch: bool) -> Self {
-        let opts = Arc::new(Opts { fast: AtomicBool::new(fast), touch: AtomicBool::new(touch) });
+    pub fn start(fast: bool, touch: bool, sound: Option<u8>) -> Self {
+        let opts = Arc::new(Opts { fast: AtomicBool::new(fast), touch: AtomicBool::new(touch), sound: AtomicI16::new(sound_code(sound)) });
         let stop = Arc::new(AtomicBool::new(false));
         let status = Arc::new(Mutex::new(Status { connected: false, text: "尋找 S31…".to_owned() }));
         #[cfg(windows)]
@@ -60,6 +63,11 @@ impl SideScreen {
 
     pub fn set_touch(&self, touch: bool) {
         self.opts.touch.store(touch, Ordering::Relaxed);
+    }
+
+    /// 電腦聲音從 S31 播出的音量；None＝不送
+    pub fn set_sound(&self, sound: Option<u8>) {
+        self.opts.sound.store(sound_code(sound), Ordering::Relaxed);
     }
 
     pub fn status(&self) -> Status {
@@ -81,6 +89,25 @@ fn frame_head(len: u32, seq: u32, idle: bool, fast: bool, touch: bool) -> [u8; 1
     h[8..12].copy_from_slice(&seq.to_le_bytes());
     h[12] = idle as u8 | (!fast as u8) << 2 | (touch as u8) << 3;
     h
+}
+
+fn sound_code(v: Option<u8>) -> i16 {
+    v.map_or(-1, |v| v.min(100) as i16)
+}
+
+/// 一包聲音（格式見韌體 pc_audio.h），最多 960 個取樣
+fn sound_packet(mono: &[i16], volume: u8) -> Vec<u8> {
+    let mut p = Vec::with_capacity(8 + mono.len() * 2);
+    p.extend_from_slice(b"S31P");
+    p.extend_from_slice(&(mono.len() as u16).to_le_bytes());
+    p.extend_from_slice(&(volume.min(100) as u16).to_le_bytes());
+    p.extend(mono.iter().flat_map(|v| v.to_le_bytes()));
+    p
+}
+
+/// 立體聲 → 單聲道（板子只有一個喇叭）
+fn to_mono(stereo: &[i16]) -> Vec<i16> {
+    stereo.as_chunks::<2>().0.iter().map(|c| ((c[0] as i32 + c[1] as i32) / 2) as i16).collect()
 }
 
 /// 板子回傳的觸控：(X, Y, 按著)
@@ -457,6 +484,7 @@ mod worker {
         /// 抓不到畫面或觸控送不進去的原因，顯示在狀態列
         grab_err: Mutex<String>,
         touch_err: Mutex<String>,
+        sound_err: Mutex<String>,
         /// 板子確認收到的序號；None＝連線斷了
         acked: Mutex<Link>,
         reply: Condvar,
@@ -552,9 +580,62 @@ mod worker {
             sc.spawn(|| capture(&slot, opts));
             let _end = Finish(&slot);
             let rx = sock.try_clone().map_err(|e| e.to_string())?;
+            let peer = sock.peer_addr().map_err(|e| e.to_string())?.ip();
             sc.spawn(|| receive(rx, &slot));
+            let shared = &slot;
+            sc.spawn(move || sound(peer, shared, opts));
             send_frames(sock, stop, opts, &slot, set)
         })
+    }
+
+    /// 聲音走自己的連線，不和畫面互等；出錯每 2 秒重試
+    fn sound(ip: IpAddr, slot: &Slot, opts: &Opts) {
+        let note = |e: String| {
+            if let Ok(mut l) = slot.sound_err.lock() {
+                *l = e;
+            }
+        };
+        let live = || !slot.done.load(Ordering::Relaxed) && opts.sound.load(Ordering::Relaxed) >= 0;
+        while !slot.done.load(Ordering::Relaxed) {
+            if live() {
+                let res = send_sound(ip, &live, &note, opts);
+                note(res.err().unwrap_or_default());
+            }
+            for _ in 0..if live() { 10 } else { 1 } {
+                if !slot.done.load(Ordering::Relaxed) {
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+            }
+        }
+    }
+
+    fn send_sound(ip: IpAddr, live: &dyn Fn() -> bool, note: &dyn Fn(String), opts: &Opts) -> Result<(), String> {
+        let io = |e: std::io::Error| e.to_string();
+        let mut sock = TcpStream::connect_timeout(&SocketAddr::new(ip, SOUND_PORT), Duration::from_secs(2)).map_err(io)?;
+        sock.set_nodelay(true).map_err(io)?;
+        sock.set_write_timeout(Some(Duration::from_secs(2))).map_err(io)?;
+        let mut cap = crate::game_audio::platform::Capture::open_all()?;
+        note(String::new());
+        let (mut heard, mut sent) = (None::<Instant>, Instant::now());
+        while live() {
+            let mono = to_mono(&cap.read()?);
+            let vol = opts.sound.load(Ordering::Relaxed).clamp(0, 100) as u8;
+            if mono.iter().any(|v| v.unsigned_abs() > 2) {
+                heard = Some(Instant::now());
+            }
+            // 安靜 2 秒後就不送取樣，把 Wi-Fi 留給畫面
+            if heard.is_some_and(|t| t.elapsed() < Duration::from_secs(2)) {
+                for c in mono.chunks(480) {
+                    sock.write_all(&sound_packet(c, vol)).map_err(io)?;
+                    sent = Instant::now();
+                }
+            }
+            if sent.elapsed() > Duration::from_millis(500) {
+                sock.write_all(&sound_packet(&[], vol)).map_err(io)?;
+                sent = Instant::now();
+            }
+        }
+        Ok(())
     }
 
     /// 用 Windows 的觸控輸入：可以滑動捲頁，也不會拉走滑鼠游標。丟掉時一定放開
@@ -729,11 +810,13 @@ mod worker {
                 let s = win.elapsed().as_secs_f32();
                 let src = ["沒有可用的螢幕", "鏡像主螢幕", "延伸螢幕"][slot.source.load(Ordering::Relaxed).min(2) as usize];
                 let err = |m: &Mutex<String>| m.lock().map(|e| e.clone()).unwrap_or_default();
-                let (grab, touch) = (err(&slot.grab_err), err(&slot.touch_err));
+                let (grab, touch, snd) = (err(&slot.grab_err), err(&slot.touch_err), err(&slot.sound_err));
                 let tail = if !grab.is_empty() {
                     format!(" · 抓不到電腦畫面，自動重試中（{grab}）")
                 } else if !touch.is_empty() {
                     format!(" · 觸控沒有送進去（{touch}）")
+                } else if !snd.is_empty() {
+                    format!(" · 聲音沒有送出去，自動重試中（{snd}）")
                 } else {
                     String::new()
                 };
@@ -754,7 +837,7 @@ mod worker {
         fn side_live() {
             let secs: u64 = std::env::var("SIDE_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(10);
             println!("板子 {}　螢幕 {:?}", if find_board().is_some() { "找到" } else { "找不到" }, monitors());
-            let s = SideScreen::start(false, false);
+            let s = SideScreen::start(false, false, None);
             for _ in 0..secs {
                 std::thread::sleep(Duration::from_secs(1));
                 println!("{}", s.status().text);
@@ -780,7 +863,7 @@ mod worker {
                 }
                 all
             };
-            let s = SideScreen::start(false, false);
+            let s = SideScreen::start(false, false, None);
             let t = Instant::now();
             while !s.status().connected && t.elapsed() < Duration::from_secs(15) {
                 std::thread::sleep(Duration::from_millis(100));
@@ -873,6 +956,22 @@ mod worker {
             println!("點之後閒置 {} 秒", idle());
             println!("觸控錯誤：{:?}；斷線：{:?}", slot.touch_err.lock().unwrap(), slot.acked.lock().unwrap().broken);
             assert!(slot.touch_err.lock().unwrap().is_empty());
+        }
+
+        /// 把電腦聲音送到板子 30 秒，音量 0（功放不開，完全無聲），由板子紀錄檢查
+        #[test]
+        #[ignore = "需要 S31"]
+        fn side_sound() {
+            let ip = find_board().expect("找不到 S31");
+            let slot = Slot::default();
+            let opts = Opts { fast: false.into(), touch: false.into(), sound: 0.into() };
+            std::thread::scope(|sc| {
+                sc.spawn(|| sound(ip, &slot, &opts));
+                std::thread::sleep(Duration::from_secs(30));
+                let e = slot.sound_err.lock().unwrap().clone();
+                slot.done.store(true, Ordering::Relaxed);
+                assert!(e.is_empty(), "{e}");
+            });
         }
 
         /// 電腦端各步驟耗時（不需要板子）
@@ -1042,6 +1141,14 @@ mod tests {
         assert_eq!(to_desktop(512, 300, main), ((960, 540), true));
         assert_eq!(to_desktop(512, 11, main), ((960, 0), false));
         assert!(to_desktop(512, 588, main).0 .1 < 1080 && !to_desktop(512, 588, main).1);
+    }
+
+    #[test]
+    fn sound_packet_layout() {
+        assert_eq!(sound_packet(&[1, -2], 40), [b'S', b'3', b'1', b'P', 2, 0, 40, 0, 1, 0, 0xFE, 0xFF]);
+        assert_eq!(sound_packet(&[], 255), [b'S', b'3', b'1', b'P', 0, 0, 100, 0]);
+        assert_eq!(to_mono(&[i16::MAX, i16::MAX, 100, -100, i16::MIN, i16::MIN]), [i16::MAX, 0, i16::MIN]);
+        assert_eq!((sound_code(None), sound_code(Some(0)), sound_code(Some(200))), (-1, 0, 100));
     }
 
     #[test]

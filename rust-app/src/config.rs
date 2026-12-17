@@ -1534,6 +1534,9 @@ pub struct RustUiPrefs {
     pub side_screen_fast: bool,
     /// 點 S31 螢幕等於在電腦上觸控
     pub side_screen_touch: bool,
+    /// 電腦聲音從 S31 喇叭播出
+    pub side_screen_sound: bool,
+    pub side_screen_volume: u8,
 }
 
 impl Default for RustUiPrefs {
@@ -1566,6 +1569,8 @@ impl Default for RustUiPrefs {
             side_screen: false,
             side_screen_fast: false,
             side_screen_touch: true,
+            side_screen_sound: false,
+            side_screen_volume: 30,
         }
     }
 }
@@ -1620,6 +1625,8 @@ impl RustUiPrefs {
             side_screen: self.side_screen,
             side_screen_fast: self.side_screen_fast,
             side_screen_touch: self.side_screen_touch,
+            side_screen_sound: self.side_screen_sound,
+            side_screen_volume: self.side_screen_volume.clamp(5, 100),
         }
     }
 }
@@ -1726,6 +1733,8 @@ mod tests {
             side_screen: true,
             side_screen_fast: true,
             side_screen_touch: false,
+            side_screen_sound: true,
+            side_screen_volume: 55,
         };
         save_rust_ui_prefs_to(&path, &prefs).unwrap();
         let loaded = load_rust_ui_prefs_from(&path);
@@ -1753,6 +1762,8 @@ mod tests {
         assert!(loaded.side_screen);
         assert!(loaded.side_screen_fast);
         assert!(!loaded.side_screen_touch);
+        assert!(loaded.side_screen_sound);
+        assert_eq!(loaded.side_screen_volume, 55);
         assert_eq!(loaded.cyd_phones.len(), 1);
         assert_eq!(loaded.cyd_phones[0].pair, "123456");
         let _ = std::fs::remove_dir_all(&dir);

@@ -129,7 +129,7 @@ impl ControllerApp {
                 .on_hover_text("有 1024×600 的延伸螢幕就送那一個，沒有就鏡像主螢幕；電腦 5 分鐘沒人操作，S31 會照常進螢幕保護")
                 .changed()
             {
-                self.side_screen = on.then(|| crate::side_screen::SideScreen::start(self.side_screen_fast, self.side_screen_touch));
+                self.side_screen = on.then(|| crate::side_screen::SideScreen::start(self.side_screen_fast, self.side_screen_touch, self.side_screen_sound.then_some(self.side_screen_volume)));
                 self.save_ui_prefs();
             }
             let before = self.side_screen_fast;
@@ -153,6 +153,26 @@ impl ControllerApp {
                 if let Some(s) = &self.side_screen {
                     s.set_touch(self.side_screen_touch);
                 }
+                self.save_ui_prefs();
+            }
+            let (mut changed, mut save) = (false, false);
+            ui.horizontal(|ui| {
+                let on = ui
+                    .checkbox(&mut self.side_screen_sound, "電腦聲音從 S31 喇叭播出")
+                    .on_hover_text("電腦靜音時 S31 還是會有聲音；電腦沒靜音就兩邊一起響。要先接上喇叭，單聲道");
+                let vol = ui.add_enabled(
+                    self.side_screen_sound,
+                    egui::Slider::new(&mut self.side_screen_volume, 5..=100).text("音量"),
+                );
+                changed = on.changed() || vol.changed();
+                save = on.changed() || vol.drag_stopped() || (vol.changed() && !vol.dragged());
+            });
+            if changed {
+                if let Some(s) = &self.side_screen {
+                    s.set_sound(self.side_screen_sound.then_some(self.side_screen_volume));
+                }
+            }
+            if save {
                 self.save_ui_prefs();
             }
             if let Some(s) = &self.side_screen {
