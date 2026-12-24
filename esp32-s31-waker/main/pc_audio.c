@@ -36,7 +36,8 @@ typedef struct { char magic[4]; uint16_t count, volume; } head_t;
 static int16_t *s_ring;
 static atomic_uint s_in, s_out;      // 只增不減，取餘數才是位置；各只有一個工作會改
 static atomic_int s_volume;
-static atomic_bool s_on;
+enum { SRC_NONE, SRC_NET, SRC_USB };
+static atomic_int s_on;              // 現在播誰的，0＝沒有
 static TaskHandle_t s_play;
 static esp_codec_dev_handle_t s_dev;
 
@@ -131,6 +132,34 @@ static void play_task(void *arg)
     }
 }
 
+static void store(const int16_t *pcm, int n)
+{
+    unsigned in = atomic_load(&s_in);
+    if (in - atomic_load(&s_out) + n > RING) return;     // 放不下就丟掉，播放端會跳到最新
+    for (int i = 0; i < n; i++) s_ring[(in + i) % RING] = pcm[i];
+    atomic_store(&s_in, in + n);
+}
+
+void pc_audio_push(const int16_t *pcm, int n, int volume)
+{
+    if (!s_play) return;                                 // 沒有喇叭硬體
+    int none = SRC_NONE;
+    if (atomic_compare_exchange_strong(&s_on, &none, SRC_USB)) {
+        atomic_store(&s_out, atomic_load(&s_in));
+        xTaskNotifyGive(s_play);
+    } else if (none != SRC_USB) {
+        return;
+    }
+    atomic_store(&s_volume, volume);
+    store(pcm, n);
+}
+
+void pc_audio_push_end(void)
+{
+    int usb = SRC_USB;
+    atomic_compare_exchange_strong(&s_on, &usb, SRC_NONE);
+}
+
 static void serve(int fd)
 {
     struct timeval tv = { .tv_sec = 4 };
@@ -145,10 +174,7 @@ static void serve(int fd)
         atomic_store(&s_volume, h.volume);
         if (!h.count) continue;
         if (!recv_all(fd, buf, h.count * 2)) return;
-        unsigned in = atomic_load(&s_in);
-        if (in - atomic_load(&s_out) + h.count > RING) continue;     // 放不下就丟掉，播放端會跳到最新
-        for (int i = 0; i < h.count; i++) s_ring[(in + i) % RING] = buf[i];
-        atomic_store(&s_in, in + h.count);
+        store(buf, h.count);
     }
 }
 
@@ -171,10 +197,10 @@ static void net_task(void *arg)
         }
         ESP_LOGI(TAG, "電腦聲音已連線");
         atomic_store(&s_out, atomic_load(&s_in));
-        atomic_store(&s_on, true);
+        atomic_store(&s_on, SRC_NET);
         xTaskNotifyGive(s_play);
         serve(fd);
-        atomic_store(&s_on, false);
+        atomic_store(&s_on, SRC_NONE);
         close(fd);
         ESP_LOGI(TAG, "電腦聲音已中斷");
     }

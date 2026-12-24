@@ -1,12 +1,13 @@
 #pragma once
-// 7 吋螢幕：狀態頁或電腦副屏、螢幕保護（變暗＋時鐘換位置）、關背光。觸碰或指令可喚醒。
+// 7 吋螢幕：主頁（副屏與遊戲模式同一套按鈕）、電腦副屏、手機畫面、攻略、設定、螢幕保護（變暗＋時鐘換位置）、關背光。
+// 觸碰或指令可喚醒。
 
 #include <stdbool.h>
 #include <stdint.h>
 #include "esp_err.h"
 #include "esp_http_server.h"
 
-typedef enum { SCREEN_STATUS = 0, SCREEN_SAVER, SCREEN_OFF, SCREEN_PC } screen_mode_t;
+typedef enum { SCREEN_STATUS = 0, SCREEN_SAVER, SCREEN_OFF, SCREEN_PC, SCREEN_GAME, SCREEN_GUIDE, SCREEN_PHONE, SCREEN_SETTINGS, SCREEN_UPDATE } screen_mode_t;
 
 typedef struct {
     uint16_t saver_s;   // 幾秒沒碰就進螢幕保護（10~3600，不能停用）
@@ -28,7 +29,8 @@ typedef struct {
 
 typedef void (*screen_info_fn)(screen_info_t *out);
 
-esp_err_t screen_start(screen_info_fn info);
+// wake：使用者在螢幕上按「喚醒電腦」時呼叫，不能卡住
+esp_err_t screen_start(screen_info_fn info, void (*wake)(void));
 screen_mode_t screen_mode(void);
 const char *screen_mode_name(void);
 screen_cfg_t screen_get_cfg(void);
@@ -36,7 +38,11 @@ screen_cfg_t screen_get_cfg(void);
 screen_cfg_t screen_set_cfg(screen_cfg_t c);
 // 立刻切換（測試或遙控用），之後照常計時
 void screen_show(screen_mode_t m);
+// 等於手指在這個位置點一下（遙控或測試用；副屏顯示中只會喚醒）
+void screen_tap(int x, int y);
+// 電腦滑鼠移到攻略頁上：on＝顯示游標、wheel＝往後翻幾頁（負數往前）、click＝在這裡點一下。不在攻略頁時沒有作用
+void screen_pointer(int x, int y, bool on, int wheel, bool click);
 // 亮起來並顯示一段訊息（例如已送出喚醒封包）；字要在 tools/gen_font.py 的字庫內
 void screen_notice(const char *text);
-// GET /screen.bmp：目前畫面內容
+// GET /screen.bmp：目前畫面內容，要帶配對碼（見 guide.h）
 esp_err_t screen_bmp_handler(httpd_req_t *req);

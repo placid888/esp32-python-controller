@@ -19,6 +19,11 @@
 #include "nvs.h"
 #include "pc_screen.h"
 #include "pc_audio.h"
+#include "app_mode.h"
+#include "usb_hid.h"
+#include "fish.h"
+#include "guide.h"
+#include "ota.h"
 #include "ui_font.h"
 
 #define W 1024
@@ -26,10 +31,14 @@
 #define PIN_BL 52
 #define SAVER_MOVE_MS 20000
 #define NVS_NS "screen"
+#define GUIDE_IDLE_S 1800                // 看攻略時手不在這塊螢幕上，晚一點才進螢幕保護
+#define SWIPE_PX 80
+#define HOLD3_US 800000                  // 副屏顯示中三指按住這麼久就進遊戲模式
 
 #define RGB(r, g, b) (uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3))
 #define C_BG RGB(11, 13, 16)
 #define C_LINE RGB(40, 46, 56)
+#define C_KEY RGB(30, 35, 43)
 #define C_TEXT RGB(236, 240, 245)
 #define C_SUB RGB(150, 160, 174)
 #define C_BLUE RGB(79, 179, 255)
@@ -48,6 +57,7 @@ static SemaphoreHandle_t s_fb_lock;      // 畫面內容：換頁與截圖互斥
 static SemaphoreHandle_t s_switched;     // 面板真的換到新畫面時給
 static i2c_master_dev_handle_t s_touch;
 static screen_info_fn s_info;
+static void (*s_wake_pc)(void);
 
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 static screen_cfg_t s_cfg;
@@ -196,6 +206,8 @@ static bool touch_init(void)
 
 static volatile bool s_touch_now;        // 手指正按著
 static volatile bool s_touch_seen;       // 上次主迴圈之後有按過（很快的一下也不漏）
+static volatile uint32_t s_tap;           // 有按鈕的頁面按下的位置：bit0~11 X、12~23 Y、24~27 頁面、28~29 滑動（1 往右＝上一頁、2 往左＝下一頁）、31 有效
+static volatile uint32_t s_press;        // 手指目前的位置（同上的 X、Y、有效），畫按下的樣子用
 static void ui_wake(void);
 
 // 每 10 ms 讀一次第一根手指。副屏顯示中按下才送給電腦；其他頁面按下只用來喚醒，放開前都不送
@@ -203,8 +215,9 @@ static void touch_task(void *arg)
 {
     const uint8_t reg[2] = { 0x81, 0x4E }, clr[3] = { 0x81, 0x4E, 0 };
     bool down = false, to_pc = false;
-    int x = 0, y = 0;
-    int64_t seen = 0;
+    int x = 0, y = 0, x0 = 0, y0 = 0;
+    bool guide = false;                  // 這次按下是在攻略頁，放開時才判斷滑動或點
+    int64_t seen = 0, hold3 = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(10));
         uint8_t d[6];                    // 狀態、編號、X 低高、Y 低高
@@ -228,8 +241,33 @@ static void touch_task(void *arg)
         if (press && !down) {
             to_pc = s_mode == SCREEN_PC;
             s_touch_seen = true;
+            screen_mode_t m = s_mode;
+            if (m == SCREEN_STATUS || m == SCREEN_GAME || m == SCREEN_SETTINGS || m == SCREEN_PHONE) s_tap = (uint32_t)nx | (uint32_t)ny << 12 | (uint32_t)m << 24 | 1u << 31;
+            guide = m == SCREEN_GUIDE;
+            x0 = nx;
+            y0 = ny;
+        }
+        if (!press && down && guide) {
+            int dx = x - x0, dy = y - y0;
+            uint32_t how = abs(dx) < SWIPE_PX || abs(dx) < abs(dy) ? 0 : dx > 0 ? 1 : 2;
+            guide = false;
+            if (how || (abs(dx) < SWIPE_PX && abs(dy) < SWIPE_PX))
+                s_tap = (uint32_t)x0 | (uint32_t)y0 << 12 | (uint32_t)SCREEN_GUIDE << 24 | how << 28 | 1u << 31;
+        }
+        // 副屏整面都是電腦的觸控區，沒地方放按鈕，用三指按住切換
+        int fingers = fresh ? d[0] & 0x0F : -1;
+        if (to_pc && fingers >= 3) {
+            if (down) pc_screen_touch(x, y, false);
+            to_pc = false;
+            hold3 = now;
+        }
+        if (hold3 && (!press || (fingers >= 0 && fingers < 3))) hold3 = 0;
+        if (hold3 && now - hold3 > HOLD3_US) {
+            hold3 = 0;
+            app_mode_set(APP_MODE_GAME);
         }
         if (to_pc && (press != down || (press && (nx != x || ny != y)))) pc_screen_touch(nx, ny, press);
+        s_press = press ? (uint32_t)nx | (uint32_t)ny << 12 | 1u << 31 : 0;
         if (press != down) ui_wake();
         x = nx;
         y = ny;
@@ -255,33 +293,191 @@ static bool now_text(char *hm, size_t n1, char *date, size_t n2)
     return true;
 }
 
-static void row(uint16_t *fb, int y, const char *name, const char *value, bool ok)
+typedef struct { int x, y, w, h; } rect_t;
+
+#define PTR_KEEP_US 700000               // 電腦這麼久沒再回報就收掉游標
+static uint32_t s_ptr;                   // 電腦滑鼠的位置，最高位＝顯示中
+static int s_ptr_wheel;
+static int64_t s_ptr_at;
+static uint16_t *s_guide_base;           // 畫好的攻略頁，移動游標時不用重新解碼
+
+static void draw_cursor(uint16_t *fb, int x, int y)
 {
-    text(fb, &FONT_TEXT, 64, y, name, C_SUB);
-    text(fb, &FONT_TEXT, 250, y, ok ? "✓" : "！", ok ? C_GREEN : C_YELLOW);
-    text(fb, &FONT_TEXT, 300, y, value, C_TEXT);
+    static const char *A[] = { "X", "XX", "XoX", "XooX", "XoooX", "XooooX", "XoooooX", "XooooooX", "XoooooooX", "XooooooooX", "XoooooXXXX",
+                               "XooXooX", "XoX XooX", "XX  XooX", "X    XooX", "     XooX", "      XX" };
+    for (int j = 0; j < sizeof(A) / sizeof(A[0]); j++)
+        for (int i = 0; A[j][i]; i++)
+            if (A[j][i] != ' ' && x + i * 2 + 2 <= W && y + j * 2 + 2 <= H) fill(fb, x + i * 2, y + j * 2, 2, 2, A[j][i] == 'X' ? C_BG : C_TEXT);
 }
 
-static void draw_status(uint16_t *fb, const screen_info_t *in, const char *hm, const char *date, const char *notice)
+static bool hit(rect_t r, int x, int y) { return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
+
+static uint32_t s_draw_press;            // 這次重畫時手指的位置
+
+static void button(uint16_t *fb, rect_t r, const char *s, uint16_t bg, uint16_t fg)
 {
-    char v[96];
+    if (s_draw_press && hit(r, s_draw_press & 0xFFF, (s_draw_press >> 12) & 0xFFF)) bg = blend(bg, C_TEXT, 4);
+    fill(fb, r.x, r.y, r.w, r.h, bg);
+    text(fb, &FONT_TEXT, r.x + (r.w - text_w(&FONT_TEXT, s)) / 2, r.y + (r.h - FONT_TEXT.line) / 2, s, fg);
+}
+
+// ---------- 主頁：副屏與遊戲模式同一個版面，按鈕位置不變 ----------
+
+static const rect_t BTN_SCREEN = { 596, 18, 190, 72 };
+static const rect_t BTN_GAME = { 794, 18, 190, 72 };
+#define CELL(c, r) { 40 + (c) * 239, 336 + (r) * 128, 227, 116 }
+static const rect_t BTN_FISH = CELL(0, 0), BTN_GUIDE = CELL(1, 0), BTN_PHONE = CELL(2, 0), BTN_RELEASE = CELL(3, 0);
+static const rect_t BTN_WAKE = CELL(0, 1), BTN_LINK = CELL(1, 1), BTN_OFF = CELL(2, 1), BTN_SET = CELL(3, 1);
+static const rect_t BTN_MODE = { 776, 520, 232, 68 };      // 攻略頁右下角：一鍵切換模式
+static const rect_t ROW_LINK = { 0, 218, W, 52 };          // 狀態列那一行也可以點
+
+static void home_row(uint16_t *fb, int y, const char *name, const char *value, bool ok)
+{
+    text(fb, &FONT_TEXT, 40, y, name, C_SUB);
+    text(fb, &FONT_TEXT, 200, y, ok ? "✓" : "！", ok ? C_GREEN : C_YELLOW);
+    text(fb, &FONT_TEXT, 244, y, value, C_TEXT);
+}
+
+typedef struct {
+    screen_info_t in;
+    bool game, usb, ask, phone;
+    fish_view_t fish;
+    pc_link_t pref;
+    uint32_t guide, press, ptr;
+    int page, percent;
+    bool badge;
+    ota_state_t ota;
+    screen_cfg_t cfg;
+    char hm[8], date[40], notice[64];
+} view_t;
+
+static void draw_home(uint16_t *fb, const view_t *v)
+{
+    char s[112];
     fill(fb, 0, 0, W, H, C_BG);
-    text(fb, &FONT_CLOCK, 56, 24, hm, C_TEXT);
-    text(fb, &FONT_TEXT, W - 64 - text_w(&FONT_TEXT, "開機板"), 64, "開機板", C_BLUE);
-    text(fb, &FONT_TEXT, W - 64 - text_w(&FONT_TEXT, date), 116, date, C_SUB);
-    fill(fb, 64, 254, W - 128, 2, C_LINE);
+    int x = text(fb, &FONT_MID, 40, 14, v->hm, C_TEXT);
+    text(fb, &FONT_TEXT, x + 24, 34, v->date, C_SUB);
+    button(fb, BTN_SCREEN, v->game ? "副屏模式" : "✓ 副屏模式", v->game ? C_LINE : C_BLUE, v->game ? C_TEXT : C_BG);
+    button(fb, BTN_GAME, v->game ? "✓ 遊戲模式" : "遊戲模式", v->game ? C_GREEN : C_LINE, v->game ? C_BG : C_TEXT);
+    fill(fb, 40, 106, W - 80, 2, C_LINE);
 
-    if (in->setup_ap) snprintf(v, sizeof(v), "連熱點 S31-Waker 後開 192.168.4.1");
-    else if (in->wifi_up) snprintf(v, sizeof(v), "已連線 %s", in->ip);
-    else snprintf(v, sizeof(v), "連線中…");
-    row(fb, 286, "Wi-Fi", v, in->wifi_up);
-    row(fb, 350, "網孔", !in->eth_ok ? "網路晶片無法使用" : in->eth_link ? "已接上基座" : "沒有接網路線", in->eth_link);
-    if (in->target_set) snprintf(v, sizeof(v), "%s", in->target);
-    else snprintf(v, sizeof(v), "還不知道，電腦開著接上基座就會自動記住");
-    row(fb, 414, "喚醒目標", v, in->target_set);
+    if (v->in.setup_ap) snprintf(s, sizeof(s), "連熱點 S31-Waker 後開 192.168.4.1");
+    else if (v->in.wifi_up) snprintf(s, sizeof(s), "已連線 %s", v->in.ip);
+    else snprintf(s, sizeof(s), "連線中…");
+    home_row(fb, 122, "Wi-Fi", s, v->in.wifi_up);
+    home_row(fb, 172, "電腦 USB", !v->usb ? "沒接上，請接 High-Speed 孔" : v->game ? "已接上，可以送按鍵" : "已接上，切到遊戲模式才會送按鍵", v->usb);
+    const char *how = v->pref == PC_LINK_USB ? (v->usb ? "只用 USB" : "只用 USB，沒接上電腦")
+                    : v->pref == PC_LINK_WIFI ? "只用 Wi-Fi"
+                    : v->usb ? "自動，目前用 USB" : "自動，目前用 Wi-Fi";
+    home_row(fb, 222, "副屏傳輸", how, v->pref == PC_LINK_USB ? v->usb : v->pref == PC_LINK_WIFI ? v->in.wifi_up : v->usb || v->in.wifi_up);
 
-    if (notice[0]) text(fb, &FONT_TEXT, 64, 514, notice, C_BLUE);
-    else text(fb, &FONT_TEXT, 64, 514, "沒有操作會自動變暗，碰一下螢幕就亮", C_SUB);
+    uint16_t c = C_SUB;
+    if (v->fish.armed && !v->fish.hearing) {
+        snprintf(s, sizeof(s), "聽不到電腦的聲音，請把 Windows 喇叭改成 S31 Speaker");
+        c = C_YELLOW;
+    } else if (v->fish.armed) {
+        snprintf(s, sizeof(s), "釣魚中　甩竿 %lu　上鉤 %lu　音量 %u / %u", (unsigned long)v->fish.casts, (unsigned long)v->fish.catches, v->fish.level, v->fish.threshold);
+        c = C_GREEN;
+    } else if (v->ask) {
+        snprintf(s, sizeof(s), "再按一次就會切到遊戲模式並開始釣魚");
+        c = C_BLUE;
+    } else if (v->notice[0]) {
+        snprintf(s, sizeof(s), "%s", v->notice);
+        c = C_BLUE;
+    } else {
+        snprintf(s, sizeof(s), "%s手機配對碼 %s", v->game ? "" : "等電腦畫面中　", guide_code());
+    }
+    text(fb, &FONT_TEXT, 40, 280, s, c);
+
+    bool on = v->fish.armed || v->ask;
+    button(fb, BTN_FISH, v->fish.armed ? "停止釣魚" : v->ask ? "再按開始" : "釣魚", on ? C_GREEN : C_LINE, on ? C_BG : C_TEXT);
+    int n = guide_count();
+    if (n) snprintf(s, sizeof(s), "攻略 %d 頁", n);
+    else snprintf(s, sizeof(s), "攻略");
+    button(fb, BTN_GUIDE, s, n ? C_BLUE : C_LINE, n ? C_BG : C_SUB);
+    button(fb, BTN_PHONE, "手機畫面", v->phone ? C_BLUE : C_LINE, v->phone ? C_BG : C_SUB);
+    button(fb, BTN_RELEASE, "全部放開", v->game ? C_YELLOW : C_LINE, v->game ? C_BG : C_TEXT);
+    button(fb, BTN_WAKE, "喚醒電腦", C_KEY, C_TEXT);
+    button(fb, BTN_LINK, v->pref == PC_LINK_USB ? "傳輸 USB" : v->pref == PC_LINK_WIFI ? "傳輸 Wi-Fi" : "傳輸 自動", C_KEY, C_TEXT);
+    button(fb, BTN_OFF, "關掉螢幕", C_KEY, C_TEXT);
+    button(fb, BTN_SET, "設定", C_KEY, C_TEXT);
+}
+
+// ---------- 設定頁 ----------
+
+static const rect_t BTN_BACK = { 40, 18, 190, 72 };
+#define SET_ROWS 4
+#define SET_Y(i) (122 + (i) * 82)
+static rect_t set_btn(int i, bool plus) { return (rect_t){ plus ? 874 : 594, SET_Y(i), 110, 70 }; }
+
+static void time_text(char *s, size_t n, uint32_t sec)
+{
+    if (!sec) snprintf(s, n, "不關");
+    else if (sec < 60) snprintf(s, n, "%lu 秒", (unsigned long)sec);
+    else snprintf(s, n, "%lu 分鐘", (unsigned long)(sec / 60));
+}
+
+static void draw_settings(uint16_t *fb, const view_t *v)
+{
+    static const char *NAME[SET_ROWS] = { "螢幕亮度", "沒操作多久進螢幕保護", "螢幕保護亮度", "沒操作多久關掉螢幕" };
+    char s[112];
+    fill(fb, 0, 0, W, H, C_BG);
+    button(fb, BTN_BACK, "返回", C_LINE, C_TEXT);
+    text(fb, &FONT_TEXT, 260, 34, "設定", C_TEXT);
+    fill(fb, 40, 106, W - 80, 2, C_LINE);
+    for (int i = 0; i < SET_ROWS; i++) {
+        int y = SET_Y(i) + (70 - FONT_TEXT.line) / 2;
+        if (i == 0) snprintf(s, sizeof(s), "%d%%", v->cfg.bright);
+        else if (i == 1) time_text(s, sizeof(s), v->cfg.saver_s);
+        else if (i == 2) snprintf(s, sizeof(s), "%d%%", v->cfg.dim);
+        else time_text(s, sizeof(s), v->cfg.off_s);
+        text(fb, &FONT_TEXT, 40, y, NAME[i], C_TEXT);
+        text(fb, &FONT_TEXT, 789 - text_w(&FONT_TEXT, s) / 2, y, s, C_BLUE);
+        button(fb, set_btn(i, false), "－", C_LINE, C_TEXT);
+        button(fb, set_btn(i, true), "＋", C_LINE, C_TEXT);
+    }
+    fill(fb, 40, 460, W - 80, 2, C_LINE);
+    snprintf(s, sizeof(s), "網路喚醒　%s　%s", !v->in.eth_ok ? "網路晶片無法使用" : v->in.eth_link ? "已接上基座" : "沒有接網路線", v->in.target_set ? v->in.target : "還不知道要叫醒哪一台");
+    text(fb, &FONT_TEXT, 40, 478, s, C_SUB);
+    snprintf(s, sizeof(s), "韌體版本 %s　手機配對碼 %s", ota_version(), guide_code());
+    text(fb, &FONT_TEXT, 40, 530, s, C_SUB);
+}
+
+// 往上或往下找下一格；0 當作最大（不關）
+static uint32_t step(const uint32_t *list, int n, uint32_t v, bool up)
+{
+    uint32_t cur = v ? v : UINT32_MAX;
+    for (int k = 0; k < n; k++) {
+        uint32_t e = list[up ? k : n - 1 - k], x = e ? e : UINT32_MAX;
+        if (up ? x > cur : x < cur) return e;
+    }
+    return v;
+}
+
+static void change_setting(int i, bool up)
+{
+    static const uint32_t BRIGHT[] = { 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 }, DIM[] = { 1, 4, 8, 12, 16, 20, 30, 40 },
+                          SAVER[] = { 30, 60, 120, 300, 600, 1800 }, OFF[] = { 60, 300, 600, 1800, 3600, 7200, 0 };
+#define STEP(list, v) step(list, sizeof(list) / sizeof(list[0]), v, up)
+    screen_cfg_t c = screen_get_cfg();
+    if (i == 0) c.bright = STEP(BRIGHT, c.bright);
+    else if (i == 1) c.saver_s = STEP(SAVER, c.saver_s);
+    else if (i == 2) c.dim = STEP(DIM, c.dim);
+    else c.off_s = STEP(OFF, c.off_s);
+#undef STEP
+    screen_set_cfg(c);
+}
+
+static void draw_update(uint16_t *fb, const view_t *v)
+{
+    char s[48];
+    fill(fb, 0, 0, W, H, C_BG);
+    const char *t = v->ota == OTA_RECEIVING ? "正在接收新韌體" : v->ota == OTA_WRITING ? "正在寫入，請不要拔電" : "更新完成，重新開機中";
+    text(fb, &FONT_TEXT, (W - text_w(&FONT_TEXT, t)) / 2, 210, t, v->ota == OTA_DONE ? C_GREEN : C_TEXT);
+    fill(fb, 212, 280, 600, 24, C_LINE);
+    fill(fb, 212, 280, 600 * v->percent / 100, 24, C_BLUE);
+    snprintf(s, sizeof(s), "%d%%", v->percent);
+    text(fb, &FONT_TEXT, (W - text_w(&FONT_TEXT, s)) / 2, 326, s, C_SUB);
 }
 
 // 全黑底，只有時鐘和日期；每次位置不同，沒有任何固定不動的圖案
@@ -309,11 +505,26 @@ static void ui_task(void *arg)
     int sx = 0, sy = 0;
     bool force = true;
     uint32_t pc_seq = 0;
-    struct { screen_info_t in; char hm[8]; char date[40]; char notice[64]; } shown = { 0 }, cur;
+    pc_link_t via = PC_LINK_NONE;            // 剛接上副屏時，角落短暫顯示走哪一條
+    int64_t tag_until = 0;
+    bool guide_open = false;                 // 在遊戲模式翻看攻略；切去副屏再回來會停在同一頁
+    int page = 0, had_live = 0;
+    int64_t badge_until = 0;
+    uint32_t actions = 0;
+    bool was_game = false;
+    int64_t ask_until = 0, fish_at = 0;      // 釣魚要按兩下才開始；音量半秒更新一次
+    fish_view_t fish = { 0 };
+    bool settings = false, phone_hide = false, had_phone = false, off_after = false;
+    bool updating = false, guide_top = false;
+    static view_t shown, cur, base;
+    bool base_ok = false;
 
     for (;;) {
         int64_t now = esp_timer_get_time();
         portENTER_CRITICAL(&s_mux);
+        uint32_t ptr = now - s_ptr_at < PTR_KEEP_US ? s_ptr : 0;
+        int wheel = s_ptr_wheel;
+        s_ptr_wheel = 0;
         screen_cfg_t c = s_cfg;
         int req = s_request;
         s_request = -1;
@@ -321,7 +532,107 @@ static void ui_task(void *arg)
 
         bool t = s_touch_now || s_touch_seen;
         s_touch_seen = false;
-        bool pc = pc_screen_active();
+        // 按鈕：只認還停在同一頁時按下的
+        uint32_t tap = s_tap;
+        s_tap = 0;
+        int turn = s_mode == SCREEN_GUIDE ? wheel : 0;
+        if (tap >> 31 && ((tap >> 24) & 15) == s_mode) {
+            int x = tap & 0xFFF, y = (tap >> 12) & 0xFFF;
+            if (s_mode == SCREEN_GUIDE) {
+                int how = (tap >> 28) & 3;
+                if (!how && (page < had_live || now < badge_until) && hit(BTN_MODE, x, y))
+                    app_mode_set(app_mode_get() == APP_MODE_GAME ? APP_MODE_SCREEN : APP_MODE_GAME);
+                else if (how == 1 || (!how && x < W / 4)) turn = -1;
+                else if (how == 2 || (!how && x >= W * 3 / 4)) turn = 1;
+                else guide_open = false;
+            } else if (s_mode == SCREEN_PHONE) phone_hide = true;
+            else if (s_mode == SCREEN_SETTINGS) {
+                if (hit(BTN_BACK, x, y)) settings = false;
+                for (int i = 0; i < SET_ROWS; i++)
+                    for (int up = 0; up < 2; up++)
+                        if (hit(set_btn(i, up), x, y)) change_setting(i, up);
+                c = screen_get_cfg();
+            }
+            else if (hit(BTN_GAME, x, y)) app_mode_set(APP_MODE_GAME);
+            else if (hit(BTN_SCREEN, x, y)) {
+                if (s_mode == SCREEN_STATUS) screen_notice("請在主控台勾選送畫面到 S31");
+                app_mode_set(APP_MODE_SCREEN);
+            }
+            else if (hit(ROW_LINK, x, y) || hit(BTN_LINK, x, y)) pc_screen_pref_next();
+            else if (hit(BTN_GUIDE, x, y)) {
+                if (guide_count()) {
+                    guide_open = true;
+                    badge_until = now + 3000000;
+                } else screen_notice("還沒有攻略，請用手機分享圖片或文字過來");
+            }
+            else if (hit(BTN_PHONE, x, y)) {
+                if (phone_screen_active()) phone_hide = false;
+                else screen_notice("請在手機 App 的遠端頁按傳手機畫面");
+            }
+            else if (hit(BTN_FISH, x, y)) {
+                if (fish_armed()) {
+                    fish_disarm();
+                    screen_notice("已停止釣魚");
+                } else if (now < ask_until) {
+                    ask_until = 0;
+                    if (fish_arm()) screen_notice("沒接上電腦，不能釣魚");
+                } else ask_until = now + 5000000;
+                fish_at = 0;
+            }
+            else if (hit(BTN_RELEASE, x, y)) {
+                fish_disarm();
+                screen_notice(usb_hid_release_all() ? "已全部放開" : usb_hid_is_mounted() ? "正在放開，請稍候" : "沒接上電腦，沒有按著的鍵");
+            }
+            else if (hit(BTN_WAKE, x, y)) s_wake_pc();
+            else if (hit(BTN_OFF, x, y)) off_after = true;
+            else if (hit(BTN_SET, x, y)) settings = true;
+        }
+        if (off_after && !s_touch_now) {     // 手放開才關，不然馬上又被自己喚醒
+            off_after = false;
+            req = SCREEN_OFF;
+            t = false;
+        }
+
+        bool game = app_mode_get() == APP_MODE_GAME;
+        int show = guide_take_show();
+        if (show >= 0) {
+            page = show;
+            guide_open = guide_top = true;       // 剛要求看的攻略蓋在電腦副屏上面，點中間就回副屏
+            badge_until = now + 3000000;
+            last_input = now;
+        }
+        int pages = guide_count(), live = guide_live_count();
+        if (show < 0 && live != had_live) {      // 前面的即時頁變多或變少，停在原本那一頁
+            if (page >= had_live) page += live - had_live;
+            else if (!live) guide_open = false;
+        }
+        had_live = live;
+        if (!pages) guide_open = false;
+        if (!guide_open || (was_game && !game)) guide_top = false;     // 切回副屏模式就是要看副屏
+        if (turn) {
+            page += turn;
+            badge_until = now + 3000000;
+        }
+        if (page >= pages) page = pages - 1;
+        if (page < 0) page = 0;
+        bool pc = pc_screen_active(), phone = phone_screen_active();
+        if (phone && !had_phone) {
+            phone_hide = false;              // 手機剛接上就直接顯示
+            last_input = now;
+            tag_until = now + 4000000;
+        }
+        had_phone = phone;
+        bool show_phone = phone && !phone_hide;
+        bool guide = guide_open && (game || !pc || guide_top);
+        if ((guide || show_phone) && c.saver_s < GUIDE_IDLE_S) {
+            if (c.off_s) c.off_s += GUIDE_IDLE_S - c.saver_s;
+            c.saver_s = GUIDE_IDLE_S;
+        }
+        uint32_t act = usb_hid_action_count();
+        if (game != was_game || act != actions) last_input = now;    // 切換模式或有在送鍵就保持亮著
+        was_game = game;
+        actions = act;
+        if (show_phone && pc_screen_seq() != pc_seq) last_input = now;
         if (t || (pc && !pc_screen_idle())) last_input = now;
 
         // 決定模式：只由「多久沒操作」算出來，指令則是把時間撥到對應的位置
@@ -331,11 +642,19 @@ static void ui_task(void *arg)
         int64_t idle = (now - last_input) / 1000000;
         screen_mode_t want = req == SCREEN_OFF || (c.off_s && idle >= c.off_s) ? SCREEN_OFF
                            : s_mode == SCREEN_OFF && !c.off_s && idle >= 86400 ? SCREEN_OFF
-                           : idle >= c.saver_s ? SCREEN_SAVER : pc ? SCREEN_PC : SCREEN_STATUS;
+                           : idle >= c.saver_s ? SCREEN_SAVER : show_phone ? SCREEN_PHONE : guide ? SCREEN_GUIDE : pc ? SCREEN_PC : settings ? SCREEN_SETTINGS : game ? SCREEN_GAME : SCREEN_STATUS;
+        int percent;
+        ota_state_t ota = ota_view(&percent);
+        if (ota != OTA_IDLE) {
+            want = SCREEN_UPDATE;
+            last_input = now;
+        } else if (updating) screen_notice("更新沒有完成，繼續用原本的韌體");
+        updating = ota != OTA_IDLE;
+        if (want == SCREEN_SAVER || want == SCREEN_OFF) settings = false;
 
         if (want != s_mode) {
-            static const char *NAME[] = { "狀態頁", "螢幕保護", "關背光", "電腦副屏" };
-            bl_fade(0, want == SCREEN_STATUS || want == SCREEN_PC ? 0 : 400);
+            static const char *NAME[] = { "狀態頁", "螢幕保護", "關背光", "電腦副屏", "遊戲主頁", "攻略", "手機畫面", "設定", "更新韌體" };
+            bl_fade(0, want == SCREEN_SAVER || want == SCREEN_OFF ? 400 : 0);
             ESP_LOGI(TAG, "螢幕：%s → %s", NAME[s_mode], NAME[want]);
             s_mode = want;
             force = true;
@@ -344,24 +663,89 @@ static void ui_task(void *arg)
 
         memset(&cur, 0, sizeof(cur));
         s_info(&cur.in);
+        cur.game = game;
+        cur.phone = phone;
+        cur.press = s_press;
+        cur.cfg = c;
+        cur.ota = ota;
+        cur.percent = percent;
+        cur.usb = usb_hid_is_mounted();
+        cur.pref = pc_screen_pref();
+        if (now >= fish_at || fish.armed != fish_armed()) {
+            fish_view(&fish);
+            fish_at = now + 500000;
+            if (!fish.armed) memset(&fish, 0, sizeof(fish));     // 沒在釣就不用一直重畫
+        }
+        memcpy(&cur.fish, &fish, sizeof(fish));
+        cur.ask = now < ask_until;
         now_text(cur.hm, sizeof(cur.hm), cur.date, sizeof(cur.date));
+        cur.guide = guide_version();
+        if (s_mode == SCREEN_GUIDE) {        // 只有換頁、內容改變和頁碼標籤需要重畫
+            memset(&cur, 0, sizeof(cur));
+            cur.guide = guide_version();
+            cur.page = page;
+            cur.badge = now < badge_until;
+            cur.game = game;
+            cur.ptr = ptr;
+        } else if (s_mode == SCREEN_SAVER) cur.press = 0;
+        s_draw_press = cur.press;
         portENTER_CRITICAL(&s_mux);
-        if (now < s_notice_until) memcpy(cur.notice, s_notice, sizeof(cur.notice));
+        if (s_mode != SCREEN_GUIDE && now < s_notice_until) memcpy(cur.notice, s_notice, sizeof(cur.notice));
         portEXIT_CRITICAL(&s_mux);
 
-        if (s_mode == SCREEN_PC) {
+        if (s_mode == SCREEN_PC || s_mode == SCREEN_PHONE) {
+            bool from_phone = s_mode == SCREEN_PHONE;
             uint32_t seq = pc_screen_seq();
+            pc_link_t l = pc_screen_link();
+            if (!from_phone && l && (l != via || force)) tag_until = now + 3000000;
+            if (!from_phone && l) via = l;
+            bool tag = now < tag_until;
+            if (!tag && tag_until) {
+                tag_until = 0;
+                force = true;                // 畫面沒在動也要把標籤清掉
+            }
             if (force || seq != pc_seq) {
                 xSemaphoreTake(s_fb_lock, portMAX_DELAY);
-                if (pc_screen_decode(back_fb())) present();
+                if (pc_screen_decode(back_fb())) {
+                    if (tag) button(back_fb(), (rect_t){ W - 280, 16, 264, 60 }, from_phone ? "點一下回主頁" : via == PC_LINK_USB ? "USB 傳輸" : "Wi-Fi 傳輸", C_BG, C_GREEN);
+                    present();
+                }
                 xSemaphoreGive(s_fb_lock);
                 pc_seq = seq;
             }
             if (s_bl_now != c.bright * 10) bl_fade(c.bright * 10, 150);
-        } else if (s_mode == SCREEN_STATUS) {
+        } else if (s_mode == SCREEN_STATUS || s_mode == SCREEN_GAME || s_mode == SCREEN_SETTINGS || s_mode == SCREEN_UPDATE) {
             if (force || memcmp(&cur, &shown, sizeof(cur)) != 0) {
                 xSemaphoreTake(s_fb_lock, portMAX_DELAY);
-                draw_status(back_fb(), &cur.in, cur.hm, cur.date, cur.notice);
+                if (s_mode == SCREEN_UPDATE) draw_update(back_fb(), &cur);
+                else if (s_mode == SCREEN_SETTINGS) draw_settings(back_fb(), &cur);
+                else draw_home(back_fb(), &cur);
+                present();
+                xSemaphoreGive(s_fb_lock);
+            }
+            if (s_bl_now != c.bright * 10) bl_fade(c.bright * 10, 150);
+        } else if (s_mode == SCREEN_GUIDE) {
+            if (force || memcmp(&cur, &shown, sizeof(cur)) != 0) {
+                xSemaphoreTake(s_fb_lock, portMAX_DELAY);
+                uint16_t *out = back_fb(), *fb = s_guide_base ? s_guide_base : out;
+                cur.ptr = 0;
+                bool redraw = !s_guide_base || !base_ok || force || memcmp(&cur, &base, sizeof(cur)) != 0;
+                if (redraw && !guide_draw(page, fb)) {
+                    fill(fb, 0, 0, W, H, C_BG);
+                    text(fb, &FONT_TEXT, 64, 280, "這一頁讀不出來，請用手機刪掉再傳一次", C_YELLOW);
+                }
+                if (redraw && cur.badge) {
+                    char v[64];
+                    snprintf(v, sizeof(v), "%d / %d　點中間離開", page + 1, pages);
+                    button(fb, (rect_t){ W / 2 - 220, H - 76, 440, 60 }, v, C_BG, C_TEXT);
+                }
+                // 任務攻略的右下角留了位置，一直顯示；手機傳來的圖只跟著頁碼出現，免得擋住內容
+                if (redraw && (page < live || cur.badge)) button(fb, BTN_MODE, game ? "切到副屏" : "切遊戲模式", game ? C_BLUE : C_GREEN, C_BG);
+                base = cur;
+                base_ok = true;
+                cur.ptr = ptr;
+                if (fb != out) memcpy(out, fb, W * H * 2);
+                if (ptr) draw_cursor(out, ptr & 0xFFF, (ptr >> 12) & 0xFFF);
                 present();
                 xSemaphoreGive(s_fb_lock);
             }
@@ -457,7 +841,7 @@ screen_mode_t screen_mode(void) { return s_mode; }
 
 const char *screen_mode_name(void)
 {
-    static const char *N[] = { "status", "saver", "off", "pc" };
+    static const char *N[] = { "status", "saver", "off", "pc", "game", "guide", "phone", "settings", "update" };
     return N[s_mode];
 }
 
@@ -466,6 +850,30 @@ void screen_show(screen_mode_t m)
     portENTER_CRITICAL(&s_mux);
     s_request = m;
     portEXIT_CRITICAL(&s_mux);
+}
+
+void screen_tap(int x, int y)
+{
+    s_touch_seen = true;
+    s_tap = (uint32_t)x | (uint32_t)y << 12 | (uint32_t)s_mode << 24 | 1u << 31;
+    ui_wake();
+}
+
+void screen_pointer(int x, int y, bool on, int wheel, bool click)
+{
+    if (s_mode != SCREEN_GUIDE) on = false;
+    uint32_t p = on ? (uint32_t)x | (uint32_t)y << 12 | 1u << 31 : 0;
+    portENTER_CRITICAL(&s_mux);
+    bool moved = p != s_ptr;
+    s_ptr = p;
+    s_ptr_at = esp_timer_get_time();
+    if (on) s_ptr_wheel += wheel;
+    portEXIT_CRITICAL(&s_mux);
+    if (on && click) screen_tap(x, y);
+    else if (moved || (on && wheel)) {
+        if (on) s_touch_seen = true;
+        ui_wake();
+    }
 }
 
 void screen_notice(const char *msg)
@@ -480,6 +888,8 @@ void screen_notice(const char *msg)
 esp_err_t screen_bmp_handler(httpd_req_t *req)
 {
     if (!s_fb_lock) return httpd_resp_send_500(req);
+    // 副屏顯示的是電腦畫面，不能讓同網路的人隨便看
+    if (!guide_allowed(req)) return httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "bad_code");
     uint8_t head[66] = { 'B', 'M' };
     uint32_t v[] = { 66 + W * H * 2, 0, 66, 40, W, (uint32_t)-H, 1 | 16 << 16, 3, W * H * 2, 0, 0, 0, 0, 0xF800, 0x07E0, 0x001F };
     memcpy(head + 2, v, sizeof(v));
@@ -499,9 +909,10 @@ esp_err_t screen_bmp_handler(httpd_req_t *req)
     return r == ESP_OK ? httpd_resp_send_chunk(req, NULL, 0) : r;
 }
 
-esp_err_t screen_start(screen_info_fn info)
+esp_err_t screen_start(screen_info_fn info, void (*wake)(void))
 {
     s_info = info;
+    s_wake_pc = wake;
     load_cfg();
 
     // 先把背光關著，畫好第一張再亮，避免開機閃雜訊
@@ -532,6 +943,7 @@ esp_err_t screen_start(screen_info_fn info)
         .flags.fb_in_psram = true,
     };
     for (int i = 0; i < NFB; i++) {
+        if (!s_guide_base) s_guide_base = heap_caps_aligned_calloc(128, 1, PC_SCREEN_FB_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
         s_fb[i] = heap_caps_aligned_calloc(128, 1, PC_SCREEN_FB_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
         if (!s_fb[i]) return ESP_ERR_NO_MEM;
         pc.user_fbs[i] = s_fb[i];
@@ -553,9 +965,11 @@ esp_err_t screen_start(screen_info_fn info)
     if (!has_touch) ESP_LOGW(TAG, "找不到觸控晶片，只能用指令喚醒螢幕");
     if (xTaskCreatePinnedToCore(ui_task, "ui", 6144, NULL, 19, &s_ui, 1) != pdPASS) return ESP_ERR_NO_MEM;
     r = pc_screen_start(ui_wake);
-    if (has_touch && xTaskCreatePinnedToCore(touch_task, "touch", 3072, NULL, 6, NULL, 0) != pdPASS) return ESP_ERR_NO_MEM;
+    if (has_touch && xTaskCreatePinnedToCore(touch_task, "touch", 4096, NULL, 6, NULL, 0) != pdPASS) return ESP_ERR_NO_MEM;
     esp_err_t ar = pc_audio_start(s_i2c);
     if (ar != ESP_OK) ESP_LOGW(TAG, "音效無法使用：%s", esp_err_to_name(ar));
+    esp_err_t gr = guide_start(ui_wake);
+    if (gr != ESP_OK) ESP_LOGW(TAG, "攻略無法使用：%s", esp_err_to_name(gr));
     if (r != ESP_OK) ESP_LOGE(TAG, "電腦副屏無法使用：%s", esp_err_to_name(r));
     return ESP_OK;
 }

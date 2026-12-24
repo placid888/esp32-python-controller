@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src = re.sub(r"//[^\n]*", "", (root / "main/screen.c").read_text(encoding="utf-8"))
-notices = re.findall(r'screen_notice\("([^"]*)"', (root / "main/main.c").read_text(encoding="utf-8"))
+notices = [s for a in re.findall(r'screen_notice\((.*)\);', (root / "main/main.c").read_text(encoding="utf-8")) for s in re.findall(r'"([^"]*)"', a)]
 chars = {c for s in re.findall(r'"((?:[^"\\]|\\.)*)"', src) + notices for c in s if ord(c) >= 0x80}
 chars |= {chr(c) for c in range(32, 127)}
 
@@ -13,7 +13,7 @@ def make(name, path, size, chars, index=0, fallback=None):
     font = ImageFont.truetype(path, size, index=index)
     fb = ImageFont.truetype(fallback, size) if fallback else None
     asc, desc = font.getmetrics()
-    if name == "CLOCK":          # 只有數字：去掉上下空白
+    if name != "TEXT":           # 只有數字：去掉上下空白
         top, bot = font.getbbox("0123456789")[1], font.getbbox("0123456789")[3]
         asc_off, line = top - 4, bot - top + 24
     else:
@@ -50,5 +50,6 @@ out = ["#pragma once", "// 由 tools/gen_font.py 產生，請勿手改", "#inclu
        "typedef struct { const ui_glyph_t *glyphs; const uint8_t *bits; int count, line; } ui_font_t;", ""]
 F = "C:/Windows/Fonts/"
 out += make("CLOCK", F + "bahnschrift.ttf", 220, set("0123456789:-"))
+out += make("MID", F + "bahnschrift.ttf", 72, set("0123456789:-"))
 out += make("TEXT", F + "msjhbd.ttc", 32, chars, fallback=F + "seguisym.ttf")
 (root / "main/ui_font.h").write_text("\n".join(out), encoding="utf-8")

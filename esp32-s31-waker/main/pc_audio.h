@@ -13,3 +13,6 @@
 
 // bus：和觸控共用的 I2C（編解碼器 ES8389 也在上面）
 esp_err_t pc_audio_start(i2c_master_bus_handle_t bus);
+// USB 喇叭收到的聲音也從這裡播；TCP 連著時以 TCP 為準，這裡的會丟掉。只能由同一個工作呼叫
+void pc_audio_push(const int16_t *pcm, int n, int volume);
+void pc_audio_push_end(void);

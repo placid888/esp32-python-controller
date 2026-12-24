@@ -7,9 +7,13 @@
 //
 // 指令（UDP 8888）：
 //   {"action":"ping"}                 → {"status":"ok","action":"pong","dev":"s31-waker",...}
+//     可帶 "pc_link"：主控台設定的副屏傳輸方式（1 自動、2 USB、3 Wi-Fi）；回覆的 pc_link 是板子上剛點選的，0＝沒有
 //   {"action":"wake"[,"mac":"AA:.."]} → 送網路喚醒封包
 //   {"action":"wol_set","mac":"AA:.."} → 手動指定目標 MAC
-//   {"action":"screen"[,"show":"status|saver|off"][,"saver_s":60][,"off_s":600][,"bright":70][,"dim":12]}
+//   {"action":"mode"[,"set":"game|screen"]} → 查詢或切換遊戲／副屏模式
+//   {"action":"tap","key":"shift+1"[,"hold_ms":50]}、press／release（key 單字元或 btn）、click、move、scroll、release_all
+//                                      → USB 鍵鼠，格式同主按鍵器；只有遊戲模式能按，放開隨時可用
+//   {"action":"screen"[,"show":"status|saver|off"][,"saver_s":60][,"off_s":600][,"bright":70][,"dim":12][,"tap_x":0,"tap_y":0]}
 
 #include <stdio.h>
 #include <string.h>
@@ -33,6 +37,15 @@
 #include "ethernet_init.h"
 #include "esp_netif_sntp.h"
 #include "screen.h"
+#include "app_mode.h"
+#include "usb_hid.h"
+#include "usb_audio.h"
+#include "xinput.h"
+#include "fish.h"
+#include "pc_screen.h"
+#include "guide.h"
+#include "ota.h"
+#include "soc/usb_utmi_struct.h"
 
 #if __has_include("wifi_secrets.h")
 #include "wifi_secrets.h"
@@ -58,7 +71,9 @@ static int64_t s_target_seen_us;      // 最後一次看到目標送出封包
 static bool s_wifi_up;
 static bool s_setup_ap;
 static char s_wifi_ip[16] = "";
+static char s_ssid[33], s_pass[65];
 static int s_wakes_sent;
+static volatile bool s_wake_req;       // 螢幕上按了喚醒電腦
 
 // ---------- 小工具 ----------
 
@@ -254,9 +269,178 @@ static void add_status(cJSON *o)
     cJSON_AddNumberToObject(o, "seen_s", (double)ago);
     cJSON_AddNumberToObject(o, "sent", s_wakes_sent);
     cJSON_AddStringToObject(o, "screen", screen_mode_name());
+    cJSON_AddStringToObject(o, "mode", app_mode_name());
+    cJSON_AddBoolToObject(o, "usb", usb_hid_is_mounted());
+    cJSON_AddNumberToObject(o, "usb_drops", usb_hid_drops());
+    cJSON_AddNumberToObject(o, "pc_link", pc_screen_wish());
+    cJSON_AddBoolToObject(o, "fish", fish_armed());
+    cJSON_AddBoolToObject(o, "phone", phone_screen_active());
+    cJSON_AddStringToObject(o, "fw", ota_version());
 }
 
-static char *handle_cmd(const char *payload)
+// ---------- USB 鍵鼠指令 ----------
+
+static const char *hid_err(void)
+{
+    switch (usb_hid_last_error()) {
+        case USB_HID_ERR_BUSY:            return "hid_busy";
+        case USB_HID_ERR_INVALID:         return "invalid_key";
+        case USB_HID_ERR_RELEASE_PENDING: return "release_pending";
+        case USB_HID_ERR_NOT_READY:       return "usb_not_ready";
+        case USB_HID_ERR_DISABLED:        return "not_game_mode";
+        default:                          return "hid_failed";
+    }
+}
+
+static int num(const cJSON *doc, const char *key, int def, int lo, int hi)
+{
+    const cJSON *j = cJSON_GetObjectItem(doc, key);
+    if (!cJSON_IsNumber(j)) return def;
+    return j->valuedouble < lo ? lo : j->valuedouble > hi ? hi : j->valueint;
+}
+
+static const char *str(const cJSON *doc, const char *key)
+{
+    const cJSON *j = cJSON_GetObjectItem(doc, key);
+    return cJSON_IsString(j) ? j->valuestring : "";
+}
+
+// 1 左、2 右、4 中；不認得的回 0
+static uint8_t mouse_btn(const char *s)
+{
+    return strcmp(s, "left") == 0 ? 1 : strcmp(s, "right") == 0 ? 2 : strcmp(s, "middle") == 0 ? 4 : 0;
+}
+
+// 不是鍵鼠指令回 NULL
+static char *handle_hid(const char *action, const cJSON *doc)
+{
+    const char *key = str(doc, "key"), *btn = str(doc, "btn");
+    bool one = key[0] && !key[1], ok = false;
+    const char *err = NULL;
+    if (strcmp(action, "tap") == 0) {
+        if (!key[0]) err = "missing_key";
+        else ok = usb_hid_tap_combo(key, num(doc, "hold_ms", 50, 15, 250));
+    } else if (strcmp(action, "press") == 0) {
+        if (one) ok = usb_hid_press_ascii(key[0]);
+        else if (mouse_btn(btn)) ok = usb_hid_mouse_press(mouse_btn(btn));
+        else err = "invalid_key";
+    } else if (strcmp(action, "release") == 0) {
+        if (key[0]) ok = usb_hid_release_ascii(key[0]);
+        else if (mouse_btn(btn)) ok = usb_hid_mouse_release(mouse_btn(btn));
+        else err = "invalid_key";
+    } else if (strcmp(action, "click") == 0) {
+        uint8_t b = btn[0] ? mouse_btn(btn) : 1;
+        if (b) ok = usb_hid_mouse_click(b, num(doc, "hold_ms", 50, 15, 250));
+        else err = "invalid_key";
+    } else if (strcmp(action, "move") == 0) {
+        ok = usb_hid_mouse_move(num(doc, "x", 0, -127, 127), num(doc, "y", 0, -127, 127), 0);
+    } else if (strcmp(action, "scroll") == 0) {
+        ok = usb_hid_mouse_move(0, 0, num(doc, "y", 0, -127, 127));
+    } else if (strcmp(action, "release_all") == 0) {
+        xinput_neutral();
+        ok = usb_hid_release_all();
+        if (!ok) err = usb_hid_is_mounted() ? "release_pending" : "usb_not_ready";
+    } else {
+        return NULL;
+    }
+    if (!ok) return error_json(action, err ? err : hid_err());
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "status", "ok");
+    cJSON_AddStringToObject(o, "action", action);
+    return reply_json(o);
+}
+
+static char *handle_mode(const cJSON *doc)
+{
+    const char *set = str(doc, "set");
+    if (strcmp(set, "game") == 0) app_mode_set(APP_MODE_GAME);
+    else if (strcmp(set, "screen") == 0) app_mode_set(APP_MODE_SCREEN);
+    else if (cJSON_GetObjectItem(doc, "set")) return error_json("mode", "bad_mode");
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "status", "ok");
+    cJSON_AddStringToObject(o, "action", "mode");
+    cJSON_AddStringToObject(o, "mode", app_mode_name());
+    cJSON_AddBoolToObject(o, "usb", usb_hid_is_mounted());
+    return reply_json(o);
+}
+
+// 查 USB 間歇重連用：看（或暫時改）收發器的 0 終端電阻、1 靜噪門檻、2 輸出擺幅；重開就還原
+static char *handle_usb_phy(const cJSON *doc)
+{
+    volatile uint32_t *r = (volatile uint32_t *)&USB_UTMI;
+    int i = num(doc, "reg", -1, -1, 99), v = num(doc, "value", -1, -1, 999);
+    if (i >= 0 && i <= 2 && v >= 0 && v <= 255) r[i] = v;
+    char b[16];
+    snprintf(b, sizeof(b), "%02x %02x %02x", (unsigned)(r[0] & 0xff), (unsigned)(r[1] & 0xff), (unsigned)(r[2] & 0xff));
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "status", "ok");
+    cJSON_AddStringToObject(o, "action", "usb_phy");
+    cJSON_AddStringToObject(o, "regs", b);
+    cJSON_AddNumberToObject(o, "usb_drops", usb_hid_drops());
+    return reply_json(o);
+}
+
+// USB 喚醒與網路喚醒都試：睡眠用 USB 較快，關機只能靠網路
+static char *handle_wake(const cJSON *doc)
+{
+    const char *want = str(doc, "mac"), *err = NULL;
+    uint8_t mac[6];
+    if (want[0] && !parse_mac(want, mac)) return error_json("wake", "bad_mac");
+    usb_wake_t u = want[0] ? USB_WAKE_NONE : usb_hid_wake_host();      // 指定網卡就是要叫別台
+    if (!want[0] && s_target_set) memcpy(mac, s_target, 6);
+    if (!want[0] && !s_target_set) err = "no_target_mac";
+    else if (!s_eth_link) err = "eth_no_link";
+    else if (send_magic(mac) != ESP_OK) err = "eth_send_failed";
+    if (err && u == USB_WAKE_NONE) return error_json("wake", err);
+
+    const char *via = u == USB_WAKE_REMOTE ? "remote_wakeup" : u == USB_WAKE_NUDGE ? "nudge" : "wol";
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "status", "ok");
+    cJSON_AddStringToObject(o, "action", "wake");
+    cJSON_AddStringToObject(o, "via", via);
+    add_status(o);
+    ESP_LOGI(TAG, "喚醒電腦：%s，網路封包%s", via, err ? err : "已送");
+    if (u == USB_WAKE_REMOTE) screen_notice("已送出 USB 喚醒，稍等幾秒");
+    else if (u == USB_WAKE_NUDGE) screen_notice("電腦沒有睡著，已輕推滑鼠");
+    else screen_notice("已送出喚醒封包，電腦開機中");
+    return reply_json(o);
+}
+
+static char *handle_xpad(const cJSON *doc)
+{
+    if (app_mode_get() != APP_MODE_GAME) return error_json("xpad", "not_game_mode");
+    if (!usb_hid_is_mounted() || !xinput_ready()) return error_json("xpad", "xpad_not_ready");
+#define AXIS(k) num(doc, k, 0, -32767, 32767)
+    xinput_set(num(doc, "b", 0, 0, 65535), AXIS("lx"), AXIS("ly"), AXIS("rx"), AXIS("ry"), num(doc, "lt", 0, 0, 255), num(doc, "rt", 0, 0, 255));
+#undef AXIS
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "status", "ok");
+    cJSON_AddStringToObject(o, "action", "xpad");
+    return reply_json(o);
+}
+
+// 主控台與手機找板子用；firmware 可分辨是哪一塊
+static char *handle_discover(const char *action)
+{
+    uint8_t m[6] = { 0 };
+    char t[18];
+    esp_read_mac(m, ESP_MAC_WIFI_STA);
+    mac_to_str(m, t);
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "status", "ok");
+    cJSON_AddStringToObject(o, "action", action);
+    cJSON_AddStringToObject(o, "device", "esp32-wow");
+    cJSON_AddStringToObject(o, "firmware", "s31");
+    cJSON_AddBoolToObject(o, "xpad", true);
+    cJSON_AddStringToObject(o, "ip", s_wifi_ip);
+    cJSON_AddStringToObject(o, "mac", t);
+    cJSON_AddNumberToObject(o, "port", UDP_PORT);
+    cJSON_AddStringToObject(o, "ssid", s_ssid);
+    cJSON_AddStringToObject(o, "mode", app_mode_name());
+    return reply_json(o);
+}
+
+static char *handle_cmd(const char *payload, int sock, const struct sockaddr_in *from)
 {
     cJSON *doc = cJSON_Parse(payload);
     if (!doc) return error_json("", "json");
@@ -265,43 +449,16 @@ static char *handle_cmd(const char *payload)
     char *out = NULL;
 
     if (strcmp(action, "ping") == 0) {
+        pc_screen_note_pref(num(doc, "pc_link", 0, 0, 3));
         cJSON *o = cJSON_CreateObject();
         cJSON_AddStringToObject(o, "status", "ok");
         cJSON_AddStringToObject(o, "action", "pong");
         add_status(o);
         out = reply_json(o);
+    } else if (strcmp(action, "usb_phy") == 0) {
+        out = handle_usb_phy(doc);
     } else if (strcmp(action, "wake") == 0) {
-        uint8_t mac[6];
-        const cJSON *jm = cJSON_GetObjectItem(doc, "mac");
-        bool have = false;
-        if (cJSON_IsString(jm) && jm->valuestring[0]) {
-            have = parse_mac(jm->valuestring, mac);
-            if (!have) {
-                cJSON_Delete(doc);
-                return error_json("wake", "bad_mac");
-            }
-        } else if (s_target_set) {
-            memcpy(mac, s_target, 6);
-            have = true;
-        }
-        if (!have) {
-            out = error_json("wake", "no_target_mac");
-        } else if (!s_eth_link) {
-            out = error_json("wake", "eth_no_link");
-        } else if (send_magic(mac) != ESP_OK) {
-            out = error_json("wake", "eth_send_failed");
-        } else {
-            cJSON *o = cJSON_CreateObject();
-            cJSON_AddStringToObject(o, "status", "ok");
-            cJSON_AddStringToObject(o, "action", "wake");
-            cJSON_AddStringToObject(o, "via", "wol");
-            add_status(o);
-            out = reply_json(o);
-            char t[18];
-            mac_to_str(mac, t);
-            ESP_LOGI(TAG, "已送網路喚醒封包給 %s", t);
-            screen_notice("已送出喚醒封包，電腦開機中");
-        }
+        out = handle_wake(doc);
     } else if (strcmp(action, "wol_set") == 0) {
         const cJSON *jm = cJSON_GetObjectItem(doc, "mac");
         uint8_t mac[6];
@@ -346,6 +503,7 @@ static char *handle_cmd(const char *payload)
         if (change) c = screen_set_cfg(c);
         j = cJSON_GetObjectItem(doc, "show");
         const char *show = cJSON_IsString(j) ? j->valuestring : "";
+        if (cJSON_GetObjectItem(doc, "tap_x")) screen_tap(num(doc, "tap_x", 0, 0, 1023), num(doc, "tap_y", 0, 0, 599));
         if (strcmp(show, "status") == 0) screen_show(SCREEN_STATUS);
         else if (strcmp(show, "saver") == 0) screen_show(SCREEN_SAVER);
         else if (strcmp(show, "off") == 0) screen_show(SCREEN_OFF);
@@ -358,8 +516,39 @@ static char *handle_cmd(const char *payload)
         cJSON_AddNumberToObject(o, "bright", c.bright);
         cJSON_AddNumberToObject(o, "dim", c.dim);
         out = reply_json(o);
+    } else if (strcmp(action, "mode") == 0) {
+        out = handle_mode(doc);
+    } else if (strcmp(action, "pointer") == 0) {
+        // w、c 是這一輪（s）累計的滾輪與點擊次數，掉封包也不會漏或重複
+        static int ps, pw, pc;
+        int ses = num(doc, "s", 0, 0, 1 << 30), w = num(doc, "w", 0, -1000000, 1000000), k = num(doc, "c", 0, 0, 1000000);
+        if (ses != ps) {
+            ps = ses;
+            pw = pc = 0;
+        }
+        screen_pointer(num(doc, "x", 0, 0, 1023), num(doc, "y", 0, 0, 599), num(doc, "on", 0, 0, 1), w - pw, k != pc);
+        pw = w;
+        pc = k;
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "status", "ok");
+        cJSON_AddStringToObject(o, "action", "pointer");
+        cJSON_AddStringToObject(o, "screen", screen_mode_name());
+        out = reply_json(o);
+    } else if (strcmp(action, "xpad") == 0) {
+        out = handle_xpad(doc);
+    } else if (strcmp(action, "discover") == 0 || strcmp(action, "wifi_status") == 0) {
+        out = handle_discover(action);
+    } else if (strncmp(action, "lcd_", 4) == 0 || strncmp(action, "combat_", 7) == 0) {
+        // 主按鍵器小螢幕專用的內容，這裡用不到，收下就好
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "status", "ok");
+        cJSON_AddStringToObject(o, "action", action);
+        cJSON_AddBoolToObject(o, "ignored", true);
+        out = reply_json(o);
     } else {
-        out = error_json(action, "unknown_action");
+        out = handle_hid(action, doc);
+        if (!out) out = fish_cmd(action, doc, sock, from);
+        if (!out) out = error_json(action, "unknown_action");
     }
     cJSON_Delete(doc);
     return out;
@@ -376,14 +565,14 @@ static void udp_task(void *arg)
         vTaskDelete(NULL);
         return;
     }
-    char buf[512];
+    static EXT_RAM_BSS_ATTR char buf[1600];  // 小螢幕圖片指令約 1.4 KB
     for (;;) {
         struct sockaddr_in src;
         socklen_t sl = sizeof(src);
         int n = recvfrom(sock, buf, sizeof(buf) - 1, 0, (struct sockaddr *)&src, &sl);
         if (n <= 0) continue;
         buf[n] = '\0';
-        char *r = handle_cmd(buf);
+        char *r = handle_cmd(buf, sock, &src);
         if (r) {
             sendto(sock, r, strlen(r), 0, (struct sockaddr *)&src, sl);
             free(r);
@@ -393,14 +582,13 @@ static void udp_task(void *arg)
 
 // ---------- Wi-Fi 與設定熱點 ----------
 
-static char s_ssid[33], s_pass[65];
-
 static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
         esp_wifi_connect();
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         s_wifi_up = false;
+        usb_hid_request_release_all();       // 收不到放開指令了，先放開
         vTaskDelay(pdMS_TO_TICKS(2000));
         esp_wifi_connect();
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
@@ -491,12 +679,17 @@ static esp_err_t page_save(httpd_req_t *req)
     return ESP_OK;
 }
 
-// 連上家裡 Wi-Fi 後只提供目前畫面的截圖（檢查顯示用）；設定頁只在熱點模式開
+// 連上家裡 Wi-Fi 後提供目前畫面的截圖（檢查顯示用）、攻略頁接收與韌體更新；設定頁只在熱點模式開
 static void start_screen_http(void)
 {
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
+    cfg.stack_size = 5120;
+    cfg.recv_wait_timeout = 3;
+    cfg.max_open_sockets = 4;
     httpd_handle_t srv = NULL;
     if (httpd_start(&srv, &cfg) != ESP_OK) return;
+    guide_register(srv);
+    ota_register(srv);
     httpd_uri_t u = { .uri = "/screen.bmp", .method = HTTP_GET, .handler = screen_bmp_handler };
     httpd_register_uri_handler(srv, &u);
 }
@@ -566,6 +759,16 @@ static void fill_info(screen_info_t *o)
     if (s_target_set) mac_to_str(s_target, o->target);
 }
 
+static void wake_from_screen(void) { s_wake_req = true; }
+
+// 結果由 handle_wake 顯示在螢幕上；兩條路都走不通才在這裡說明
+static void do_screen_wake(void)
+{
+    char *r = handle_wake(NULL);
+    if (r && strstr(r, "\"error\"")) screen_notice(s_target_set ? "叫不醒，USB 和網路線都沒接上電腦" : "叫不醒，沒接 USB，也還不知道網路喚醒目標");
+    free(r);
+}
+
 void app_main(void)
 {
     esp_err_t r = nvs_flash_init();
@@ -577,22 +780,39 @@ void app_main(void)
     esp_event_loop_create_default();
     load_target();
 
+    app_mode_init();
+    // USB 失敗不影響副屏與開機功能
+    esp_err_t ur = usb_hid_start();
+    if (ur == ESP_OK) ur = usb_audio_start();
+    if (ur == ESP_OK) ur = fish_start();
+    if (ur != ESP_OK) ESP_LOGE(TAG, "USB 鍵鼠、喇叭或釣魚無法使用：%s", esp_err_to_name(ur));
+
     // 螢幕失敗不影響開機功能
-    esp_err_t sr = screen_start(fill_info);
+    esp_err_t sr = screen_start(fill_info, wake_from_screen);
     if (sr != ESP_OK) ESP_LOGE(TAG, "螢幕無法使用：%s", esp_err_to_name(sr));
 
     if (!eth_start()) {
         ESP_LOGE(TAG, "網孔無法使用，只能回報狀態");
     }
     start_wifi();
-    xTaskCreate(udp_task, "udp_cmd", 6144, NULL, 5, NULL);
+    xTaskCreatePinnedToCore(udp_task, "udp_cmd", 6144, NULL, 5, NULL, 0);     // 畫面在核心 1，按鍵不受影響
 
-    for (;;) {
-        char t[18] = "未知";
-        if (s_target_set) mac_to_str(s_target, t);
-        ESP_LOGI(TAG, "Wi-Fi %s %s · 網孔 %s · 目標 %s%s",
-                 s_wifi_up ? "已連" : "未連", s_wifi_ip,
-                 s_eth_link ? "已連" : "未連", t, s_target_manual ? "（手動）" : "");
-        vTaskDelay(pdMS_TO_TICKS(30000));
+    bool check = true;
+    for (int sec = 0;; sec++) {
+        if (sec % 30 == 0) {
+            char t[18] = "未知";
+            if (s_target_set) mac_to_str(s_target, t);
+            ESP_LOGI(TAG, "Wi-Fi %s %s · 網孔 %s · 目標 %s%s",
+                     s_wifi_up ? "已連" : "未連", s_wifi_ip,
+                     s_eth_link ? "已連" : "未連", t, s_target_manual ? "（手動）" : "");
+        }
+        if (check) check = ota_check_boot(s_wifi_up || s_setup_ap);
+        for (int i = 0; i < 10; i++) {
+            if (s_wake_req) {
+                s_wake_req = false;
+                do_screen_wake();
+            }
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
     }
 }
