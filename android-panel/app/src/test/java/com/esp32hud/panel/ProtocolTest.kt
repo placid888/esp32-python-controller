@@ -225,6 +225,9 @@ class ProtocolTest {
         assertTrue(EspWake.describeWol("""{"status":"error","action":"wake","msg":"no_target_mac"}""").contains("自動記住"))
         assertTrue(EspWake.describeWol("""{"status":"error","action":"wake","msg":"eth_no_link"}""").contains("網路線"))
         assertTrue(EspWake.describeWol(null).contains("沒有回應"))
+        // S31 也會用 USB 喚醒，兩邊的說明要一致
+        assertTrue(EspWake.describeWol("""{"status":"ok","via":"nudge","mac":""}""").contains("醒著"))
+        assertTrue(EspWake.describe("""{"status":"ok","via":"wol"}""").contains("網路喚醒"))
     }
 
     @Test

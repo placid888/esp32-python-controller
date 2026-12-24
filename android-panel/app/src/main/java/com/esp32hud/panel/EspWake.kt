@@ -24,13 +24,19 @@ object EspWake {
         return ip
     }
 
+    /** 走 USB 喚醒時的說明；走網路喚醒（S31 才有）回傳 null */
+    private fun describeUsb(o: JSONObject): String? = when (o.optString("via")) {
+        "wol", "" -> null
+        "remote_wakeup" -> "已送出喚醒訊號，電腦應該會在幾秒內醒來"
+        else -> "電腦本來就醒著（已輕推滑鼠）"
+    }
+
     /** ESP32 回覆轉成給人看的文字 */
     fun describe(reply: String?): String {
         if (reply == null) return "ESP32 沒有回應：請確認手機和 ESP32 在同一個網路、ESP32 有電"
         val o = runCatching { JSONObject(reply) }.getOrNull() ?: return "ESP32 回覆看不懂：$reply"
         if (o.optString("status") == "ok") {
-            return if (o.optString("via") == "remote_wakeup") "已送出喚醒訊號，電腦應該會在幾秒內醒來"
-            else "電腦本來就醒著（已輕推滑鼠）"
+            return describeUsb(o) ?: "已送網路喚醒封包，電腦若是關機約 10–30 秒會開機"
         }
         return when (o.optString("msg")) {
             "wake_not_allowed" -> "電腦沒開放 ESP32 喚醒：到裝置管理員把 ESP32 鍵盤的「允許此裝置喚醒電腦」打勾"
@@ -45,6 +51,7 @@ object EspWake {
         if (reply == null) return "開機板沒有回應：請確認它有電、已連上 Wi-Fi"
         val o = runCatching { JSONObject(reply) }.getOrNull() ?: return "開機板回覆看不懂：$reply"
         if (o.optString("status") == "ok") {
+            describeUsb(o)?.let { return it }
             val mac = o.optString("mac")
             return "已送開機封包${if (mac.isNotBlank()) "（$mac）" else ""}，筆電若是關機約 10–30 秒會開機"
         }

@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -17,7 +18,8 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Panel">
+        android:theme="@style/Theme.Panel"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"
@@ -31,6 +33,26 @@
             </intent-filter>
         </activity>
 
+        <!-- 從任何 App 分享圖片或文字到 S31 的攻略頁 -->
+        <activity
+            android:name=".GuideActivity"
+            android:exported="true"
+            android:label="S31 攻略"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".PanelService"
             android:exported="false"
@@ -39,6 +61,12 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="區網接收電腦主控台推送的遊戲狀態並回傳觸控指令，需在螢幕關閉時維持 UDP 連線" />
         </service>
+
+        <!-- 手機畫面傳到 S31；每次都由使用者在系統視窗同意 -->
+        <service
+            android:name=".CastService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <!-- 快速設定「緊急停止」磚 -->
         <service

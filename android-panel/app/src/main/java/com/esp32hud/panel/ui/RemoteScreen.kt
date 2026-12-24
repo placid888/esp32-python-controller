@@ -20,7 +20,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.rememberCoroutineScope
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 import com.esp32hud.panel.EspWake
+import com.esp32hud.panel.GuideActivity
+import com.esp32hud.panel.CastService
+import com.esp32hud.panel.PrefsStore
+import android.app.Activity
+import android.media.projection.MediaProjectionManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.launch
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -100,6 +109,15 @@ fun RemoteTab(now: Long) {
                 append(if (prefs.wakerHost.isNotBlank()) "\n關機開機：開機板 ${prefs.wakerHost}" else "\n關機開機：未設定（S31 開機板）")
             }
         )
+
+        SectionTitle("S31 攻略")
+        val context = LocalContext.current
+        FilledTonalButton(
+            onClick = { context.startActivity(Intent(context, GuideActivity::class.java)) },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text("傳攻略到板子") }
+        Hint("把圖片或文字放到 S31 的螢幕，遊戲中可以翻看。在相簿或瀏覽器按「分享」選「戰術副屏（S31 攻略）」也可以。")
+        CastSection(prefs.wakerHost.isNotBlank() && PrefsStore.isValidPair(prefs.guideCode))
 
         val ok = RemoteGate(now)
 
@@ -368,4 +386,39 @@ private enum class WowAction(val title: String, val body: String, val confirm: S
         "phone",
     ),
     Full("還原全速？", "魔獸會先關閉、改回原本的設定後自動重開，需要重新選角色。", "還原並重開", "full"),
+}
+
+/** 手機畫面 → S31 */
+@Composable
+private fun CastSection(ready: Boolean) {
+    val context = LocalContext.current
+    val cast by CastService.ui.collectAsStateWithLifecycle()
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val grant = r.data
+        if (r.resultCode == Activity.RESULT_OK && grant != null) CastService.start(context, grant)
+    }
+    SectionTitle("手機畫面")
+    if (cast.on) {
+        OutlinedButton(
+            onClick = { CastService.stop(context) },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text("停止傳送") }
+    } else {
+        FilledTonalButton(
+            onClick = {
+                if (ready) ask.launch(context.getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+                else context.startActivity(Intent(context, GuideActivity::class.java))
+            },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text(if (ready) "把手機畫面傳到 S31" else "先填 S31 的位址和配對碼") }
+    }
+    if (cast.message.isNotBlank()) {
+        Text(
+            cast.message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (cast.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+    Hint("手機打橫會比較大。通知和密碼也會一起顯示；影片 App 可能因版權保護變成全黑。沒有聲音。")
 }

@@ -48,6 +48,8 @@ data class Prefs(
     val espHost: String = "",
     /** S31 開機板（網孔接基座，送網路喚醒封包）的 IP */
     val wakerHost: String = "",
+    /** S31 主畫面上的 6 位數配對碼（傳攻略用） */
+    val guideCode: String = "",
 ) {
     fun sfxEnabled(e: SfxEvent): Boolean = sfxOverrides[e.id] ?: e.defaultOn
 }
@@ -87,6 +89,7 @@ class PrefsStore(context: Context) {
             padButtons = sp.getString("pad_buttons", "") ?: "",
             espHost = sp.getString("esp_host", "") ?: "",
             wakerHost = sp.getString("waker_host", "") ?: "",
+            guideCode = sp.getString("guide_code", "") ?: "",
         )
     }
 
@@ -117,6 +120,7 @@ class PrefsStore(context: Context) {
             putString("pad_buttons", p.padButtons)
             putString("esp_host", p.espHost)
             putString("waker_host", p.wakerHost)
+            putString("guide_code", p.guideCode)
         }
     }
 
