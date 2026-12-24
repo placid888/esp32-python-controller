@@ -370,6 +370,11 @@ fn battle_net_exe() -> Option<std::path::PathBuf> {
     dirs.into_iter().map(|d| d.join("Battle.net.exe")).find(|p| p.is_file())
 }
 
+/// 魔獸視窗在不在（縮到最小也算）
+pub fn wow_running() -> bool {
+    platform::wow_window().is_some()
+}
+
 #[cfg(windows)]
 mod platform {
     use windows::core::PCWSTR;

@@ -1,11 +1,11 @@
 //! 把電腦畫面送到 S31 開機板的 7 吋螢幕（esp32-s31-waker，1024×600），當成副屏。
 //!
 //! - 來源：有 1024×600 的延伸螢幕（虛擬螢幕）就用它，1:1 最清楚；沒有就把主螢幕等比例縮小鏡像
-//! - 傳輸：TCP 8893，JPEG，格式見板子的 pc_screen.h；只在畫面有變時送，最多兩格在路上，慢了就自動降格數
+//! - 傳輸：USB（side_usb.rs）或 TCP 8893，預設有 USB 就用 USB。JPEG，格式見板子的 pc_screen.h；只在畫面有變時送，最多兩格在路上，慢了就自動降格數
 //! - 電腦 5 分鐘沒人操作時通知板子可以進螢幕保護，避免固定畫面殘影
 
 use crate::vision::Rect;
-use std::sync::atomic::{AtomicBool, AtomicI16, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI16, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -18,7 +18,21 @@ const IDLE_MS: u32 = 5 * 60 * 1000;
 const FRAME_GAP: Duration = Duration::from_millis(20);
 const IN_FLIGHT: u32 = 2;
 /// 文字副屏要清楚：品質高一點，區域網路負擔得起
-const QUALITY: u8 = 85;
+const STD: Tune = Tune { quality: 85, full: false };
+/// USB 高畫質：彩色細字清楚很多，USB 上速度不變；Wi-Fi 會慢三成所以不用
+const HIGH: Tune = Tune { quality: 90, full: true };
+/// 雜訊般的畫面用高畫質會超過板子一格的上限，改用這個
+const LOW: Tune = Tune { quality: 60, full: false };
+/// 板子一格最多收這麼多（韌體 pc_screen.c 的 MAX_JPEG）
+const MAX_FRAME: usize = 768 * 1024;
+
+/// 壓縮設定
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Tune {
+    quality: u8,
+    /// 每個像素都留自己的顏色（4:4:4），不然左右兩個像素共用（4:2:2）
+    full: bool,
+}
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Status {
@@ -26,14 +40,82 @@ pub struct Status {
     pub text: String,
 }
 
+/// 副屏走哪一條；數字與韌體 pc_link_t 相同
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum LinkPref {
+    /// 有 USB 就用，沒有才用 Wi-Fi
+    #[default]
+    Auto = 1,
+    Usb = 2,
+    Wifi = 3,
+}
+
+impl LinkPref {
+    pub fn from_id(s: &str) -> Self {
+        match s {
+            "usb" => Self::Usb,
+            "wifi" => Self::Wifi,
+            _ => Self::Auto,
+        }
+    }
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Usb => "usb",
+            Self::Wifi => "wifi",
+        }
+    }
+
+    fn from_code(v: u8) -> Option<Self> {
+        [Self::Auto, Self::Usb, Self::Wifi].into_iter().find(|l| *l as u8 == v)
+    }
+}
+
 /// 連線中可以隨時改的選項
 struct Opts {
+    /// LinkPref；在 S31 上點選時也會改這裡
+    link: AtomicU8,
+    /// 上次 USB 連不上的時間
+    usb_bad: Mutex<Option<std::time::Instant>>,
     /// 速度優先：板子不做抖色
     fast: AtomicBool,
+    /// 走 USB 且畫質優先時，用高畫質壓縮
+    high: AtomicBool,
     /// 點 S31 螢幕等於在電腦上觸控
     touch: AtomicBool,
     /// 電腦聲音從 S31 播出的音量 0~100；-1＝不送
     sound: AtomicI16,
+}
+
+impl Opts {
+    fn link(&self) -> LinkPref {
+        LinkPref::from_code(self.link.load(Ordering::Relaxed)).unwrap_or_default()
+    }
+
+    /// 板子上點選的（0＝沒有）
+    fn take_wish(&self, code: u8) {
+        if let Some(l) = LinkPref::from_code(code) {
+            self.link.store(l as u8, Ordering::Relaxed);
+        }
+    }
+
+    fn note_usb(&self, bad: Option<std::time::Instant>) {
+        if let Ok(mut l) = self.usb_bad.lock() {
+            *l = bad;
+        }
+    }
+
+    /// （速度優先, 壓縮設定）；走 Wi-Fi 時沒有高畫質
+    fn tune(&self, usb: bool) -> (bool, Tune) {
+        let fast = self.fast.load(Ordering::Relaxed);
+        (fast, if usb && !fast && self.high.load(Ordering::Relaxed) { HIGH } else { STD })
+    }
+
+    /// 這個連線還該不該用下去
+    fn fits(&self, usb: bool) -> bool {
+        self.link() != if usb { LinkPref::Wifi } else { LinkPref::Usb }
+    }
 }
 
 /// 開著就持續找板子、連線、送畫面；丟掉時執行緒自己結束
@@ -44,8 +126,8 @@ pub struct SideScreen {
 }
 
 impl SideScreen {
-    pub fn start(fast: bool, touch: bool, sound: Option<u8>) -> Self {
-        let opts = Arc::new(Opts { fast: AtomicBool::new(fast), touch: AtomicBool::new(touch), sound: AtomicI16::new(sound_code(sound)) });
+    pub fn start(fast: bool, high: bool, touch: bool, sound: Option<u8>, link: LinkPref) -> Self {
+        let opts = Arc::new(Opts { link: AtomicU8::new(link as u8), usb_bad: Mutex::new(None), fast: AtomicBool::new(fast), high: AtomicBool::new(high), touch: AtomicBool::new(touch), sound: AtomicI16::new(sound_code(sound)) });
         let stop = Arc::new(AtomicBool::new(false));
         let status = Arc::new(Mutex::new(Status { connected: false, text: "尋找 S31…".to_owned() }));
         #[cfg(windows)]
@@ -61,6 +143,11 @@ impl SideScreen {
         self.opts.fast.store(fast, Ordering::Relaxed);
     }
 
+    /// USB 高畫質，下一格就生效
+    pub fn set_high(&self, high: bool) {
+        self.opts.high.store(high, Ordering::Relaxed);
+    }
+
     pub fn set_touch(&self, touch: bool) {
         self.opts.touch.store(touch, Ordering::Relaxed);
     }
@@ -68,6 +155,16 @@ impl SideScreen {
     /// 電腦聲音從 S31 播出的音量；None＝不送
     pub fn set_sound(&self, sound: Option<u8>) {
         self.opts.sound.store(sound_code(sound), Ordering::Relaxed);
+    }
+
+    /// 換傳輸方式，連線中會馬上改接
+    pub fn set_link(&self, link: LinkPref) {
+        self.opts.link.store(link as u8, Ordering::Relaxed);
+    }
+
+    /// 目前的設定；和自己存的不同，代表使用者在 S31 上點選了
+    pub fn link(&self) -> LinkPref {
+        self.opts.link()
     }
 
     pub fn status(&self) -> Status {
@@ -82,12 +179,12 @@ impl Drop for SideScreen {
 }
 
 /// 一格的 16 位元組開頭；len 0 是保持連線。不是速度優先就是分條格式
-fn frame_head(len: u32, seq: u32, idle: bool, fast: bool, touch: bool) -> [u8; 16] {
+fn frame_head(len: u32, seq: u32, idle: bool, fast: bool, touch: bool, link: u8) -> [u8; 16] {
     let mut h = [0u8; 16];
     h[..4].copy_from_slice(b"S31F");
     h[4..8].copy_from_slice(&len.to_le_bytes());
     h[8..12].copy_from_slice(&seq.to_le_bytes());
-    h[12] = idle as u8 | (!fast as u8) << 2 | (touch as u8) << 3;
+    h[12] = idle as u8 | (!fast as u8) << 2 | (touch as u8) << 3 | link << 4;
     h
 }
 
@@ -156,9 +253,14 @@ const STRIP_H: usize = 80;
 /// 畫質優先用：每 24 行一張獨立的 JPEG，板子才能一條一條解進內部記憶體抖色。格式見 pc_screen.h
 const SLICE_H: usize = 24;
 
-fn encode_frame(pix: &[u8], color: jpeg_encoder::ColorType, fast: bool) -> Option<Vec<u8>> {
+/// 照設定壓縮；超過板子上限就降品質
+fn encode_fit(pix: &[u8], color: jpeg_encoder::ColorType, (fast, tune): (bool, Tune)) -> Option<Vec<u8>> {
+    [tune, STD, LOW].into_iter().map(|t| encode_frame(pix, color, fast, t)).find(|j| j.as_ref().is_none_or(|j| j.len() <= MAX_FRAME)).flatten()
+}
+
+fn encode_frame(pix: &[u8], color: jpeg_encoder::ColorType, fast: bool, tune: Tune) -> Option<Vec<u8>> {
     if fast {
-        return encode(pix, color);
+        return encode(pix, color, tune);
     }
     let row = W as usize * if matches!(color, jpeg_encoder::ColorType::Rgb) { 3 } else { 4 };
     let pix = pix.get(..row * H as usize)?;
@@ -169,7 +271,7 @@ fn encode_frame(pix: &[u8], color: jpeg_encoder::ColorType, fast: bool) -> Optio
                 sc.spawn(move || {
                     let mut out = Vec::with_capacity(64 * 1024);
                     for s in c.chunks(row * SLICE_H) {
-                        let j = encode_strip(s, (s.len() / row) as u16, color, false)?;
+                        let j = encode_strip(s, (s.len() / row) as u16, color, false, tune)?;
                         out.extend_from_slice(&(j.len() as u32).to_le_bytes());
                         out.extend_from_slice(&[0; 12]);
                         out.extend_from_slice(&j);
@@ -185,11 +287,11 @@ fn encode_frame(pix: &[u8], color: jpeg_encoder::ColorType, fast: bool) -> Optio
 }
 
 /// 橫切成幾條同時壓縮，再用重新起始標記（RST）接成一張標準 JPEG
-fn encode(pix: &[u8], color: jpeg_encoder::ColorType) -> Option<Vec<u8>> {
+fn encode(pix: &[u8], color: jpeg_encoder::ColorType, tune: Tune) -> Option<Vec<u8>> {
     let row = W as usize * if matches!(color, jpeg_encoder::ColorType::Rgb) { 3 } else { 4 };
     let pix = pix.get(..row * H as usize)?;
     let strips: Vec<Option<Vec<u8>>> = std::thread::scope(|sc| {
-        let jobs: Vec<_> = pix.chunks(row * STRIP_H).map(|c| sc.spawn(move || encode_strip(c, (c.len() / row) as u16, color, true))).collect();
+        let jobs: Vec<_> = pix.chunks(row * STRIP_H).map(|c| sc.spawn(move || encode_strip(c, (c.len() / row) as u16, color, true, tune))).collect();
         jobs.into_iter().map(|j| j.join().ok().flatten()).collect()
     });
     let mut out = Vec::with_capacity(200 * 1024);
@@ -229,12 +331,19 @@ fn to_ycc(pix: &[u8], rgb: bool) -> Vec<u8> {
     out
 }
 
-fn encode_strip(pix: &[u8], h: u16, color: jpeg_encoder::ColorType, join: bool) -> Option<Vec<u8>> {
+/// 靜態圖（任務攻略頁），BGRA，寬 1024
+pub fn encode_still(pix: &[u8], h: u16) -> Option<Vec<u8>> {
+    // 一頁上限約 250 KB、六頁合計 1 MB
+    let one = |t| encode_strip(pix, h, jpeg_encoder::ColorType::Bgra, false, t);
+    one(HIGH).filter(|j| j.len() < 160 * 1024).or_else(|| one(STD))
+}
+
+fn encode_strip(pix: &[u8], h: u16, color: jpeg_encoder::ColorType, join: bool, tune: Tune) -> Option<Vec<u8>> {
     let ycc = to_ycc(pix, matches!(color, jpeg_encoder::ColorType::Rgb));
     let mut out = Vec::with_capacity(32 * 1024);
-    let mut e = jpeg_encoder::Encoder::new(&mut out, QUALITY);
+    let mut e = jpeg_encoder::Encoder::new(&mut out, tune.quality);
     // 板子的硬體解碼器以 16×8 為單位，高度 600 剛好整除；顏色也比 4:2:0 清楚
-    e.set_sampling_factor(jpeg_encoder::SamplingFactor::F_2_1);
+    e.set_sampling_factor(if tune.full { jpeg_encoder::SamplingFactor::F_1_1 } else { jpeg_encoder::SamplingFactor::F_2_1 });
     if join {
         e.set_restart_interval((W as usize / 16 * STRIP_H / 8) as u16);
     }
@@ -265,8 +374,8 @@ mod worker {
     use super::*;
     use crate::vision::ScreenCapturer;
     use std::io::{Read, Write};
-    use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
-    use std::sync::atomic::AtomicU8;
+    use std::net::{IpAddr, SocketAddr, TcpStream, UdpSocket};
+    use crate::side_usb::{self, UsbPipe};
     use std::sync::Condvar;
     use std::time::Instant;
     use windows::Win32::Foundation::{BOOL, LPARAM, RECT};
@@ -295,42 +404,140 @@ mod worker {
             }
         };
         while !stop.load(Ordering::Relaxed) {
-            match find_board() {
-                Some(ip) => match TcpStream::connect_timeout(&SocketAddr::new(ip, PORT), Duration::from_secs(3)) {
-                    Ok(s) => {
-                        if let Err(e) = stream(s, stop, opts, &set) {
-                            set(false, format!("已中斷（{e}），重新連線中…"));
+            let was = opts.link();
+            match connect(opts) {
+                Ok(link) => {
+                    let usb = matches!(link, Link::Usb(..));
+                    match stream(link, stop, opts, &set) {
+                        Ok(()) => {
+                            set(false, "切換傳輸方式…".to_owned());
+                            continue;
                         }
+                        Err(e) => set(false, format!("已中斷（{e}），重新連線中…")),
                     }
-                    Err(e) => set(false, format!("找到 S31，但連不上副屏：{e}")),
-                },
-                None => set(false, "找不到 S31，確認它有電、和電腦在同一個 Wi-Fi".to_owned()),
+                    // USB 斷了：自動模式馬上改走 Wi-Fi
+                    if usb && opts.link() == LinkPref::Auto && !side_usb::present() {
+                        continue;
+                    }
+                }
+                Err(e) => set(false, e),
             }
             for _ in 0..20 {
                 if stop.load(Ordering::Relaxed) {
                     return;
+                }
+                // 在主控台或板子上換了傳輸方式就不等
+                if opts.link() != was {
+                    break;
                 }
                 std::thread::sleep(Duration::from_millis(100));
             }
         }
     }
 
-    /// 這台電腦各張網卡的 IPv4。255.255.255.255 只會從其中一張送出，有虛擬網卡時常常送錯張
-    fn local_ips() -> Vec<IpAddr> {
-        let name = std::env::var("COMPUTERNAME").unwrap_or_default();
-        let mut v: Vec<IpAddr> = (name.as_str(), 0u16)
-            .to_socket_addrs()
-            .map(|it| it.map(|a| a.ip()).filter(|ip| ip.is_ipv4() && !ip.is_loopback()).collect())
-            .unwrap_or_default();
-        if v.is_empty() {
-            v.push(IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED));
+    /// 一條連線。USB 附帶開通道時已經收到的資料
+    enum Link {
+        Tcp(TcpStream),
+        Usb(UsbPipe, Vec<u8>),
+    }
+
+    impl Link {
+        fn setup(&self) -> std::io::Result<()> {
+            if let Self::Tcp(s) = self {
+                s.set_nodelay(true)?;
+                s.set_write_timeout(Some(Duration::from_secs(4)))?;
+                s.set_read_timeout(Some(Duration::from_millis(40)))?;
+            }
+            Ok(())
         }
-        v
+
+        /// 最多等 40 ms
+        fn read(&self, b: &mut [u8; side_usb::READ_SIZE]) -> std::io::Result<usize> {
+            match self {
+                Self::Tcp(s) => (&mut &*s).read(b),
+                Self::Usb(p, _) => p.read(b),
+            }
+        }
+
+        fn send(&self, head: &[u8; 16], body: &[u8]) -> std::io::Result<()> {
+            match self {
+                Self::Tcp(s) => {
+                    let mut s = s;
+                    s.write_all(head)?;
+                    s.write_all(body)
+                }
+                Self::Usb(p, _) => p.write_all(&[head.as_slice(), body].concat()),
+            }
+        }
+    }
+
+    /// USB 開不起來時，自動模式隔這麼久才再試，免得一直打斷 Wi-Fi
+    const USB_RETRY: Duration = Duration::from_secs(30);
+
+    /// 遊戲模式或手機正在用時不收畫面；空出來後會自動接上
+    const GAME_TEXT: &str = "S31 在遊戲模式或正在顯示手機畫面，副屏暫停中";
+
+    fn usb_ready(opts: &Opts) -> bool {
+        opts.usb_bad.lock().is_ok_and(|b| b.is_none_or(|t| t.elapsed() > USB_RETRY)) && side_usb::present()
+    }
+
+    /// 開 USB 通道；板子在遊戲模式時回 GAME_TEXT
+    fn open_usb(opts: &Opts) -> Result<Link, String> {
+        let (p, rest) = UsbPipe::open().map_err(|e| format!("S31 的 USB 連不上：{e}"))?;
+        if let Some(m) = rest.as_chunks::<8>().0.iter().find(|m| m.starts_with(b"S31I")) {
+            opts.take_wish(m[4] >> 4 & 3);
+            if m[4] & 1 != 0 {
+                return Err(GAME_TEXT.to_owned());
+            }
+        }
+        Ok(Link::Usb(p, rest))
+    }
+
+    /// 依設定選 USB 或 Wi-Fi。找不到時也順便問板子有沒有點選別的傳輸方式
+    fn connect(opts: &Opts) -> Result<Link, String> {
+        let pref = opts.link();
+        if pref == LinkPref::Usb || pref == LinkPref::Auto && usb_ready(opts) {
+            match open_usb(opts) {
+                Ok(l) => {
+                    opts.note_usb(None);
+                    return Ok(l);
+                }
+                Err(e) if e == GAME_TEXT => return Err(e),
+                Err(e) if pref == LinkPref::Usb => {
+                    find_board_mode(opts);
+                    return Err(if side_usb::present() { e } else { "沒接上 S31 的 USB，請接它的 High-Speed 孔，或改用 Wi-Fi".to_owned() });
+                }
+                Err(_) => opts.note_usb(Some(Instant::now())),
+            }
+        }
+        match find_board_mode(opts) {
+            Some((_, true)) => Err(GAME_TEXT.to_owned()),
+            Some((ip, false)) => TcpStream::connect_timeout(&SocketAddr::new(ip, PORT), Duration::from_secs(3))
+                .map(Link::Tcp)
+                .map_err(|e| format!("找到 S31，但連不上副屏：{e}")),
+            None => {
+                if pref == LinkPref::Wifi && side_usb::present() {
+                    let _ = open_usb(opts);
+                }
+                Err("找不到 S31，確認它有電、和電腦在同一個 Wi-Fi".to_owned())
+            }
+        }
     }
 
     /// 每張網卡都廣播 ping，只認 S31（主按鍵器也會回 pong）
+    #[cfg(test)]
     pub fn find_board() -> Option<IpAddr> {
-        let socks: Vec<UdpSocket> = local_ips()
+        find_board_mode(&test_opts(LinkPref::Auto)).map(|(ip, _)| ip)
+    }
+
+    #[cfg(test)]
+    fn test_opts(link: LinkPref) -> Opts {
+        Opts { link: (link as u8).into(), usb_bad: Mutex::new(None), fast: false.into(), high: false.into(), touch: false.into(), sound: 0.into() }
+    }
+
+    /// 板子位址，以及是不是暫停收畫面（遊戲模式或手機正在用；舊韌體沒有這欄，當作不是）
+    fn find_board_mode(opts: &Opts) -> Option<(IpAddr, bool)> {
+        let socks: Vec<UdpSocket> = crate::hardware::local_ips()
             .into_iter()
             .filter_map(|ip| {
                 let s = UdpSocket::bind((ip, 0)).ok()?;
@@ -342,20 +549,29 @@ mod worker {
         let mut buf = [0u8; 1024];
         for _ in 0..4 {
             for s in &socks {
-                let _ = s.send_to(br#"{"action":"ping"}"#, "255.255.255.255:8888");
+                let _ = s.send_to(ping(opts).as_bytes(), "255.255.255.255:8888");
             }
             let t = Instant::now();
             while !socks.is_empty() && t.elapsed() < Duration::from_millis(500) {
                 for s in &socks {
                     let Ok((n, from)) = s.recv_from(&mut buf) else { continue };
                     let v: Option<serde_json::Value> = serde_json::from_slice(&buf[..n]).ok();
-                    if v.is_some_and(|v| v["dev"] == "s31-waker") {
-                        return Some(from.ip());
+                    if let Some(v) = v.filter(|v| v["dev"] == "s31-waker") {
+                        if let Some(w) = v["pc_link"].as_u64().filter(|w| *w > 0) {
+                            opts.take_wish(w as u8);
+                            // 告訴板子已經照做，它才不會一直要求
+                            let _ = s.send_to(ping(opts).as_bytes(), from);
+                        }
+                        return Some((from.ip(), v["mode"] == "game" || v["phone"] == true));
                     }
                 }
             }
         }
         None
+    }
+
+    fn ping(opts: &Opts) -> String {
+        format!(r#"{{"action":"ping","pc_link":{}}}"#, opts.link() as u8)
     }
 
     pub fn monitors() -> Vec<(Rect, bool)> {
@@ -467,7 +683,7 @@ mod worker {
 
     /// 擷取執行緒放最新一格（含指標），送出執行緒取走；沒取走就被更新的蓋掉
     #[derive(Default)]
-    struct Link {
+    struct Acks {
         seq: u32,
         broken: Option<String>,
     }
@@ -486,8 +702,10 @@ mod worker {
         touch_err: Mutex<String>,
         sound_err: Mutex<String>,
         /// 板子確認收到的序號；None＝連線斷了
-        acked: Mutex<Link>,
+        acked: Mutex<Acks>,
         reply: Condvar,
+        /// 聲音要連的位址；走 USB 時由板子告知
+        ip: Mutex<Option<IpAddr>>,
     }
 
     /// 離開時通知擷取執行緒結束
@@ -511,12 +729,13 @@ mod worker {
                 }
             }
         };
-        let mut mode = opts.fast.load(Ordering::Relaxed);
+        let now = || (opts.fast.load(Ordering::Relaxed), opts.high.load(Ordering::Relaxed));
+        let mut mode = now();
         while !slot.done.load(Ordering::Relaxed) {
             let began = Instant::now();
             // 切換模式時就算畫面沒變也要重送一格
-            if mode != opts.fast.load(Ordering::Relaxed) {
-                mode = !mode;
+            if mode != now() {
+                mode = now();
                 prev.clear();
             }
             // 螢幕配置可能改變（裝了虛擬螢幕、換解析度）
@@ -574,22 +793,24 @@ mod worker {
         }
     }
 
-    fn stream(sock: TcpStream, stop: &AtomicBool, opts: &Opts, set: &dyn Fn(bool, String)) -> Result<(), String> {
+    /// Ok＝傳輸方式要換了，或副屏關掉
+    fn stream(link: Link, stop: &AtomicBool, opts: &Opts, set: &dyn Fn(bool, String)) -> Result<(), String> {
         let slot = Slot::default();
         std::thread::scope(|sc| {
             sc.spawn(|| capture(&slot, opts));
             let _end = Finish(&slot);
-            let rx = sock.try_clone().map_err(|e| e.to_string())?;
-            let peer = sock.peer_addr().map_err(|e| e.to_string())?.ip();
-            sc.spawn(|| receive(rx, &slot));
-            let shared = &slot;
-            sc.spawn(move || sound(peer, shared, opts));
-            send_frames(sock, stop, opts, &slot, set)
+            link.setup().map_err(|e| e.to_string())?;
+            if let (Link::Tcp(s), Ok(mut ip)) = (&link, slot.ip.lock()) {
+                *ip = s.peer_addr().ok().map(|a| a.ip());
+            }
+            sc.spawn(|| receive(&link, &slot, opts));
+            sc.spawn(|| sound(&slot, opts));
+            send_frames(&link, stop, opts, &slot, set)
         })
     }
 
     /// 聲音走自己的連線，不和畫面互等；出錯每 2 秒重試
-    fn sound(ip: IpAddr, slot: &Slot, opts: &Opts) {
+    fn sound(slot: &Slot, opts: &Opts) {
         let note = |e: String| {
             if let Ok(mut l) = slot.sound_err.lock() {
                 *l = e;
@@ -598,7 +819,11 @@ mod worker {
         let live = || !slot.done.load(Ordering::Relaxed) && opts.sound.load(Ordering::Relaxed) >= 0;
         while !slot.done.load(Ordering::Relaxed) {
             if live() {
-                let res = send_sound(ip, &live, &note, opts);
+                let ip = slot.ip.lock().ok().and_then(|l| *l);
+                let res = match ip {
+                    Some(ip) => send_sound(ip, &live, &note, opts),
+                    None => Err("聲音要走 Wi-Fi，S31 還沒連上".to_owned()),
+                };
                 note(res.err().unwrap_or_default());
             }
             for _ in 0..if live() { 10 } else { 1 } {
@@ -697,25 +922,25 @@ mod worker {
     }
 
     /// 收板子的回覆與觸控；獨立一條執行緒，觸控不用等畫面
-    fn receive(mut sock: TcpStream, slot: &Slot) {
+    fn receive(link: &Link, slot: &Slot, opts: &Opts) {
         let mut finger = Finger::default();
-        let (mut b, mut n) = ([0u8; 8], 0usize);
-        let _ = sock.set_read_timeout(Some(Duration::from_millis(40)));
+        let mut part = [0u8; side_usb::READ_SIZE];
+        let mut buf = if let Link::Usb(_, rest) = link { rest.clone() } else { Vec::new() };
         let mut broken = None;
         let mut pressed = 0u32;
         while broken.is_none() && !slot.done.load(Ordering::Relaxed) {
-            match sock.read(&mut b[n..]) {
+            match link.read(&mut part) {
+                // USB 會有長度 0 的封包，不是斷線
+                Ok(0) if matches!(link, Link::Usb(..)) => {}
                 Ok(0) => broken = Some("S31 中斷連線".to_owned()),
-                Ok(k) => n += k,
+                Ok(k) => buf.extend_from_slice(&part[..k]),
                 Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {
                     let _ = finger.hold(None);
                 }
                 Err(e) => broken = Some(e.to_string()),
             }
-            if n < b.len() {
-                continue;
-            }
-            n = 0;
+            let whole = buf.len() / 8 * 8;
+            for b in buf.drain(..whole).collect::<Vec<u8>>().chunks_exact(8) {
             let v = u32::from_le_bytes([b[4], b[5], b[6], b[7]]);
             match &b[..4] {
                 b"S31A" => {
@@ -753,27 +978,57 @@ mod worker {
                         }
                     }
                 }
+                b"S31I" => {
+                    opts.take_wish((v >> 4 & 3) as u8);
+                    if v & 1 != 0 {
+                        broken = Some(GAME_TEXT.to_owned());
+                    }
+                }
+                b"S31W" => {
+                    if let Ok(mut l) = slot.ip.lock() {
+                        *l = Some(IpAddr::from([b[4], b[5], b[6], b[7]]));
+                    }
+                }
                 _ => broken = Some("S31 回覆格式不對".to_owned()),
+            }
             }
         }
         if let (Some(e), Ok(mut l)) = (broken, slot.acked.lock()) {
             l.broken = Some(e);
         }
+        // 板子不收了，別讓送出的一方卡到逾時
+        if let Link::Usb(p, _) = link {
+            p.abort_write();
+        }
         slot.reply.notify_all();
     }
 
-    fn send_frames(mut sock: TcpStream, stop: &AtomicBool, opts: &Opts, slot: &Slot, set: &dyn Fn(bool, String)) -> Result<(), String> {
+    fn send_frames(link: &Link, stop: &AtomicBool, opts: &Opts, slot: &Slot, set: &dyn Fn(bool, String)) -> Result<(), String> {
         let io = |e: std::io::Error| e.to_string();
-        sock.set_nodelay(true).map_err(io)?;
-        sock.set_write_timeout(Some(Duration::from_secs(4))).map_err(io)?;
+        let usb = matches!(link, Link::Usb(..));
+        let head = |len: usize, seq: u32, fast: bool| {
+            frame_head(len as u32, seq, pc_idle(), fast, opts.touch.load(Ordering::Relaxed), opts.link() as u8)
+        };
+        // 先打招呼：板子會回報它的位址與點選的傳輸方式
+        link.send(&head(0, 0, true), &[]).map_err(io)?;
         let mut seq = 0u32;
-        let mut last_send = Instant::now();
+        let mut look = Instant::now();
+        let mut last_hello = Instant::now();
         let (mut win, mut frames, mut bytes) = (Instant::now(), 0u32, 0usize);
         while !stop.load(Ordering::Relaxed) {
+            // 換了設定，或自動模式中途插上 USB：讓板子知道後改接
+            let plugged = !usb && opts.link() == LinkPref::Auto && look.elapsed() > Duration::from_secs(2) && {
+                look = Instant::now();
+                usb_ready(opts)
+            };
+            if plugged || !opts.fits(usb) {
+                let _ = link.send(&head(0, seq, true), &[]);
+                return Ok(());
+            }
             // 先確定板子收得下，再取最新的畫面，送出去的才不會是舊的
             {
                 let l = slot.acked.lock().map_err(|e| e.to_string())?;
-                let full = |l: &mut Link| l.broken.is_none() && seq.wrapping_sub(l.seq) >= IN_FLIGHT;
+                let full = |l: &mut Acks| l.broken.is_none() && seq.wrapping_sub(l.seq) >= IN_FLIGHT;
                 let (l, t) = slot.reply.wait_timeout_while(l, Duration::from_secs(4), full).map_err(|e| e.to_string())?;
                 if let Some(e) = &l.broken {
                     return Err(e.clone());
@@ -789,22 +1044,22 @@ mod worker {
                 l.take()
             };
             if let Some((pix, r)) = next {
-                let quick = opts.fast.load(Ordering::Relaxed);
+                let tune = opts.tune(usb);
                 let jpg = if (r.width, r.height) == (W, H) {
-                    encode_frame(&pix, jpeg_encoder::ColorType::Bgra, quick)
+                    encode_fit(&pix, jpeg_encoder::ColorType::Bgra, tune)
                 } else {
-                    encode_frame(&fit_rgb(&pix, r.width, r.height), jpeg_encoder::ColorType::Rgb, quick)
+                    encode_fit(&fit_rgb(&pix, r.width, r.height), jpeg_encoder::ColorType::Rgb, tune)
                 }
                 .ok_or("JPEG 壓縮失敗")?;
                 seq += 1;
-                sock.write_all(&frame_head(jpg.len() as u32, seq, pc_idle(), quick, opts.touch.load(Ordering::Relaxed))).map_err(io)?;
-                sock.write_all(&jpg).map_err(io)?;
+                link.send(&head(jpg.len(), seq, tune.0), &jpg).map_err(io)?;
                 frames += 1;
                 bytes += jpg.len();
-                last_send = Instant::now();
-            } else if last_send.elapsed() >= Duration::from_secs(1) {
-                sock.write_all(&frame_head(0, seq, pc_idle(), opts.fast.load(Ordering::Relaxed), opts.touch.load(Ordering::Relaxed))).map_err(io)?;
-                last_send = Instant::now();
+            }
+            // 畫面一直在動也要送，板子才會回報位址與狀態
+            if last_hello.elapsed() >= Duration::from_secs(1) {
+                link.send(&head(0, seq, opts.fast.load(Ordering::Relaxed)), &[]).map_err(io)?;
+                last_hello = Instant::now();
             }
             if win.elapsed() >= Duration::from_secs(1) {
                 let s = win.elapsed().as_secs_f32();
@@ -820,7 +1075,7 @@ mod worker {
                 } else {
                     String::new()
                 };
-                set(true, format!("已連線 · {src} · 每秒 {:.0} 格 · {:.1} Mbps{tail}", frames as f32 / s, bytes as f32 * 8.0 / s / 1e6));
+                set(true, format!("已連線 · {} · {src} · 每秒 {:.0} 格 · {:.1} Mbps{tail}", if usb { "USB" } else { "Wi-Fi" }, frames as f32 / s, bytes as f32 * 8.0 / s / 1e6));
                 (win, frames, bytes) = (Instant::now(), 0, 0);
             }
         }
@@ -831,18 +1086,68 @@ mod worker {
     mod live {
         use super::*;
 
+        /// SIDE_LINK=usb 或 wifi 指定走哪一條
+        fn test_link() -> LinkPref {
+            LinkPref::from_id(&std::env::var("SIDE_LINK").unwrap_or_default())
+        }
+
+        /// 截圖要帶板子狀態頁上的配對碼：S31_CODE
+        fn shot_request() -> String {
+            format!("GET /screen.bmp HTTP/1.0\r\nX-Code: {}\r\n\r\n", std::env::var("S31_CODE").expect("要設定 S31_CODE"))
+        }
+
         /// 傳實際畫面 N 秒並印出速度：`SIDE_SECS=10 cargo test --release side_live -- --ignored --nocapture`
         #[test]
         #[ignore = "需要 S31 開著"]
         fn side_live() {
             let secs: u64 = std::env::var("SIDE_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(10);
             println!("板子 {}　螢幕 {:?}", if find_board().is_some() { "找到" } else { "找不到" }, monitors());
-            let s = SideScreen::start(false, false, None);
+            // SIDE_SOUND=1：聲音也一起送，音量 0
+            let sound = std::env::var("SIDE_SOUND").is_ok().then_some(0);
+            // SIDE_HIGH=1：USB 高畫質
+            let s = SideScreen::start(false, std::env::var("SIDE_HIGH").is_ok(), false, sound, test_link());
             for _ in 0..secs {
                 std::thread::sleep(Duration::from_secs(1));
                 println!("{}", s.status().text);
             }
             assert!(s.status().connected);
+        }
+
+        /// 自動要先走 USB；改設定、進出遊戲模式都要自己換過去（USB 和 Wi-Fi 都要通，主控台要先關掉）
+        #[test]
+        #[ignore = "需要 S31 開著並接上 USB"]
+        fn side_switch() {
+            let ip = find_board().expect("找不到 S31");
+            let mode = |m: &str| {
+                let u = UdpSocket::bind("0.0.0.0:0").unwrap();
+                u.send_to(format!(r#"{{"action":"mode","set":"{m}"}}"#).as_bytes(), (ip, 8888)).unwrap();
+            };
+            let s = SideScreen::start(false, false, false, None, LinkPref::Auto);
+            let until = |want: &str| {
+                let t = Instant::now();
+                while !s.status().text.contains(want) {
+                    assert!(t.elapsed() < Duration::from_secs(12), "等不到「{want}」，目前「{}」", s.status().text);
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                println!("{:>5} ms → {}", t.elapsed().as_millis(), s.status().text);
+            };
+            until("· USB ·");
+            for _ in 0..3 {
+                s.set_link(LinkPref::Wifi);
+                until("· Wi-Fi ·");
+                s.set_link(LinkPref::Auto);
+                until("· USB ·");
+            }
+            mode("game");
+            until("遊戲模式");
+            mode("screen");
+            until("· USB ·");
+            s.set_link(LinkPref::Wifi);
+            until("· Wi-Fi ·");
+            mode("game");
+            until("遊戲模式");
+            mode("screen");
+            until("· Wi-Fi ·");
         }
 
         /// 畫面靜止時切換模式也要馬上換：比對板子目前畫面（主控台要先關掉）
@@ -853,7 +1158,7 @@ mod worker {
             let shot = || {
                 let mut h = TcpStream::connect((ip, 80)).unwrap();
                 h.set_read_timeout(Some(Duration::from_secs(8))).unwrap();
-                h.write_all(b"GET /screen.bmp HTTP/1.0\r\n\r\n").unwrap();
+                h.write_all(shot_request().as_bytes()).unwrap();
                 let (mut all, mut part) = (Vec::new(), [0u8; 8192]);
                 while let Ok(k) = h.read(&mut part) {
                     all.extend_from_slice(&part[..k]);
@@ -863,7 +1168,7 @@ mod worker {
                 }
                 all
             };
-            let s = SideScreen::start(false, false, None);
+            let s = SideScreen::start(false, false, false, None, test_link());
             let t = Instant::now();
             while !s.status().connected && t.elapsed() < Duration::from_secs(15) {
                 std::thread::sleep(Duration::from_millis(100));
@@ -916,11 +1221,13 @@ mod worker {
             println!("測試點 {ax},{ay}，視窗在 {},{}", r.left, r.top);
             let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
             let mut board = TcpStream::connect(l.local_addr().unwrap()).unwrap();
-            let rx = l.accept().unwrap().0;
+            let rx = Link::Tcp(l.accept().unwrap().0);
+            rx.setup().unwrap();
+            let opts = test_opts(LinkPref::Auto);
             let slot = Slot::default();
             *slot.rect.lock().unwrap() = Some(r);
             std::thread::scope(|sc| {
-                sc.spawn(|| receive(rx, &slot));
+                sc.spawn(|| receive(&rx, &slot, &opts));
                 let mut was = false;
                 let mut send = |x: u32, y: u32, down: bool, ms: u64| {
                     if down && !was && !ours(x as i32, y as i32) {
@@ -963,10 +1270,10 @@ mod worker {
         #[ignore = "需要 S31"]
         fn side_sound() {
             let ip = find_board().expect("找不到 S31");
-            let slot = Slot::default();
-            let opts = Opts { fast: false.into(), touch: false.into(), sound: 0.into() };
+            let slot = Slot { ip: Mutex::new(Some(ip)), ..Default::default() };
+            let opts = test_opts(LinkPref::Auto);
             std::thread::scope(|sc| {
-                sc.spawn(|| sound(ip, &slot, &opts));
+                sc.spawn(|| sound(&slot, &opts));
                 std::thread::sleep(Duration::from_secs(30));
                 let e = slot.sound_err.lock().unwrap().clone();
                 slot.done.store(true, Ordering::Relaxed);
@@ -993,7 +1300,7 @@ mod worker {
                 let e = Instant::now();
                 let rgb = fit_rgb(&pix, r.width, r.height);
                 let f = Instant::now();
-                encode_frame(&rgb, jpeg_encoder::ColorType::Rgb, false).unwrap();
+                encode_frame(&rgb, jpeg_encoder::ColorType::Rgb, false, STD).unwrap();
                 for (s, v) in t.iter_mut().zip([b - a, d - b, e - d, f - e, f.elapsed()]) {
                     *s += v;
                 }
@@ -1009,14 +1316,32 @@ mod worker {
         #[ignore = "需要 S31 開著"]
         fn side_bench() {
             let ip = find_board().expect("找不到 S31");
-            let mut s = TcpStream::connect_timeout(&SocketAddr::new(ip, PORT), Duration::from_secs(3)).unwrap();
-            s.set_nodelay(true).unwrap();
-            s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-            let mut shot = crate::vision::capture_rect_bgra(0, 0, W, H).unwrap();
+            let s = connect(&test_opts(test_link())).unwrap();
+            s.setup().unwrap();
+            println!("走 {}", if matches!(s, Link::Usb(..)) { "USB" } else { "Wi-Fi" });
+            // 等下一個收到的回覆（連結設定給 0，板子只會回 S31A）
+            let mut got = Vec::new();
+            let mut ack = |s: &Link| {
+                let t = Instant::now();
+                while got.len() < 8 {
+                    assert!(t.elapsed() < Duration::from_secs(5), "S31 沒有回應");
+                    let mut p = [0u8; side_usb::READ_SIZE];
+                    match s.read(&mut p) {
+                        Ok(k) => got.extend_from_slice(&p[..k]),
+                        Err(e) => assert!(matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut), "{e}"),
+                    }
+                }
+                let m: Vec<u8> = got.drain(..8).collect();
+                assert_eq!(&m[..4], b"S31A");
+            };
+            // SIDE_Q=品質、SIDE_444=1；SIDE_IMG=1024×600 的 BGRA 原始檔，最後那張也用它
+            let env = |k: &str| std::env::var(k).ok();
+            let tune = Tune { quality: env("SIDE_Q").map_or(STD.quality, |v| v.parse().unwrap()), full: env("SIDE_444").is_some() };
+            let img = env("SIDE_IMG").map(|p| std::fs::read(p).unwrap());
+            let mut shot = img.clone().unwrap_or_else(|| crate::vision::capture_rect_bgra(0, 0, W, H).unwrap());
             let t = Instant::now();
             let n = 620u32;
             let (mut enc, mut bytes) = (Duration::ZERO, 0usize);
-            let mut b = [0u8; 8];
             for i in 1..=n {
                 let x = (i as usize * 13) % (W as usize - 80);
                 for y in 200..280usize {
@@ -1024,31 +1349,29 @@ mod worker {
                     shot[o..o + 320].iter_mut().for_each(|v| *v ^= 0xFF);
                 }
                 let e = Instant::now();
-                let j = encode_frame(&shot, jpeg_encoder::ColorType::Bgra, false).unwrap();
+                let j = encode_frame(&shot, jpeg_encoder::ColorType::Bgra, false, tune).unwrap();
                 enc += e.elapsed();
                 bytes += j.len();
-                s.write_all(&frame_head(j.len() as u32, i, false, false, false)).unwrap();
-                s.write_all(&j).unwrap();
+                s.send(&frame_head(j.len() as u32, i, false, false, false, 0), &j).unwrap();
                 if i > IN_FLIGHT {
-                    s.read_exact(&mut b).unwrap();
+                    ack(&s);
                 }
             }
             for _ in 0..IN_FLIGHT {
-                s.read_exact(&mut b).unwrap();
+                ack(&s);
             }
             let d = t.elapsed().as_secs_f64();
             println!("{:.1} 格/秒 {:.1} Mbps 每格 {} KB 壓縮 {:.1} ms", n as f64 / d, bytes as f64 * 8.0 / d / 1e6, bytes / n as usize / 1024, enc.as_secs_f64() * 1000.0 / n as f64);
             // 左到右：紅 綠 藍 白 黑 黃 青 紫
             let c = [[0, 0, 255], [0, 255, 0], [255, 0, 0], [255, 255, 255], [0, 0, 0], [0, 255, 255], [255, 255, 0], [255, 0, 255]];
-            let bars: Vec<u8> = (0..W * H).flat_map(|i| { let p = c[(i % W / 128) as usize]; [p[0], p[1], p[2], 255] }).collect();
-            let j = encode_frame(&bars, jpeg_encoder::ColorType::Bgra, false).unwrap();
-            s.write_all(&frame_head(j.len() as u32, n + 1, false, false, false)).unwrap();
-            s.write_all(&j).unwrap();
-            s.read_exact(&mut b).unwrap();
+            let bars: Vec<u8> = if let Some(i) = img { i } else { (0..W * H).flat_map(|i| { let p = c[(i % W / 128) as usize]; [p[0], p[1], p[2], 255] }).collect() };
+            let j = encode_frame(&bars, jpeg_encoder::ColorType::Bgra, false, tune).unwrap();
+            s.send(&frame_head(j.len() as u32, n + 1, false, false, false, 0), &j).unwrap();
+            ack(&s);
             std::thread::sleep(Duration::from_millis(300));
             if let Ok(p) = std::env::var("SIDE_SHOT") {
                 let mut h = TcpStream::connect((ip, 80)).unwrap();
-                h.write_all(b"GET /screen.bmp HTTP/1.0\r\n\r\n").unwrap();
+                h.write_all(shot_request().as_bytes()).unwrap();
                 h.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
                 let mut all = Vec::new();
                 let mut part = [0u8; 8192];
@@ -1056,7 +1379,7 @@ mod worker {
                 while let Ok(k) = h.read(&mut part) {
                     if k == 0 { break; }
                     all.extend_from_slice(&part[..k]);
-                    let _ = s.write_all(&frame_head(0, n + 1, false, false, false));
+                    let _ = s.send(&frame_head(0, n + 1, false, false, false, 0), &[]);
                 }
                 std::fs::write(p, all).unwrap();
             }
@@ -1100,7 +1423,7 @@ mod tests {
     #[test]
     fn strips_join_into_one_jpeg() {
         let pix: Vec<u8> = (0..W * H).flat_map(|i| [(i % 251) as u8, (i / W % 256) as u8, 90, 255]).collect();
-        let j = encode(&pix, jpeg_encoder::ColorType::Bgra).unwrap();
+        let j = encode(&pix, jpeg_encoder::ColorType::Bgra, STD).unwrap();
         let (sof, scan) = scan_start(&j).unwrap();
         assert_eq!(u16::from_be_bytes([j[sof + 5], j[sof + 6]]), H as u16);
         let marks: Vec<u8> = j[scan..].windows(2).filter(|w| w[0] == 0xFF && w[1] != 0).map(|w| w[1]).collect();
@@ -1108,13 +1431,13 @@ mod tests {
         if let Ok(p) = std::env::var("SIDE_JPG") {
             std::fs::write(p, &j).unwrap();
         }
-        assert!(encode(&pix[4..], jpeg_encoder::ColorType::Bgra).is_none());
+        assert!(encode(&pix[4..], jpeg_encoder::ColorType::Bgra, STD).is_none());
     }
 
     #[test]
     fn slices_cover_the_frame() {
         let pix: Vec<u8> = (0..W * H).flat_map(|i| [(i % 251) as u8, (i / W % 256) as u8, 90, 255]).collect();
-        let f = encode_frame(&pix, jpeg_encoder::ColorType::Bgra, false).unwrap();
+        let f = encode_frame(&pix, jpeg_encoder::ColorType::Bgra, false, STD).unwrap();
         let (mut at, mut rows) = (0, Vec::new());
         while at < f.len() {
             let n = u32::from_le_bytes(f[at..at + 4].try_into().unwrap()) as usize;
@@ -1126,6 +1449,16 @@ mod tests {
         }
         assert_eq!((at, rows.len(), rows[0], rows[24]), (f.len(), 25, 24, 24));
         assert_eq!(rows.iter().sum::<u16>(), H as u16);
+    }
+
+    #[test]
+    fn noisy_frames_stay_under_the_board_limit() {
+        let mut v = 1u32;
+        let pix: Vec<u8> = (0..W * H * 4).map(|_| { v = v.wrapping_mul(1_664_525).wrapping_add(1_013_904_223); (v >> 24) as u8 }).collect();
+        assert!(encode_frame(&pix, jpeg_encoder::ColorType::Bgra, false, HIGH).unwrap().len() > MAX_FRAME);
+        for fast in [false, true] {
+            assert!(encode_fit(&pix, jpeg_encoder::ColorType::Bgra, (fast, HIGH)).unwrap().len() <= MAX_FRAME);
+        }
     }
 
     #[test]
@@ -1153,10 +1486,30 @@ mod tests {
 
     #[test]
     fn head_layout() {
-        let h = frame_head(0x0102, 7, true, false, false);
+        let h = frame_head(0x0102, 7, true, false, false, 0);
         assert_eq!(&h[..4], b"S31F");
         assert_eq!((h[4], h[5], h[8], h[12]), (2, 1, 7, 5));
-        assert_eq!(frame_head(0, 0, false, true, false)[12], 0);
-        assert_eq!(frame_head(0, 0, false, true, true)[12], 8);
+        assert_eq!(frame_head(0, 0, false, true, false, 0)[12], 0);
+        assert_eq!(frame_head(0, 0, false, true, true, 0)[12], 8);
+        assert_eq!(frame_head(0, 0, false, true, false, LinkPref::Wifi as u8)[12], 0x30);
+    }
+
+    #[test]
+    fn link_choice() {
+        for l in [LinkPref::Auto, LinkPref::Usb, LinkPref::Wifi] {
+            assert_eq!((LinkPref::from_id(l.id()), LinkPref::from_code(l as u8)), (l, Some(l)));
+        }
+        assert_eq!((LinkPref::from_id("??"), LinkPref::from_code(0)), (LinkPref::Auto, None));
+        let o = Opts { link: 1.into(), usb_bad: Mutex::new(None), fast: false.into(), high: true.into(), touch: false.into(), sound: 0.into() };
+        assert_eq!((o.tune(true), o.tune(false)), ((false, HIGH), (false, STD)));
+        o.fast.store(true, Ordering::Relaxed);
+        assert_eq!(o.tune(true), (true, STD));
+        assert!(o.fits(true) && o.fits(false));
+        o.take_wish(0);
+        assert_eq!(o.link(), LinkPref::Auto);
+        o.take_wish(3);
+        assert!(!o.fits(true) && o.fits(false));
+        o.take_wish(2);
+        assert!(o.fits(true) && !o.fits(false));
     }
 }

@@ -27,7 +27,7 @@ impl ControllerApp {
                 .as_deref()
                 .map(|id| label_for_id(&self.audio_devices, id))
                 .unwrap_or("未知裝置");
-            let esp_dev = find_esp32_speaker(&self.audio_devices).cloned();
+            let esp_dev = find_esp32_speaker(&self.audio_devices, self.board_s31).cloned();
             ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new(format!("目前預設播放：{}", cur_label))
@@ -38,7 +38,7 @@ impl ControllerApp {
                 let esp_txt = esp_dev
                     .as_ref()
                     .map(|d| format!("✅ 已偵測：{}", d.label))
-                    .unwrap_or_else(|| "⚠ 未偵測到 ESP32 Fishing Speaker".to_owned());
+                    .unwrap_or_else(|| "⚠ 沒找到這塊板子的喇叭".to_owned());
                 ui.label(
                     RichText::new(esp_txt)
                         .size(12.0)

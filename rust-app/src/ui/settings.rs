@@ -111,8 +111,126 @@ impl ControllerApp {
         }
     }
 
+    /// 卡片：任務攻略
+    fn render_quest_guide(&mut self, ui: &mut egui::Ui) {
+        card_frame().show(ui, |ui| {
+            ui.label(RichText::new("任務攻略（S31）").size(14.0).strong().color(Palette::FG));
+            ui.add_space(6.0);
+            if ui
+                .checkbox(&mut self.quest_guide_on, "在遊戲裡點任務，S31 就顯示要做什麼、去哪裡")
+                .on_hover_text("點追蹤列、任務日誌或地圖上的任務都可以，做到一半進度會自己更新。內容來自遊戲本身；要同步最新版插件並重開魔獸")
+                .changed()
+            {
+                self.save_ui_prefs();
+            }
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("S31 配對碼").size(12.0).color(Palette::FG_MUTED));
+                let r = ui.add(egui::TextEdit::singleline(&mut self.s31_code).desired_width(70.0).char_limit(6)).on_hover_text("S31 主頁上的 6 位數字");
+                if r.changed() {
+                    self.s31_code.retain(|c| c.is_ascii_digit());
+                }
+                if r.lost_focus() {
+                    self.save_ui_prefs();
+                }
+            });
+            let before = self.mouse_edge;
+            ui.horizontal(|ui| {
+                use crate::mouse_bridge::Edge;
+                ui.label(RichText::new("滑鼠移到 S31").size(12.0).color(Palette::FG_MUTED));
+                for (e, name) in [(Edge::Off, "不用"), (Edge::Left, "從左邊"), (Edge::Right, "從右邊"), (Edge::Top, "從上面"), (Edge::Bottom, "從下面")] {
+                    ui.selectable_value(&mut self.mouse_edge, e, name);
+                }
+            })
+            .response
+            .on_hover_text("S31 顯示攻略時，把滑鼠往這一邊的螢幕邊緣再推一下就過去：滾輪翻頁、左鍵按按鈕，推回來或按右鍵就回電腦。S31 已經是延伸螢幕時，照 Windows 的排列移過去");
+            if self.mouse_edge != before {
+                self.save_ui_prefs();
+            }
+            let mut find = false;
+            let (text, col) = if self.s31_code.len() != 6 {
+                ("○ 請先填 S31 主頁上的 6 位配對碼".to_owned(), Palette::GOLD)
+            } else if self.s31_host.is_empty() {
+                find = true;
+                ("○ 還不知道 S31 的位址".to_owned(), Palette::GOLD)
+            } else {
+                match self.quest_guide.status() {
+                    Some(Ok(t)) => (format!("● {t}"), Palette::GREEN),
+                    Some(Err(e)) => (format!("○ {e}"), Palette::GOLD),
+                    None => ("等你在遊戲裡點任務".to_owned(), Palette::FG_MUTED),
+                }
+            };
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(text).size(12.0).color(col));
+                if find && ui.add_enabled(!self.lan_discoverer.scanning, egui::Button::new("找 S31")).clicked() {
+                    self.scan_boards();
+                }
+            });
+            let recent = self.quest_guide.recent(30);
+            if !recent.is_empty() {
+                ui.add_space(4.0);
+                ui.label(RichText::new("最近看過的任務").size(12.0).color(Palette::FG_MUTED));
+                egui::ScrollArea::vertical().id_salt("quest_recent").max_height(180.0).show(ui, |ui| {
+                    egui::Grid::new("quest_recent_grid").num_columns(3).striped(true).show(ui, |ui| {
+                        for (id, title) in &recent {
+                            if ui.button("顯示").on_hover_text("再顯示到 S31").clicked() {
+                                self.quest_guide.show_again(*id);
+                            }
+                            if ui.button("網頁攻略").on_hover_text("用瀏覽器開這個任務的 Wowhead 中文頁，看玩家留言").clicked() {
+                                let _ = std::process::Command::new("explorer.exe").arg(crate::quest_guide::web_url(*id)).spawn();
+                            }
+                            ui.label(title);
+                            ui.end_row();
+                        }
+                    });
+                });
+            }
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+        });
+    }
+
     pub(crate) fn render_settings(&mut self, ui: &mut egui::Ui) {
         let can_send = self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+
+        // 卡片：按鍵與釣魚用哪塊板
+        card_frame().show(ui, |ui| {
+            ui.label(RichText::new("按鍵、釣魚、手把用哪塊板").size(14.0).strong().color(Palette::FG));
+            ui.add_space(6.0);
+            let open = self.transport.is_open();
+            let mut s31 = self.board_s31;
+            ui.add_enabled_ui(!open, |ui| {
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut s31, false, "主按鍵器（S3）").on_hover_text("IP 照設定檔");
+                    ui.selectable_value(&mut s31, true, "S31 七吋板").on_hover_text("自動在區網找，並記住它的 IP");
+                });
+            });
+            if s31 != self.board_s31 {
+                self.choose_board(s31);
+            }
+            let state = if open {
+                "連線中不能換，請先中斷連線".to_owned()
+            } else if self.lan_discoverer.scanning {
+                "正在找板子…".to_owned()
+            } else if self.udp_host.trim().is_empty() {
+                "還沒找到板子，請確認它有電、已連上 Wi-Fi".to_owned()
+            } else {
+                format!("目前位址 {}", self.udp_host)
+            };
+            ui.label(RichText::new(state).size(12.0).color(Palette::FG_MUTED));
+            if self.board_s31 {
+                if ui
+                    .checkbox(&mut self.s31_auto_mode, "魔獸開著時自動切到遊戲模式，關掉切回副屏")
+                    .on_hover_text("S31 只有在遊戲模式才會送按鍵，這時副屏會暫停。只在魔獸開或關的那一刻切換，之後在 S31 上手動切不會被改回來")
+                    .changed()
+                {
+                    self.wow_watch.reset();
+                    self.save_ui_prefs();
+                }
+            }
+        });
+        ui.add_space(10.0);
+
+        self.render_quest_guide(ui);
+        ui.add_space(10.0);
 
         // 卡片：S31 電腦副屏
         card_frame().show(ui, |ui| {
@@ -129,7 +247,24 @@ impl ControllerApp {
                 .on_hover_text("有 1024×600 的延伸螢幕就送那一個，沒有就鏡像主螢幕；電腦 5 分鐘沒人操作，S31 會照常進螢幕保護")
                 .changed()
             {
-                self.side_screen = on.then(|| crate::side_screen::SideScreen::start(self.side_screen_fast, self.side_screen_touch, self.side_screen_sound.then_some(self.side_screen_volume)));
+                self.side_screen = on.then(|| crate::side_screen::SideScreen::start(self.side_screen_fast, self.side_screen_high, self.side_screen_touch, self.side_screen_sound.then_some(self.side_screen_volume), self.side_screen_link));
+                self.save_ui_prefs();
+            }
+            let before = self.side_screen_link;
+            ui.horizontal(|ui| {
+                use crate::side_screen::LinkPref;
+                ui.label(RichText::new("傳輸").size(12.0).color(Palette::FG_MUTED));
+                ui.selectable_value(&mut self.side_screen_link, LinkPref::Auto, "自動")
+                    .on_hover_text("有接 USB 就用 USB，沒有才用 Wi-Fi；中途插上或拔掉會自己換");
+                ui.selectable_value(&mut self.side_screen_link, LinkPref::Usb, "USB")
+                    .on_hover_text("只用 USB，線要接 S31 的 High-Speed 孔");
+                ui.selectable_value(&mut self.side_screen_link, LinkPref::Wifi, "Wi-Fi")
+                    .on_hover_text("只用 Wi-Fi，就算接了 USB 也不用");
+            });
+            if self.side_screen_link != before {
+                if let Some(s) = &self.side_screen {
+                    s.set_link(self.side_screen_link);
+                }
                 self.save_ui_prefs();
             }
             let before = self.side_screen_fast;
@@ -142,6 +277,17 @@ impl ControllerApp {
             if self.side_screen_fast != before {
                 if let Some(s) = &self.side_screen {
                     s.set_fast(self.side_screen_fast);
+                }
+                self.save_ui_prefs();
+            }
+            if ui
+                .add_enabled(!self.side_screen_fast, egui::Checkbox::new(&mut self.side_screen_high, "USB 高畫質（彩色小字更清楚）"))
+                .on_hover_text("只在走 USB 時作用，速度幾乎不變；走 Wi-Fi 會自動用一般畫質，免得變慢")
+                .on_disabled_hover_text("要選「畫質優先」才能用")
+                .changed()
+            {
+                if let Some(s) = &self.side_screen {
+                    s.set_high(self.side_screen_high);
                 }
                 self.save_ui_prefs();
             }

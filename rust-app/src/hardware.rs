@@ -8,7 +8,7 @@ use crate::config::{candidate_repo_roots, find_config_path};
 use serde_json::{json, Value};
 use std::fs::OpenOptions;
 use std::io::Write;
-use std::net::{SocketAddr, UdpSocket};
+use std::net::{IpAddr, SocketAddr, ToSocketAddrs, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::thread;
@@ -19,6 +19,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 pub struct DiscoveredDevice {
     pub ip: String,
     pub port: u16,
+    /// 韌體名稱：主按鍵器 uac-fishing、S31 是 s31
+    pub firmware: String,
     pub summary: String,
 }
 
@@ -93,25 +95,48 @@ impl LanDiscoverer {
     }
 }
 
+/// 這台電腦各張網卡的 IPv4。255.255.255.255 只會從其中一張送出，有虛擬網卡時常常送錯張
+pub fn local_ips() -> Vec<IpAddr> {
+    let name = std::env::var("COMPUTERNAME").unwrap_or_default();
+    let mut v: Vec<IpAddr> = (name.as_str(), 0u16)
+        .to_socket_addrs()
+        .map(|it| it.map(|a| a.ip()).filter(|ip| ip.is_ipv4() && !ip.is_loopback()).collect())
+        .unwrap_or_default();
+    if v.is_empty() {
+        v.push(IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED));
+    }
+    v
+}
+
 fn run_lan_discover(port: u16, timeout: Duration) -> Result<Vec<DiscoveredDevice>, String> {
-    let sock = UdpSocket::bind("0.0.0.0:0").map_err(|e| format!("建立 UDP Socket 失敗：{}", e))?;
-    sock.set_broadcast(true)
-        .map_err(|e| format!("啟用 UDP Broadcast 失敗：{}", e))?;
-    sock.set_read_timeout(Some(Duration::from_millis(120)))
-        .map_err(|e| format!("設定讀取超時失敗：{}", e))?;
+    let socks: Vec<UdpSocket> = local_ips()
+        .into_iter()
+        .filter_map(|ip| {
+            let s = UdpSocket::bind((ip, 0)).ok()?;
+            s.set_broadcast(true).ok()?;
+            s.set_read_timeout(Some(Duration::from_millis(30))).ok()?;
+            Some(s)
+        })
+        .collect();
 
     let payload = br#"{"action":"discover"}"#;
     let bcast_addr: SocketAddr = format!("255.255.255.255:{}", port)
         .parse()
         .map_err(|e| format!("無效廣播位址：{}", e))?;
-    sock.send_to(payload, bcast_addr)
-        .map_err(|e| format!("發送廣播失敗：{}", e))?;
+    // 每張網卡都送；一張都送不出去才算失敗
+    let sent = socks.iter().filter(|s| s.send_to(payload, bcast_addr).is_ok()).count();
+    if sent == 0 {
+        return Err("發送廣播失敗：沒有可用的網路卡".to_owned());
+    }
 
     let start = Instant::now();
     let mut found: Vec<DiscoveredDevice> = Vec::new();
     let mut buf = [0u8; 2048];
 
-    while start.elapsed() < timeout {
+    for sock in socks.iter().cycle() {
+        if start.elapsed() >= timeout {
+            break;
+        }
         match sock.recv_from(&mut buf) {
             Ok((n, src)) => {
                 let ip = src.ip().to_string();
@@ -119,12 +144,19 @@ fn run_lan_discover(port: u16, timeout: Duration) -> Result<Vec<DiscoveredDevice
                     continue;
                 }
                 let text = String::from_utf8_lossy(&buf[..n]).trim().to_owned();
+                let mut firmware = String::new();
                 let summary = match serde_json::from_str::<Value>(&text) {
                     Ok(v) => {
+                        firmware = v["firmware"].as_str().unwrap_or("").to_owned();
                         let mac = v.get("mac").and_then(|m| m.as_str()).unwrap_or("");
                         let ver = v.get("version").and_then(|m| m.as_str()).unwrap_or("");
                         let wifi = v.get("ssid").and_then(|m| m.as_str()).unwrap_or("");
                         let mut parts = Vec::new();
+                        match firmware.as_str() {
+                            crate::board::S31_FIRMWARE => parts.push("S31 七吋板".to_owned()),
+                            "uac-fishing" => parts.push("主按鍵器（S3）".to_owned()),
+                            _ => {}
+                        }
                         if !ver.is_empty() {
                             parts.push(format!("v{}", ver));
                         }
@@ -145,6 +177,7 @@ fn run_lan_discover(port: u16, timeout: Duration) -> Result<Vec<DiscoveredDevice
                 found.push(DiscoveredDevice {
                     ip,
                     port: src.port(),
+                    firmware,
                     summary,
                 });
             }
@@ -156,7 +189,8 @@ fn run_lan_discover(port: u16, timeout: Duration) -> Result<Vec<DiscoveredDevice
             {
                 continue;
             }
-            Err(e) => return Err(format!("接收廣播回覆錯誤：{}", e)),
+            // 某張網卡收不到就算了，其他張還能收
+            Err(_) => std::thread::sleep(Duration::from_millis(5)),
         }
     }
     Ok(found)

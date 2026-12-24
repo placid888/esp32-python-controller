@@ -1532,11 +1532,27 @@ pub struct RustUiPrefs {
     pub side_screen: bool,
     /// S31 副屏速度優先（不做抖色）
     pub side_screen_fast: bool,
+    /// 走 USB 時用高畫質壓縮
+    pub side_screen_high: bool,
     /// 點 S31 螢幕等於在電腦上觸控
     pub side_screen_touch: bool,
     /// 電腦聲音從 S31 喇叭播出
     pub side_screen_sound: bool,
     pub side_screen_volume: u8,
+    /// S31 副屏傳輸：auto（USB 優先）、usb、wifi
+    pub side_screen_link: String,
+    /// 按鍵、釣魚用 S31 七吋板（false＝主按鍵器 S3，IP 照設定檔）
+    pub board_s31: bool,
+    /// 上次找到的 S31 位址
+    pub s31_host: String,
+    /// 魔獸開著時 S31 自動切遊戲模式，關掉切回副屏
+    pub s31_auto_mode: bool,
+    /// 遊戲裡點任務時，在 S31 顯示任務攻略
+    pub quest_guide: bool,
+    /// S31 主頁上的 6 位數配對碼
+    pub s31_code: String,
+    /// 滑鼠從螢幕哪一邊移到 S31：off／left／right／top／bottom
+    pub s31_mouse: String,
 }
 
 impl Default for RustUiPrefs {
@@ -1568,9 +1584,17 @@ impl Default for RustUiPrefs {
             auto_udp: false,
             side_screen: false,
             side_screen_fast: false,
+            side_screen_high: true,
             side_screen_touch: true,
             side_screen_sound: false,
             side_screen_volume: 30,
+            side_screen_link: "auto".to_owned(),
+            board_s31: false,
+            s31_host: String::new(),
+            s31_auto_mode: true,
+            quest_guide: true,
+            s31_code: String::new(),
+            s31_mouse: "right".to_owned(),
         }
     }
 }
@@ -1624,9 +1648,17 @@ impl RustUiPrefs {
             auto_udp: self.auto_udp,
             side_screen: self.side_screen,
             side_screen_fast: self.side_screen_fast,
+            side_screen_high: self.side_screen_high,
             side_screen_touch: self.side_screen_touch,
             side_screen_sound: self.side_screen_sound,
             side_screen_volume: self.side_screen_volume.clamp(5, 100),
+            side_screen_link: crate::side_screen::LinkPref::from_id(&self.side_screen_link).id().to_owned(),
+            board_s31: self.board_s31,
+            s31_host: self.s31_host.trim().chars().take(64).collect(),
+            s31_auto_mode: self.s31_auto_mode,
+            quest_guide: self.quest_guide,
+            s31_mouse: crate::mouse_bridge::Edge::from_id(&self.s31_mouse).id().to_owned(),
+            s31_code: self.s31_code.chars().filter(char::is_ascii_digit).take(6).collect(),
         }
     }
 }
@@ -1732,9 +1764,17 @@ mod tests {
             auto_udp: true,
             side_screen: true,
             side_screen_fast: true,
+            side_screen_high: false,
             side_screen_touch: false,
             side_screen_sound: true,
             side_screen_volume: 55,
+            side_screen_link: "wifi".to_owned(),
+            board_s31: true,
+            s31_host: "192.0.2.31".to_owned(),
+            s31_auto_mode: false,
+            quest_guide: false,
+            s31_code: "123456".to_owned(),
+            s31_mouse: "top".to_owned(),
         };
         save_rust_ui_prefs_to(&path, &prefs).unwrap();
         let loaded = load_rust_ui_prefs_from(&path);
@@ -1761,9 +1801,17 @@ mod tests {
         assert!(loaded.auto_udp);
         assert!(loaded.side_screen);
         assert!(loaded.side_screen_fast);
+        assert!(!loaded.side_screen_high);
         assert!(!loaded.side_screen_touch);
         assert!(loaded.side_screen_sound);
         assert_eq!(loaded.side_screen_volume, 55);
+        assert_eq!(loaded.side_screen_link, "wifi");
+        assert!(loaded.board_s31);
+        assert_eq!(loaded.s31_host, "192.0.2.31");
+        assert!(!loaded.s31_auto_mode);
+        assert!(!loaded.quest_guide);
+        assert_eq!(loaded.s31_code, "123456");
+        assert_eq!(loaded.s31_mouse, "top");
         assert_eq!(loaded.cyd_phones.len(), 1);
         assert_eq!(loaded.cyd_phones[0].pair, "123456");
         let _ = std::fs::remove_dir_all(&dir);

@@ -15,7 +15,7 @@ fn is_hid_action(action: &str) -> bool {
 
 /// 判斷是否為高頻連招偶發碰撞的暫時性錯誤（僅提示，不計入自動停止）
 fn is_transient_error(code: &str) -> bool {
-    code == "busy"
+    matches!(code, "busy" | "hid_busy")
 }
 
 /// 將韌體錯誤代碼對應為中文說明
@@ -23,9 +23,11 @@ pub fn error_text(code: &str) -> &str {
     match code {
         "unknown_action" => "韌體不認得這個指令（韌體版本可能太舊）",
         "boot_button_required" => "這版 ESP32 韌體只能按板子上的 BOOT 鍵開始釣魚（更新韌體後才能從手機開始）",
-        "busy" => "按鍵通道忙碌中（另一個按鍵動作進行中）",
+        "busy" | "hid_busy" => "按鍵通道忙碌中（另一個按鍵動作進行中）",
         "usb_not_ready" => "USB 尚未就緒（請確認 ESP32 已接上電腦）",
         "release_pending" => "上一個按鍵還沒放開，已暫停新的按鍵",
+        "not_game_mode" => "S31 在副屏模式，按鍵不會送出；請在 S31 上點「遊戲模式」",
+        "xpad_not_ready" => "手把還沒就緒（請確認板子的 USB 已接上電腦）",
         "invalid_key" => "按鍵格式不支援",
         "missing_key" => "指令缺少按鍵",
         "hid_failed" => "按鍵送出失敗",

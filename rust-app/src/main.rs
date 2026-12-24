@@ -18,7 +18,10 @@ mod class_presets;
 mod class_logic;
 mod class_logic_ui;
 mod game_bindings;
+mod board;
 mod side_screen;
+#[cfg(windows)]
+mod side_usb;
 mod skill_calc;
 mod talent_guide;
 mod talent_guide_ui;
@@ -76,6 +79,8 @@ mod version_info;
 mod vision;
 mod wow_combatlog;
 mod wow_paths;
+mod quest_guide;
+mod mouse_bridge;
 mod ui;
 mod ui_snapshot;
 mod zh;
@@ -471,9 +476,24 @@ struct ControllerApp {
     /// S31 副屏：有值表示開著
     side_screen: Option<side_screen::SideScreen>,
     side_screen_fast: bool,
+    side_screen_high: bool,
     side_screen_touch: bool,
     side_screen_sound: bool,
     side_screen_volume: u8,
+    side_screen_link: side_screen::LinkPref,
+    board_s31: bool,
+    s31_host: String,
+    s31_auto_mode: bool,
+    /// 遊戲裡點任務就在 S31 顯示攻略
+    quest_guide_on: bool,
+    s31_code: String,
+    quest_guide: quest_guide::QuestGuide,
+    /// 滑鼠移到 S31 的攻略頁
+    mouse_edge: mouse_bridge::Edge,
+    mouse_bridge: mouse_bridge::MouseBridge,
+    quest_set_at: Instant,
+    wow_watch: board::WowWatch,
+    auto_mode_rx: Option<std::sync::mpsc::Receiver<String>>,
     auto_udp_done: bool,
     /// 手機遙控的最新結果訊息與流水號（推送給手機顯示）
     phone_ctl_msg: String,
@@ -744,12 +764,25 @@ impl ControllerApp {
             auto_udp: ui_prefs.auto_udp,
             side_screen: ui_prefs.side_screen.then(|| {
                 let sound = ui_prefs.side_screen_sound.then_some(ui_prefs.side_screen_volume);
-                side_screen::SideScreen::start(ui_prefs.side_screen_fast, ui_prefs.side_screen_touch, sound)
+                side_screen::SideScreen::start(ui_prefs.side_screen_fast, ui_prefs.side_screen_high, ui_prefs.side_screen_touch, sound, side_screen::LinkPref::from_id(&ui_prefs.side_screen_link))
             }),
             side_screen_fast: ui_prefs.side_screen_fast,
+            side_screen_high: ui_prefs.side_screen_high,
             side_screen_touch: ui_prefs.side_screen_touch,
             side_screen_sound: ui_prefs.side_screen_sound,
             side_screen_volume: ui_prefs.side_screen_volume,
+            side_screen_link: side_screen::LinkPref::from_id(&ui_prefs.side_screen_link),
+            board_s31: ui_prefs.board_s31,
+            s31_host: ui_prefs.s31_host.clone(),
+            s31_auto_mode: ui_prefs.s31_auto_mode,
+            quest_guide_on: ui_prefs.quest_guide,
+            s31_code: ui_prefs.s31_code.clone(),
+            quest_guide: quest_guide::QuestGuide::start(),
+            mouse_edge: mouse_bridge::Edge::from_id(&ui_prefs.s31_mouse),
+            mouse_bridge: mouse_bridge::MouseBridge::start(),
+            quest_set_at: Instant::now(),
+            wow_watch: Default::default(),
+            auto_mode_rx: None,
             auto_udp_done: false,
             phone_ctl_msg: String::new(),
             phone_ctl_msg_id: 0,
@@ -779,6 +812,10 @@ impl ControllerApp {
         app.cyd_client.phones.set_gamepad(gamepad);
         if app.cyd_mode != CydLinkMode::Off {
             app.connect_cyd_panel(false);
+        }
+        if app.board_s31 {
+            app.udp_host = app.s31_host.clone();
+            app.scan_boards();
         }
         app
     }
@@ -994,7 +1031,7 @@ impl ControllerApp {
             return;
         }
         if let Some(sum) = self.active_profile_summary() {
-            if !sum.udp_host.is_empty() {
+            if !sum.udp_host.is_empty() && !self.board_s31 {
                 self.udp_host = sum.udp_host;
             }
             if sum.udp_port > 0 {
@@ -1082,7 +1119,7 @@ impl ControllerApp {
             .as_ref()
             .and_then(|doc| doc.summarize_profile(&self.selected_profile))
             .map(|mut s| {
-                // 色塊位置以插件為準（身分、拾取、傷害、警示四排共用），設定檔的座標只是後備
+                // 色塊位置以插件為準（身分、拾取、傷害、警示、任務五排共用），設定檔的座標只是後備
                 if let Some((x, y)) = crate::eab_sync::live_strip_pos() {
                     s.identity_guard.x = x;
                     s.identity_guard.y = y;
@@ -1909,7 +1946,7 @@ impl ControllerApp {
             FishingTransition::Start => {
                 if self.fishing_cfg.boot_auto_audio {
                     self.audio_devices = list_active_playback_devices();
-                    if let Some(target) = find_esp32_speaker(&self.audio_devices).cloned() {
+                    if let Some(target) = find_esp32_speaker(&self.audio_devices, self.board_s31).cloned() {
                         if self.audio_prev_default_id.is_none() {
                             if let Some(cur_id) = get_default_playback_id() {
                                 if !cur_id.eq_ignore_ascii_case(&target.id) {
@@ -2198,9 +2235,17 @@ impl ControllerApp {
             auto_udp: self.auto_udp,
             side_screen: self.side_screen.is_some(),
             side_screen_fast: self.side_screen_fast,
+            side_screen_high: self.side_screen_high,
             side_screen_touch: self.side_screen_touch,
             side_screen_sound: self.side_screen_sound,
             side_screen_volume: self.side_screen_volume,
+            side_screen_link: self.side_screen_link.id().to_owned(),
+            board_s31: self.board_s31,
+            s31_host: self.s31_host.clone(),
+            s31_auto_mode: self.s31_auto_mode,
+            quest_guide: self.quest_guide_on,
+            s31_code: self.s31_code.clone(),
+            s31_mouse: self.mouse_edge.id().to_owned(),
         };
         if let Err(err) = config::save_rust_ui_prefs(&prefs) {
             self.push_log(format!("[偏好設定警告] 無法儲存 rust_ui_prefs.json：{}", err));
@@ -3247,8 +3292,17 @@ impl eframe::App for ControllerApp {
         self.poll_loot();
         self.sync_lcd_identity_if_needed();
         self.maybe_auto_connect_udp();
+        // 在 S31 上點選了傳輸方式：跟著改並記住
+        if let Some(link) = self.side_screen.as_ref().map(|s| s.link()).filter(|l| *l != self.side_screen_link) {
+            self.side_screen_link = link;
+            self.save_ui_prefs();
+        }
         self.poll_and_sync_cyd_panel();
-        let _ = self.lan_discoverer.poll();
+        if self.lan_discoverer.poll() {
+            self.on_boards_scanned();
+        }
+        self.tick_auto_mode();
+        self.tick_quest_guide();
         if let Some((key, idx, total)) = self.prof_runner.poll_due(Instant::now()) {
             let payload = json!({ "action": "tap", "key": key });
             let src = format!("Profession ({}/{})", idx, total);

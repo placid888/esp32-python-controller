@@ -349,7 +349,7 @@ impl ControllerApp {
     fn phone_ctl_status(&self) -> PhoneCtlStatus {
         let (done, total) = self.prof_runner.progress();
         let c = &self.fishing_cfg;
-        let esp = find_esp32_speaker(&self.audio_devices);
+        let esp = find_esp32_speaker(&self.audio_devices, self.board_s31);
         let gs = self.game_audio.as_ref().map(|g| g.status()).unwrap_or_default();
         let aw = self.away.with(|s| s.clone());
         PhoneCtlStatus {
@@ -601,6 +601,10 @@ impl ControllerApp {
         if self.auto_udp_done {
             return;
         }
+        // S31 的 IP 可能換過，等剛啟動時的掃描結果
+        if self.board_s31 && self.lan_discoverer.scanning {
+            return;
+        }
         self.auto_udp_done = true;
         if self.auto_udp
             && self.transport.output_mode() == OutputMode::Normal
@@ -623,8 +627,8 @@ impl ControllerApp {
 
     /// 把 Windows 預設播放裝置切到 ESP32 釣魚喇叭（記住原本的裝置以便還原）
     pub(crate) fn audio_switch_to_esp(&mut self) {
-        let Some(target) = find_esp32_speaker(&self.audio_devices).cloned() else {
-            self.fishing_hint = "⚠ 未偵測到 ESP32 Fishing Speaker，請先重新整理裝置。".to_owned();
+        let Some(target) = find_esp32_speaker(&self.audio_devices, self.board_s31).cloned() else {
+            self.fishing_hint = "⚠ 沒找到這塊板子的喇叭，請確認 USB 有接上，再重新整理裝置。".to_owned();
             return;
         };
         if self.audio_prev_default_id.is_none() {

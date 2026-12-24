@@ -11,10 +11,15 @@ pub struct AudioDevice {
     pub label: String,
 }
 
-/// 判斷裝置名稱是否屬於 ESP32 UAC 釣魚喇叭
+/// S31 七吋板的 USB 喇叭
+fn is_s31_speaker_label(label: &str) -> bool {
+    label.to_ascii_lowercase().contains("s31 speaker")
+}
+
+/// 判斷裝置名稱是否屬於板子的釣魚喇叭（主按鍵器或 S31）
 pub fn is_esp32_speaker_label(label: &str) -> bool {
     let low = label.to_ascii_lowercase();
-    low.contains("esp32") || low.contains("fishing speaker")
+    low.contains("esp32") || low.contains("fishing speaker") || is_s31_speaker_label(label)
 }
 
 /// 列出目前 Windows 所有啟用中的音訊播放裝置
@@ -44,9 +49,9 @@ pub fn unbind_wow_output() -> Result<bool, String> {
     }
 }
 
-/// 尋找目前啟用中的 ESP32 Fishing Speaker 音訊裝置
-pub fn find_esp32_speaker(devices: &[AudioDevice]) -> Option<&AudioDevice> {
-    devices.iter().find(|d| is_esp32_speaker_label(&d.label))
+/// 尋找選用的那塊板子的喇叭；兩塊都接著時不能拿錯，聲音要送到負責釣魚的那塊
+pub fn find_esp32_speaker(devices: &[AudioDevice], s31: bool) -> Option<&AudioDevice> {
+    devices.iter().find(|d| is_esp32_speaker_label(&d.label) && is_s31_speaker_label(&d.label) == s31)
 }
 
 /// 「還原原本喇叭」的對象：有記住的原本裝置就用它；
@@ -488,7 +493,7 @@ mod tests {
     fn switch_to_esp32_and_back_live() {
         let prev = get_default_playback_id().expect("沒有預設喇叭");
         let devs = list_active_playback_devices();
-        let esp = find_esp32_speaker(&devs).expect("沒有 ESP32 喇叭").id.clone();
+        let esp = find_esp32_speaker(&devs, false).expect("沒有 ESP32 喇叭").id.clone();
         println!("before={}", label_for_id(&devs, &prev));
         // 一定要真的「換」過裝置，執行中的程式才會收到通知
         let other = devs.iter().find(|d| !is_esp32_speaker_label(&d.label)).expect("沒有電腦喇叭").id.clone();
@@ -511,8 +516,15 @@ mod tests {
                 id: "dev2".to_owned(),
                 label: "喇叭 (ESP32 Fishing Speaker)".to_owned(),
             },
+            AudioDevice {
+                id: "dev3".to_owned(),
+                label: "喇叭 (S31 Speaker)".to_owned(),
+            },
         ];
-        let found = find_esp32_speaker(&list).expect("應能辨識 ESP32 釣魚喇叭");
+        assert_eq!(find_esp32_speaker(&list, true).map(|d| d.id.as_str()), Some("dev3"));
+        assert_eq!(find_esp32_speaker(&list[..2], true), None);
+        assert_eq!(restore_target(&list, None, Some("dev3")).as_deref(), Some("dev1"));
+        let found = find_esp32_speaker(&list, false).expect("應能辨識 ESP32 釣魚喇叭");
         assert_eq!(found.id, "dev2");
         assert_eq!(label_for_id(&list, "DEV1"), list[0].label);
     }
