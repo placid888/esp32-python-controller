@@ -14,4 +14,14 @@
             ESP32AssistBlocks_SetFishSound(false)
         end
     </Binding>
+    <Binding name="EAB_S31_GUIDE" header="ESP32ASSISTBLOCKS" category="ADDONS">
+        if ESP32AssistBlocks_S31Guide then
+            ESP32AssistBlocks_S31Guide()
+        end
+    </Binding>
+    <Binding name="EAB_S31_MODE" header="ESP32ASSISTBLOCKS" category="ADDONS">
+        if ESP32AssistBlocks_S31Mode then
+            ESP32AssistBlocks_S31Mode()
+        end
+    </Binding>
 </Bindings>

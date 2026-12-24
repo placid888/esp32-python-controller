@@ -1841,6 +1841,8 @@ SlashCmdList["ESP32ASSISTBLOCKS"] = function(msg)
         if NS.PrintPythonBindings then NS.PrintPythonBindings() end
     elseif msg == "debug" then
         if NS.ToggleDebugHud then NS.ToggleDebugHud() end
+    elseif msg == "s31" then
+        if NS.ToggleS31Bar then NS.ToggleS31Bar() end
     elseif msg == "fishsound" then
         if NS.ToggleFishSound then NS.ToggleFishSound() end
     elseif msg == "combatlog on" or msg == "combatlog off" or msg == "combatlog" then
