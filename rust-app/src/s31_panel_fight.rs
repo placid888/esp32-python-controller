@@ -2,7 +2,7 @@
 //!
 //! 遊戲只在脫戰後才給傷害數字，所以傷害只有上一場的。
 
-use super::{cell, Act, Cell, Look};
+use super::{cell, Act, Cell, Look, REPORT};
 use crate::config::ColorNode;
 use crate::safety_guards::{HeartbeatState, IdentityState};
 use crate::transport::OutputMode;
@@ -37,17 +37,31 @@ pub struct FightWatch {
     off: Vec<(String, ColorNode)>,
     lit: HashMap<String, u8>,
     told: bool,
+    pub(super) log: super::report::FightLog,
+    class: String,
 }
 
 impl FightWatch {
     /// 戰鬥循環重新開始
     pub(crate) fn begin(&mut self) {
-        let keep = self.damage.take();
-        *self = Self { damage: keep, ..Self::default() };
+        self.finish();
+        let (damage, log) = (self.damage.take(), std::mem::take(&mut self.log));
+        *self = Self { damage, log, ..Self::default() };
+    }
+
+    /// 戰鬥循環停了：打到一半的也記下來
+    pub(crate) fn finish(&mut self) {
+        self.log.close(self.last);
+    }
+
+    pub(crate) fn died(&mut self) {
+        self.log.died();
     }
 
     fn touch(&mut self, at: Instant) {
         if self.last.is_none_or(|t| at.saturating_duration_since(t) > GAP) {
+            self.log.close(self.last);
+            self.log.begin(at);
             (self.start, self.keys) = (Some(at), 0);
         }
         self.last = self.last.max(Some(at));
@@ -56,12 +70,16 @@ impl FightWatch {
     pub(crate) fn combat(&mut self, on: bool, now: Instant) {
         if on {
             self.touch(now);
+        } else if self.last.is_some_and(|t| now.saturating_duration_since(t) > GAP) {
+            self.log.close(self.last);
         }
+        self.log.combat(on);
     }
 
     pub(crate) fn key(&mut self, name: &str, key: &str, at: Instant) {
         self.touch(at);
         self.keys += 1;
+        self.log.key(self.label(name), at);
         self.sent.push_back((name.to_owned(), key.to_owned(), at));
         if self.sent.len() > 6 {
             self.sent.pop_front();
@@ -69,6 +87,7 @@ impl FightWatch {
     }
 
     pub(crate) fn damage(&mut self, d: &crate::damage_strip::DamageSummary) {
+        self.log.damage(d, &self.class);
         self.damage = Some(d.readable.then(|| (d.total, d.dps.unwrap_or(0.0), d.duration_s)));
     }
 
@@ -163,7 +182,7 @@ pub(super) fn why(s: &State) -> (String, String, bool) {
 }
 
 /// 12345 → 12,345
-fn comma(n: u64) -> String {
+pub(super) fn comma(n: u64) -> String {
     let s = n.to_string();
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
@@ -212,6 +231,7 @@ impl ControllerApp {
         let used = [(r.interrupt_enabled, &r.interrupt_key), (r.lowhp_enabled, &r.lowhp_key)];
         self.fight.off.retain(|(n, _)| !used.iter().any(|(on, k)| *on && n.strip_prefix("Skill_") == Some(k.as_str())));
         self.fight.lit.clear();
+        self.fight.class = sum.selected_class.clone();
         self.fight.loaded = now;
     }
 
@@ -308,7 +328,7 @@ impl ControllerApp {
         });
         let aoe = self.vision.is_aoe_active();
         let secs = f.start.zip(f.last).map_or(0, |(a, b)| b.saturating_duration_since(a).as_secs());
-        let mut info = vec![
+        let info = vec![
             ("本場時間".to_owned(), format!("{}:{:02}", secs / 60, secs % 60)),
             ("本場按鍵".to_owned(), format!("{} 次", f.keys)),
         ];
@@ -321,12 +341,12 @@ impl ControllerApp {
         } else if need {
             Some(cell(2, 1, "重新套用循環", "等級或專精變了，要按兩次", Look::Ask, Act::Reapply))
         } else {
-            match f.damage {
-                None => info.push(("上一場傷害".to_owned(), "還沒有".to_owned())),
-                Some(None) => info.push(("上一場傷害".to_owned(), "遊戲沒給".to_owned())),
-                Some(Some((total, dps, s))) => info.push((format!("上一場傷害（{s:.0} 秒，每秒 {}）", comma(dps as u64)), comma(total))),
-            }
-            None
+            let (label, tip) = match f.damage {
+                _ if f.log.list.is_empty() => ("戰後報告".to_owned(), "打完一場就有".to_owned()),
+                None | Some(None) => ("戰後報告".to_owned(), "看按了哪些技能".to_owned()),
+                Some(Some((total, dps, _))) => (format!("上一場傷害 {}", comma(total)), format!("每秒 {}，按這裡看報告", comma(dps as u64))),
+            };
+            Some(cell(2, 1, label, tip, Look::Plain, Act::Tab(REPORT)))
         };
         let mut cells = vec![
             cell(0, 2, "停止戰鬥循環", "按一下就停", Look::On, Act::Combat).wide(2),

@@ -52,6 +52,10 @@ impl ControllerApp {
         let logged = String::new;
         Some(match a {
             Act::Tab(_) | Act::Back | Act::Guide | Act::Seen => return None,
+            Act::Next("report") => {
+                self.s31_panel.report_at += 1;
+                return None;
+            }
             Act::Next("remind") => {
                 self.s31_panel.remind_at += 1;
                 return None;
@@ -251,6 +255,11 @@ impl ControllerApp {
                 self.quest_set_at = Instant::now();
                 self.save_ui_prefs();
                 format!("點任務顯示攻略{}", onoff(self.quest_guide_on))
+            }
+            Act::Report => {
+                self.s31_report ^= true;
+                self.save_ui_prefs();
+                format!("打完一場自動顯示報告{}", onoff(self.s31_report))
             }
             Act::Remind => {
                 self.s31_remind ^= true;

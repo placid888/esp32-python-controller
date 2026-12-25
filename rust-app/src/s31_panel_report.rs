@@ -1,0 +1,387 @@
+//! S31 的「戰後報告」：每打完一場記一筆，列出哪個技能打了多少、按了幾次，和一兩句看得懂的提醒。
+//!
+//! 只記在記憶體，主控台關掉就沒有；完整紀錄仍在電腦的「戰鬥報告」。傷害來自遊戲脫戰後的結算，讀不到就只列按了幾次。
+
+use super::*;
+use crate::damage_strip::DamageSummary;
+use std::collections::VecDeque;
+
+/// 留幾場
+const KEEP: usize = 20;
+/// 比這個短、又沒做什麼的不記
+const SHORT: Duration = Duration::from_secs(3);
+/// 打這麼久才值得自己跳出報告
+const LONG: Duration = Duration::from_secs(20);
+/// 戰鬥中這麼久沒按技能算一次停頓
+const PAUSE: f64 = 3.0;
+/// 自己跳出來的報告留這麼久
+const STAY: Duration = Duration::from_secs(20);
+const ROWS: usize = 4;
+/// 普通攻擊的技能編號
+const MELEE: u32 = 6603;
+
+#[derive(Clone, Default, Debug, PartialEq)]
+pub(super) struct Hurt {
+    pub total: u64,
+    pub secs: f64,
+    /// （技能名稱, 傷害），大的在前；認不出來的都算在「其他」
+    pub spells: Vec<(String, u64)>,
+    /// 普通攻擊以外的傷害
+    pub skill: u64,
+}
+
+impl Hurt {
+    fn read(d: &DamageSummary, class: &str) -> Self {
+        let names = crate::class_logic::spell_names(class);
+        let mut out = Self { total: d.total, secs: d.duration_s, ..Self::default() };
+        for s in &d.spells {
+            let name = if s.id == MELEE { "普通攻擊" } else { names.get(&i64::from(s.id)).map_or("其他", String::as_str) };
+            out.put(name, s.amount);
+            if s.id != MELEE {
+                out.skill += s.amount;
+            }
+        }
+        out.sort();
+        out
+    }
+
+    fn put(&mut self, name: &str, amount: u64) {
+        match self.spells.iter_mut().find(|s| s.0 == name) {
+            Some(s) => s.1 += amount,
+            None => self.spells.push((name.to_owned(), amount)),
+        }
+    }
+
+    fn sort(&mut self) {
+        self.spells.sort_by_key(|s| std::cmp::Reverse(s.1));
+    }
+
+    fn add(&mut self, o: Self) {
+        self.total += o.total;
+        self.secs += o.secs;
+        self.skill += o.skill;
+        for (n, a) in &o.spells {
+            self.put(n, *a);
+        }
+        self.sort();
+    }
+
+    fn dps(&self) -> f64 {
+        if self.secs > 0.0 { self.total as f64 / self.secs } else { 0.0 }
+    }
+}
+
+/// 一場
+#[derive(Clone, Default, Debug, PartialEq)]
+pub(super) struct Fight {
+    pub time: Duration,
+    /// （技能名稱, 按了幾次），多的在前
+    pub presses: Vec<(String, u32)>,
+    /// 停頓：幾次、最長幾秒
+    pub idle: (u32, f64),
+    pub hurt: Option<Hurt>,
+    pub died: bool,
+}
+
+/// 打過的每一場，新的在前
+#[derive(Default)]
+pub(super) struct FightLog {
+    now: Option<Fight>,
+    started: Option<Instant>,
+    last_key: Option<Instant>,
+    in_combat: bool,
+    pub list: VecDeque<Fight>,
+    /// 開主控台到現在共幾場
+    pub count: u32,
+    /// 有幾場值得自己跳出報告
+    pub worth: u64,
+}
+
+impl FightLog {
+    pub fn begin(&mut self, at: Instant) {
+        self.now = Some(Fight::default());
+        (self.started, self.last_key) = (Some(at), None);
+    }
+
+    pub fn combat(&mut self, on: bool) {
+        self.in_combat = on;
+        if !on {
+            self.last_key = None; // 沒在打的時間不算停頓
+        }
+    }
+
+    pub fn key(&mut self, name: String, at: Instant) {
+        let Some(f) = &mut self.now else { return };
+        let gap = self.last_key.replace(at).map_or(0.0, |t| at.saturating_duration_since(t).as_secs_f64());
+        if gap > PAUSE {
+            f.idle = (f.idle.0 + 1, f.idle.1.max(gap));
+        }
+        match f.presses.iter_mut().find(|p| p.0 == name) {
+            Some(p) => p.1 += 1,
+            None => f.presses.push((name, 1)),
+        }
+    }
+
+    pub fn died(&mut self) {
+        if let Some(f) = self.now.as_mut().or(self.list.front_mut()) {
+            f.died = true;
+        }
+    }
+
+    pub fn damage(&mut self, d: &DamageSummary, class: &str) {
+        if !d.readable || d.total == 0 {
+            return;
+        }
+        // 結算晚到、下一場已經開打：是上一場的
+        let f = if self.in_combat { None } else { self.now.as_mut() };
+        let late = f.is_none();
+        let Some(f) = f.or(self.list.front_mut()) else { return };
+        let new = Hurt::read(d, class);
+        match &mut f.hurt {
+            Some(_) if late => {}
+            Some(h) => h.add(new),
+            None => f.hurt = Some(new),
+        }
+    }
+
+    /// 這一場結束了；`last` 是最後還在打的時間
+    pub fn close(&mut self, last: Option<Instant>) {
+        let (Some(mut f), Some(a), Some(b)) = (self.now.take(), self.started, last) else { return };
+        f.time = b.saturating_duration_since(a);
+        if f.time < SHORT && f.hurt.is_none() || f.presses.is_empty() && f.hurt.is_none() {
+            return;
+        }
+        f.presses.sort_by_key(|p| std::cmp::Reverse(p.1));
+        self.count += 1;
+        self.worth += u64::from(f.time >= LONG || f.died);
+        self.list.push_front(f);
+        self.list.truncate(KEEP);
+    }
+
+    /// 除了第 `i` 場，其他場合起來的每秒傷害；場數太少就不比
+    fn usual(&self, i: usize) -> Option<f64> {
+        let h: Vec<&Hurt> = self.list.iter().enumerate().filter(|(n, _)| *n != i).filter_map(|(_, f)| f.hurt.as_ref()).collect();
+        let secs: f64 = h.iter().map(|h| h.secs).sum();
+        (h.len() >= 3 && secs > 0.0).then(|| h.iter().map(|h| h.total as f64).sum::<f64>() / secs)
+    }
+}
+
+/// 一兩句提醒，要緊的在前。`usual` 是平常的每秒傷害，`save` 是低血保命有沒有開
+fn tips(f: &Fight, usual: Option<f64>, save: bool) -> Vec<String> {
+    let mut out = Vec::new();
+    if f.died {
+        out.push(if save { "這一場倒下了：少拉一點怪，血太低先跑開".to_owned() } else { "這一場倒下了：「防護」頁的「低血保命」沒有開".to_owned() });
+    }
+    let hurt = f.hurt.as_ref();
+    if hurt.is_some_and(|h| h.skill == 0 && h.secs >= 8.0) {
+        out.push("傷害全是普通攻擊，技能沒打中：可能離怪太遠，或鍵位和遊戲裡不一樣".to_owned());
+    } else if f.presses.is_empty() {
+        out.push("這一場沒有送出任何按鍵".to_owned());
+    } else if f.idle.0 >= 2 || f.idle.1 >= 5.0 {
+        out.push(format!("有 {} 次停了 3 秒以上沒按技能（最長 {:.0} 秒），多半在等能量或離怪太遠", f.idle.0, f.idle.1));
+    }
+    if let (Some(d), Some(u)) = (hurt.map(Hurt::dps), usual.filter(|u| *u > 0.0)) {
+        let p = (d / u - 1.0) * 100.0;
+        if p.abs() >= 20.0 {
+            out.push(format!("每秒傷害比平常{} {:.0}%", if p > 0.0 { "多" } else { "少" }, p.abs()));
+        }
+    }
+    if out.is_empty() {
+        out.push("打得很順，沒有要改的地方".to_owned());
+    }
+    out.truncate(2);
+    out
+}
+
+/// 1234567 → 123.5 萬
+fn big(n: u64) -> String {
+    match n {
+        100_000_000.. => format!("{:.1} 億", n as f64 / 1e8),
+        100_000.. => format!("{:.1} 萬", n as f64 / 1e4),
+        _ => fight::comma(n),
+    }
+}
+
+/// 報告頁上面那一塊
+#[derive(Clone, Default, PartialEq, Debug)]
+pub(super) struct ReportTop {
+    pub head: String,
+    pub line: String,
+    /// （名稱, 長條占最長那條的千分之幾, 右邊的字）
+    pub rows: Vec<(String, i32, String)>,
+    pub tips: Vec<String>,
+}
+
+fn top(f: &Fight, i: usize, usual: Option<f64>, save: bool) -> ReportTop {
+    let s = f.time.as_secs();
+    let when = if i == 0 { "上一場".to_owned() } else { format!("前 {} 場", i + 1) };
+    let keys: u32 = f.presses.iter().map(|p| p.1).sum();
+    let times = |name: &str| f.presses.iter().find(|p| crate::class_logic::base_name(&p.0) == name).map_or(String::new(), |p| format!("　按 {} 次", p.1));
+    let part = |v: u64, max: u64| (v * 1000 / max.max(1)) as i32;
+    let (line, rows) = match &f.hurt {
+        Some(h) => {
+            let max = h.spells.first().map_or(1, |s| s.1);
+            let rows = h.spells.iter().take(ROWS).map(|(n, a)| (n.clone(), part(*a, max), format!("{}　{:.0}%{}", big(*a), *a as f64 * 100.0 / h.total as f64, times(n))));
+            (format!("總傷害 {}　每秒 {}　按了 {keys} 次", big(h.total), big(h.dps().round() as u64)), rows.collect())
+        }
+        None => {
+            let max = f.presses.first().map_or(1, |p| u64::from(p.1));
+            let rows = f.presses.iter().take(ROWS).map(|(n, c)| (n.clone(), part(u64::from(*c), max), format!("按 {c} 次")));
+            (format!("遊戲沒給傷害數字，只列按了幾次；共 {keys} 次"), rows.collect())
+        }
+    };
+    ReportTop { head: format!("{when}　{}:{:02}", s / 60, s % 60), line, rows, tips: tips(f, usual, save) }
+}
+
+/// 打完自己跳出報告，過一會兒或又開打就回戰鬥畫面
+#[derive(Default)]
+pub(super) struct AutoReport {
+    seen: u64,
+    up: Option<Instant>,
+}
+
+impl AutoReport {
+    pub fn step(&mut self, worth: u64, open: bool, fighting: bool, now: Instant, path: &mut Vec<usize>) {
+        if let Some(t) = self.up {
+            if *path != [FIGHT, REPORT] {
+                self.up = None;
+            } else if fighting || now.duration_since(t) > STAY {
+                self.up = None;
+                path.pop();
+            }
+        }
+        if std::mem::replace(&mut self.seen, worth) != worth && open && !fighting && *path == [FIGHT] {
+            path.push(REPORT);
+            self.up = Some(now);
+        }
+    }
+
+    /// 使用者在報告上按了東西，就讓他自己離開
+    pub fn stay(&mut self) {
+        self.up = None;
+    }
+}
+
+impl ControllerApp {
+    /// 截圖用的兩場，看得到報告頁的排版
+    pub(super) fn snapshot_fight(&mut self) {
+        let hurt = Hurt { total: 35_210, secs: 35.0, skill: 19_000, spells: vec![("普通攻擊".into(), 16_210), ("邪惡攻擊".into(), 13_100), ("剔骨".into(), 5_900)] };
+        let f = Fight { time: Duration::from_secs(35), presses: vec![("邪惡攻擊".into(), 14), ("剔骨".into(), 3)], idle: (2, 6.2), hurt: Some(hurt), died: true };
+        self.fight.log.list = [f.clone(), Fight { hurt: None, ..f }].into();
+        self.fight.log.count = 2;
+    }
+
+    pub(super) fn report_page(&self, live: bool, save: bool) -> (ReportTop, Vec<Cell>) {
+        let log = &self.fight.log;
+        let mut cells = vec![cell(2, 3, "返回", "", Look::Plain, Act::Seen)];
+        if live {
+            cells.push(cell(0, 3, "停止戰鬥循環", "按一下就停", Look::On, Act::Combat));
+        }
+        let n = log.list.len();
+        if n == 0 {
+            let tips = vec!["戰鬥循環在跑時，打完一隻怪就會記一筆".to_owned()];
+            return (ReportTop { head: "還沒有打過".to_owned(), tips, ..Default::default() }, cells);
+        }
+        let i = self.s31_panel.report_at % n;
+        if n > 1 {
+            cells.push(cell(1, 3, if i + 1 < n { "再前一場" } else { "回到最新" }, format!("第 {} 場，這次共 {} 場", log.count as usize - i, log.count), Look::Plain, Act::Next("report")));
+        }
+        (top(&log.list[i], i, log.usual(i), save), cells)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::damage_strip::SpellDamage;
+
+    fn hit(total: u64, secs: f64, spells: &[(u32, u64)]) -> DamageSummary {
+        DamageSummary { readable: true, total, duration_s: secs, dps: None, spells: spells.iter().map(|(id, amount)| SpellDamage { id: *id, amount: *amount }).collect() }
+    }
+
+    #[test]
+    fn a_fight_becomes_a_report() {
+        let t = Instant::now();
+        let at = |s: u64| t + Duration::from_secs(s);
+        let mut g = FightLog::default();
+        g.begin(t);
+        g.combat(true);
+        for s in [1, 2, 9, 10] {
+            g.key("邪惡攻擊".into(), at(s));
+        }
+        g.key("剔骨".into(), at(11));
+        g.combat(false);
+        g.damage(&hit(352, 35.0, &[(6603, 162), (1752, 161), (196_819, 29)]), "rogue");
+        assert!(g.list.is_empty());
+        g.close(Some(at(35)));
+        assert_eq!((g.count, g.worth, g.list.len()), (1, 1, 1));
+        let r = top(&g.list[0], 0, None, true);
+        assert_eq!(r.head, "上一場　0:35");
+        assert_eq!(r.line, "總傷害 352　每秒 10　按了 5 次");
+        assert_eq!(r.rows[0], ("普通攻擊".into(), 1000, "162　46%".into()));
+        assert_eq!(r.rows[1], ("邪惡攻擊".into(), 993, "161　46%　按 4 次".into()));
+        assert!(r.tips[0].contains("1 次") && r.tips[0].contains("7 秒"), "{:?}", r.tips);
+    }
+
+    #[test]
+    fn late_damage_goes_to_the_fight_it_belongs_to() {
+        let t = Instant::now();
+        let at = |s: u64| t + Duration::from_secs(s);
+        let mut g = FightLog::default();
+        g.damage(&hit(9, 9.0, &[]), "rogue"); // 主控台打開前的
+        g.begin(t);
+        g.key("甲".into(), t);
+        g.close(Some(at(10)));
+        g.begin(at(16));
+        g.combat(true);
+        g.damage(&hit(100, 10.0, &[(1752, 100)]), "rogue");
+        g.damage(&hit(7, 1.0, &[]), "rogue");
+        assert_eq!(g.list[0].hurt.as_ref().unwrap().total, 100);
+        assert!(g.now.as_ref().unwrap().hurt.is_none());
+        assert_eq!(g.worth, 0, "太短不跳");
+        // 中間只停一下的兩波怪算一場，傷害加起來
+        g.combat(false);
+        g.damage(&hit(50, 5.0, &[(1752, 50)]), "rogue");
+        g.damage(&hit(70, 5.0, &[(1752, 30), (6603, 40)]), "rogue");
+        g.close(Some(at(30)));
+        let h = g.list[0].hurt.as_ref().unwrap();
+        assert_eq!((h.total, h.spells[0].clone(), h.skill), (120, ("邪惡攻擊".into(), 80), 80));
+        // 什麼都沒做的不記
+        g.begin(at(40));
+        g.close(Some(at(60)));
+        assert_eq!(g.count, 2);
+    }
+
+    #[test]
+    fn tips_are_for_people() {
+        let f = |skill, secs| Fight { presses: vec![("甲".into(), 5)], hurt: Some(Hurt { total: 100, secs, skill, ..Default::default() }), ..Default::default() };
+        assert!(tips(&f(0, 25.0), None, true)[0].contains("普通攻擊"));
+        assert_eq!(tips(&f(60, 10.0), Some(10.0), true), ["打得很順，沒有要改的地方"]);
+        assert_eq!(tips(&f(60, 10.0), Some(5.0), true), ["每秒傷害比平常多 100%"]);
+        assert_eq!(tips(&f(60, 10.0), Some(20.0), true), ["每秒傷害比平常少 50%"]);
+        let dead = Fight { died: true, ..f(60, 10.0) };
+        assert!(tips(&dead, None, false)[0].contains("低血保命"));
+        assert_eq!((big(352), big(1_234_567)), ("352".into(), "123.5 萬".into()));
+    }
+
+    #[test]
+    fn shows_itself_between_fights() {
+        let t = Instant::now();
+        let at = |s: u64| t + Duration::from_secs(s);
+        let mut a = AutoReport::default();
+        let mut p = vec![FIGHT];
+        a.step(1, true, false, t, &mut p);
+        assert_eq!(p, [FIGHT, REPORT]);
+        a.step(1, true, true, at(3), &mut p);
+        assert_eq!(p, [FIGHT], "又開打就回去");
+        a.step(2, true, false, at(4), &mut p);
+        a.step(2, true, false, at(30), &mut p);
+        assert_eq!(p, [FIGHT], "時間到");
+        p = vec![MENU];
+        a.step(3, true, false, at(31), &mut p);
+        assert_eq!(p, [MENU], "正在看別頁不打擾");
+        p = vec![FIGHT, REPORT];
+        a.step(3, true, true, at(99), &mut p);
+        assert_eq!(p, [FIGHT, REPORT], "自己點進來的不收");
+    }
+}

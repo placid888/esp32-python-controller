@@ -445,7 +445,7 @@ impl ControllerApp {
             let pos = self
                 .active_profile_summary()
                 .map(|s| s.identity_guard)
-                .filter(|g| g.enabled && self.cyd_client.phones.active())
+                .filter(|g| g.enabled && (self.cyd_client.phones.active() || self.vision.is_combat_running()))
                 .map(|g| (g.x, g.y, g.tolerance));
             if let Some(w) = &self.game_alerts {
                 if let Ok(mut p) = w.pos.lock() {
@@ -455,6 +455,12 @@ impl ControllerApp {
         }
         let alerts = self.game_alerts.as_ref().map(|w| w.drain()).unwrap_or_default();
         for a in alerts {
+            if a.kind == 13 {
+                self.fight.died();
+            }
+            if !self.cyd_client.phones.active() {
+                continue;
+            }
             let label = crate::game_alerts::kind_label(a.kind);
             self.push_log(if a.text.is_empty() {
                 format!("🔔 遊戲警示：{label}（已轉給手機）")

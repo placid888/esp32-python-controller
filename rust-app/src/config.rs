@@ -1551,6 +1551,8 @@ pub struct RustUiPrefs {
     pub quest_guide: bool,
     /// 升級、裝備快壞、背包快滿時 S31 自己跳出提醒
     pub s31_remind: bool,
+    /// 打完一場時，S31 的戰鬥畫面換成戰後報告
+    pub s31_report: bool,
     /// S31 主頁上的 6 位數配對碼
     pub s31_code: String,
     /// 滑鼠從螢幕哪一邊移到 S31：off／left／right／top／bottom
@@ -1596,6 +1598,7 @@ impl Default for RustUiPrefs {
             s31_auto_mode: true,
             quest_guide: true,
             s31_remind: true,
+            s31_report: true,
             s31_code: String::new(),
             s31_mouse: "right".to_owned(),
         }
@@ -1661,6 +1664,7 @@ impl RustUiPrefs {
             s31_auto_mode: self.s31_auto_mode,
             quest_guide: self.quest_guide,
             s31_remind: self.s31_remind,
+            s31_report: self.s31_report,
             s31_mouse: crate::mouse_bridge::Edge::from_id(&self.s31_mouse).id().to_owned(),
             s31_code: self.s31_code.chars().filter(char::is_ascii_digit).take(6).collect(),
         }
@@ -1778,6 +1782,7 @@ mod tests {
             s31_auto_mode: false,
             quest_guide: false,
             s31_remind: false,
+            s31_report: false,
             s31_code: "123456".to_owned(),
             s31_mouse: "top".to_owned(),
         };
@@ -1816,6 +1821,7 @@ mod tests {
         assert!(!loaded.s31_auto_mode);
         assert!(!loaded.quest_guide);
         assert!(!loaded.s31_remind);
+        assert!(!loaded.s31_report);
         assert_eq!(loaded.s31_code, "123456");
         assert_eq!(loaded.s31_mouse, "top");
         assert_eq!(loaded.cyd_phones.len(), 1);

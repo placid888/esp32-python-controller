@@ -496,6 +496,7 @@ struct ControllerApp {
     /// 遊戲裡點任務就在 S31 顯示攻略
     quest_guide_on: bool,
     s31_remind: bool,
+    s31_report: bool,
     s31_code: String,
     quest_guide: quest_guide::QuestGuide,
     quest_find: ui::settings::QuestFind,
@@ -796,6 +797,7 @@ impl ControllerApp {
             s31_auto_mode: ui_prefs.s31_auto_mode,
             quest_guide_on: ui_prefs.quest_guide,
             s31_remind: ui_prefs.s31_remind,
+            s31_report: ui_prefs.s31_report,
             s31_code: ui_prefs.s31_code.clone(),
             quest_guide,
             quest_find: Default::default(),
@@ -1190,6 +1192,7 @@ impl ControllerApp {
 
     fn finish_combat_recording(&mut self) {
         self.diag.end("monitor_stopped");
+        self.fight.finish();
         if let Some(path) = self.recorder.finish() {
             self.push_log(format!("[戰鬥紀錄] 已儲存：{}", path.display()));
             self.fight_files = list_fight_files();
@@ -2230,6 +2233,7 @@ impl ControllerApp {
             s31_auto_mode: self.s31_auto_mode,
             quest_guide: self.quest_guide_on,
             s31_remind: self.s31_remind,
+            s31_report: self.s31_report,
             s31_code: self.s31_code.clone(),
             s31_mouse: self.mouse_edge.id().to_owned(),
         };
