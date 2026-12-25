@@ -292,6 +292,8 @@ data class PanelState(
     val tactics: Tactics? = null,
     /** 主控台目前角色的全部節點與可抓點項目（手機專屬 `ncfg`） */
     val nodeCfg: NodeCfg? = null,
+    /** 任務清單（手機專屬 `quests`，開著任務頁才會要）；舊版主控台不會送 */
+    val quests: Quests? = null,
     /** 最近收到的遊戲警示（新的在前） */
     val gameAlerts: List<GameAlertItem> = emptyList(),
 ) {
@@ -322,6 +324,15 @@ sealed interface Signal {
     /** 主控台因離開模式或定時停止，自動停止了全部操作 */
     data class AwayStopped(val reason: String) : Signal
 }
+
+/** 任務清單的一列；done／total 是完成幾個目標 */
+data class QuestRow(val id: Long, val title: String, val zone: String, val ready: Boolean, val done: Int, val total: Int) {
+    /** 玩家留言與詳細打法，用瀏覽器開 */
+    val webUrl: String get() = "https://www.wowhead.com/tw/quest=$id"
+}
+
+/** 遊戲裡身上的任務；[why] 有字表示現在不能送到 S31 的原因，[now] 是 S31 正在顯示的任務 */
+data class Quests(val rows: List<QuestRow> = emptyList(), val now: Long = 0, val why: String = "")
 
 /** 一筆遊戲警示紀錄 */
 data class GameAlertItem(val atMs: Long, val kind: Int, val label: String, val text: String)

@@ -3,8 +3,10 @@
 //! 插件（`ESP32AssistBlocks_Quest.lua`）把內容切段寫成身分色塊下方第 5 排（y + 40）的色塊；
 //! 這裡收齊後排成 1024×600 的頁面，用 HTTP 送到 S31 的 `/guide/live`（格式見韌體 main/guide.h）。
 //! 插件平常也在背景送任務日誌，所以 S31 上按「任務清單」就能直接挑任務來看（點了哪裡用 UDP `guide` 問）。
+//! 手機 App 的「任務」頁也能挑：手機定時要清單（`quests`）、點了送 `quest:編號`，都在這裡處理，主控台縮小也有效。
 //! 看過的任務存在 `python/quest_history.json`，主控台可以再叫出來看。
 
+use crate::phone_panel::PhoneSendHandle;
 use crate::safety_guards::{decode_frame_cells, quantize_rgb, IDENTITY_CELLS, IDENTITY_CELL_W};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
@@ -31,6 +33,7 @@ pub struct Quest {
     pub kind: u8,
     pub title: String,
     tags: String,
+    line: Option<Line>,
     map: String,
     at: Option<(f32, f32)>,
     /// 從角色到目標：往東、往南為正
@@ -44,6 +47,45 @@ pub struct Quest {
     desc: String,
 }
 
+/// 這個任務所在的任務線
+#[derive(Debug, Clone, PartialEq, Default)]
+struct Line {
+    name: String,
+    done: u32,
+    total: u32,
+    next: Vec<Next>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+struct Next {
+    /// '>' 還沒接、'=' 已經接了、'~' 接到另一條任務線
+    how: char,
+    name: String,
+    who: String,
+    place: String,
+    /// 接這個之前還要完成的其他任務
+    need: String,
+}
+
+impl Line {
+    /// 接在標籤後面，用 \u{1e} 隔開；舊版插件沒有
+    fn parse(f: &[&str]) -> Option<Self> {
+        let next = |s: &&str| {
+            let how = s.chars().next().filter(|c| ">=~".contains(*c))?;
+            let c: Vec<&str> = s[1..].split('\u{1d}').collect();
+            let get = |i: usize| c.get(i).copied().unwrap_or("").to_owned();
+            let place = [get(2), get(3)].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("　座標 ");
+            (!get(0).is_empty()).then(|| Next { how, name: get(0), who: get(1), place, need: get(4) })
+        };
+        Some(Self {
+            name: f.first().filter(|s| !s.is_empty())?.to_string(),
+            done: f.get(1)?.parse().ok()?,
+            total: f.get(2)?.parse().ok()?,
+            next: f[3..].iter().filter_map(next).collect(),
+        })
+    }
+}
+
 impl Quest {
     pub fn parse(s: &str) -> Option<Self> {
         let f: Vec<&str> = s.split('\u{1f}').collect();
@@ -54,11 +96,13 @@ impl Quest {
         }
         let get = |i: usize| f.get(i).copied().unwrap_or("").to_owned();
         let pair = |i: usize| Some((f.get(i)?.parse().ok()?, f.get(i + 1)?.parse().ok()?));
+        let tags: Vec<&str> = f.get(3).copied().unwrap_or("").split('\u{1e}').collect();
         let q = Self {
             id,
             kind,
             title: get(2),
-            tags: get(3),
+            tags: tags[0].to_owned(),
+            line: Line::parse(&tags[1..]),
             map: get(4),
             at: pair(5),
             dir: pair(7),
@@ -337,6 +381,7 @@ struct Shared {
     history: Vec<String>,
     /// 任務清單的原文；和 history 存在同一個檔，放在最後
     list: Option<String>,
+    phones: PhoneSendHandle,
     status: Option<Result<String, String>>,
 }
 
@@ -356,10 +401,48 @@ impl Shared {
     }
 }
 
+/// 要求看某個任務，或手機要清單
+enum Ask {
+    Show(u32),
+    /// 手機點的：結果要回給手機
+    Phone(u32),
+    List,
+}
+
+/// 給手機執行緒用的入口
+#[derive(Clone)]
+pub struct QuestRemote(Sender<Ask>);
+
+impl QuestRemote {
+    /// 手機的 `quests`（要清單）與 `quest:編號`（顯示到 S31）
+    pub fn submit(&self, cmd: &str, arg: &str) {
+        let ask = match (cmd, arg.parse()) {
+            ("quests", _) => Ask::List,
+            ("quest", Ok(id)) => Ask::Phone(id),
+            _ => return,
+        };
+        let _ = self.0.send(ask);
+    }
+}
+
+/// 送給手機的清單；now 是 S31 正在顯示的任務，why 有字表示現在不能用的原因
+fn phone_list(set: &Settings, rows: &[Row], on: On) -> String {
+    let why = if set.pos.is_none() {
+        "主控台的任務攻略還沒設定好：到「硬體與進階」勾選任務攻略，並填 S31 主頁上的 6 位配對碼。"
+    } else if set.host.is_empty() {
+        "主控台還沒找到 S31：到「硬體與進階」的任務攻略按「找 S31」。"
+    } else {
+        ""
+    };
+    let now = if let On::Quest(id) = on { id } else { 0 };
+    let l: Vec<_> = rows.iter().map(|r| serde_json::json!([r.id, r.title, r.zone, r.ready, r.done, r.total])).collect();
+    serde_json::json!({ "cmd": "quests", "why": why, "now": now, "l": l }).to_string()
+}
+
 /// 主控台視窗最小化時畫面迴圈會停，所以用背景執行緒讀色塊
 pub struct QuestGuide {
     shared: Arc<Mutex<Shared>>,
-    again: Sender<u32>,
+    again: Sender<Ask>,
 }
 
 impl QuestGuide {
@@ -381,7 +464,17 @@ impl QuestGuide {
 
     /// 把看過的任務再送到 S31
     pub fn show_again(&self, id: u32) {
-        let _ = self.again.send(id);
+        let _ = self.again.send(Ask::Show(id));
+    }
+
+    pub fn remote(&self) -> QuestRemote {
+        QuestRemote(self.again.clone())
+    }
+
+    pub fn set_phones(&self, h: PhoneSendHandle) {
+        if let Ok(mut s) = self.shared.lock() {
+            s.phones = h;
+        }
     }
 
     /// 最近看過的任務（編號, 名稱）
@@ -418,7 +511,7 @@ fn picked(history: &[String], rows: &[Row], id: u32) -> Option<Quest> {
     })
 }
 
-fn watch(shared: &Mutex<Shared>, again: &Receiver<u32>) {
+fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
     let mut asm = Assembler::default();
     let mut busy: Option<Instant> = None;
     let mut board = Board::default();
@@ -435,8 +528,18 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<u32>) {
         };
 
         // 在 S31 上挑任務，或在主控台按「顯示」
+        let mut for_phone = false;
         let mut want = match again.try_recv() {
-            Ok(id) => Some(id),
+            Ok(Ask::Show(id)) => Some(id),
+            Ok(Ask::Phone(id)) => {
+                for_phone = true;
+                Some(id)
+            }
+            Ok(Ask::List) => {
+                let Ok(s) = shared.lock() else { return };
+                s.phones.send(phone_list(&set, &s.rows(), on));
+                continue;
+            }
             Err(mpsc::TryRecvError::Disconnected) => return,
             Err(mpsc::TryRecvError::Empty) => None,
         };
@@ -461,13 +564,20 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<u32>) {
             }) else {
                 return;
             };
-            if let Some(q) = q {
-                let r = post_live(&set.host, &set.code, &render::pages(&q), SHOW);
-                if r.is_ok() {
-                    on = On::Quest(id);
-                }
-                say(r.map(|()| format!("已顯示：{title}")));
+            let r = match q {
+                Some(q) => post_live(&set.host, &set.code, &render::pages(&q), SHOW),
+                None => Err("找不到這個任務，可能已經交掉了".to_owned()),
+            };
+            if r.is_ok() {
+                on = On::Quest(id);
             }
+            if for_phone {
+                let Ok(s) = shared.lock() else { return };
+                let t = r.as_ref().map_or_else(Clone::clone, |()| format!("S31 正在顯示：{title}"));
+                s.phones.send(serde_json::json!({ "cmd": "rcmsg", "t": t }).to_string());
+                s.phones.send(phone_list(&set, &s.rows(), on));
+            }
+            say(r.map(|()| format!("已顯示：{title}")));
             continue;
         }
         if open_list {
@@ -638,6 +748,28 @@ mod render {
         if !q.item.is_empty() {
             v.push(head("要用的物品"));
             v.push(para(format!("{}（追蹤列任務旁的圖示，點它使用）", q.item), 36, TEXT, 6));
+        }
+        if let Some(l) = &q.line {
+            v.push(head("任務線"));
+            v.push(para(format!("{}（完成 {} / {}）", l.name, l.done, l.total), 32, TEXT, 6));
+            for n in &l.next {
+                let what = match n.how {
+                    '=' => "下一個（已經接了）",
+                    '~' => "接著是另一條任務線",
+                    _ => "下一個",
+                };
+                v.push(para(format!("{what}：{}", n.name), 34, YELLOW, 10));
+                let from = [&n.who, &n.place].into_iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join("　");
+                if !from.is_empty() && n.how == '>' {
+                    v.push(para(format!("找誰接：{from}"), 30, TEXT, 2));
+                }
+                if !n.need.is_empty() {
+                    v.push(para(format!("還要先完成：{}", n.need), 30, SUB, 2));
+                }
+            }
+            if l.next.is_empty() && l.done + 1 >= l.total {
+                v.push(para("這是這條任務線的最後一個任務", 30, SUB, 6));
+            }
         }
         if !q.objectives.is_empty() && !q.summary.is_empty() {
             v.push(head("任務說明"));
@@ -965,7 +1097,7 @@ mod tests {
             "78713",
             &kind,
             "地心之戰",
-            "戰役 艾澤拉斯的幻象　建議 3 人",
+            "戰役 艾澤拉斯的幻象　建議 3 人\u{1e}地心之戰序章\u{1e}2\u{1e}7\u{1e}>水晶的警告\u{1d}麥格尼·銅鬚\u{1d}希利蘇斯\u{1d}41.8, 45.0\u{1d}收集碎片、守護營地\u{1e}~多恩島的風暴",
             "希利蘇斯：傷痕",
             "41.8",
             "45.0",
@@ -988,12 +1120,21 @@ mod tests {
         assert_eq!((q.id, q.kind, q.title.as_str()), (78713, 1, "地心之戰"));
         assert_eq!(q.at, Some((41.8, 45.0)));
         assert_eq!(q.way(), "往東北，約 323 碼");
+        assert_eq!(q.tags, "戰役 艾澤拉斯的幻象　建議 3 人");
+        let l = q.line.unwrap();
+        assert_eq!((l.name.as_str(), l.done, l.total, l.next.len()), ("地心之戰序章", 2, 7, 2));
+        assert_eq!(l.next[0], Next { how: '>', name: "水晶的警告".into(), who: "麥格尼·銅鬚".into(), place: "希利蘇斯　座標 41.8, 45.0".into(), need: "收集碎片、守護營地".into() });
+        assert_eq!((l.next[1].how, l.next[1].who.as_str()), ('~', ""));
         assert_eq!(q.objectives.len(), 3);
         assert_eq!(q.objectives[0], (true, "使用傳送卷軸傳送到希利蘇斯".to_owned()));
         assert_eq!(q.objectives[2].1, "3/8 收集發光的水晶碎片");
         // 內容被截斷或欄位是空的也不能壞
         let q = Quest::parse("5\u{1f}0\u{1f}短\u{1f}\u{1f}\u{1f}\u{1f}").unwrap();
-        assert_eq!((q.at, q.way()), (None, String::new()));
+        assert_eq!((q.at, q.way(), q.line), (None, String::new(), None));
+        // 舊版插件只有標籤；任務線被截斷就只留讀得出來的
+        assert_eq!(Quest::parse("5\u{1f}0\u{1f}短\u{1f}標籤").unwrap().line, None);
+        assert_eq!(Quest::parse("5\u{1f}0\u{1f}短\u{1f}\u{1e}線\u{1e}1").unwrap().line, None);
+        assert_eq!(Quest::parse("5\u{1f}0\u{1f}短\u{1f}\u{1e}線\u{1e}1\u{1e}2\u{1e}\u{1e}你壞\u{1e}>").unwrap().line.unwrap().next, []);
         assert_eq!(Quest::parse("5\u{1f}2").unwrap().kind, 2);
         assert_eq!(Quest::parse("0\u{1f}3").unwrap().kind, 3);
         assert!(Quest::parse("x\u{1f}1\u{1f}a").is_none());
@@ -1077,6 +1218,26 @@ mod tests {
     }
 
     #[test]
+    fn phone_gets_the_list_and_why_it_cannot_show() {
+        let v = |set: &Settings, on| serde_json::from_str::<serde_json::Value>(&phone_list(set, &rows(2), on)).unwrap();
+        let ok = Settings { host: "192.0.2.31".into(), code: "123456".into(), pos: Some((0, 0, 30)) };
+        let j = v(&ok, On::Quest(101));
+        assert_eq!((j["cmd"].as_str(), j["why"].as_str(), j["now"].as_u64()), (Some("quests"), Some(""), Some(101)));
+        assert_eq!(j["l"][1], serde_json::json!([101, rows(2)[1].title, rows(2)[1].zone, true, 1, 1]));
+        assert_eq!(v(&ok, On::List)["now"], 0);
+        assert!(v(&Settings { host: String::new(), ..ok.clone() }, On::List)["why"].as_str().unwrap().contains("找 S31"));
+        assert!(v(&Settings::default(), On::List)["why"].as_str().unwrap().contains("配對碼"));
+        // 一包 UDP 要裝得下最多的任務
+        assert!(phone_list(&ok, &rows(35), On::List).len() < 9000);
+        let (tx, rx) = mpsc::channel();
+        let r = QuestRemote(tx);
+        for (c, a) in [("quests", ""), ("quest", "12"), ("quest", "x"), ("other", "1")] {
+            r.submit(c, a);
+        }
+        assert!(matches!(rx.try_recv(), Ok(Ask::List)) && matches!(rx.try_recv(), Ok(Ask::Phone(12))) && rx.try_recv().is_err());
+    }
+
+    #[test]
     fn list_pages_fit_the_board() {
         for (n, pages) in [(0, 1), (6, 1), (7, 2), (35, 6), (60, 6)] {
             let p = render::list(&rows(n));
@@ -1096,6 +1257,38 @@ mod tests {
         assert_eq!(tapped(&v(7, -1, 9000), &mut seen), None, "太久以前");
         assert_eq!(tapped(&v(0, 0, 10), &mut seen), None, "板子重開機");
         assert_eq!(tapped(&v(1, -1, 10), &mut seen), Some(Tap::List));
+    }
+
+    /// 真的手機 App（或模擬器）＋S31：PHONE=ip,配對碼 S31_IP、S31_CODE、QUEST_SECS
+    #[test]
+    #[ignore = "需要手機與 S31"]
+    fn quest_phone_live() {
+        let env = |k: &str| std::env::var(k).unwrap();
+        let (ip, pair) = env("PHONE").split_once(',').map(|(a, b)| (a.to_owned(), b.to_owned())).unwrap();
+        let guide = QuestGuide::start();
+        {
+            let mut s = guide.shared.lock().unwrap();
+            let list = rows(14).iter().map(|r| [r.id.to_string(), r.title.clone(), r.zone.clone(), (r.ready as u8).to_string(), r.done.to_string(), r.total.to_string()].join("\u{1f}")).collect::<Vec<_>>().join("\u{1f}");
+            s.list = Some(format!("0\u{1f}5\u{1f}{list}"));
+            s.history = vec![sample(4).replacen("78713", "102", 1)];
+        }
+        let mut hub = crate::phone_panel::PhoneHub::new();
+        guide.set_phones(hub.send_handle());
+        hub.set_quests(guide.remote());
+        hub.configure(true, &[crate::phone_panel::PhoneTarget { host: ip, pair, ..Default::default() }]).unwrap();
+        let (t, secs) = (Instant::now(), env("QUEST_SECS").parse().unwrap());
+        let mut last = None;
+        while t.elapsed() < Duration::from_secs(secs) {
+            // 前幾秒當作還沒設定好
+            if t.elapsed() > Duration::from_secs(12) {
+                guide.set(Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 0)) });
+            }
+            thread::sleep(Duration::from_millis(50));
+            if guide.status() != last {
+                last = guide.status();
+                println!("{:.1}s {last:?}", t.elapsed().as_secs_f32());
+            }
+        }
     }
 
     /// 真的跑背景執行緒：QUEST_POS=x,y、S31_IP、S31_CODE；在 S31 上點，秒數用 QUEST_SECS

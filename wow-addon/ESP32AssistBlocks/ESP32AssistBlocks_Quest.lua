@@ -1,4 +1,4 @@
--- ESP32AssistBlocks 任務攻略色塊（v4.7）
+-- ESP32AssistBlocks 任務攻略色塊（v4.8）
 -- 點追蹤列、任務日誌或地圖上的任務時，把那個任務的內容（目標進度、地點座標、要用的物品、說明）
 -- 寫在身分色塊下方第 5 排（y + 40），主控台收齊後排版顯示在 S31。之後目標進度有變也會再送一次。
 --
@@ -120,8 +120,7 @@ local function collect(id)
     local cid = C_CampaignInfo and ask(C_CampaignInfo.GetCampaignID, id)
     local camp = cid and cid ~= 0 and ask(C_CampaignInfo.GetCampaignInfo, cid)
     if type(camp) == "table" and clean(camp.name) ~= "" then tags[#tags + 1] = "戰役 " .. clean(camp.name) end
-    local line = C_QuestLine and map and ask(C_QuestLine.GetQuestLineInfo, id, map)
-    if type(line) == "table" and clean(line.questLineName) ~= "" then tags[#tags + 1] = clean(line.questLineName) end
+    if NS.QuestLineInfo then q.line, q.lineWait = NS.QuestLineInfo(id, map) end
     local tag = ask(C_QuestLog.GetQuestTagInfo, id)
     if type(tag) == "table" and clean(tag.tagName) ~= "" then tags[#tags + 1] = clean(tag.tagName) end
     local size = ask(C_QuestLog.GetSuggestedGroupSize, id)
@@ -148,8 +147,10 @@ end
 
 -- kind：1 使用者點的、0 進度更新、2 已交任務（S31 收掉這一頁）、3 切換模式、4 背景送的（只存起來）、5 任務清單
 local function encode(q, kind, brief)
+    -- 任務線接在標籤後面，用 \30 隔開：名稱、完成幾個、共幾個、下一個…（見 ESP32AssistBlocks_QuestLine.lua）
+    local tags = q.line and q.tags .. RS .. table.concat(q.line, RS) or q.tags
     local head = table.concat({
-        tostring(q.id), tostring(kind), q.title, q.tags, q.map, q.x, q.y, q.dx, q.dy, q.dist, q.hint,
+        tostring(q.id), tostring(kind), q.title, tags, q.map, q.x, q.y, q.dx, q.dy, q.dist, q.hint,
         q.ready, q.item, q.objectives, q.summary, "",
     }, US)
     head = NS.IdentityUtf8Truncate(head, MAX_BYTES)
@@ -238,6 +239,12 @@ end
 local function present(q)
     shown = { id = q.id, sig = q.objectives .. q.ready }
     send(encode(q, 1, true), q.desc ~= "" and { encode(q, 0) } or nil)
+    if not q.lineWait then return end
+    -- 下一個任務的名稱還沒從伺服器載入，晚一點補送一次
+    C_Timer.After(4, function()
+        local again = shown and shown.id == q.id and enabled() and collect(q.id)
+        if again and again.line and #again.line > #q.line then send(encode(again, 0)) end
+    end)
 end
 
 local function signature(q) return q.objectives .. q.ready end

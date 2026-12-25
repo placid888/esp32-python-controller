@@ -261,6 +261,9 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     "pad",
     // 連線速度測試
     "nettest",
+    // 任務清單與在 S31 顯示任務（主控台手機執行緒直接處理）
+    "quests",
+    "quest",
     // 技能計算
     "calc_scen",
     "calc_stand",

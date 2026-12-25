@@ -26,6 +26,16 @@ class ProtocolTest {
     }
 
     @Test
+    fun questsParseRowsAndReason() {
+        val q = apply(PanelState(), """{"cmd":"quests","why":"","now":7,"l":[[7,"地心之戰","多恩島",false,2,3],[8,"回報","",true,1,1],[0,"壞的","",false,0,0],[7,"重複","",false,0,0]]}""").state.quests!!
+        assertEquals(listOf(7L, 8L), q.rows.map { it.id })
+        assertEquals(QuestRow(7, "地心之戰", "多恩島", false, 2, 3), q.rows[0])
+        assertTrue(q.rows[1].ready && q.now == 7L && q.why.isEmpty())
+        assertEquals("https://www.wowhead.com/tw/quest=8", q.rows[1].webUrl)
+        assertEquals("沒設定", apply(PanelState(), """{"cmd":"quests","why":"沒設定"}""").state.quests!!.why)
+    }
+
+    @Test
     fun tilesAllKeepsIdsAndColors() {
         val r = apply(PanelState(), """{"cmd":"tiles_all","t":[["hb","心跳","正常","g"],["mon","監控","● 監控中","g"]]}""")
         assertEquals("mon", r.state.tilesAll[1].id)

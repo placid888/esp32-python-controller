@@ -59,6 +59,7 @@ object Protocol {
             "calc" -> Result(s.copy(calc = calc(obj)))
             "ncfg" -> Result(s.copy(nodeCfg = nodeCfg(obj)))
             "tac" -> Result(s.copy(tactics = if (obj.optBoolean("ok")) tactics(obj) else null))
+            "quests" -> Result(s.copy(quests = quests(obj)))
             "loot" -> Result(s.copy(loot = loot(obj)))
             "awayhit" -> awayHit(s, obj)
             "galert" -> {
@@ -166,6 +167,14 @@ object Protocol {
         val away = s.control.away.copy(hitId = id, reason = reason, leftS = if (reason.startsWith("定時")) -1 else s.control.away.leftS)
         return Result(s.copy(control = s.control.copy(away = away)), listOf(Signal.AwayStopped(reason)))
     }
+
+    private fun quests(o: JSONObject): Quests = Quests(
+        rows = arrays(o.optJSONArray("l")).map {
+            QuestRow(it.optLong(0), it.optString(1), it.optString(2), it.optBoolean(3), it.optInt(4), it.optInt(5))
+        }.filter { it.id > 0 }.distinctBy { it.id },
+        now = o.optLong("now"),
+        why = o.optString("why"),
+    )
 
     private fun loot(o: JSONObject): LootStats {
         val l = o.optJSONArray("l") ?: JSONArray()

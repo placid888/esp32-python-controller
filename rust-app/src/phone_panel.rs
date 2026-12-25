@@ -134,6 +134,7 @@ pub struct PhoneHub {
     view_wants: crate::game_view::ViewWants,
     remote_inputs: Option<crate::remote_input::RemoteInputs>,
     gamepad: Option<crate::gamepad::Gamepad>,
+    quests: Option<crate::quest_guide::QuestRemote>,
     /// 手機暫停送鍵：(暫停旗標, 戰鬥執行緒存活旗標)，在背景執行緒直接切換（主控台最小化也有效）
     combat_pause: Option<(Arc<AtomicBool>, Arc<AtomicBool>)>,
 }
@@ -159,6 +160,7 @@ impl PhoneHub {
             view_wants: Arc::new(Mutex::new(Vec::new())),
             remote_inputs: None,
             gamepad: None,
+            quests: None,
             combat_pause: None,
         }
     }
@@ -194,6 +196,10 @@ impl PhoneHub {
 
     pub fn set_gamepad(&mut self, g: crate::gamepad::Gamepad) {
         self.gamepad = Some(g);
+    }
+
+    pub fn set_quests(&mut self, q: crate::quest_guide::QuestRemote) {
+        self.quests = Some(q);
     }
 
     pub fn set_fast_stop(&mut self, f: FastStop) {
@@ -254,6 +260,7 @@ impl PhoneHub {
         let view_wants = Arc::clone(&self.view_wants);
         let remote_inputs = self.remote_inputs.clone();
         let gamepad = self.gamepad.clone();
+        let quests = self.quests.clone();
         let combat_pause = self.combat_pause.clone();
         let (msg_tx, msg_rx) = mpsc::sync_channel::<PhoneMsg>(128);
         let (ev_tx, ev_rx) = mpsc::sync_channel::<CydEvent>(64);
@@ -363,6 +370,19 @@ impl PhoneHub {
                                         if cmd == "nettest" =>
                                     {
                                         crate::net_test::handle(src.ip(), &arg);
+                                    }
+                                    // 任務清單：只在 S31 上顯示文字，不操作電腦，配對過就能用
+                                    Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. })
+                                        if matches!(cmd.as_str(), "quests" | "quest") =>
+                                    {
+                                        if let Some(q) = &quests {
+                                            q.submit(&cmd, &arg);
+                                        }
+                                        if let Ok(mut st) = status.lock() {
+                                            if let Some(s) = st.get_mut(idx) {
+                                                s.last_pong = Some(Instant::now());
+                                            }
+                                        }
                                     }
                                     // 啟動魔獸、遠端滑鼠與單鍵：交給背景執行緒（最小化時也有效）
                                     Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. })

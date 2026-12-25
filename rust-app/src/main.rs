@@ -810,6 +810,8 @@ impl ControllerApp {
             app.cyd_client.phones.send_handle(),
         );
         app.cyd_client.phones.set_gamepad(gamepad);
+        app.quest_guide.set_phones(app.cyd_client.phones.send_handle());
+        app.cyd_client.phones.set_quests(app.quest_guide.remote());
         if app.cyd_mode != CydLinkMode::Off {
             app.connect_cyd_panel(false);
         }
