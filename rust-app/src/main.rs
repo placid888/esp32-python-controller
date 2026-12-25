@@ -489,6 +489,7 @@ struct ControllerApp {
     quest_guide_on: bool,
     s31_code: String,
     quest_guide: quest_guide::QuestGuide,
+    quest_find: ui::settings::QuestFind,
     /// 滑鼠移到 S31 的攻略頁
     mouse_edge: mouse_bridge::Edge,
     mouse_bridge: mouse_bridge::MouseBridge,
@@ -779,6 +780,7 @@ impl ControllerApp {
             quest_guide_on: ui_prefs.quest_guide,
             s31_code: ui_prefs.s31_code.clone(),
             quest_guide: quest_guide::QuestGuide::start(),
+            quest_find: Default::default(),
             mouse_edge: mouse_bridge::Edge::from_id(&ui_prefs.s31_mouse),
             mouse_bridge: mouse_bridge::MouseBridge::start(),
             quest_set_at: Instant::now(),

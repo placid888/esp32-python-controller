@@ -5,7 +5,7 @@ mod versions;
 mod skills;
 mod fishing;
 mod profession;
-mod settings;
+pub(crate) mod settings;
 mod reports;
 mod mini_hud;
 mod chrome;

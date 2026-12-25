@@ -60,6 +60,7 @@ object Protocol {
             "ncfg" -> Result(s.copy(nodeCfg = nodeCfg(obj)))
             "tac" -> Result(s.copy(tactics = if (obj.optBoolean("ok")) tactics(obj) else null))
             "quests" -> Result(s.copy(quests = quests(obj)))
+            "qfound" -> Result(s.copy(questFound = questFound(obj)))
             "loot" -> Result(s.copy(loot = loot(obj)))
             "awayhit" -> awayHit(s, obj)
             "galert" -> {
@@ -175,6 +176,17 @@ object Protocol {
         now = o.optLong("now"),
         why = o.optString("why"),
     )
+
+    private fun questFound(o: JSONObject): QuestFound {
+        val l = arrays(o.optJSONArray("l")).filter { it.optLong(0) > 0 }.distinctBy { it.optLong(0) }
+        return QuestFound(
+            query = o.optString("q"),
+            total = o.optInt("n"),
+            rows = l.map { QuestRow(it.optLong(0), it.optString(1), it.optString(2), ready = false, done = 0, total = 0) },
+            mine = l.filter { it.optBoolean(3) }.map { it.optLong(0) }.toSet(),
+            why = o.optString("why"),
+        )
+    }
 
     private fun loot(o: JSONObject): LootStats {
         val l = o.optJSONArray("l") ?: JSONArray()

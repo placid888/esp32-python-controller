@@ -2,6 +2,16 @@
 
 use crate::*;
 
+/// 任務搜尋框：打的字與上次找到的
+#[derive(Default)]
+pub(crate) struct QuestFind {
+    pub(crate) text: String,
+    done: String,
+    total: usize,
+    hits: Vec<crate::quest_data::Entry>,
+    loading: bool,
+}
+
 impl ControllerApp {
     pub(crate) fn render_profile_admin(&mut self, ui: &mut egui::Ui) {
         let current = self.selected_profile.clone();
@@ -171,6 +181,9 @@ impl ControllerApp {
                 ("詳細攻略：找不到資料，只顯示遊戲內的說明", "資料放在 D:\\WoW-Quest-Guides\\s31，用 tools/quest_guides.py build 產生")
             };
             ui.label(RichText::new(text).size(12.0).color(Palette::FG_MUTED)).on_hover_text(tip);
+            if crate::quest_data::ready() {
+                self.render_quest_find(ui);
+            }
             let recent = self.quest_guide.recent(30);
             if !recent.is_empty() {
                 ui.add_space(4.0);
@@ -191,6 +204,59 @@ impl ControllerApp {
                 });
             }
             ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+        });
+    }
+
+    /// 用名稱找任務，還沒接的也能看
+    fn render_quest_find(&mut self, ui: &mut egui::Ui) {
+        use crate::quest_data;
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("搜尋任務").size(12.0).color(Palette::FG_MUTED));
+            ui.add(egui::TextEdit::singleline(&mut self.quest_find.text).desired_width(260.0).char_limit(60).hint_text("任務名稱或編號"))
+                .on_hover_text("中文、英文都可以，還沒接的任務也找得到。同名的很多時，後面空一格再打地區");
+            if !self.quest_find.text.is_empty() && ui.button("清除").clicked() {
+                self.quest_find = QuestFind::default();
+            }
+        });
+        let f = &mut self.quest_find;
+        if f.text.trim().is_empty() {
+            return;
+        }
+        let Some(all) = quest_data::index_if_ready() else {
+            if !std::mem::replace(&mut f.loading, true) {
+                std::thread::spawn(quest_data::index);
+            }
+            ui.label(RichText::new("正在讀任務名稱…").size(12.0).color(Palette::FG_MUTED));
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+            return;
+        };
+        if f.done != f.text {
+            let (n, hits) = quest_data::find(all, &f.text, 30);
+            f.total = n;
+            f.hits = hits.into_iter().cloned().collect();
+            f.done = f.text.clone();
+        }
+        let note = match f.total {
+            0 => "找不到，試試只打名稱的一部分".to_owned(),
+            n if n > f.hits.len() => format!("找到 {n} 個，先列最相近的 {} 個；多打幾個字可以縮小範圍", f.hits.len()),
+            n => format!("找到 {n} 個"),
+        };
+        ui.label(RichText::new(note).size(12.0).color(Palette::FG_MUTED));
+        egui::ScrollArea::vertical().id_salt("quest_find").max_height(220.0).min_scrolled_height(220.0).show(ui, |ui| {
+            egui::Grid::new("quest_find_grid").num_columns(4).striped(true).show(ui, |ui| {
+                for e in &f.hits {
+                    if ui.button("顯示").on_hover_text("顯示到 S31").clicked() {
+                        self.quest_guide.show_again(e.id);
+                    }
+                    if ui.button("網頁攻略").on_hover_text("用瀏覽器開這個任務的 Wowhead 中文頁，看玩家留言").clicked() {
+                        let _ = std::process::Command::new("explorer.exe").arg(crate::quest_guide::web_url(e.id)).spawn();
+                    }
+                    ui.label(&e.title);
+                    ui.label(RichText::new(&e.zone).size(12.0).color(Palette::FG_MUTED));
+                    ui.end_row();
+                }
+            });
         });
     }
 

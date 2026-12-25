@@ -99,6 +99,8 @@ impl ControllerApp {
             runner = SnapshotRunner::new();
             runner.started = true;
             let _ = std::fs::create_dir_all(dir);
+            self.quest_find.text = "地心".to_owned(); // 看得到搜尋結果的排版
+            crate::quest_data::index(); // 先讀完名稱，才拍得到結果列表
         }
         // 收擷取結果
         let shots: Vec<(String, std::sync::Arc<egui::ColorImage>)> = ctx.input(|i| {

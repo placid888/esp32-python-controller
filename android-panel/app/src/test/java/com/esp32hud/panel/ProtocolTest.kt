@@ -36,6 +36,15 @@ class ProtocolTest {
     }
 
     @Test
+    fun questSearchParsesHits() {
+        val f = apply(PanelState(), """{"cmd":"qfound","q":"狼","why":"","n":40,"l":[[7,"野狼","北郡",true],[9,"狼群","",false],[0,"壞的","",false],[7,"重複","",false]]}""").state.questFound!!
+        assertEquals("狼" to 40, f.query to f.total)
+        assertEquals(listOf(7L, 9L), f.rows.map { it.id })
+        assertEquals(setOf(7L), f.mine)
+        assertEquals("沒資料", apply(PanelState(), """{"cmd":"qfound","q":"x","why":"沒資料"}""").state.questFound!!.why)
+    }
+
+    @Test
     fun tilesAllKeepsIdsAndColors() {
         val r = apply(PanelState(), """{"cmd":"tiles_all","t":[["hb","心跳","正常","g"],["mon","監控","● 監控中","g"]]}""")
         assertEquals("mon", r.state.tilesAll[1].id)

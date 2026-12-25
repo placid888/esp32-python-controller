@@ -294,6 +294,8 @@ data class PanelState(
     val nodeCfg: NodeCfg? = null,
     /** 任務清單（手機專屬 `quests`，開著任務頁才會要）；舊版主控台不會送 */
     val quests: Quests? = null,
+    /** 用名稱找任務的結果（手機專屬 `qfound`） */
+    val questFound: QuestFound? = null,
     /** 最近收到的遊戲警示（新的在前） */
     val gameAlerts: List<GameAlertItem> = emptyList(),
 ) {
@@ -333,6 +335,9 @@ data class QuestRow(val id: Long, val title: String, val zone: String, val ready
 
 /** 遊戲裡身上的任務；[why] 有字表示現在不能送到 S31 的原因，[now] 是 S31 正在顯示的任務 */
 data class Quests(val rows: List<QuestRow> = emptyList(), val now: Long = 0, val why: String = "")
+
+/** 搜尋結果；[query] 是主控台回覆的那次搜尋，[total] 是全部找到幾個，[mine] 是已經接的 */
+data class QuestFound(val query: String, val total: Int, val rows: List<QuestRow> = emptyList(), val mine: Set<Long> = emptySet(), val why: String = "")
 
 /** 一筆遊戲警示紀錄 */
 data class GameAlertItem(val atMs: Long, val kind: Int, val label: String, val text: String)
