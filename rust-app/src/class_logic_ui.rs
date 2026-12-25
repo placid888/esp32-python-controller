@@ -150,7 +150,7 @@ impl ControllerApp {
             self.cl.level_of = name;
         }
         let (cid, sid, lv) = (sum.selected_class.clone(), sum.selected_spec.clone(), self.cl.level);
-        let starter = class_logic::is_rogue_starter(&cid, lv);
+        let starter = class_logic::is_starter(&cid, lv);
         let knob_key = format!("{}|{}|{}", self.selected_profile, cid, if starter { "starter" } else { sid.as_str() });
         let view_key = format!("{knob_key}|{lv}|{}", self.cl.version);
         if !force && view_key == self.cl.view_key {
@@ -280,7 +280,7 @@ impl ControllerApp {
         let data = class_logic::data();
         let (cid, sid) = (sum.selected_class.clone(), sum.selected_spec.clone());
         let lv = self.cl.level;
-        let starter = class_logic::is_rogue_starter(&cid, lv);
+        let starter = class_logic::is_starter(&cid, lv);
         let cls_name = data.class_def(&cid).map(|c| c.name.clone()).unwrap_or_else(|| cid.clone());
         let spec_name = if starter {
             format!("新手 Lv.{lv}")

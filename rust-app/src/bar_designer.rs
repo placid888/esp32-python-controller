@@ -75,7 +75,7 @@ fn first_truthy(item: &Item, keys: &[&str]) -> Value {
 pub fn build_default_bar_state(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64, knobs: Option<&Item>, version: &str) -> (SlotMap, Rules) {
     let lv = level.clamp(1, 90);
     let validated = class_logic::validate_knob_values(ctx, class_id, spec_id, knobs, lv);
-    let starter = class_logic::is_rogue_starter(class_id, lv);
+    let starter = class_logic::is_starter(class_id, lv);
     let include_utility = validated.get("include_utility_bar").map(|v| truthy(Some(v))).unwrap_or(true) && !starter;
     let mut base = class_logic::build_spec_slots(ctx, class_id, spec_id, lv, version, include_utility, Some(&validated));
     let mut row2 = if starter { Vec::new() } else { class_logic::row2_zone_slots(ctx, class_id, spec_id, lv, version, Some(&validated)) };
@@ -352,7 +352,7 @@ pub fn load_wow_custom_macros() -> Vec<LibMacro> {
 // ------------------------------------------------------------------ 同步
 
 pub fn store_key(class_id: &str, spec_id: &str, level: i64) -> String {
-    if class_logic::is_rogue_starter(class_id, level) {
+    if class_logic::is_starter(class_id, level) {
         format!("{class_id}.starter")
     } else {
         format!("{class_id}.{spec_id}")
@@ -528,7 +528,7 @@ pub fn sync_to_profile(ctx: &Ctx, root: &mut Map<String, Value>, profile: &str, 
         .insert(store_key(class_id, spec_id, lv), json!({"slots": to_obj(map), "rules": to_obj(rules)}));
 
     let d = ctx.data;
-    let starter = class_logic::is_rogue_starter(class_id, lv);
+    let starter = class_logic::is_starter(class_id, lv);
     let cname = d.class_def(class_id).map(|c| c.name.clone()).unwrap_or_else(|| class_id.to_owned());
     let sname = if starter { "新手期".to_owned() } else { d.spec_def(class_id, spec_id).map(|s| s.name.clone()).unwrap_or_else(|| spec_id.to_owned()) };
     Ok(SyncOutcome {
@@ -602,7 +602,7 @@ mod tests {
             let knobs: Option<Item> = (case["variant"] == "plain")
                 .then(|| json!({"use_eab_macros": false, "include_utility_bar": false}).as_object().cloned().unwrap());
             // 盜賊新手期鍵 2 已依遊戲法術書調整，刻意與 Python 不同（見 class_logic 測試）
-            if crate::class_logic::is_rogue_starter(cid, lv) {
+            if crate::class_logic::is_starter(cid, lv) {
                 continue;
             }
             let (slots, rules) = build_default_bar_state(&c, cid, sid, lv, knobs.as_ref(), "retail");

@@ -106,13 +106,21 @@ struct Talents {
     specs: HashMap<String, TalentSpec>,
 }
 
+/// 還沒選專精時（未滿 10 級）的循環
+#[derive(Debug, Deserialize)]
+struct Starter {
+    logic: SpecLogic,
+    slots: Vec<Item>,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct ClassLogicData {
+    /// 職業 → 新手期循環；沒列到的職業用專精循環扣掉還沒解鎖的技能
+    #[serde(skip)]
+    starters: HashMap<String, Starter>,
     pub class_icons: HashMap<String, String>,
     pub classes: Vec<ClassDef>,
     spec_logic: HashMap<String, SpecLogic>,
-    rogue_starter_logic: SpecLogic,
-    rogue_starter_slots: Vec<Item>,
     #[allow(dead_code)]
     pub tactical_target_mode_labels: Map<String, Value>,
     warlock_multi_cc_choices: Vec<(String, String)>,
@@ -142,6 +150,7 @@ pub fn data() -> &'static ClassLogicData {
         for icon in d.class_icons.values_mut() {
             *icon = icon.replace('\u{FE0F}', "").replace('🏹', "🎯").replace('🥋', "☯");
         }
+        d.starters = serde_json::from_str(include_str!("../data/starter_logic.json")).expect("內嵌 starter_logic.json 格式錯誤");
         d
     })
 }
@@ -533,6 +542,8 @@ pub struct Ctx<'a> {
 pub struct KnownSpells {
     pub ids: HashSet<i64>,
     pub names: HashSet<String>,
+    /// 記錄當時的角色等級；每個職業只存一份，可能是另一個高等級角色的
+    pub level: i64,
 }
 
 const ALL_CLASS_IDS: [&str; 13] = [
@@ -552,8 +563,9 @@ pub fn load_known_spells() -> HashMap<String, KnownSpells> {
 pub fn known_spells_from_db(db: &Value) -> HashMap<String, KnownSpells> {
     let mut out = HashMap::new();
     for cid in ALL_CLASS_IDS {
-        let Some(m) = db["playerSnapshot"][crate::eab_sync::class_id_to_wow(cid)]["knownSpells"].as_object() else { continue };
-        let mut k = KnownSpells::default();
+        let snap = &db["playerSnapshot"][crate::eab_sync::class_id_to_wow(cid)];
+        let Some(m) = snap["knownSpells"].as_object() else { continue };
+        let mut k = KnownSpells { level: snap["level"].as_i64().unwrap_or(0), ..Default::default() };
         for (id, name) in m {
             if let Ok(i) = id.trim().parse::<i64>() {
                 k.ids.insert(i);
@@ -885,16 +897,23 @@ pub fn attach_library_macros(library: &MacroLibrary, class_id: &str, slots: &[It
 
 // ------------------------------------------------------------------ 專精邏輯、天賦資料
 
-pub fn is_rogue_starter(class_id: &str, level: i64) -> bool {
-    class_id == "rogue" && (if level == 0 { 1 } else { level }) < 10
+/// 用新手期循環：未滿 10 級，而且這個職業有新手期資料
+pub fn is_starter(class_id: &str, level: i64) -> bool {
+    level < 10 && has_starter(class_id)
 }
 
-/// 盜賊新手期依等級挑選的配鍵：只留已解鎖的技能，同一個鍵取最高解鎖等級那一個
-/// （鍵 2 潛行起手：Lv.6 以前偷襲、Lv.7 起伏擊，依遊戲法術書）
-fn rogue_starter_slots_for(d: &ClassLogicData, level: i64, known: Option<&KnownSpells>) -> Vec<Item> {
+pub fn has_starter(class_id: &str) -> bool {
+    data().starters.contains_key(class_id)
+}
+
+/// 新手期依等級挑選的配鍵：只留已解鎖的技能，同一個鍵取排在後面（比較晚學到）的那一個
+/// （例如盜賊鍵 2 潛行起手：Lv.6 以前偷襲、Lv.7 起伏擊，依遊戲法術書）
+fn starter_slots_for(d: &ClassLogicData, class_id: &str, level: i64, known: Option<&KnownSpells>) -> Vec<Item> {
     let lv = if level == 0 { 1 } else { level };
+    // 高等級角色留下的紀錄不能拿來當低等級角色已學會
+    let known = known.filter(|k| k.level <= lv);
     let mut out: Vec<Item> = Vec::new();
-    for s in &d.rogue_starter_slots {
+    for s in d.starters.get(class_id).map(|s| s.slots.as_slice()).unwrap_or(&[]) {
         let learned = known.is_some_and(|k| {
             s.get("id").and_then(Value::as_i64).is_some_and(|i| k.ids.contains(&i)) || k.names.contains(&get_str(s, "name"))
         });
@@ -909,10 +928,7 @@ fn rogue_starter_slots_for(d: &ClassLogicData, level: i64, known: Option<&KnownS
         }
         let key = get_str(s, "key");
         if let Some(pos) = out.iter().position(|x| get_str(x, "key") == key) {
-            let prev = out[pos].get("unlock_level").and_then(Value::as_i64).unwrap_or(1);
-            if unlock >= prev {
-                out[pos] = s.clone();
-            }
+            out[pos] = s.clone();
         } else {
             out.push(s.clone());
         }
@@ -1018,8 +1034,8 @@ fn bool_knob(key: &str, label: String, default: bool, hint: &str) -> Knob {
 
 pub fn get_spec_logic(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64) -> SpecLogic {
     let d = ctx.data;
-    if is_rogue_starter(class_id, level) {
-        return d.rogue_starter_logic.clone();
+    if let Some(s) = d.starters.get(class_id).filter(|_| is_starter(class_id, level)) {
+        return s.logic.clone();
     }
     let mut found = d.spec_logic.get(&format!("{class_id}.{spec_id}")).cloned().unwrap_or_else(|| SpecLogic {
         summary: "此專精使用基礎 1~0 優先順序與遊戲 /eab 同步即可。".into(),
@@ -1171,8 +1187,8 @@ fn warlock_multi_cc_slot(d: &ClassLogicData, mode: Option<&Value>) -> Option<Ite
 
 fn raw_spec_slots(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64, version: &str, include_utility: bool) -> Vec<Item> {
     let d = ctx.data;
-    if is_rogue_starter(class_id, level) {
-        return rogue_starter_slots_for(d, level, ctx.known.get(class_id));
+    if is_starter(class_id, level) {
+        return starter_slots_for(d, class_id, level, ctx.known.get(class_id));
     }
     let guide = get_spells(ctx, version, class_id, spec_id, if level == 0 { 90 } else { level });
     let ids = talent_spell_ids(d, class_id, spec_id);
@@ -1231,7 +1247,7 @@ fn raw_spec_slots(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64, version:
 pub fn zone_plan(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64, version: &str, knobs: Option<&Item>) -> Vec<Item> {
     let d = ctx.data;
     let raw = raw_spec_slots(ctx, class_id, spec_id, level, version, true);
-    if is_rogue_starter(class_id, level) {
+    if is_starter(class_id, level) {
         return raw
             .iter()
             .map(|x| {
@@ -1390,8 +1406,8 @@ pub fn zone_plan(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64, version: 
 }
 
 pub fn build_spec_slots(ctx: &Ctx, c: &str, s: &str, lv: i64, ver: &str, include_utility: bool, knobs: Option<&Item>) -> Vec<Item> {
-    // 盜賊新手期一律帶上鍵 7/9（腳踢、赤紅藥瓶），讓斷法與保命有技能可按
-    let keys = if include_utility || is_rogue_starter(c, lv) { "1234567890" } else { "123456" };
+    // 新手期一律帶上 7~0 的斷法與保命（例如盜賊的腳踢、赤紅藥瓶），讓斷法與保命有技能可按
+    let keys = if include_utility || is_starter(c, lv) { "1234567890" } else { "123456" };
     zone_plan(ctx, c, s, lv, ver, knobs).into_iter().filter(|x| is_row_key(&get_str(x, "key"), keys)).collect()
 }
 
@@ -1400,7 +1416,7 @@ pub fn row2_zone_slots(ctx: &Ctx, c: &str, s: &str, lv: i64, ver: &str, knobs: O
 }
 
 pub fn tactical_row2_slots(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64) -> Vec<Item> {
-    if is_rogue_starter(class_id, level) {
+    if is_starter(class_id, level) {
         return Vec::new();
     }
     let spec = if spec_id.is_empty() {
@@ -1419,7 +1435,7 @@ pub fn tactical_row2_slots(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64)
 }
 
 pub fn rotation_ext_slots(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64) -> Vec<Item> {
-    if is_rogue_starter(class_id, level) {
+    if is_starter(class_id, level) {
         return Vec::new();
     }
     zone_plan(ctx, class_id, spec_id, level, "retail", None)
@@ -1436,8 +1452,8 @@ pub fn slot_key_map(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64, versio
             out.push((k, v));
         }
     };
-    if is_rogue_starter(class_id, level) {
-        for s in &rogue_starter_slots_for(ctx.data, level, ctx.known.get(class_id)) {
+    if is_starter(class_id, level) {
+        for s in &starter_slots_for(ctx.data, class_id, level, ctx.known.get(class_id)) {
             set(&mut out, get_str(s, "name"), get_str(s, "key"));
         }
         return out;
@@ -1538,7 +1554,7 @@ pub fn summary_text(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64, versio
 
 /// 施法資料：{技能名稱: {kind, cast, channel, coef, spell_id}}（插入順序）
 pub fn cast_kinds(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64, version: &str) -> Vec<(String, Item)> {
-    if is_rogue_starter(class_id, level) {
+    if is_starter(class_id, level) {
         return Vec::new();
     }
     let d = ctx.data;
@@ -1569,7 +1585,7 @@ pub fn build_slot_rules(ctx: &Ctx, class_id: &str, spec_id: &str, level: i64, ra
     let on = |k: &str| truthy(knobs.get(k));
     let mut rules = Rules::new();
     let keymap = slot_key_map(ctx, class_id, spec_id, level, version, Some(&knobs));
-    let starter = is_rogue_starter(class_id, level);
+    let starter = is_starter(class_id, level);
 
     for (key_str, tpl) in &defn.slot_templates {
         let Some(slot) = resolve_slot(key_str, &keymap) else { continue };
@@ -1942,7 +1958,7 @@ pub fn apply_class_logic(
 ) -> Result<ApplyOutcome, String> {
     let d = ctx.data;
     let lv = (if level == 0 { 1 } else { level }).clamp(1, 90);
-    let starter = is_rogue_starter(class_id, lv);
+    let starter = is_starter(class_id, lv);
     let defn = get_spec_logic(ctx, class_id, spec_id, lv);
     let knobs = validate_knobs_with(&defn, raw_knobs);
     let include_utility = truthy(knobs.get("include_utility_bar")) && !starter;
@@ -1971,7 +1987,7 @@ pub fn apply_class_logic(
     let store_key = if starter { format!("{class_id}.starter") } else { format!("{class_id}.{spec_id}") };
     let mut reflex_keys: Vec<(String, String)> = Vec::new();
     if starter {
-        // 盜賊新手期：已學會的腳踢／赤紅藥瓶直接交給反射守護
+        // 新手期：已學會的斷法／保命技能直接交給反射守護
         for it in &slots {
             if lv < get_int_or(it, "unlock_level", 1) {
                 continue;
@@ -2103,10 +2119,13 @@ pub fn apply_class_logic(
     }
 
     spec.insert("skill_priority".into(), json!(SKILL_PRIORITY));
-    if !starter {
-        let pri = aoe_zone_priority(ctx, class_id, spec_id, lv, version, Some(&knobs), Some(&enabled_keys));
-        obj_mut(spec, "aoe_mode").insert("skill_priority".into(), json!(pri));
-    }
+    // 新手期沒有群怪專用的排法：清空名單（空的＝全部都用），不然會留著以前專精的名單，群怪時跳過主力技能
+    let pri = if starter {
+        Vec::new()
+    } else {
+        aoe_zone_priority(ctx, class_id, spec_id, lv, version, Some(&knobs), Some(&enabled_keys))
+    };
+    obj_mut(spec, "aoe_mode").insert("skill_priority".into(), json!(pri));
 
     let spec_label = if starter { "新手期".to_owned() } else { sdef.name.clone() };
     Ok(ApplyOutcome {
@@ -2262,7 +2281,7 @@ pub fn applied_level(profile: &Value, class_id: &str) -> Option<i64> {
 /// 現在的等級和上次套用時差多少，需要重新套用就回傳原因
 pub fn needs_apply(profile: &Value, class_id: &str, level: i64, plan: &[Item]) -> Option<String> {
     let was = applied_level(profile, class_id)?;
-    match (is_rogue_starter(class_id, was), is_rogue_starter(class_id, level)) {
+    match (is_starter(class_id, was), is_starter(class_id, level)) {
         (true, false) => return Some("已經學會專精，設定還是新手期的".to_owned()),
         (false, true) => return Some(format!("角色才 {level} 級、還沒有專精，設定卻是專精用的")),
         _ => {}
@@ -2317,9 +2336,9 @@ pub fn save_guide_state(python_dir: &Path, version: &str, level: i64) -> Result<
     std::fs::write(python_dir.join("guide_state.json"), text).map_err(|e| format!("寫入 guide_state.json 失敗：{e}"))
 }
 
-/// 已存的專精參數（`global.class_logic["class.spec"]`，盜賊新手期為 `rogue.starter`）
+/// 已存的專精參數（`global.class_logic["class.spec"]`，新手期為 `class.starter`）
 pub fn saved_knobs(ctx: &Ctx, profile: &Value, class_id: &str, spec_id: &str, level: i64) -> Item {
-    let key = if is_rogue_starter(class_id, level) { format!("{class_id}.starter") } else { format!("{class_id}.{spec_id}") };
+    let key = if is_starter(class_id, level) { format!("{class_id}.starter") } else { format!("{class_id}.{spec_id}") };
     let raw = profile["global"]["class_logic"][key.as_str()].as_object();
     validate_knob_values(ctx, class_id, spec_id, raw, level)
 }
@@ -2369,28 +2388,80 @@ mod tests {
     #[test]
     fn rogue_starter_opener_follows_spellbook_levels() {
         let d = data();
-        let pick = |lv| rogue_starter_slots_for(d, lv, None).iter().map(|x| (get_str(x, "key"), get_str(x, "name"))).collect::<Vec<_>>();
+        let pick = |lv| starter_slots_for(d, "rogue", lv, None).iter().map(|x| (get_str(x, "key"), get_str(x, "name"))).collect::<Vec<_>>();
         let lv6 = pick(6);
         assert!(lv6.contains(&("2".into(), "偷襲".into())));
         assert!(!lv6.iter().any(|(_, n)| n == "伏擊"));
         let lv7 = pick(7);
         assert!(lv7.contains(&("2".into(), "伏擊".into())));
         assert!(!lv7.iter().any(|(_, n)| n == "偷襲"));
-        assert_eq!(pick(1).len(), 3); // Lv.1：偷襲、邪惡攻擊、腳踢（剔骨 Lv.2）
+        assert_eq!(pick(1), [("6".to_owned(), "邪惡攻擊".to_owned())]); // 剔骨 Lv.2、偷襲 Lv.3、腳踢 Lv.6
         assert!(!pick(7).iter().any(|(_, n)| n == "赤紅藥瓶"));
         assert!(pick(8).contains(&("9".into(), "赤紅藥瓶".into())));
         // 遊戲法術書已學會就不看等級
         let mut k = KnownSpells::default();
         k.ids.insert(8676);
-        assert!(rogue_starter_slots_for(d, 5, Some(&k)).iter().any(|x| get_str(x, "name") == "伏擊"));
+        assert!(starter_slots_for(d, "rogue", 5, Some(&k)).iter().any(|x| get_str(x, "name") == "伏擊"));
+        k.level = 80;
+        assert!(!starter_slots_for(d, "rogue", 5, Some(&k)).iter().any(|x| get_str(x, "name") == "伏擊"), "別的角色學的不算");
+    }
+
+    /// 13 個職業、1～9 級逐級套用：只開學得到的技能，每一級都有東西可打，條件都對得到格子
+    #[test]
+    fn every_class_has_a_starter_loop() {
+        let ctx = ctx_with(MacroLibrary::new());
+        assert_eq!(data().starters.len(), ALL_CLASS_IDS.len());
+        for cid in ALL_CLASS_IDS {
+            let spec = data().class_def(cid).unwrap().specs[0].id.clone();
+            let first = if ["death_knight", "demon_hunter"].contains(&cid) { 8 } else { 1 };
+            for lv in first..10 {
+                let mut root = json!({"profiles": {"P": {}}}).as_object().cloned().unwrap();
+                let out = apply_class_logic(&ctx, &mut root, "P", cid, &spec, lv, None, "retail").unwrap();
+                let tag = format!("{cid} Lv.{lv}");
+                assert_eq!(out.spec_wow_id, 0, "{tag}");
+                assert!(!out.enabled_keys.is_empty(), "{tag} 沒有技能可用");
+                for k in &out.enabled_keys {
+                    let s = out.slots.iter().find(|s| get_str(s, "key") == *k).unwrap();
+                    assert!(get_int_or(s, "unlock_level", 99) <= lv && get_int_or(s, "id", 0) > 0, "{tag} {k}");
+                    assert!(!["interrupt", "lowhp"].contains(&get_str(s, "role").as_str()), "{tag} {k} 應交給防護");
+                }
+                let p = &root["profiles"]["P"];
+                let rg = &p["global"]["reflex_guard"];
+                for (role, key, on) in [("interrupt", "interrupt_key", "interrupt_enabled"), ("lowhp", "lowhp_key", "lowhp_enabled")] {
+                    match out.slots.iter().find(|s| get_str(s, "role") == role) {
+                        Some(s) => assert!(rg[key] == get_str(s, "key") && rg[on] == true, "{tag} {role}"),
+                        None => assert!(rg.get(on).is_none(), "{tag} {role}"),
+                    }
+                }
+                assert_eq!(p["classes"][cid]["specs"][spec.as_str()]["aoe_mode"]["skill_priority"], json!([]), "{tag}");
+            }
+            assert!(!is_starter(cid, 10));
+        }
+    }
+
+    #[test]
+    fn starter_rules_reach_the_addon() {
+        let ctx = ctx_with(MacroLibrary::new());
+        let rules = |c: &str, s: &str, lv, k: Value| build_slot_rules(&ctx, c, s, lv, k.as_object(), "retail");
+        let r = rules("priest", "shadow", 5, json!({}));
+        assert_eq!(r[&1], *json!({"targetMode": "self_lowhp", "selfHpBelow": 55}).as_object().unwrap());
+        assert_eq!((&r[&2]["dotLockSec"], &r[&3]["noMove"]), (&json!(12), &json!(true)));
+        assert_eq!(r[&9]["enabled"], false);
+        let r = rules("mage", "frost", 5, json!({"no_cast_while_moving": false}));
+        assert!(!r.contains_key(&2), "關掉就不限制");
+        let r = rules("rogue", "outlaw", 7, json!({}));
+        assert_eq!((&r[&2]["stealthOnly"], &r[&3]["secMin"]), (&json!(true), &json!(4)));
     }
 
     #[test]
     fn learned_interrupt_and_lowhp_are_placed_and_enabled() {
         // 盜賊新手期 Lv.6：腳踢放鍵 7 並開自動斷法；赤紅藥瓶 Lv.8 前不放
         let ctx = ctx_with(MacroLibrary::new());
-        let mut root = json!({"profiles": {"P": {}}}).as_object().cloned().unwrap();
+        let old = json!({"rogue": {"specs": {"assassination": {"aoe_mode": {"skill_priority": ["Skill_3", "Skill_2"]}}}}});
+        let mut root = json!({"profiles": {"P": {"classes": old}}}).as_object().cloned().unwrap();
         let out = apply_class_logic(&ctx, &mut root, "P", "rogue", "assassination", 6, None, "retail").unwrap();
+        let aoe = &root["profiles"]["P"]["classes"]["rogue"]["specs"]["assassination"]["aoe_mode"];
+        assert_eq!(aoe["skill_priority"], json!([]), "舊專精的群怪名單要清掉");
         assert!(out.slots.iter().any(|x| get_str(x, "key") == "7" && get_str(x, "name") == "腳踢"));
         assert!(!out.slots.iter().any(|x| get_str(x, "key") == "9"));
         assert!(!out.enabled_keys.contains(&"7".to_owned()), "腳踢不參與一般輸出");
@@ -2399,7 +2470,7 @@ mod tests {
         assert_eq!(rg["interrupt_enabled"], true);
         assert!(rg.get("lowhp_enabled").is_none());
 
-        // 其他職業 Lv.5：資料表寫 Lv.10 的拳擊，遊戲法術書已學會就放上鍵 7
+        // 戰士 Lv.5：拳擊要 Lv.7，但遊戲法術書已學會就放上鍵 7
         let mut ctx = ctx_with(MacroLibrary::new());
         let mut k = KnownSpells::default();
         k.names.insert("拳擊".into());
@@ -2421,8 +2492,8 @@ mod tests {
         for c in cases {
             let (cid, sid, lv) = (c["class_id"].as_str().unwrap(), c["spec_id"].as_str().unwrap(), c["level"].as_i64().unwrap());
             let tag = format!("{cid}.{sid}@{lv}/{}", c["variant"]);
-            // 盜賊新手期鍵 2 已依遊戲法術書改為「偷襲（Lv.6 前）／伏擊（Lv.7 起）」，刻意與 Python 不同
-            if is_rogue_starter(cid, lv) {
+            // 新手期改用遊戲資料表排的循環（data/starter_logic.json），刻意與 Python 不同
+            if is_starter(cid, lv) {
                 continue;
             }
             let raw = c["raw_knobs"].as_object().unwrap();

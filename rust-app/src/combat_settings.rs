@@ -607,8 +607,7 @@ pub struct CharacterSnapshot {
 impl CharacterSnapshot {
     /// 選循環用的等級：滿 10 級但遊戲說還沒選專精時，照新手期算
     pub fn logic_level(&self) -> i64 {
-        // 只有盜賊有新手期循環
-        if self.source == "live_strip" && self.spec_id.is_none() && self.class_id == "rogue" { self.level.min(9) } else { self.level }
+        if self.source == "live_strip" && self.spec_id.is_none() && crate::class_logic::has_starter(&self.class_id) { self.level.min(9) } else { self.level }
     }
 }
 

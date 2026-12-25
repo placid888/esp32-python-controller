@@ -1,0 +1,903 @@
+{
+ "warrior": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：勝利衝擊亮了先補血，再打盾牌猛擊（要拿盾），怒氣夠就猛擊；距離夠遠時用衝鋒接近。鍵 7 拳擊 交給自動斷法與低血保命。",
+   "knobs": [
+    {
+     "key": "exclude_utility_keys",
+     "label": "鍵 7 拳擊 不參與一般輸出（交給自動斷法與保命）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [],
+   "utility_keys": [
+    "7"
+   ],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "勝利衝擊",
+    "id": 34428,
+    "unlock_level": 5,
+    "role": "builder"
+   },
+   {
+    "key": "2",
+    "name": "盾牌猛擊",
+    "id": 23922,
+    "unlock_level": 3,
+    "role": "builder"
+   },
+   {
+    "key": "3",
+    "name": "猛擊",
+    "id": 1464,
+    "unlock_level": 1,
+    "role": "spender"
+   },
+   {
+    "key": "4",
+    "name": "衝鋒",
+    "id": 100,
+    "unlock_level": 2,
+    "role": "gap_closer"
+   },
+   {
+    "key": "7",
+    "name": "拳擊",
+    "id": 6552,
+    "unlock_level": 7,
+    "role": "interrupt"
+   }
+  ]
+ },
+ "paladin": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：三點聖能打公正之盾（要拿盾），再來審判、十字軍聖擊；奉獻進入戰鬥後才放。鍵 9 聖光閃現 交給自動斷法與低血保命。",
+   "knobs": [
+    {
+     "key": "exclude_utility_keys",
+     "label": "鍵 9 聖光閃現 不參與一般輸出（交給自動斷法與保命）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [
+    [
+     "4",
+     {
+      "combatOnly": true
+     }
+    ]
+   ],
+   "utility_keys": [
+    "9"
+   ],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "公正之盾",
+    "id": 53600,
+    "unlock_level": 2,
+    "role": "spender"
+   },
+   {
+    "key": "2",
+    "name": "審判",
+    "id": 20271,
+    "unlock_level": 3,
+    "role": "builder"
+   },
+   {
+    "key": "3",
+    "name": "十字軍聖擊",
+    "id": 35395,
+    "unlock_level": 1,
+    "role": "builder"
+   },
+   {
+    "key": "4",
+    "name": "奉獻",
+    "id": 26573,
+    "unlock_level": 6,
+    "role": "aoe"
+   },
+   {
+    "key": "9",
+    "name": "聖光閃現",
+    "id": 19750,
+    "unlock_level": 4,
+    "role": "lowhp"
+   }
+  ]
+ },
+ "hunter": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：集中值夠就打秘法射擊，不夠用穩固射擊回復（可以邊走邊放）。鍵 9 心曠神怡 交給自動斷法與低血保命。",
+   "knobs": [
+    {
+     "key": "exclude_utility_keys",
+     "label": "鍵 9 心曠神怡 不參與一般輸出（交給自動斷法與保命）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [],
+   "utility_keys": [
+    "9"
+   ],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "秘法射擊",
+    "id": 185358,
+    "unlock_level": 2,
+    "role": "spender"
+   },
+   {
+    "key": "2",
+    "name": "穩固射擊",
+    "id": 56641,
+    "unlock_level": 1,
+    "role": "builder"
+   },
+   {
+    "key": "9",
+    "name": "心曠神怡",
+    "id": 109304,
+    "unlock_level": 9,
+    "role": "lowhp"
+   }
+  ]
+ },
+ "rogue": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：鍵 6 邪惡攻擊存連擊點，存滿打鍵 3 剔骨；鍵 2 潛行起手（7 級前偷襲、7 級起伏擊）只在潛行時亮。鍵 7 腳踢／鍵 9 赤紅藥瓶 交給自動斷法與低血保命。",
+   "knobs": [
+    {
+     "key": "finisher_cp",
+     "label": "剔骨最低連擊點",
+     "kind": "int",
+     "default": 4,
+     "min_val": 1,
+     "max_val": 6,
+     "unit": "星",
+     "hint": "存滿此星數才亮綠燈施放終結技",
+     "choices": []
+    },
+    {
+     "key": "stealth_only_opener",
+     "label": "鍵 2 潛行起手（偷襲／Lv.7 起伏擊）限潛行亮燈",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "exclude_utility_keys",
+     "label": "鍵 7 腳踢／鍵 9 赤紅藥瓶 不參與一般輸出（交給自動斷法與保命）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [
+    [
+     "2",
+     {
+      "stealthOnly": "@stealth_only_opener"
+     }
+    ],
+    [
+     "3",
+     {
+      "secMin": "@finisher_cp"
+     }
+    ]
+   ],
+   "utility_keys": [
+    "7",
+    "9"
+   ],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": "manual_first_hit",
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "2",
+    "name": "偷襲",
+    "id": 1833,
+    "unlock_level": 3,
+    "role": "stealth_opener"
+   },
+   {
+    "key": "2",
+    "name": "伏擊",
+    "id": 8676,
+    "unlock_level": 7,
+    "role": "stealth_opener"
+   },
+   {
+    "key": "3",
+    "name": "剔骨",
+    "id": 196819,
+    "unlock_level": 2,
+    "role": "finisher"
+   },
+   {
+    "key": "6",
+    "name": "邪惡攻擊",
+    "id": 1752,
+    "unlock_level": 1,
+    "role": "builder"
+   },
+   {
+    "key": "7",
+    "name": "腳踢",
+    "id": 1766,
+    "unlock_level": 6,
+    "role": "interrupt"
+   },
+   {
+    "key": "9",
+    "name": "赤紅藥瓶",
+    "id": 185311,
+    "unlock_level": 8,
+    "role": "lowhp"
+   }
+  ]
+ },
+ "priest": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：血量偏低先套真言術：盾，再上暗言術：痛，其餘時間用懲擊。鍵 9 快速治療 交給自動斷法與低血保命。",
+   "knobs": [
+    {
+     "key": "dot_lock_enable",
+     "label": "暗言術：痛啟用 12 秒防連發",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "no_cast_while_moving",
+     "label": "移動中不放讀條技（懲擊）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "self_heal_hp",
+     "label": "血量低於多少就用真言術：盾",
+     "kind": "int",
+     "default": 55,
+     "min_val": 10,
+     "max_val": 90,
+     "unit": "%",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "exclude_utility_keys",
+     "label": "鍵 9 快速治療 不參與一般輸出（交給自動斷法與保命）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [
+    [
+     "1",
+     {
+      "targetMode": "self_lowhp",
+      "selfHpBelow": "@self_heal_hp"
+     }
+    ],
+    [
+     "2",
+     {
+      "dotLockSec": "@dot_lock_12"
+     }
+    ],
+    [
+     "3",
+     {
+      "noMove": "@no_cast_while_moving"
+     }
+    ]
+   ],
+   "utility_keys": [
+    "9"
+   ],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "真言術：盾",
+    "id": 17,
+    "unlock_level": 4,
+    "role": "defensive"
+   },
+   {
+    "key": "2",
+    "name": "暗言術：痛",
+    "id": 589,
+    "unlock_level": 2,
+    "role": "dot"
+   },
+   {
+    "key": "3",
+    "name": "懲擊",
+    "id": 585,
+    "unlock_level": 1,
+    "role": "filler"
+   },
+   {
+    "key": "9",
+    "name": "快速治療",
+    "id": 2061,
+    "unlock_level": 3,
+    "role": "lowhp"
+   }
+  ]
+ },
+ "death_knight": {
+  "logic": {
+   "summary": "新手期（8～9 級，還沒選專精）：符能夠就放死亡纏繞，其餘用符文打擊。",
+   "knobs": [],
+   "slot_templates": [],
+   "utility_keys": [],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "死亡纏繞",
+    "id": 47541,
+    "unlock_level": 2,
+    "role": "spender"
+   },
+   {
+    "key": "2",
+    "name": "符文打擊",
+    "id": 316239,
+    "unlock_level": 1,
+    "role": "builder"
+   }
+  ]
+ },
+ "shaman": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：先上烈焰震擊，近身打原始之擊，其餘用閃電箭。鍵 9 洶湧治療 交給自動斷法與低血保命。",
+   "knobs": [
+    {
+     "key": "dot_lock_enable",
+     "label": "烈焰震擊啟用 12 秒防連發",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "no_cast_while_moving",
+     "label": "移動中不放讀條技（閃電箭）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "exclude_utility_keys",
+     "label": "鍵 9 洶湧治療 不參與一般輸出（交給自動斷法與保命）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [
+    [
+     "1",
+     {
+      "dotLockSec": "@dot_lock_12"
+     }
+    ],
+    [
+     "3",
+     {
+      "noMove": "@no_cast_while_moving"
+     }
+    ]
+   ],
+   "utility_keys": [
+    "9"
+   ],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "烈焰震擊",
+    "id": 470411,
+    "unlock_level": 3,
+    "role": "dot"
+   },
+   {
+    "key": "2",
+    "name": "原始之擊",
+    "id": 73899,
+    "unlock_level": 2,
+    "role": "builder"
+   },
+   {
+    "key": "3",
+    "name": "閃電箭",
+    "id": 188196,
+    "unlock_level": 1,
+    "role": "filler"
+   },
+   {
+    "key": "9",
+    "name": "洶湧治療",
+    "id": 8004,
+    "unlock_level": 4,
+    "role": "lowhp"
+   }
+  ]
+ },
+ "mage": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：火焰衝擊好了就放，其餘用寒冰箭。鍵 7 法術反制 交給自動斷法與低血保命。",
+   "knobs": [
+    {
+     "key": "no_cast_while_moving",
+     "label": "移動中不放讀條技（寒冰箭）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "exclude_utility_keys",
+     "label": "鍵 7 法術反制 不參與一般輸出（交給自動斷法與保命）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [
+    [
+     "2",
+     {
+      "noMove": "@no_cast_while_moving"
+     }
+    ]
+   ],
+   "utility_keys": [
+    "7"
+   ],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "火焰衝擊",
+    "id": 319836,
+    "unlock_level": 2,
+    "role": "builder"
+   },
+   {
+    "key": "2",
+    "name": "寒冰箭",
+    "id": 116,
+    "unlock_level": 1,
+    "role": "filler"
+   },
+   {
+    "key": "7",
+    "name": "法術反制",
+    "id": 2139,
+    "unlock_level": 7,
+    "role": "interrupt"
+   }
+  ]
+ },
+ "warlock": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：先上腐蝕術，其餘用暗影箭。小鬼要自己先召喚。鍵 9 心志堅定 交給自動斷法與低血保命。",
+   "knobs": [
+    {
+     "key": "dot_lock_enable",
+     "label": "腐蝕術啟用 12 秒防連發",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "no_cast_while_moving",
+     "label": "移動中不放讀條技（暗影箭）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "exclude_utility_keys",
+     "label": "鍵 9 心志堅定 不參與一般輸出（交給自動斷法與保命）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [
+    [
+     "1",
+     {
+      "dotLockSec": "@dot_lock_12"
+     }
+    ],
+    [
+     "2",
+     {
+      "noMove": "@no_cast_while_moving"
+     }
+    ]
+   ],
+   "utility_keys": [
+    "9"
+   ],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "腐蝕術",
+    "id": 172,
+    "unlock_level": 2,
+    "role": "dot"
+   },
+   {
+    "key": "2",
+    "name": "暗影箭",
+    "id": 686,
+    "unlock_level": 1,
+    "role": "filler"
+   },
+   {
+    "key": "9",
+    "name": "心志堅定",
+    "id": 104773,
+    "unlock_level": 4,
+    "role": "lowhp"
+   }
+  ]
+ },
+ "monk": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：血量偏低先用斗轉星移，真氣夠打滅寂腿，其餘用虎掌。鍵 9 生氣勃勃 交給自動斷法與低血保命。",
+   "knobs": [
+    {
+     "key": "self_heal_hp",
+     "label": "血量低於多少就用斗轉星移",
+     "kind": "int",
+     "default": 55,
+     "min_val": 10,
+     "max_val": 90,
+     "unit": "%",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "exclude_utility_keys",
+     "label": "鍵 9 生氣勃勃 不參與一般輸出（交給自動斷法與保命）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [
+    [
+     "1",
+     {
+      "targetMode": "self_lowhp",
+      "selfHpBelow": "@self_heal_hp"
+     }
+    ]
+   ],
+   "utility_keys": [
+    "9"
+   ],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "斗轉星移",
+    "id": 322101,
+    "unlock_level": 8,
+    "role": "defensive"
+   },
+   {
+    "key": "2",
+    "name": "滅寂腿",
+    "id": 100784,
+    "unlock_level": 2,
+    "role": "spender"
+   },
+   {
+    "key": "3",
+    "name": "虎掌",
+    "id": 100780,
+    "unlock_level": 1,
+    "role": "builder"
+   },
+   {
+    "key": "9",
+    "name": "生氣勃勃",
+    "id": 116670,
+    "unlock_level": 4,
+    "role": "lowhp"
+   }
+  ]
+ },
+ "druid": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：維持人形打：先上月火術，其餘用憤怒。變成獵豹或熊時這些技能不能用。鍵 9 癒合 交給自動斷法與低血保命。",
+   "knobs": [
+    {
+     "key": "dot_lock_enable",
+     "label": "月火術啟用 12 秒防連發",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "no_cast_while_moving",
+     "label": "移動中不放讀條技（憤怒）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    },
+    {
+     "key": "exclude_utility_keys",
+     "label": "鍵 9 癒合 不參與一般輸出（交給自動斷法與保命）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [
+    [
+     "1",
+     {
+      "dotLockSec": "@dot_lock_12"
+     }
+    ],
+    [
+     "2",
+     {
+      "noMove": "@no_cast_while_moving"
+     }
+    ]
+   ],
+   "utility_keys": [
+    "9"
+   ],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "月火術",
+    "id": 8921,
+    "unlock_level": 2,
+    "role": "dot"
+   },
+   {
+    "key": "2",
+    "name": "憤怒",
+    "id": 5176,
+    "unlock_level": 1,
+    "role": "filler"
+   },
+   {
+    "key": "9",
+    "name": "癒合",
+    "id": 8936,
+    "unlock_level": 3,
+    "role": "lowhp"
+   }
+  ]
+ },
+ "demon_hunter": {
+  "logic": {
+   "summary": "新手期（8～9 級，還沒選專精）：魔怒夠就放混沌之擊，其餘用惡魔之咬。",
+   "knobs": [],
+   "slot_templates": [],
+   "utility_keys": [],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "混沌之擊",
+    "id": 344862,
+    "unlock_level": 1,
+    "role": "spender"
+   },
+   {
+    "key": "2",
+    "name": "惡魔之咬",
+    "id": 344859,
+    "unlock_level": 1,
+    "role": "builder"
+   }
+  ]
+ },
+ "evoker": {
+  "logic": {
+   "summary": "新手期（1～9 級，還沒選專精）：站著用生命烈焰，移動時用蒼藍打擊。",
+   "knobs": [
+    {
+     "key": "no_cast_while_moving",
+     "label": "移動中不放讀條技（生命烈焰）",
+     "kind": "bool",
+     "default": true,
+     "min_val": 0,
+     "max_val": 100,
+     "unit": "",
+     "hint": "",
+     "choices": []
+    }
+   ],
+   "slot_templates": [
+    [
+     "1",
+     {
+      "noMove": "@no_cast_while_moving"
+     }
+    ]
+   ],
+   "utility_keys": [],
+   "show_hunter_barbed": false,
+   "show_hunter_mark": false,
+   "default_combat_mode": null,
+   "heal_keys": []
+  },
+  "slots": [
+   {
+    "key": "1",
+    "name": "生命烈焰",
+    "id": 361469,
+    "unlock_level": 1,
+    "role": "filler"
+   },
+   {
+    "key": "2",
+    "name": "蒼藍打擊",
+    "id": 362969,
+    "unlock_level": 1,
+    "role": "builder"
+   }
+  ]
+ }
+}

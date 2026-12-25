@@ -67,8 +67,6 @@ def build_data():
                        'party_support_hint': s.party_support_hint, 'preset_group': s.preset_group} for s in c.specs],
         } for c in class_registry.CLASSES.values()],
         'spec_logic': {f'{c}.{s}': spec_logic(d) for (c, s), d in P.SPEC_LOGIC.items()},
-        'rogue_starter_logic': spec_logic(P.ROGUE_STARTER_LOGIC),
-        'rogue_starter_slots': [dict(x) for x in P.ROGUE_STARTER_SLOTS],
         'tactical_target_mode_labels': P.TACTICAL_TARGET_MODE_LABELS,
         'warlock_multi_cc_choices': [list(c) for c in P.WARLOCK_MULTI_CC_CHOICES],
         'warlock_seduce_macros': {k: list(v) for k, v in P._WARLOCK_SEDUCE_MACROS.items()},
