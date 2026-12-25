@@ -117,7 +117,9 @@ fun RemoteTab(now: Long) {
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text("傳攻略到板子") }
         Hint("把圖片或文字放到 S31 的螢幕，遊戲中可以翻看。在相簿或瀏覽器按「分享」選「戰術副屏（S31 攻略）」也可以。")
-        CastSection(prefs.wakerHost.isNotBlank() && PrefsStore.isValidPair(prefs.guideCode))
+        val s31Ready = prefs.wakerHost.isNotBlank() && PrefsStore.isValidPair(prefs.guideCode)
+        CastSection(s31Ready)
+        FirmwareSection(s31Ready)
 
         val ok = RemoteGate(now)
 

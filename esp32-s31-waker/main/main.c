@@ -48,7 +48,7 @@
 #include "ota.h"
 #include "soc/usb_utmi_struct.h"
 
-#if __has_include("wifi_secrets.h")
+#if __has_include("wifi_secrets.h") && !defined(SHARE_BUILD)
 #include "wifi_secrets.h"
 #else
 static const char WIFI_SSID[] = "";
@@ -73,6 +73,7 @@ static bool s_wifi_up;
 static bool s_setup_ap;
 static char s_wifi_ip[16] = "";
 static char s_ssid[33], s_pass[65];
+static bool s_wifi_builtin;          // 帳密來自編譯時的 wifi_secrets.h，還沒存進板子
 static int s_wakes_sent;
 static volatile bool s_wake_req;       // 螢幕上按了喚醒電腦
 
@@ -624,8 +625,19 @@ static bool load_wifi(void)
     if (!s_ssid[0] && WIFI_SSID[0]) {
         snprintf(s_ssid, sizeof(s_ssid), "%s", WIFI_SSID);
         snprintf(s_pass, sizeof(s_pass), "%s", WIFI_PASSWORD);
+        s_wifi_builtin = true;
     }
     return s_ssid[0] != '\0';
+}
+
+static void save_wifi(const char *ssid, const char *pass)
+{
+    nvs_handle_t h;
+    if (nvs_open(NVS_NS, NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_set_str(h, "ssid", ssid);
+    nvs_set_str(h, "pass", pass);
+    nvs_commit(h);
+    nvs_close(h);
 }
 
 // 表單送來的 a%20b+c → "a b c"
@@ -676,13 +688,7 @@ static esp_err_t page_save(httpd_req_t *req)
     url_decode(ssid);
     url_decode(pass);
     if (!ssid[0]) return httpd_resp_send_500(req);
-    nvs_handle_t h;
-    if (nvs_open(NVS_NS, NVS_READWRITE, &h) == ESP_OK) {
-        nvs_set_str(h, "ssid", ssid);
-        nvs_set_str(h, "pass", pass);
-        nvs_commit(h);
-        nvs_close(h);
-    }
+    save_wifi(ssid, pass);
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     httpd_resp_sendstr(req, "<meta charset=utf-8><body style='font-family:sans-serif;background:#111;color:#eee;padding:24px'>"
                             "<h2>已儲存</h2><p>板子正在重新開機，手機請連回家裡的 Wi-Fi。</p>");
@@ -818,7 +824,14 @@ void app_main(void)
                      s_wifi_up ? "已連" : "未連", s_wifi_ip,
                      s_eth_link ? "已連" : "未連", t, s_target_manual ? "（手動）" : "");
         }
-        if (check) check = ota_check_boot(s_wifi_up || s_setup_ap);
+        // 更新都是從 Wi-Fi 來的，連不上（包括沒有帳密、開了設定熱點）就要退回去
+        if (check) check = ota_check_boot(s_wifi_up);
+        // 編譯進來的帳密連得上，就存進板子：之後的更新檔不用再帶
+        if (s_wifi_builtin && s_wifi_up) {
+            s_wifi_builtin = false;
+            save_wifi(s_ssid, s_pass);
+            ESP_LOGI(TAG, "Wi-Fi 帳密已存進板子");
+        }
         for (int i = 0; i < 10; i++) {
             if (s_wake_req) {
                 s_wake_req = false;

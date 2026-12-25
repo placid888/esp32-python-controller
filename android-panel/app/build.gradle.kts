@@ -11,8 +11,8 @@ android {
         applicationId = "com.esp32hud.panel"
         minSdk = 26
         targetSdk = 36
-        versionCode = 35
-        versionName = "5.1"
+        versionCode = 36
+        versionName = "5.2"
     }
     buildTypes {
         release {
