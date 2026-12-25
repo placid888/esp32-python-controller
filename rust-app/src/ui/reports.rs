@@ -156,10 +156,11 @@ impl ControllerApp {
                 }
                 let can_send =
                     self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
-                if ui
+                // S31 沒有這種結算畫面
+                if !self.board_s31 && ui
                     .add_enabled(
                         can_send && rep.error.is_none(),
-                        egui::Button::new("📺 推播結算至 ESP32 LCD")
+                        egui::Button::new("顯示到 S3 小螢幕")
                             .fill(Palette::BG_BTN)
                             .corner_radius(CornerRadius::same(6)),
                     )
@@ -168,7 +169,9 @@ impl ControllerApp {
                     want_push_lcd = true;
                 }
             }
-            ui.checkbox(&mut self.auto_push_summary_lcd, "戰後自動推播 LCD");
+            if !self.board_s31 {
+                ui.checkbox(&mut self.auto_push_summary_lcd, "戰後自動顯示到 S3 小螢幕");
+            }
             if want_push_lcd {
                 if let Some(rep) = self.current_report.clone() {
                     self.push_report_to_lcd(&rep);
@@ -201,14 +204,13 @@ impl ControllerApp {
                     self.load_wow_combatlog();
                 }
                 let can_send = self.cyd_client.is_open()
-                    || self.transport.is_open()
-                    || self.transport.output_mode() == OutputMode::DryRun;
+                    || !self.board_s31 && (self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun);
                 let mut push_cl = false;
                 if let Some(cl) = &self.wow_combatlog_report {
                     if ui
                         .add_enabled(
                             can_send && cl.error.is_none(),
-                            egui::Button::new("📺 推播真實 DPS 至螢幕 (LCD / CYD)")
+                            egui::Button::new("顯示真實 DPS 到小螢幕")
                                 .fill(Palette::BG_BTN)
                                 .corner_radius(CornerRadius::same(6)),
                         )

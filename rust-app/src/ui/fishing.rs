@@ -10,7 +10,7 @@ impl ControllerApp {
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("🔊 Windows 釣魚音訊輸出切換（ESP32 UAC 喇叭）")
+                    RichText::new("Windows 喇叭切換（釣魚要把聲音送到板子）")
                         .size(14.0)
                         .strong()
                         .color(Palette::FG),
@@ -50,7 +50,7 @@ impl ControllerApp {
                 if ui
                     .add_enabled(
                         esp_dev.is_some(),
-                        egui::Button::new("🔊 一鍵切至 ESP32 釣魚喇叭")
+                        egui::Button::new("切到板子的喇叭")
                             .fill(Palette::ACCENT)
                             .corner_radius(CornerRadius::same(6)),
                     )
@@ -61,7 +61,7 @@ impl ControllerApp {
                 if ui
                     .add_enabled(
                         self.audio_prev_default_id.is_some(),
-                        egui::Button::new("↩ 還原原本喇叭")
+                        egui::Button::new("切回原本喇叭")
                             .fill(Palette::BG_BTN)
                             .corner_radius(CornerRadius::same(6)),
                     )
@@ -78,7 +78,7 @@ impl ControllerApp {
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("ESP32-S3 UAC 音訊釣魚監控與遠端控制")
+                    RichText::new(format!("{} 聲音釣魚監控與遠端控制", self.board_name()))
                         .size(14.0)
                         .strong()
                         .color(Palette::FG),
@@ -365,7 +365,7 @@ impl ControllerApp {
             ui.horizontal_wrapped(|ui| {
                 ui.checkbox(
                     &mut self.fishing_cfg.boot_auto_audio,
-                    "按 ESP32 BOOT 鍵開釣時自動切至釣魚喇叭、收竿自動還原",
+                    "開始釣魚時自動切到板子的喇叭，停止後切回原本的",
                 );
                 ui.checkbox(
                     &mut self.fishing_cfg.sync_game_sound,

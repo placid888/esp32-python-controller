@@ -19,6 +19,14 @@ pub struct ClassLogicState {
     view_key: String,
     version: String,
     level: i64,
+    /// `level` 是哪個設定檔的
+    level_of: String,
+    /// 這次開啟後各角色確定過的等級（從遊戲讀到或自己選的）
+    levels: std::collections::HashMap<String, i64>,
+    /// 上次從遊戲讀到的（角色, 等級）；沒變就不動，才能自己選別的等級看看
+    game_level: Option<(String, i64)>,
+    /// 該重新套用循環的原因
+    need: Option<String>,
     defn: Option<class_logic::SpecLogic>,
     knobs: Item,
     summary: String,
@@ -53,10 +61,38 @@ impl ControllerApp {
     pub(crate) fn cl_set_level(&mut self, level: i64) {
         self.cl_refresh(false);
         self.cl.level = level.max(1);
+        self.cl_remember_level();
         if let Some(dir) = self.cl_python_dir() {
             let _ = class_logic::save_guide_state(&dir, &self.cl.version, self.cl.level);
         }
         self.cl_refresh(true);
+    }
+
+    fn cl_remember_level(&mut self) {
+        self.cl.level_of = self.selected_profile.clone();
+        self.cl.levels.insert(self.selected_profile.clone(), self.cl.level);
+    }
+
+    /// 從遊戲讀到目前這個角色：等級不同就跟著改，該重新套用時提醒一次
+    pub(crate) fn cl_follow_game(&mut self, snap: &crate::combat_settings::CharacterSnapshot, force: bool) {
+        if snap.player_name != self.selected_profile || self.active_profile_summary().is_none_or(|s| s.selected_class != snap.class_id) {
+            return;
+        }
+        let lv = snap.logic_level();
+        let seen = self.cl.game_level.replace((snap.player_name.clone(), lv));
+        if !force && seen == self.cl.game_level {
+            return;
+        }
+        self.cl_refresh(false);
+        let changed = self.cl.level != lv;
+        let before = self.cl.need.take();
+        self.cl_set_level(lv);
+        if changed {
+            self.push_log(format!("[職業循環] 遊戲裡的「{}」是 {} 級，技能頁已跟著改。", snap.player_name, snap.level));
+        }
+        if let Some(n) = self.cl.need.clone().filter(|n| before.as_ref() != Some(n)) {
+            self.push_log(format!("[職業循環] {n}，請重新套用職業循環。"));
+        }
     }
 
     pub(crate) fn cl_level(&self) -> i64 {
@@ -91,16 +127,27 @@ impl ControllerApp {
     }
 
     /// 職業／專精／等級改變時重算；`force` 用於套用後重新讀取已存參數
-    fn cl_refresh(&mut self, force: bool) {
+    pub(crate) fn cl_refresh(&mut self, force: bool) {
         let Some(sum) = self.active_profile_summary() else { return };
         if self.cl.ctx.is_none() {
             let dir = self.cl_python_dir();
             let (ver, lv) = dir.as_deref().map(class_logic::load_guide_state).unwrap_or(("retail".into(), 20));
             self.cl.version = ver;
-            // 開啟時優先用遊戲存檔裡同名角色的等級（/reload 後更新），沒有才用上次記的
-            let saved = crate::combat_settings::load_character_levels().get(&self.selected_profile).copied();
-            self.cl.level = saved.filter(|v| *v > 0).unwrap_or(lv);
+            self.cl.level = lv;
             self.cl.ctx = Some(class_logic::Ctx::load(dir.as_deref()));
+        }
+        // 等級跟著角色走：這次確定過的 → 遊戲存檔裡同名角色（/reload 後更新）→ 上次套用時的。
+        // 都沒有才沿用畫面上的，不然換到新手角色會拿別人的高等級去套
+        if self.cl.level_of != self.selected_profile {
+            let name = self.selected_profile.clone();
+            let found = self.cl.levels.get(&name).copied().or_else(|| {
+                let saved = crate::combat_settings::load_character_levels().get(&name).copied().filter(|v| *v > 0);
+                saved.or_else(|| class_logic::applied_level(&self.cl_profile_json(), &sum.selected_class))
+            });
+            if let Some(lv) = found {
+                self.cl.level = lv;
+            }
+            self.cl.level_of = name;
         }
         let (cid, sid, lv) = (sum.selected_class.clone(), sum.selected_spec.clone(), self.cl.level);
         let starter = class_logic::is_rogue_starter(&cid, lv);
@@ -110,7 +157,7 @@ impl ControllerApp {
             return;
         }
         let reload_knobs = force || knob_key != self.cl.knob_key;
-        let profile = if reload_knobs { self.cl_profile_json() } else { Value::Null };
+        let profile = self.cl_profile_json();
         let st = &mut self.cl;
         let Some(ctx) = st.ctx.as_ref() else { return };
         let defn = class_logic::get_spec_logic(ctx, &cid, &sid, lv);
@@ -121,6 +168,7 @@ impl ControllerApp {
         };
         st.summary = class_logic::summary_text(ctx, &cid, &sid, lv, &st.version);
         st.plan = class_logic::zone_plan(ctx, &cid, &sid, lv, &st.version, Some(&st.knobs));
+        st.need = class_logic::needs_apply(&profile, &cid, lv, &st.plan);
         st.defn = Some(defn);
         st.knob_key = knob_key;
         st.view_key = view_key;
@@ -135,11 +183,24 @@ impl ControllerApp {
         }
     }
 
-    fn cl_apply(&mut self) {
+    pub(crate) fn cl_need(&self) -> Option<&str> {
+        self.cl.need.as_deref()
+    }
+
+    pub(crate) fn cl_status(&self) -> &str {
+        &self.cl.status
+    }
+
+    pub(crate) fn cl_apply(&mut self) {
         if self.vision.is_running() {
             self.cl.status = "請先停止視覺監控，再套用職業循環與 /eab 色塊同步。".into();
             return;
         }
+        // 套用前先看遊戲裡現在是幾級、有沒有專精
+        if let Some(snap) = self.read_live_character() {
+            self.cl_follow_game(&snap, true);
+        }
+        self.cl_refresh(false);
         let (Some(sum), Some(cfg), Some(dir)) =
             (self.active_profile_summary(), self.loaded_config.source_path.clone(), self.cl_python_dir())
         else {
@@ -292,6 +353,9 @@ impl ControllerApp {
                 }
             });
             ui.add_space(4.0);
+            if let Some(n) = &self.cl.need {
+                ui.label(RichText::new(format!("要重新套用：{n}")).size(12.5).strong().color(Palette::GOLD));
+            }
             ui.label(RichText::new(&self.cl.summary).size(12.0).color(Palette::FG));
             ui.add_space(6.0);
 
@@ -437,7 +501,7 @@ impl ControllerApp {
         if grab_level {
             match self.read_game_character() {
                 Some(snap) if snap.class_id == cid => {
-                    self.cl_set_level(snap.level);
+                    self.cl_set_level(snap.logic_level());
                     self.cl.status = format!("已從遊戲讀到【{}】Lv.{}（來源：{}）", snap.player_name, snap.level,
                         if snap.source == "live_strip" { "即時身分色條" } else { "SavedVariables，需 /reload 才會更新" });
                     return;
@@ -454,6 +518,7 @@ impl ControllerApp {
             }
         }
         if view_changed {
+            self.cl_remember_level();
             if let Some(dir) = self.cl_python_dir() {
                 if let Err(e) = class_logic::save_guide_state(&dir, &self.cl.version, self.cl.level) {
                     self.push_log(format!("[職業循環] {e}"));

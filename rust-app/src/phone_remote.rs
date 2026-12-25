@@ -607,10 +607,12 @@ impl ControllerApp {
         }
         self.auto_udp_done = true;
         if self.auto_udp
-            && self.transport.output_mode() == OutputMode::Normal
+            && crate::ui_snapshot::snapshot_dir().is_none()
             && !self.transport.is_open()
             && !self.udp_host.trim().is_empty()
         {
+            // 主控台一律從模擬模式開始；勾了自動連線就是要實機輸出。只連線，不會開始送按鍵
+            let _ = self.transport.set_output_mode(OutputMode::Normal);
             self.push_log("[自動連線] 依設定於啟動時初始化 ESP32 UDP。");
             self.connect_udp();
         }
@@ -625,10 +627,16 @@ impl ControllerApp {
         self.fishing_hint = format!("已偵測到 {} 個啟用中的播放裝置。", self.audio_devices.len());
     }
 
-    /// 把 Windows 預設播放裝置切到 ESP32 釣魚喇叭（記住原本的裝置以便還原）
+    /// 把 Windows 預設播放裝置切到目前這塊板子的喇叭（記住原本的裝置以便還原）
     pub(crate) fn audio_switch_to_esp(&mut self) {
-        let Some(target) = find_esp32_speaker(&self.audio_devices, self.board_s31).cloned() else {
+        self.audio_switch(self.board_s31);
+    }
+
+    pub(crate) fn audio_switch(&mut self, s31: bool) {
+        self.audio_devices = list_active_playback_devices();
+        let Some(target) = find_esp32_speaker(&self.audio_devices, s31).cloned() else {
             self.fishing_hint = "⚠ 沒找到這塊板子的喇叭，請確認 USB 有接上，再重新整理裝置。".to_owned();
+            self.push_log(format!("[音訊錯誤] {}", self.fishing_hint));
             return;
         };
         if self.audio_prev_default_id.is_none() {
@@ -654,6 +662,7 @@ impl ControllerApp {
 
     /// 還原切到釣魚喇叭之前的預設播放裝置
     pub(crate) fn audio_restore(&mut self) {
+        self.audio_devices = list_active_playback_devices();
         let cur = get_default_playback_id().or_else(|| self.audio_current_default_id.clone());
         let Some(prev_id) = crate::audio_switcher::restore_target(
             &self.audio_devices,

@@ -12,6 +12,53 @@ pub(crate) struct QuestFind {
     loading: bool,
 }
 
+/// 設定頁的分頁
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub(crate) enum SettingsTab {
+    #[default]
+    Board,
+    S3Screen,
+    Quest,
+    SideScreen,
+    Phones,
+    Combat,
+    Backup,
+}
+
+impl SettingsTab {
+    /// 選 S31 時不出現 S3 專用的分頁
+    pub(crate) fn list(s31: bool) -> &'static [Self] {
+        use SettingsTab::*;
+        if s31 {
+            &[Board, Quest, SideScreen, Phones, Combat, Backup]
+        } else {
+            &[Board, S3Screen, Quest, SideScreen, Phones, Combat, Backup]
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Board => "板子與連線",
+            Self::S3Screen => "S3 小螢幕",
+            Self::Quest => "任務攻略",
+            Self::SideScreen => "S31 副屏",
+            Self::Phones => "手機與小螢幕",
+            Self::Combat => "戰鬥參數",
+            Self::Backup => "備份",
+        }
+    }
+}
+
+/// 撐滿寬度的卡片，加上標題
+fn section(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) {
+    card_frame().show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.label(RichText::new(title).size(15.0).strong().color(Palette::FG));
+        ui.add_space(8.0);
+        add(ui);
+    });
+}
+
 impl ControllerApp {
     pub(crate) fn render_profile_admin(&mut self, ui: &mut egui::Ui) {
         let current = self.selected_profile.clone();
@@ -34,7 +81,7 @@ impl ControllerApp {
                     self.profile_name_input.clear();
                 }
             }
-            if ui.button("✏ 改名目前 Profile").clicked() {
+            if ui.button("改名目前 Profile").clicked() {
                 let old = current.clone();
                 if self.run_profile_admin(|root| profile_admin::rename_profile(root, &old, &name)) {
                     self.profile_name_input.clear();
@@ -43,7 +90,7 @@ impl ControllerApp {
             let del_label = if self.profile_delete_armed {
                 RichText::new(format!("確定刪除「{}」？再按一次", current)).color(Palette::GOLD)
             } else {
-                RichText::new("🗑 刪除目前 Profile")
+                RichText::new("刪除目前 Profile")
             };
             if ui.button(del_label).clicked() {
                 if self.profile_delete_armed {
@@ -123,9 +170,7 @@ impl ControllerApp {
 
     /// 卡片：任務攻略
     fn render_quest_guide(&mut self, ui: &mut egui::Ui) {
-        card_frame().show(ui, |ui| {
-            ui.label(RichText::new("任務攻略（S31）").size(14.0).strong().color(Palette::FG));
-            ui.add_space(6.0);
+        section(ui, "任務攻略（顯示在 S31）", |ui| {
             if ui
                 .checkbox(&mut self.quest_guide_on, "在遊戲裡點任務，S31 就顯示攻略：要做什麼、去哪裡、怎麼做")
                 .on_hover_text("點追蹤列、任務日誌或地圖上的任務都可以，做到一半進度會自己更新。也可以在 S31 主頁按「任務清單」直接挑。要同步最新版插件並重開魔獸")
@@ -195,7 +240,7 @@ impl ControllerApp {
                                 self.quest_guide.show_again(*id);
                             }
                             if ui.button("網頁攻略").on_hover_text("用瀏覽器開這個任務的 Wowhead 中文頁，看玩家留言").clicked() {
-                                let _ = std::process::Command::new("explorer.exe").arg(crate::quest_guide::web_url(*id)).spawn();
+                                self.open_web_page(&crate::quest_guide::web_url(*id));
                             }
                             ui.label(title);
                             ui.end_row();
@@ -243,14 +288,15 @@ impl ControllerApp {
             n => format!("找到 {n} 個"),
         };
         ui.label(RichText::new(note).size(12.0).color(Palette::FG_MUTED));
-        egui::ScrollArea::vertical().id_salt("quest_find").max_height(220.0).min_scrolled_height(220.0).show(ui, |ui| {
+        let mut open = None;
+        egui::ScrollArea::vertical().id_salt("quest_find").max_height(300.0).min_scrolled_height(300.0).show(ui, |ui| {
             egui::Grid::new("quest_find_grid").num_columns(4).striped(true).show(ui, |ui| {
                 for e in &f.hits {
                     if ui.button("顯示").on_hover_text("顯示到 S31").clicked() {
                         self.quest_guide.show_again(e.id);
                     }
                     if ui.button("網頁攻略").on_hover_text("用瀏覽器開這個任務的 Wowhead 中文頁，看玩家留言").clicked() {
-                        let _ = std::process::Command::new("explorer.exe").arg(crate::quest_guide::web_url(e.id)).spawn();
+                        open = Some(e.id);
                     }
                     ui.label(&e.title);
                     ui.label(RichText::new(&e.zone).size(12.0).color(Palette::FG_MUTED));
@@ -258,37 +304,136 @@ impl ControllerApp {
                 }
             });
         });
+        if let Some(id) = open {
+            self.open_web_page(&crate::quest_guide::web_url(id));
+        }
     }
 
     pub(crate) fn render_settings(&mut self, ui: &mut egui::Ui) {
-        let can_send = self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun;
+        let tabs = SettingsTab::list(self.board_s31);
+        if !tabs.contains(&self.settings_tab) {
+            self.settings_tab = SettingsTab::Board;
+        }
+        ui.horizontal_wrapped(|ui| {
+            for tab in tabs {
+                let on = self.settings_tab == *tab;
+                let btn = egui::Button::new(RichText::new(tab.label()).size(13.0).strong().color(if on { Palette::FG } else { Palette::FG_MUTED }))
+                    .fill(if on { Palette::ACCENT_TINT } else { Color32::TRANSPARENT })
+                    .stroke(Stroke::new(1.0_f32, if on { Palette::ACCENT } else { Palette::BORDER }))
+                    .corner_radius(CornerRadius::same(6))
+                    .min_size(Vec2::new(0.0, 34.0));
+                if ui.add(btn).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                    self.settings_tab = *tab;
+                }
+            }
+        });
+        ui.add_space(12.0);
+        match self.settings_tab {
+            SettingsTab::Board => self.render_board(ui),
+            SettingsTab::S3Screen => self.render_s3_screen(ui),
+            SettingsTab::Quest => self.render_quest_guide(ui),
+            SettingsTab::SideScreen => self.render_side_screen(ui),
+            SettingsTab::Phones => self.render_phones(ui),
+            SettingsTab::Combat => self.render_combat_params(ui),
+            SettingsTab::Backup => self.render_backup(ui),
+        }
+    }
 
-        // 卡片：按鍵與釣魚用哪塊板
-        card_frame().show(ui, |ui| {
-            ui.label(RichText::new("按鍵、釣魚、手把用哪塊板").size(14.0).strong().color(Palette::FG));
+    fn can_send(&self) -> bool {
+        self.transport.is_open() || self.transport.output_mode() == OutputMode::DryRun
+    }
+
+    /// 剛做完的動作結果
+    fn hardware_note(&self, ui: &mut egui::Ui) {
+        if !self.hardware_hint.is_empty() {
             ui.add_space(6.0);
+            ui.label(RichText::new(&self.hardware_hint).size(12.0).color(Palette::CYAN));
+        }
+    }
+
+    /// 分頁：選板子、連線，以及現在通不通
+    fn render_board(&mut self, ui: &mut egui::Ui) {
+        section(ui, "用哪塊板子", |ui| {
             let open = self.transport.is_open();
             let mut s31 = self.board_s31;
             ui.add_enabled_ui(!open, |ui| {
                 ui.horizontal(|ui| {
-                    ui.selectable_value(&mut s31, false, "主按鍵器（S3）").on_hover_text("IP 照設定檔");
                     ui.selectable_value(&mut s31, true, "S31 七吋板").on_hover_text("自動在區網找，並記住它的 IP");
+                    ui.selectable_value(&mut s31, false, "S3 小板").on_hover_text("IP 照設定檔");
                 });
             });
             if s31 != self.board_s31 {
                 self.choose_board(s31);
             }
-            let state = if open {
-                "連線中不能換，請先中斷連線".to_owned()
-            } else if self.lan_discoverer.scanning {
-                "正在找板子…".to_owned()
-            } else if self.udp_host.trim().is_empty() {
-                "還沒找到板子，請確認它有電、已連上 Wi-Fi".to_owned()
-            } else {
-                format!("目前位址 {}", self.udp_host)
-            };
-            ui.label(RichText::new(state).size(12.0).color(Palette::FG_MUTED));
+            ui.label(
+                RichText::new(if open { "要換板子，請先按「中斷連線」" } else { "按鍵、釣魚和手把都由這塊板子送出，另一塊的設定會收起來" })
+                    .size(12.0)
+                    .color(Palette::FG_MUTED),
+            );
+        });
+        ui.add_space(10.0);
+
+        section(ui, "連線狀態", |ui| {
+            let dry = self.transport.output_mode() == OutputMode::DryRun;
+            let open = self.transport.is_open();
+            egui::Grid::new("board_state").num_columns(3).spacing([14.0, 10.0]).show(ui, |ui| {
+                let row = |ui: &mut egui::Ui, name: &str, text: String, color: Color32| {
+                    ui.label(RichText::new(name).color(Palette::FG_MUTED));
+                    ui.label(RichText::new(text).color(color));
+                };
+                if self.board_s31 {
+                    let s = self.s31_probe.state();
+                    let (text, col) = if s.alive() {
+                        (format!("● 有回應　{}　韌體 {}", self.s31_host, s.fw), Palette::GREEN)
+                    } else if self.s31_host.is_empty() {
+                        ("○ 還沒找到，請確認它有電、已連上 Wi-Fi".to_owned(), Palette::GOLD)
+                    } else {
+                        (format!("○ 沒有回應　{}", self.s31_host), Palette::GOLD)
+                    };
+                    row(ui, "S31", text, col);
+                    if ui.add_enabled(!self.lan_discoverer.scanning, egui::Button::new(if self.lan_discoverer.scanning { "正在找…" } else { "重新找" })).clicked() {
+                        self.scan_boards();
+                    }
+                    ui.end_row();
+                    if s.alive() {
+                        let (text, col) = if s.usb { ("● 已接上電腦", Palette::GREEN) } else { ("○ 沒接上，不能送按鍵", Palette::GOLD) };
+                        row(ui, "USB", text.to_owned(), col);
+                        ui.end_row();
+                        let text = if s.game { "遊戲模式，可以送按鍵" } else { "副屏模式，不會送按鍵" };
+                        row(ui, "模式", text.to_owned(), Palette::FG);
+                        ui.end_row();
+                    }
+                }
+                let (text, col) = match self.conn_state {
+                    _ if dry => ("○ 模擬模式，不會真的送按鍵".to_owned(), Palette::GOLD),
+                    ConnState::Idle => ("○ 還沒連線".to_owned(), Palette::FG_MUTED),
+                    ConnState::Waiting => (format!("○ 等待 {} 回覆", self.connected_host), Palette::GOLD),
+                    ConnState::Connected => (format!("● 已連線　{}", self.connected_host), Palette::GREEN),
+                };
+                row(ui, "按鍵連線", text, col);
+                if dry && !open {
+                    if ui.button("改成實機輸出").clicked() {
+                        match self.transport.set_output_mode(OutputMode::Normal) {
+                            Ok(()) => self.push_log("已切換為 UDP 實機輸出模式。"),
+                            Err(e) => self.push_log(format!("[模式切換失敗] {e}")),
+                        }
+                    }
+                } else if open {
+                    if ui.button("中斷連線").on_hover_text("會先停止戰鬥循環並放開所有按鍵").clicked() {
+                        self.stop_all();
+                    }
+                } else {
+                    let btn = egui::Button::new(RichText::new("連線").strong().color(Color32::WHITE)).fill(Palette::ACCENT);
+                    if ui.add_enabled(!self.udp_host.trim().is_empty(), btn).on_hover_text("和戰鬥主控台的「初始化 UDP」一樣").clicked() {
+                        self.connect_udp();
+                    }
+                }
+                ui.end_row();
+            });
+            ui.add_space(8.0);
             if self.board_s31 {
+                ui.label(RichText::new("任務攻略、副屏畫面不用按連線；要送按鍵（戰鬥、釣魚設定、手把）才要。").size(12.0).color(Palette::FG_MUTED));
+                ui.add_space(4.0);
                 if ui
                     .checkbox(&mut self.s31_auto_mode, "魔獸開著時自動切到遊戲模式，關掉切回副屏")
                     .on_hover_text("S31 只有在遊戲模式才會送按鍵，這時副屏會暫停。只在魔獸開或關的那一刻切換，之後在 S31 上手動切不會被改回來")
@@ -297,123 +442,75 @@ impl ControllerApp {
                     self.wow_watch.reset();
                     self.save_ui_prefs();
                 }
+            } else {
+                self.render_s3_address(ui);
             }
+            if ui.checkbox(&mut self.auto_udp, "打開主控台時自動連線").on_hover_text("直接用實機輸出連上，不用每次改模式、按連線；不會自己開始戰鬥循環").changed() {
+                self.save_ui_prefs();
+            }
+            self.hardware_note(ui);
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
         });
-        ui.add_space(10.0);
+    }
 
-        self.render_quest_guide(ui);
-        ui.add_space(10.0);
-
-        // 卡片：S31 電腦副屏
-        card_frame().show(ui, |ui| {
-            ui.label(
-                RichText::new("S31 電腦副屏（7 吋 1024×600）")
-                    .size(14.0)
-                    .strong()
-                    .color(Palette::FG),
-            );
-            ui.add_space(6.0);
-            let mut on = self.side_screen.is_some();
-            if ui
-                .checkbox(&mut on, "把電腦畫面送到 S31")
-                .on_hover_text("有 1024×600 的延伸螢幕就送那一個，沒有就鏡像主螢幕；電腦 5 分鐘沒人操作，S31 會照常進螢幕保護")
-                .changed()
-            {
-                self.side_screen = on.then(|| crate::side_screen::SideScreen::start(self.side_screen_fast, self.side_screen_high, self.side_screen_touch, self.side_screen_sound.then_some(self.side_screen_volume), self.side_screen_link));
-                self.save_ui_prefs();
+    /// S3 的位址與 Wi-Fi
+    fn render_s3_address(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal_wrapped(|ui| {
+            ui.label("S3 的 IP：");
+            ui.add_enabled(!self.transport.is_open(), egui::TextEdit::singleline(&mut self.udp_host).hint_text("S3 小螢幕上有顯示").desired_width(130.0));
+            if ui.add_enabled(!self.lan_discoverer.scanning, egui::Button::new(if self.lan_discoverer.scanning { "正在找…" } else { "在區網找" })).clicked() {
+                self.scan_boards();
             }
-            let before = self.side_screen_link;
-            ui.horizontal(|ui| {
-                use crate::side_screen::LinkPref;
-                ui.label(RichText::new("傳輸").size(12.0).color(Palette::FG_MUTED));
-                ui.selectable_value(&mut self.side_screen_link, LinkPref::Auto, "自動")
-                    .on_hover_text("有接 USB 就用 USB，沒有才用 Wi-Fi；中途插上或拔掉會自己換");
-                ui.selectable_value(&mut self.side_screen_link, LinkPref::Usb, "USB")
-                    .on_hover_text("只用 USB，線要接 S31 的 High-Speed 孔");
-                ui.selectable_value(&mut self.side_screen_link, LinkPref::Wifi, "Wi-Fi")
-                    .on_hover_text("只用 Wi-Fi，就算接了 USB 也不用");
-            });
-            if self.side_screen_link != before {
-                if let Some(s) = &self.side_screen {
-                    s.set_link(self.side_screen_link);
-                }
-                self.save_ui_prefs();
-            }
-            let before = self.side_screen_fast;
-            ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.side_screen_fast, false, "畫質優先")
-                    .on_hover_text("漸層和照片比較細緻，畫面一直在動時較慢；適合網頁、文字、看數據");
-                ui.selectable_value(&mut self.side_screen_fast, true, "速度優先")
-                    .on_hover_text("動作比較順，但漸層會有色帶；適合看影片");
-            });
-            if self.side_screen_fast != before {
-                if let Some(s) = &self.side_screen {
-                    s.set_fast(self.side_screen_fast);
-                }
-                self.save_ui_prefs();
-            }
-            if ui
-                .add_enabled(!self.side_screen_fast, egui::Checkbox::new(&mut self.side_screen_high, "USB 高畫質（彩色小字更清楚）"))
-                .on_hover_text("只在走 USB 時作用，速度幾乎不變；走 Wi-Fi 會自動用一般畫質，免得變慢")
-                .on_disabled_hover_text("要選「畫質優先」才能用")
-                .changed()
-            {
-                if let Some(s) = &self.side_screen {
-                    s.set_high(self.side_screen_high);
-                }
-                self.save_ui_prefs();
-            }
-            if ui
-                .checkbox(&mut self.side_screen_touch, "點 S31 螢幕操作電腦")
-                .on_hover_text("手指點一下等於點滑鼠，滑動可以捲頁，長按等於右鍵；螢幕保護時第一下只會喚醒")
-                .changed()
-            {
-                if let Some(s) = &self.side_screen {
-                    s.set_touch(self.side_screen_touch);
-                }
-                self.save_ui_prefs();
-            }
-            let (mut changed, mut save) = (false, false);
-            ui.horizontal(|ui| {
-                let on = ui
-                    .checkbox(&mut self.side_screen_sound, "電腦聲音從 S31 喇叭播出")
-                    .on_hover_text("電腦靜音時 S31 還是會有聲音；電腦沒靜音就兩邊一起響。要先接上喇叭，單聲道");
-                let vol = ui.add_enabled(
-                    self.side_screen_sound,
-                    egui::Slider::new(&mut self.side_screen_volume, 5..=100).text("音量"),
-                );
-                changed = on.changed() || vol.changed();
-                save = on.changed() || vol.drag_stopped() || (vol.changed() && !vol.dragged());
-            });
-            if changed {
-                if let Some(s) = &self.side_screen {
-                    s.set_sound(self.side_screen_sound.then_some(self.side_screen_volume));
-                }
-            }
-            if save {
-                self.save_ui_prefs();
-            }
-            if let Some(s) = &self.side_screen {
-                let st = s.status();
-                let (mark, col) = if st.connected { ("●", Palette::GREEN) } else { ("○", Palette::GOLD) };
-                ui.label(RichText::new(format!("{mark} {}", st.text)).size(12.0).color(col));
-                ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
-            }
+            ui.label(RichText::new(&self.lan_discoverer.status).size(12.0).color(Palette::FG_MUTED));
         });
+        let mut pick = None;
+        for dev in self.lan_discoverer.devices.iter().filter(|d| d.firmware != crate::board::S31_FIRMWARE) {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("● {}:{} — {}", dev.ip, dev.port, dev.summary)).color(Palette::GREEN));
+                if ui.add_enabled(!self.transport.is_open(), egui::Button::new("用這個")).clicked() {
+                    pick = Some((dev.ip.clone(), dev.port));
+                }
+            });
+        }
+        if let Some((ip, port)) = pick {
+            self.hardware_hint = format!("已套用 {ip}:{port}");
+            self.udp_host = ip;
+            self.udp_port_str = port.to_string();
+        }
+        let can_send = self.can_send();
+        egui::CollapsingHeader::new("換 S3 的 Wi-Fi").default_open(crate::ui_snapshot::expand_all()).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label("Wi-Fi 名稱：");
+                    ui.add(egui::TextEdit::singleline(&mut self.wifi_ssid).desired_width(150.0));
+                    ui.label("密碼：");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.wifi_password)
+                            .password(true)
+                            .desired_width(150.0),
+                    );
+                    if ui.add_enabled(can_send, egui::Button::new("寫入 S3")).clicked() {
+                        match cmd_wifi_set(&self.wifi_ssid, &self.wifi_password) {
+                            Ok(cmd) => match self.transport.send_command(&cmd, "Hardware.wifi_set") {
+                                Ok(_) => {
+                                    self.wifi_password.clear();
+                                    self.hardware_hint =
+                                        "已排入 Wi-Fi 設定（密碼已從記憶體清除且未記錄於日誌）。".to_owned();
+                                }
+                                Err(e) => self.hardware_hint = format!("送出失敗：{}", e),
+                            },
+                            Err(e) => self.hardware_hint = format!("格式錯誤：{}", e),
+                        }
+                    }
+                });
+        });
+    }
 
-        ui.add_space(10.0);
-
-        // 卡片 0（Phase 9 + 完整 LCD 自訂樣式／戰鬥資訊／電源管理）：ESP32 LCD
-        card_frame().show(ui, |ui| {
-            ui.label(
-                RichText::new("🖥 ESP32 LCD 中文身分、自訂樣式、戰鬥資訊與電源管理（240×135 ST7789）")
-                    .size(14.0)
-                    .strong()
-                    .color(Palette::FG),
-            );
-            ui.add_space(6.0);
+    /// 分頁：S3 板子上的 240×135 小螢幕（只有選 S3 時才有）
+    fn render_s3_screen(&mut self, ui: &mut egui::Ui) {
+        let can_send = self.can_send();
+        section(ui, "小螢幕樣式", |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("快速套用預設主題：").size(12.0).color(Palette::FG_MUTED));
+                ui.label(RichText::new("主題：").size(12.0).color(Palette::FG_MUTED));
                 for (idx, preset) in LCD_THEME_PRESETS.iter().enumerate() {
                     let selected = self.lcd_theme_idx == idx;
                     if pill_choice(ui, selected, preset.label).clicked() {
@@ -437,7 +534,7 @@ impl ControllerApp {
                 if ui
                     .add_enabled(
                         can_send,
-                        egui::Button::new("推送目前樣式至 ESP32")
+                        egui::Button::new("套用到 S3")
                             .fill(Palette::ACCENT)
                             .corner_radius(CornerRadius::same(6)),
                     )
@@ -448,7 +545,7 @@ impl ControllerApp {
                 if ui
                     .add_enabled(
                         can_send,
-                        egui::Button::new("同步目前角色中文至 LCD")
+                        egui::Button::new("重送角色名稱")
                             .corner_radius(CornerRadius::same(6)),
                     )
                     .clicked()
@@ -457,7 +554,7 @@ impl ControllerApp {
                 }
             });
             ui.label(
-                RichText::new("提示：啟動戰鬥循環時會自動同步目前 LCD 樣式；若插件身分色條驗證通過或不符，也會自動同步中文點陣至 LCD。")
+                RichText::new("啟動戰鬥循環時會自動套用樣式和角色名稱。")
                     .size(11.5)
                     .color(Palette::FG_MUTED),
             );
@@ -465,10 +562,10 @@ impl ControllerApp {
 
             // 自訂 LCD 樣式、配色、圖示與 6 項螢幕顯示開關
             egui::CollapsingHeader::new(
-                RichText::new("🎨 自訂 LCD 樣式、配色、圖示與顯示開關（即時預覽）")
+                RichText::new("自訂文字、配色與顯示項目")
                     .size(12.5)
                     .strong()
-                    .color(Palette::GOLD),
+                    .color(Palette::FG),
             )
             .default_open(false)
             .show(ui, |ui| {
@@ -554,7 +651,7 @@ impl ControllerApp {
                 ui.horizontal_wrapped(|ui| {
                     if ui
                         .add(
-                            egui::Button::new("💾 儲存樣式並推送至 ESP32")
+                            egui::Button::new("儲存並套用到 S3")
                                 .fill(Palette::ACCENT)
                                 .corner_radius(CornerRadius::same(6)),
                         )
@@ -567,185 +664,10 @@ impl ControllerApp {
                     }
                 });
             });
-
-            ui.add_space(6.0);
-            ui.separator();
-            ui.add_space(6.0);
-            ui.label(
-                RichText::new("🔋 LCD 螢幕保護與自動休眠（lcd_power）")
-                    .size(13.0)
-                    .strong()
-                    .color(Palette::GREEN),
-            );
-            ui.add_space(4.0);
-            ui.horizontal_wrapped(|ui| {
-                ui.checkbox(&mut self.lcd_power_draft.screensaver_enabled, "啟用螢幕保護");
-                ui.label(RichText::new("閒置：").size(12.0).color(Palette::FG_MUTED));
-                ui.add(
-                    egui::DragValue::new(&mut self.lcd_power_draft.screensaver_seconds)
-                        .range(5..=86400)
-                        .suffix(" 秒"),
-                );
-                ui.separator();
-                ui.checkbox(&mut self.lcd_power_draft.sleep_enabled, "啟用自動休眠（關背光）");
-                ui.label(RichText::new("閒置：").size(12.0).color(Palette::FG_MUTED));
-                ui.add(
-                    egui::DragValue::new(&mut self.lcd_power_draft.sleep_seconds)
-                        .range(5..=86400)
-                        .suffix(" 秒"),
-                );
-                if ui
-                    .add(
-                        egui::Button::new("💾 儲存並推送電源設定")
-                            .corner_radius(CornerRadius::same(6)),
-                    )
-                    .clicked()
-                {
-                    self.save_and_push_lcd_power();
-                }
-            });
-            if !self.lcd_power_hint.is_empty() {
-                ui.label(
-                    RichText::new(&self.lcd_power_hint)
-                        .size(11.5)
-                        .color(Palette::GREEN),
-                );
-            }
-            ui.add_space(6.0);
-            ui.separator();
-            ui.add_space(6.0);
-            ui.label(
-                RichText::new("📊 戰後 LCD 戰鬥資訊顯示設定（4 格自訂＋第 2 頁技能統計）")
-                    .size(13.0)
-                    .strong()
-                    .color(Palette::CYAN),
-            );
-            ui.add_space(4.0);
-            ui.horizontal_wrapped(|ui| {
-                if ui
-                    .checkbox(
-                        &mut self.lcd_display_draft.show_dps,
-                        "脫戰後自動推播戰鬥結算至 ESP32 LCD",
-                    )
-                    .changed()
-                {
-                    self.auto_push_summary_lcd = self.lcd_display_draft.show_dps;
-                }
-                ui.label(RichText::new("顯示秒數：").size(12.0).color(Palette::FG_MUTED));
-                ui.add(
-                    egui::DragValue::new(&mut self.lcd_display_draft.summary_duration_s)
-                        .range(1..=30)
-                        .suffix(" 秒"),
-                );
-                ui.label(RichText::new("脫戰延遲：").size(12.0).color(Palette::FG_MUTED));
-                ui.add(
-                    egui::DragValue::new(&mut self.lcd_display_draft.summary_delay_s)
-                        .range(0..=10)
-                        .suffix(" 秒"),
-                );
-            });
-            ui.add_space(4.0);
-            ui.horizontal_wrapped(|ui| {
-                let mut slots = [
-                    self.lcd_display_draft.dps_slot_1.clone(),
-                    self.lcd_display_draft.dps_slot_2.clone(),
-                    self.lcd_display_draft.dps_slot_3.clone(),
-                    self.lcd_display_draft.dps_slot_4.clone(),
-                ];
-                for (idx, val) in slots.iter_mut().enumerate() {
-                    ui.label(
-                        RichText::new(format!("第{}格：", idx + 1))
-                            .size(12.0)
-                            .color(Palette::FG_MUTED),
-                    );
-                    egui::ComboBox::from_id_salt(format!("lcd_dps_slot_{}", idx + 1))
-                        .selected_text(summary_slot_label(val))
-                        .width(126.0)
-                        .show_ui(ui, |ui| {
-                            for (k, lbl) in LCD_SUMMARY_SLOT_CHOICES {
-                                ui.selectable_value(val, (*k).to_owned(), *lbl);
-                            }
-                        });
-                }
-                self.lcd_display_draft.dps_slot_1 = slots[0].clone();
-                self.lcd_display_draft.dps_slot_2 = slots[1].clone();
-                self.lcd_display_draft.dps_slot_3 = slots[2].clone();
-                self.lcd_display_draft.dps_slot_4 = slots[3].clone();
-            });
-            ui.add_space(4.0);
-            ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    RichText::new("第 2 頁技能統計：")
-                        .size(12.0)
-                        .color(Palette::FG_MUTED),
-                );
-                egui::ComboBox::from_id_salt("lcd_skill_summary_mode_cb")
-                    .selected_text(skill_summary_mode_label(
-                        &self.lcd_display_draft.skill_summary_mode,
-                    ))
-                    .width(150.0)
-                    .show_ui(ui, |ui| {
-                        for (k, lbl) in LCD_SKILL_SUMMARY_MODES {
-                            if ui
-                                .selectable_value(
-                                    &mut self.lcd_display_draft.skill_summary_mode,
-                                    (*k).to_owned(),
-                                    *lbl,
-                                )
-                                .changed()
-                            {
-                                self.lcd_display_draft.show_skill_summary = *k != "off";
-                            }
-                        }
-                    });
-                if ui
-                    .add(
-                        egui::Button::new("💾 儲存 LCD 戰鬥資訊設定")
-                            .fill(Palette::ACCENT)
-                            .corner_radius(CornerRadius::same(6)),
-                    )
-                    .clicked()
-                {
-                    self.save_lcd_display_config();
-                }
-                if ui
-                    .add_enabled(
-                        can_send && self.lcd_display_draft.is_summary_enabled(),
-                        egui::Button::new("📺 測試推播戰鬥結算至 LCD")
-                            .corner_radius(CornerRadius::same(6)),
-                    )
-                    .clicked()
-                {
-                    let sample = LcdCombatMetrics {
-                        dps: 125_400.0,
-                        total: 1_520_000.0,
-                        crit_pct: 38.0,
-                        in_dodge: 3,
-                        in_parry: 1,
-                        in_block: 2,
-                        interrupts: 2,
-                        out_miss: 1,
-                        top_spells: vec![
-                            ("邪惡攻擊".to_owned(), 620_000.0, 24),
-                            ("剔骨".to_owned(), 410_000.0, 8),
-                            ("偷襲".to_owned(), 210_000.0, 5),
-                            ("毒藥".to_owned(), 180_000.0, 12),
-                        ],
-                    };
-                    self.push_custom_lcd_summary_now(&sample, None);
-                }
-            });
-            if !self.lcd_display_hint.is_empty() {
-                ui.label(
-                    RichText::new(&self.lcd_display_hint)
-                        .size(11.5)
-                        .color(Palette::GREEN),
-                );
-            }
             ui.add_space(6.0);
             // Phase 14：ESP32-S3 ST7789 (240×135) 所見即所得即時預覽畫布
             ui.horizontal(|ui| {
-                ui.label(RichText::new("📺 ST7789 預覽狀態：").size(11.5).color(Palette::FG_MUTED));
+                ui.label(RichText::new("預覽：").size(11.5).color(Palette::FG_MUTED));
                 for (mode_val, lbl) in [(0u8, "單體 ST"), (1, "群怪 AoE"), (2, "暫停 PAUSED")] {
                     if pill_choice(ui, self.lcd_preview_mode == mode_val, lbl).clicked() {
                         self.lcd_preview_mode = mode_val;
@@ -859,27 +781,296 @@ impl ControllerApp {
                     Palette::FG_MUTED,
                 );
             }
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.label("測試文字：");
+                ui.add(egui::TextEdit::singleline(&mut self.lcd_test_msg).desired_width(220.0));
+                if ui.add_enabled(can_send, egui::Button::new("顯示")).clicked() {
+                    match cmd_lcd_test(&self.lcd_test_msg) {
+                        Ok(cmd) => match self.transport.send_command(&cmd, "Hardware.lcd_test") {
+                            Ok(_) => self.hardware_hint = "已發送 LCD 測試訊息。".to_owned(),
+                            Err(e) => self.hardware_hint = format!("送出失敗：{}", e),
+                        },
+                        Err(e) => self.hardware_hint = format!("格式錯誤：{}", e),
+                    }
+                }
+            });
+            self.hardware_note(ui);
         });
         ui.add_space(10.0);
+        section(ui, "閒置多久變暗、關掉", |ui| self.render_idle_times(ui));
+        ui.add_space(10.0);
+        self.render_combat_summary(ui);
+    }
 
-        // 卡片 0.2：CYD 2.8 吋雙模觸控戰術副螢幕（ESP32-2432S028 有線 USB + 無線 Wi-Fi 雙棲）
-        card_frame().show(ui, |ui| {
+    /// 小螢幕與 2.8 吋副螢幕共用的閒置時間
+    fn render_idle_times(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal_wrapped(|ui| {
+            ui.checkbox(&mut self.lcd_power_draft.screensaver_enabled, "螢幕保護");
+            ui.label(RichText::new("閒置：").size(12.0).color(Palette::FG_MUTED));
+            ui.add(
+                egui::DragValue::new(&mut self.lcd_power_draft.screensaver_seconds)
+                    .range(5..=86400)
+                    .suffix(" 秒"),
+            );
+            ui.separator();
+            ui.checkbox(&mut self.lcd_power_draft.sleep_enabled, "關掉螢幕");
+            ui.label(RichText::new("閒置：").size(12.0).color(Palette::FG_MUTED));
+            ui.add(
+                egui::DragValue::new(&mut self.lcd_power_draft.sleep_seconds)
+                    .range(5..=86400)
+                    .suffix(" 秒"),
+            );
+            if ui
+                .add(
+                    egui::Button::new("儲存")
+                        .corner_radius(CornerRadius::same(6)),
+                )
+                .clicked()
+            {
+                self.save_and_push_lcd_power();
+            }
+        });
+        if !self.lcd_power_hint.is_empty() {
+            ui.label(
+                RichText::new(&self.lcd_power_hint)
+                    .size(11.5)
+                    .color(Palette::GREEN),
+            );
+        }
+    }
+
+    /// 戰鬥結束後的結算：S3 小螢幕、2.8 吋副螢幕共用
+    fn render_combat_summary(&mut self, ui: &mut egui::Ui) {
+        let can_send = self.can_send();
+        section(ui, "戰鬥結束後的結算", |ui| {
+            ui.horizontal_wrapped(|ui| {
+                if ui
+                    .checkbox(
+                        &mut self.lcd_display_draft.show_dps,
+                        "脫離戰鬥後自動顯示結算",
+                    )
+                    .changed()
+                {
+                    self.auto_push_summary_lcd = self.lcd_display_draft.show_dps;
+                }
+                ui.label(RichText::new("顯示秒數：").size(12.0).color(Palette::FG_MUTED));
+                ui.add(
+                    egui::DragValue::new(&mut self.lcd_display_draft.summary_duration_s)
+                        .range(1..=30)
+                        .suffix(" 秒"),
+                );
+                ui.label(RichText::new("脫戰延遲：").size(12.0).color(Palette::FG_MUTED));
+                ui.add(
+                    egui::DragValue::new(&mut self.lcd_display_draft.summary_delay_s)
+                        .range(0..=10)
+                        .suffix(" 秒"),
+                );
+            });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut slots = [
+                    self.lcd_display_draft.dps_slot_1.clone(),
+                    self.lcd_display_draft.dps_slot_2.clone(),
+                    self.lcd_display_draft.dps_slot_3.clone(),
+                    self.lcd_display_draft.dps_slot_4.clone(),
+                ];
+                for (idx, val) in slots.iter_mut().enumerate() {
+                    ui.label(
+                        RichText::new(format!("第{}格：", idx + 1))
+                            .size(12.0)
+                            .color(Palette::FG_MUTED),
+                    );
+                    egui::ComboBox::from_id_salt(format!("lcd_dps_slot_{}", idx + 1))
+                        .selected_text(summary_slot_label(val))
+                        .width(126.0)
+                        .show_ui(ui, |ui| {
+                            for (k, lbl) in LCD_SUMMARY_SLOT_CHOICES {
+                                ui.selectable_value(val, (*k).to_owned(), *lbl);
+                            }
+                        });
+                }
+                self.lcd_display_draft.dps_slot_1 = slots[0].clone();
+                self.lcd_display_draft.dps_slot_2 = slots[1].clone();
+                self.lcd_display_draft.dps_slot_3 = slots[2].clone();
+                self.lcd_display_draft.dps_slot_4 = slots[3].clone();
+            });
+            ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.label(
-                    RichText::new("📱 CYD 2.8 吋雙模觸控戰術副螢幕（320×240 抗鋸齒繁中字庫 · USB 有線 ＋ Wi-Fi 無線）")
-                        .size(14.0)
-                        .strong()
-                        .color(Palette::FG),
+                    RichText::new("第 2 頁技能統計：")
+                        .size(12.0)
+                        .color(Palette::FG_MUTED),
                 );
-                let (badge_txt, badge_col) = if self.cyd_client.is_open() {
-                    (format!("● {}", self.cyd_client.status_line), Palette::GREEN)
-                } else {
-                    (format!("● {}", self.cyd_client.status_line), Palette::FG_MUTED)
-                };
-                ui.label(RichText::new(badge_txt).size(11.5).strong().color(badge_col));
+                egui::ComboBox::from_id_salt("lcd_skill_summary_mode_cb")
+                    .selected_text(skill_summary_mode_label(
+                        &self.lcd_display_draft.skill_summary_mode,
+                    ))
+                    .width(150.0)
+                    .show_ui(ui, |ui| {
+                        for (k, lbl) in LCD_SKILL_SUMMARY_MODES {
+                            if ui
+                                .selectable_value(
+                                    &mut self.lcd_display_draft.skill_summary_mode,
+                                    (*k).to_owned(),
+                                    *lbl,
+                                )
+                                .changed()
+                            {
+                                self.lcd_display_draft.show_skill_summary = *k != "off";
+                            }
+                        }
+                    });
+                if ui
+                    .add(
+                        egui::Button::new("儲存")
+                            .fill(Palette::ACCENT)
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    self.save_lcd_display_config();
+                }
+                if ui
+                    .add_enabled(
+                        (can_send || self.cyd_client.is_open()) && self.lcd_display_draft.is_summary_enabled(),
+                        egui::Button::new("顯示範例")
+                            .corner_radius(CornerRadius::same(6)),
+                    )
+                    .clicked()
+                {
+                    let sample = LcdCombatMetrics {
+                        dps: 125_400.0,
+                        total: 1_520_000.0,
+                        crit_pct: 38.0,
+                        in_dodge: 3,
+                        in_parry: 1,
+                        in_block: 2,
+                        interrupts: 2,
+                        out_miss: 1,
+                        top_spells: vec![
+                            ("邪惡攻擊".to_owned(), 620_000.0, 24),
+                            ("剔骨".to_owned(), 410_000.0, 8),
+                            ("偷襲".to_owned(), 210_000.0, 5),
+                            ("毒藥".to_owned(), 180_000.0, 12),
+                        ],
+                    };
+                    self.push_custom_lcd_summary_now(&sample, None);
+                }
             });
-            ui.add_space(6.0);
+            if !self.lcd_display_hint.is_empty() {
+                ui.label(
+                    RichText::new(&self.lcd_display_hint)
+                        .size(11.5)
+                        .color(Palette::GREEN),
+                );
+            }
+        });
+    }
 
+    /// 分頁：S31 當電腦副屏
+    fn render_side_screen(&mut self, ui: &mut egui::Ui) {
+        section(ui, "把電腦畫面送到 S31", |ui| {
+            let mut on = self.side_screen.is_some();
+            if ui
+                .checkbox(&mut on, "開啟")
+                .on_hover_text("有 1024×600 的延伸螢幕就送那一個，沒有就鏡像主螢幕；電腦 5 分鐘沒人操作，S31 會照常進螢幕保護")
+                .changed()
+            {
+                self.set_side_screen(on);
+            }
+            let before = self.side_screen_link;
+            ui.horizontal(|ui| {
+                use crate::side_screen::LinkPref;
+                ui.label(RichText::new("傳輸").size(12.0).color(Palette::FG_MUTED));
+                ui.selectable_value(&mut self.side_screen_link, LinkPref::Auto, "自動")
+                    .on_hover_text("有接 USB 就用 USB，沒有才用 Wi-Fi；中途插上或拔掉會自己換");
+                ui.selectable_value(&mut self.side_screen_link, LinkPref::Usb, "USB")
+                    .on_hover_text("只用 USB，線要接 S31 的 High-Speed 孔");
+                ui.selectable_value(&mut self.side_screen_link, LinkPref::Wifi, "Wi-Fi")
+                    .on_hover_text("只用 Wi-Fi，就算接了 USB 也不用");
+            });
+            if self.side_screen_link != before {
+                if let Some(s) = &self.side_screen {
+                    s.set_link(self.side_screen_link);
+                }
+                self.save_ui_prefs();
+            }
+            let before = self.side_screen_fast;
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut self.side_screen_fast, false, "畫質優先")
+                    .on_hover_text("漸層和照片比較細緻，畫面一直在動時較慢；適合網頁、文字、看數據");
+                ui.selectable_value(&mut self.side_screen_fast, true, "速度優先")
+                    .on_hover_text("動作比較順，但漸層會有色帶；適合看影片");
+            });
+            if self.side_screen_fast != before {
+                if let Some(s) = &self.side_screen {
+                    s.set_fast(self.side_screen_fast);
+                }
+                self.save_ui_prefs();
+            }
+            if ui
+                .add_enabled(!self.side_screen_fast, egui::Checkbox::new(&mut self.side_screen_high, "USB 高畫質（彩色小字更清楚）"))
+                .on_hover_text("只在走 USB 時作用，速度幾乎不變；走 Wi-Fi 會自動用一般畫質，免得變慢")
+                .on_disabled_hover_text("要選「畫質優先」才能用")
+                .changed()
+            {
+                if let Some(s) = &self.side_screen {
+                    s.set_high(self.side_screen_high);
+                }
+                self.save_ui_prefs();
+            }
+            if ui
+                .checkbox(&mut self.side_screen_touch, "點 S31 螢幕操作電腦")
+                .on_hover_text("手指點一下等於點滑鼠，滑動可以捲頁，長按等於右鍵；螢幕保護時第一下只會喚醒")
+                .changed()
+            {
+                if let Some(s) = &self.side_screen {
+                    s.set_touch(self.side_screen_touch);
+                }
+                self.save_ui_prefs();
+            }
+            let (mut changed, mut save) = (false, false);
+            ui.horizontal(|ui| {
+                let on = ui
+                    .checkbox(&mut self.side_screen_sound, "電腦聲音從 S31 喇叭播出")
+                    .on_hover_text("電腦靜音時 S31 還是會有聲音；電腦沒靜音就兩邊一起響。要先接上喇叭，單聲道");
+                let vol = ui.add_enabled(
+                    self.side_screen_sound,
+                    egui::Slider::new(&mut self.side_screen_volume, 5..=100).text("音量"),
+                );
+                changed = on.changed() || vol.changed();
+                save = on.changed() || vol.drag_stopped() || (vol.changed() && !vol.dragged());
+            });
+            if changed {
+                if let Some(s) = &self.side_screen {
+                    s.set_sound(self.side_screen_sound.then_some(self.side_screen_volume));
+                }
+            }
+            if save {
+                self.save_ui_prefs();
+            }
+            if let Some(s) = &self.side_screen {
+                let st = s.status();
+                let (mark, col) = if st.connected { ("●", Palette::GREEN) } else { ("○", Palette::GOLD) };
+                ui.label(RichText::new(format!("{mark} {}", st.text)).size(12.0).color(col));
+                ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+            }
+        });
+    }
+
+    /// 分頁：手機與 2.8 吋副螢幕
+    fn render_phones(&mut self, ui: &mut egui::Ui) {
+        section(ui, "手機 App（戰術副屏）", |ui| {
+            self.render_cyd_phones_editor(ui);
+            if self.cyd_mode == CydLinkMode::Off && !self.cyd_scanner.status.is_empty() {
+                ui.label(RichText::new(&self.cyd_scanner.status).size(12.0).color(Palette::FG_MUTED));
+            }
+        });
+        ui.add_space(10.0);
+        section(ui, "2.8 吋觸控小螢幕（CYD）", |ui| {
+            let (mark, col) = if self.cyd_client.active_mode() != CydLinkMode::Off { ("●", Palette::GREEN) } else { ("○", Palette::FG_MUTED) };
+            ui.label(RichText::new(format!("{mark} {}", self.cyd_client.status_line)).size(12.0).color(col));
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new("連線方式：").size(12.0).color(Palette::FG_MUTED));
                 for mode in [
@@ -897,10 +1088,14 @@ impl ControllerApp {
                     }
                 }
             });
+            // 沒在用就只留這一行
+            if self.cyd_mode == CydLinkMode::Off {
+                return;
+            }
             ui.add_space(4.0);
 
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("方式 2 · USB COM 埠：").size(12.0).color(Palette::FG_MUTED));
+                ui.label(RichText::new("USB 埠：").size(12.0).color(Palette::FG_MUTED));
                 let com_label = if self.cyd_com_port.is_empty() {
                     "（請選擇 COM）"
                 } else {
@@ -923,12 +1118,12 @@ impl ControllerApp {
                 if com_changed {
                     self.save_ui_prefs();
                 }
-                if ui.button("🔄 掃描 COM 埠").clicked() {
+                if ui.button("重新找").clicked() {
                     self.refresh_cyd_serial_ports();
                 }
 
                 ui.separator();
-                ui.label(RichText::new("方式 1 · Wi-Fi IP：").size(12.0).color(Palette::FG_MUTED));
+                ui.label(RichText::new("Wi-Fi IP：").size(12.0).color(Palette::FG_MUTED));
                 if ui
                     .add(
                         egui::TextEdit::singleline(&mut self.cyd_udp_host)
@@ -947,7 +1142,7 @@ impl ControllerApp {
                     self.save_ui_prefs();
                 }
                 if ui
-                    .add_enabled(!self.cyd_scanner.scanning, egui::Button::new("📡 掃描區網 CYD"))
+                    .add_enabled(!self.cyd_scanner.scanning, egui::Button::new("在區網找"))
                     .clicked()
                 {
                     self.cyd_scanner.start_scan(self.cyd_udp_port);
@@ -982,9 +1177,9 @@ impl ControllerApp {
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
                 let connect_lbl = if self.cyd_client.is_open() {
-                    "🔌 重新套用 CYD 連線"
+                    "重新連線"
                 } else {
-                    "🔌 啟動 CYD 副螢幕連線"
+                    "連線"
                 };
                 if ui
                     .add_enabled(
@@ -997,14 +1192,14 @@ impl ControllerApp {
                 {
                     self.connect_cyd_panel(true);
                 }
-                if self.cyd_client.is_open() && ui.button("⏹ 中斷 CYD").clicked() {
+                if self.cyd_client.is_open() && ui.button("中斷").clicked() {
                     self.disconnect_cyd_panel();
                 }
 
                 let dir_lbl = if self.cyd_usb_left {
-                    "↔ 螢幕方向：USB 線朝左（點此翻轉）"
+                    "翻轉畫面（現在 USB 線朝左）"
                 } else {
-                    "↔ 螢幕方向：USB 線朝右（點此翻轉）"
+                    "翻轉畫面（現在 USB 線朝右）"
                 };
                 if ui.button(dir_lbl).clicked() {
                     self.flip_cyd_orientation();
@@ -1023,7 +1218,7 @@ impl ControllerApp {
                 if ui
                     .add_enabled(
                         self.cyd_client.is_open(),
-                        egui::Button::new("📺 測試推播中文戰報至 CYD"),
+                        egui::Button::new("顯示範例戰報"),
                     )
                     .clicked()
                 {
@@ -1033,7 +1228,7 @@ impl ControllerApp {
                 if ui
                     .add_enabled(
                         self.cyd_client.is_open(),
-                        egui::Button::new("🎯 遠端觸控校正"),
+                        egui::Button::new("觸控校正"),
                     )
                     .on_hover_text("立即讓 CYD 副螢幕進入 4 步十字準星觸控校正（也可按板子背面 BOOT 鍵或壓住螢幕重開機）")
                     .clicked()
@@ -1044,7 +1239,7 @@ impl ControllerApp {
                 if ui
                     .add_enabled(
                         self.cyd_client.is_open(),
-                        egui::Button::new("🎬 預覽魔獸屏保"),
+                        egui::Button::new("預覽螢幕保護"),
                     )
                     .on_hover_text("立即在 CYD 播放 320×240 聯盟 vs 部落 13 職業競技場對戰螢幕保護動畫")
                     .clicked()
@@ -1053,22 +1248,24 @@ impl ControllerApp {
                 }
             });
 
-            ui.add_space(4.0);
-            if ui
-                .checkbox(
-                    &mut self.cyd_only_display,
-                    "僅由 CYD 2.8 吋副螢幕顯示戰鬥／角色點陣資訊（略過主按鍵器小螢幕點陣封包，主 ESP32 專心零干擾送鍵）",
-                )
-                .changed()
-            {
-                self.save_ui_prefs();
+            if !self.board_s31 {
+                ui.add_space(4.0);
+                if ui
+                    .checkbox(
+                        &mut self.cyd_only_display,
+                        "戰鬥資訊只顯示在這裡，不送到 S3 小螢幕",
+                    )
+                    .changed()
+                {
+                    self.save_ui_prefs();
+                }
             }
 
             ui.add_space(4.0);
             egui::CollapsingHeader::new(
-                RichText::new("📶 透過 USB 有線一鍵把家裡 Wi-Fi 寫入 CYD（免連手機熱點 · 儲存於晶片 NVS）")
+                RichText::new("設定它的 Wi-Fi（要先用 USB 連線）")
                     .size(12.0)
-                    .color(Palette::GOLD),
+                    .color(Palette::FG),
             )
             .default_open(false)
             .show(ui, |ui| {
@@ -1089,7 +1286,7 @@ impl ControllerApp {
                     if ui
                         .add_enabled(
                             self.cyd_client.is_open(),
-                            egui::Button::new("⚡ 寫入 Wi-Fi 至 CYD")
+                            egui::Button::new("寫入")
                                 .fill(Palette::ACCENT)
                                 .corner_radius(CornerRadius::same(6)),
                         )
@@ -1118,20 +1315,9 @@ impl ControllerApp {
 
             ui.add_space(4.0);
             egui::CollapsingHeader::new(
-                RichText::new("📲 多機顯示（同時推送到 Android 手機副屏）")
+                RichText::new("顯示與聲音偏好、配對碼")
                     .size(12.0)
-                    .color(Palette::CYAN),
-            )
-            .default_open(self.cyd_multi)
-            .show(ui, |ui| {
-                self.render_cyd_phones_editor(ui);
-            });
-
-            ui.add_space(4.0);
-            egui::CollapsingHeader::new(
-                RichText::new("📱 CYD 副螢幕偏好（色階／閒置畫面／防誤觸／提示音／配對碼）")
-                    .size(12.0)
-                    .color(Palette::CYAN),
+                    .color(Palette::FG),
             )
             .default_open(false)
             .show(ui, |ui| {
@@ -1140,11 +1326,11 @@ impl ControllerApp {
 
             ui.add_space(4.0);
             egui::CollapsingHeader::new(
-                RichText::new("🧩 CYD 實戰頁顯示項目（自訂右側資訊格，最多 10 格）")
+                RichText::new("實戰頁要顯示哪些資訊")
                     .size(12.0)
-                    .color(Palette::CYAN),
+                    .color(Palette::FG),
             )
-            .default_open(true)
+            .default_open(crate::ui_snapshot::expand_all())
             .show(ui, |ui| {
                 self.render_cyd_tiles_editor(ui);
             });
@@ -1161,24 +1347,24 @@ impl ControllerApp {
                 );
             }
         });
-        ui.add_space(10.0);
+        // 選 S3 時放在「S3 小螢幕」分頁
+        if self.board_s31 && self.cyd_mode != CydLinkMode::Off {
+            ui.add_space(10.0);
+            self.render_combat_summary(ui);
+        }
+    }
 
+    /// 分頁：戰鬥參數（存在設定檔裡，跟板子無關）
+    fn render_combat_params(&mut self, ui: &mut egui::Ui) {
         // 若使用者切換了角色設定檔，自動把參數編輯草稿同步至新角色
         if self.settings_draft_profile != self.selected_profile {
             self.sync_settings_draft_from_active();
         }
 
-        // 卡片 0.5（Phase 11）：實戰安全防護、進階戰術與小隊補師圖形化編輯器（無損安全存檔）
-        card_frame().show(ui, |ui| {
-            ui.label(
-                RichText::new("⚙ 實戰防護、進階戰術與小隊補師參數編輯器（自動備份＋無損存檔）")
-                    .size(14.0)
-                    .strong()
-                    .color(Palette::FG),
-            );
+        section(ui, "戰鬥參數", |ui| {
             ui.label(
                 RichText::new(format!(
-                    "目前編輯角色：{}（存檔前會強制先備份至 backups/，並 100% 保留 Python 專屬欄位）",
+                    "正在改「{}」的設定。改完要按最下面的「儲存」，會先自動備份。",
                     if self.settings_draft_profile.is_empty() {
                         "—"
                     } else {
@@ -1192,10 +1378,10 @@ impl ControllerApp {
 
             // 分區 1：三大安全防護
             egui::CollapsingHeader::new(
-                RichText::new("🛡 三大實戰安全防護（心跳／角色身分／施法防打斷）")
+                RichText::new("安全防護（心跳／角色身分／施法防打斷）")
                     .size(12.5)
                     .strong()
-                    .color(Palette::CYAN),
+                    .color(Palette::FG),
             )
             .default_open(crate::ui_snapshot::expand_all())
             .show(ui, |ui| {
@@ -1205,7 +1391,7 @@ impl ControllerApp {
                     ui.add(egui::DragValue::new(&mut self.settings_draft.heartbeat_guard.x).range(-100000..=100000));
                     ui.label("Y:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.heartbeat_guard.y).range(-100000..=100000));
-                    if ui.button("🎯 抓點").on_hover_text("點擊後切回遊戲按 F8 抓取心跳色塊座標").clicked() {
+                    if ui.button("抓點").on_hover_text("點擊後切回遊戲按 F8 抓取心跳色塊座標").clicked() {
                         self.arm_settings_f8_pick(SettingsPickTarget::Heartbeat);
                     }
                     ui.label("容差:");
@@ -1219,7 +1405,7 @@ impl ControllerApp {
                     ui.add(egui::DragValue::new(&mut self.settings_draft.identity_guard.x).range(-100000..=100000));
                     ui.label("Y:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.identity_guard.y).range(-100000..=100000));
-                    if ui.button("🎯 抓點").on_hover_text("點擊後切回遊戲按 F8 抓取角色身分色條起點").clicked() {
+                    if ui.button("抓點").on_hover_text("點擊後切回遊戲按 F8 抓取角色身分色條起點").clicked() {
                         self.arm_settings_f8_pick(SettingsPickTarget::Identity);
                     }
                     ui.label("容差:");
@@ -1245,7 +1431,7 @@ impl ControllerApp {
                     ui.add(egui::DragValue::new(&mut self.settings_draft.cast_guard.x).range(-100000..=100000));
                     ui.label("Y:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.cast_guard.y).range(-100000..=100000));
-                    if ui.button("🎯 抓點").on_hover_text("點擊後切回遊戲按 F8 抓取施法防打斷座標與顏色").clicked() {
+                    if ui.button("抓點").on_hover_text("點擊後切回遊戲按 F8 抓取施法防打斷座標與顏色").clicked() {
                         self.arm_settings_f8_pick(SettingsPickTarget::CastGuard);
                     }
                     ui.label("門檻:");
@@ -1261,10 +1447,10 @@ impl ControllerApp {
 
             // 分區 2：五大進階戰術
             egui::CollapsingHeader::new(
-                RichText::new("⚔ 進階戰術（緊急反射／優先驅散／王戰順位／獵人印記）")
+                RichText::new("進階戰術（緊急反射／優先驅散／王戰順位／獵人印記）")
                     .size(12.5)
                     .strong()
-                    .color(Palette::GOLD),
+                    .color(Palette::FG),
             )
             .default_open(crate::ui_snapshot::expand_all())
             .show(ui, |ui| {
@@ -1315,7 +1501,7 @@ impl ControllerApp {
                         "settings_dispel_key",
                         &mut self.settings_draft.dispel_guard.key,
                     );
-                    if ui.button("🎯 抓驅散點").on_hover_text("切回遊戲按 F8 抓取驅散色塊座標與顏色").clicked() {
+                    if ui.button("抓驅散點").on_hover_text("切回遊戲按 F8 抓取驅散色塊座標與顏色").clicked() {
                         self.arm_settings_f8_pick(SettingsPickTarget::DispelGuard);
                     }
                     ui.label("冷卻(ms):");
@@ -1326,7 +1512,7 @@ impl ControllerApp {
                     ui.add(egui::DragValue::new(&mut self.settings_draft.boss_priority.x).range(-100000..=100000));
                     ui.label("Y:");
                     ui.add(egui::DragValue::new(&mut self.settings_draft.boss_priority.y).range(-100000..=100000));
-                    if ui.button("🎯 抓王戰點").on_hover_text("切回遊戲按 F8 抓取王戰判定色塊座標與顏色").clicked() {
+                    if ui.button("抓王戰點").on_hover_text("切回遊戲按 F8 抓取王戰判定色塊座標與顏色").clicked() {
                         self.arm_settings_f8_pick(SettingsPickTarget::BossPriority);
                     }
                 });
@@ -1353,10 +1539,10 @@ impl ControllerApp {
 
             // 分區 3：5 人小隊補師與支援
             egui::CollapsingHeader::new(
-                RichText::new("💚 5 人小隊補師與隊友支援（策略／血線／按鍵／ROI）")
+                RichText::new("小隊補師與隊友支援（策略／血線／按鍵／ROI）")
                     .size(12.5)
                     .strong()
-                    .color(Palette::GREEN),
+                    .color(Palette::FG),
             )
             .default_open(crate::ui_snapshot::expand_all())
             .show(ui, |ui| {
@@ -1404,10 +1590,10 @@ impl ControllerApp {
                         egui::TextEdit::singleline(&mut self.settings_draft.party_scanner.roi)
                             .desired_width(140.0),
                     );
-                    if ui.button("🎯 抓左上").on_hover_text("切回遊戲將滑鼠移到小隊框架左上角按 F8").clicked() {
+                    if ui.button("抓左上").on_hover_text("切回遊戲將滑鼠移到小隊框架左上角按 F8").clicked() {
                         self.arm_settings_f8_pick(SettingsPickTarget::PartyRoiTopLeft);
                     }
-                    if ui.button("🎯 抓右下").on_hover_text("切回遊戲將滑鼠移到小隊框架右下角按 F8 自動計算寬高").clicked() {
+                    if ui.button("抓右下").on_hover_text("切回遊戲將滑鼠移到小隊框架右下角按 F8 自動計算寬高").clicked() {
                         self.arm_settings_f8_pick(SettingsPickTarget::PartyRoiBottomRight);
                     }
                     ui.label("標題列(px):");
@@ -1426,7 +1612,7 @@ impl ControllerApp {
             ui.horizontal_wrapped(|ui| {
                 if ui
                     .add(
-                        egui::Button::new("💾 驗證並無損儲存至 config.json")
+                        egui::Button::new("儲存")
                             .fill(Palette::GREEN)
                             .corner_radius(CornerRadius::same(6)),
                     )
@@ -1476,7 +1662,7 @@ impl ControllerApp {
                 }
                 if ui
                     .add(
-                        egui::Button::new("↺ 還原為目前設定檔")
+                        egui::Button::new("放棄修改")
                             .fill(Palette::BG_BTN)
                             .corner_radius(CornerRadius::same(6)),
                     )
@@ -1496,133 +1682,13 @@ impl ControllerApp {
                 ui.label(RichText::new(&self.settings_save_hint).size(11.5).color(col));
             }
         });
-        ui.add_space(10.0);
+    }
 
-        // 卡片 1：區網探索 ESP32 裝置
-        card_frame().show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new("區網自動探索 ESP32（UDP Discover）")
-                        .size(14.0)
-                        .strong()
-                        .color(Palette::FG),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let scan_btn = egui::Button::new(
-                        RichText::new(if self.lan_discoverer.scanning {
-                            "掃描中…"
-                        } else {
-                            "掃描區網 ESP32"
-                        })
-                        .strong()
-                        .color(Color32::WHITE),
-                    )
-                    .fill(Palette::ACCENT);
-                    if ui
-                        .add_enabled(!self.lan_discoverer.scanning, scan_btn)
-                        .clicked()
-                    {
-                        let port = self.udp_port_str.trim().parse::<u16>().unwrap_or(8888);
-                        self.lan_discoverer.start_scan(port);
-                    }
-                });
-            });
-            ui.add_space(6.0);
-            ui.label(
-                RichText::new(&self.lan_discoverer.status)
-                    .size(12.0)
-                    .color(Palette::FG_MUTED),
-            );
-            let mut apply_ip: Option<(String, u16)> = None;
-            for dev in &self.lan_discoverer.devices {
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new(format!("● {}:{} — {}", dev.ip, dev.port, dev.summary))
-                            .color(Palette::GREEN),
-                    );
-                    if ui
-                        .add_enabled(!self.transport.is_open(), egui::Button::new("套用此 IP"))
-                        .clicked()
-                    {
-                        apply_ip = Some((dev.ip.clone(), dev.port));
-                    }
-                });
-            }
-            if let Some((ip, port)) = apply_ip {
-                self.udp_host = ip.clone();
-                self.udp_port_str = port.to_string();
-                self.hardware_hint = format!("已套用 ESP32 IP：{}:{}", ip, port);
-            }
-        });
-
-        ui.add_space(10.0);
-
-        // 卡片 2：LCD 顯示測試與 Wi-Fi 設定推送
-        card_frame().show(ui, |ui| {
-            ui.label(
-                RichText::new("ESP32 LCD 測試與 Wi-Fi 設定（密碼不寫入日誌）")
-                    .size(14.0)
-                    .strong()
-                    .color(Palette::FG),
-            );
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.label("LCD 測試訊息：");
-                ui.add(egui::TextEdit::singleline(&mut self.lcd_test_msg).desired_width(220.0));
-                if ui.add_enabled(can_send, egui::Button::new("發送 LCD 測試")).clicked() {
-                    match cmd_lcd_test(&self.lcd_test_msg) {
-                        Ok(cmd) => match self.transport.send_command(&cmd, "Hardware.lcd_test") {
-                            Ok(_) => self.hardware_hint = "已發送 LCD 測試訊息。".to_owned(),
-                            Err(e) => self.hardware_hint = format!("送出失敗：{}", e),
-                        },
-                        Err(e) => self.hardware_hint = format!("格式錯誤：{}", e),
-                    }
-                }
-            });
-
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.label("Wi-Fi SSID：");
-                ui.add(egui::TextEdit::singleline(&mut self.wifi_ssid).desired_width(150.0));
-                ui.label("密碼：");
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.wifi_password)
-                        .password(true)
-                        .desired_width(150.0),
-                );
-                if ui.add_enabled(can_send, egui::Button::new("推送 Wi-Fi 設定")).clicked() {
-                    match cmd_wifi_set(&self.wifi_ssid, &self.wifi_password) {
-                        Ok(cmd) => match self.transport.send_command(&cmd, "Hardware.wifi_set") {
-                            Ok(_) => {
-                                self.wifi_password.clear();
-                                self.hardware_hint =
-                                    "已排入 Wi-Fi 設定（密碼已從記憶體清除且未記錄於日誌）。".to_owned();
-                            }
-                            Err(e) => self.hardware_hint = format!("送出失敗：{}", e),
-                        },
-                        Err(e) => self.hardware_hint = format!("格式錯誤：{}", e),
-                    }
-                }
-            });
-
-            if !self.hardware_hint.is_empty() {
-                ui.add_space(6.0);
-                ui.label(RichText::new(&self.hardware_hint).color(Palette::CYAN));
-            }
-        });
-
-        ui.add_space(10.0);
-
-        // 卡片 3：設定檔安全備份（不覆寫原檔）
-        card_frame().show(ui, |ui| {
+    /// 分頁：備份與還原
+    fn render_backup(&mut self, ui: &mut egui::Ui) {
+        section(ui, "備份與還原", |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    RichText::new("python/config.json 安全備份快照（唯讀建立新檔）")
-                        .size(14.0)
-                        .strong()
-                        .color(Palette::FG),
-                );
-                if ui.button("立即建立備份快照").clicked() {
+                if ui.button("立即備份").clicked() {
                     if let (Some(src), Some(dir)) =
                         (self.loaded_config.source_path.clone(), self.settings_backup_dir())
                     {
@@ -1639,11 +1705,11 @@ impl ControllerApp {
                         self.hardware_hint = "找不到 python/config.json 來源檔案。".to_owned();
                     }
                 }
-                if ui.button("重新整理備份清單").clicked() {
+                if ui.button("重新整理").clicked() {
                     self.backup_files = list_backups();
                 }
                 if ui
-                    .button("📂 開啟備份目錄")
+                    .button("開啟備份資料夾")
                     .on_hover_text("使用 Windows 檔案總管打開設定備份資料夾")
                     .clicked()
                 {
@@ -1667,6 +1733,7 @@ impl ControllerApp {
             }
             ui.add_space(8.0);
             self.render_restore_controls(ui);
+            self.hardware_note(ui);
         });
     }
 
@@ -1677,7 +1744,7 @@ impl ControllerApp {
                 .color(Palette::FG_MUTED),
         );
         ui.horizontal_wrapped(|ui| {
-            if ui.button("🔍 掃描可還原的備份").clicked() {
+            if ui.button("找可以還原的備份").clicked() {
                 let mut dirs = Vec::new();
                 if let Some(d) = self.settings_backup_dir() {
                     dirs.push(d);
@@ -1712,7 +1779,7 @@ impl ControllerApp {
                 let btn = if self.restore_armed {
                     RichText::new("確定還原？再按一次").color(Palette::GOLD)
                 } else {
-                    RichText::new("↩ 還原選取的備份")
+                    RichText::new("還原選取的備份")
                 };
                 if ui.button(btn).clicked() {
                     if let Some(reason) = self.config_admin_blocker() {
@@ -1785,7 +1852,7 @@ impl ControllerApp {
                 if ui.add_enabled(i + 1 < n, egui::Button::new("▼").small()).clicked() {
                     move_down = Some(i);
                 }
-                if ui.small_button("✕").on_hover_text("移除此項目").clicked() {
+                if ui.small_button("移除").clicked() {
                     remove = Some(i);
                 }
             });
@@ -1832,7 +1899,7 @@ impl ControllerApp {
             {
                 changed = true;
             }
-            if ui.button("↺ 恢復預設項目").clicked() {
+            if ui.button("恢復預設項目").clicked() {
                 self.cyd_tiles = cyd_panel::default_cyd_tile_ids();
                 self.cyd_scene_buttons = true;
                 changed = true;
@@ -1878,11 +1945,11 @@ impl ControllerApp {
                 }
             }
         });
-        ui.label(
-            RichText::new("閒置秒數沿用「LCD 電源」的螢幕保護／休眠設定；戰鬥或釣魚中不會切換。")
-                .size(11.0)
-                .color(Palette::FG_MUTED),
-        );
+        if self.board_s31 {
+            self.render_idle_times(ui);
+        } else {
+            ui.label(RichText::new("閒置時間跟「S3 小螢幕」分頁一樣。").size(12.0).color(Palette::FG_MUTED));
+        }
 
         ui.horizontal_wrapped(|ui| {
             if ui
@@ -1927,7 +1994,7 @@ impl ControllerApp {
                 }
             }
             let (txt, col) = if self.cyd_pair.len() == 6 {
-                ("✓ 已設定", Palette::GREEN)
+                ("已設定", Palette::GREEN)
             } else {
                 ("未設定：Wi-Fi 封包會被副螢幕拒收", Palette::GOLD)
             };
@@ -1949,8 +2016,8 @@ impl ControllerApp {
     pub(crate) fn render_cyd_phones_editor(&mut self, ui: &mut egui::Ui) {
         let mut changed = false;
         if ui
-            .checkbox(&mut self.cyd_multi, "啟用多機顯示：CYD 之外，同時推送到下列手機")
-            .on_hover_text("關閉時只推送到 CYD；手機也可以單獨當副屏（把上方 Wi-Fi IP 填手機的 IP）")
+            .checkbox(&mut self.cyd_multi, "把戰鬥資訊送到下面的手機")
+            .on_hover_text("關閉時手機不會顯示")
             .changed()
         {
             changed = true;
@@ -1962,14 +2029,6 @@ impl ControllerApp {
         {
             self.save_ui_prefs();
         }
-        if ui
-            .checkbox(&mut self.auto_udp, "啟動主控台時自動初始化 ESP32 UDP")
-            .on_hover_text("搭配手機遙控：電腦開著主控台就好，不用再手動按「初始化 UDP」")
-            .changed()
-        {
-            self.save_ui_prefs();
-        }
-
         let status = self.cyd_client.phones.status();
         let mut remove: Option<usize> = None;
         for (i, ph) in self.cyd_phones.iter_mut().enumerate() {
@@ -1985,7 +2044,7 @@ impl ControllerApp {
                     changed = true;
                 }
                 ui.label(RichText::new(format!("{}  {}:{}", ph.name, ph.host, ph.port)).size(12.0));
-                let pair_txt = if ph.pair.len() == 6 { "配對碼 ✓" } else { "缺配對碼" };
+                let pair_txt = if ph.pair.len() == 6 { "有配對碼" } else { "缺配對碼" };
                 ui.label(RichText::new(pair_txt).size(11.0).color(if ph.pair.len() == 6 {
                     Palette::GREEN
                 } else {
@@ -2013,7 +2072,7 @@ impl ControllerApp {
             );
             self.cyd_phone_draft.2.retain(|c| c.is_ascii_digit());
             let ok_ip = self.cyd_phone_draft.1.trim().parse::<std::net::IpAddr>().is_ok();
-            if ui.add_enabled(ok_ip && self.cyd_phones.len() < 8, egui::Button::new("➕ 加入")).clicked() {
+            if ui.add_enabled(ok_ip && self.cyd_phones.len() < 8, egui::Button::new("加入")).clicked() {
                 let t = phone_panel::PhoneTarget {
                     name: self.cyd_phone_draft.0.clone(),
                     host: self.cyd_phone_draft.1.trim().to_owned(),
@@ -2028,7 +2087,7 @@ impl ControllerApp {
                 changed = true;
             }
             if ui
-                .add_enabled(!self.cyd_scanner.scanning, egui::Button::new("📡 掃描區網手機"))
+                .add_enabled(!self.cyd_scanner.scanning, egui::Button::new("在區網找手機"))
                 .on_hover_text("先在手機 App 按「允許配對」，掃描時就能自動帶入配對碼")
                 .clicked()
             {

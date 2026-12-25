@@ -41,7 +41,7 @@ pub const TOUR_STEPS: [TourStep; 7] = [
     TourStep {
         page: Page::Settings,
         title: "步驟 3 / 7｜施法條防打斷",
-        body: "在「硬體與進階」勾選「啟用施法防打斷」，讀條或引導法術期間會自動暫停送鍵，\n不會把引導法術中途打斷。\n右方模擬畫面：讀條時偵測點變暗即自動鎖定！",
+        body: "在「硬體與進階 → 戰鬥參數」勾選「啟用施法防打斷」，讀條或引導法術期間會自動暫停送鍵，\n不會把引導法術中途打斷。\n右方模擬畫面：讀條時偵測點變暗即自動鎖定！",
         mode: SceneMode::CastGuard,
     },
     TourStep {

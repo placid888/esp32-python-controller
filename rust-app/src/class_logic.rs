@@ -2195,6 +2195,7 @@ pub fn apply_and_sync(
     let mut profile_after = Value::Null;
     let (backup, _) = crate::profile_admin::modify_config(config, backup_dir, |root| {
         let o = apply_class_logic(ctx, root, profile, class_id, spec_id, level, raw_knobs, version)?;
+        note_applied(root, profile, class_id, level);
         profile_after = root["profiles"][profile].clone();
         let msg = o.title.clone();
         outcome = Some(o);
@@ -2244,6 +2245,60 @@ pub fn apply_and_sync(
     Ok(ApplyReport { outcome, backup, pending_path, pending_error, detail })
 }
 
+/// 記下這個角色上次是用幾級套用的，之後才知道升級或學到專精後該不該重新套用
+fn note_applied(root: &mut Item, profile: &str, class_id: &str, level: i64) {
+    let logic = root.get_mut("profiles").and_then(|p| p.get_mut(profile)).and_then(|p| p.get_mut("global")).and_then(|g| g.get_mut("class_logic"));
+    if let Some(logic) = logic.and_then(Value::as_object_mut) {
+        logic.insert("_applied".into(), json!({"class": class_id, "level": level}));
+    }
+}
+
+/// 上次套用時的等級（換過職業就不算）
+pub fn applied_level(profile: &Value, class_id: &str) -> Option<i64> {
+    let a = &profile["global"]["class_logic"]["_applied"];
+    (a["class"] == class_id).then(|| a["level"].as_i64()).flatten()
+}
+
+/// 現在的等級和上次套用時差多少，需要重新套用就回傳原因
+pub fn needs_apply(profile: &Value, class_id: &str, level: i64, plan: &[Item]) -> Option<String> {
+    let was = applied_level(profile, class_id)?;
+    match (is_rogue_starter(class_id, was), is_rogue_starter(class_id, level)) {
+        (true, false) => return Some("已經學會專精，設定還是新手期的".to_owned()),
+        (false, true) => return Some(format!("角色才 {level} 級、還沒有專精，設定卻是專精用的")),
+        _ => {}
+    }
+    let new: Vec<String> = plan
+        .iter()
+        .filter(|x| !matches!(get_str(x, "zone").as_str(), "utility" | "tactical" | "macro"))
+        .filter(|x| (was + 1..=level).contains(&get_int_or(x, "unlock_level", 1)))
+        .map(|x| get_str(x, "name"))
+        .collect();
+    (!new.is_empty()).then(|| format!("升到 {level} 級學會「{}」，設定裡還沒有", new.iter().take(2).cloned().collect::<Vec<_>>().join("」「")))
+}
+
+/// 把幾個第一排的技能格打開（遊戲裡亮了燈、設定檔卻沒開的那幾格）
+pub fn enable_slots(root: &mut Item, profile: &str, class_id: &str, spec_id: &str, names: &[String]) -> Result<String, String> {
+    let nodes = root
+        .get_mut("profiles")
+        .and_then(|p| p.get_mut(profile))
+        .and_then(|p| p.get_mut("classes"))
+        .and_then(|c| c.get_mut(class_id))
+        .and_then(|c| c.get_mut("specs"))
+        .and_then(|s| s.get_mut(spec_id))
+        .and_then(|s| s.get_mut("nodes"))
+        .and_then(Value::as_object_mut)
+        .ok_or("設定檔裡找不到這個專精的技能格")?;
+    let mut keys = Vec::new();
+    for name in names {
+        let key = name.strip_prefix("Skill_").filter(|k| k.len() == 1 && KEY_ORDER.contains(k)).ok_or("不是第一排的技能格")?;
+        let node = nodes.get_mut(name).and_then(Value::as_object_mut).ok_or_else(|| format!("設定檔裡沒有 {key} 號技能格"))?;
+        node.insert("enabled".into(), json!(true));
+        node.entry("command").or_insert_with(|| skill_command(key));
+        keys.push(key);
+    }
+    Ok(format!("已打開 {} 號技能", keys.join("、")))
+}
+
 /// 角色等級與遊戲版本（`python/guide_state.json`，與 Python 技能書頁共用）
 pub fn load_guide_state(python_dir: &Path) -> (String, i64) {
     let d = data();
@@ -2279,6 +2334,36 @@ mod tests {
 
     fn ctx_with(library: MacroLibrary) -> Ctx<'static> {
         Ctx { data: data(), custom_spellbook: json!({}), library, known: HashMap::new() }
+    }
+
+    #[test]
+    fn tells_when_the_loop_must_be_applied_again() {
+        let ctx = ctx_with(MacroLibrary::new());
+        let mut root = json!({"profiles": {"P": {"global": {"class_logic": {}}}}}).as_object().unwrap().clone();
+        let plan = |lv| zone_plan(&ctx, "rogue", "assassination", lv, "retail", None);
+        assert_eq!(needs_apply(&root["profiles"]["P"], "rogue", 6, &plan(6)), None, "沒有紀錄就不亂提醒");
+        note_applied(&mut root, "P", "rogue", 6);
+        let at = |root: &Item, lv| needs_apply(&root["profiles"]["P"], "rogue", lv, &plan(lv));
+        assert_eq!(at(&root, 6), None);
+        assert!(at(&root, 7).unwrap().contains("伏擊"));
+        assert!(at(&root, 10).unwrap().contains("已經學會專精"));
+        note_applied(&mut root, "P", "rogue", 80);
+        assert!(at(&root, 6).unwrap().contains("還沒有專精"));
+        assert_eq!(needs_apply(&root["profiles"]["P"], "mage", 6, &[]), None, "換過職業");
+    }
+
+    #[test]
+    fn opens_only_the_first_row() {
+        let mut root = json!({"profiles": {"P": {"classes": {"rogue": {"specs": {"outlaw": {"nodes": {
+            "Skill_6": {"enabled": false}, "Skill_3": {"enabled": false, "command": {"action": "tap", "key": "f"}}}}}}}}}});
+        let root = root.as_object_mut().unwrap();
+        let go = |root: &mut Item, n: &str| enable_slots(root, "P", "rogue", "outlaw", &[n.to_owned()]);
+        assert_eq!(go(root, "Skill_6").unwrap(), "已打開 6 號技能");
+        go(root, "Skill_3").unwrap();
+        let nodes = &root["profiles"]["P"]["classes"]["rogue"]["specs"]["outlaw"]["nodes"];
+        assert_eq!(nodes["Skill_6"], json!({"enabled": true, "command": {"action": "tap", "key": "6"}}));
+        assert_eq!(nodes["Skill_3"]["command"]["key"], "f", "自己改過的按鍵要留著");
+        assert!(go(root, "Skill_S1").is_err() && go(root, "Node_Target").is_err() && go(root, "Skill_9").is_err());
     }
 
     #[test]

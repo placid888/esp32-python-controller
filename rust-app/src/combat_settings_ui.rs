@@ -325,11 +325,15 @@ impl ControllerApp {
             return;
         }
         self.char_probe_at = Some(now);
-        if self.vision.snapshot().running || self.fishing_telemetry.armed {
+        if self.fishing_telemetry.armed {
             return;
         }
         let Some(snap) = self.read_live_character() else { return };
-        if snap.player_name.is_empty() || snap.player_name == self.selected_profile {
+        if snap.player_name == self.selected_profile {
+            self.cl_follow_game(&snap, false);
+            return;
+        }
+        if snap.player_name.is_empty() || self.vision.snapshot().running {
             return;
         }
         let exists = self.loaded_config.doc.as_ref().is_some_and(|d| d.profiles.contains_key(&snap.player_name));
@@ -338,6 +342,7 @@ impl ControllerApp {
             self.switch_profile_from_cyd(&name);
             self.cyd_client.reset_throttle();
             self.push_log(format!("[角色連動] 遊戲換成「{}」，已自動切換設定檔", name));
+            self.cl_follow_game(&snap, false);
         }
     }
 
@@ -363,7 +368,7 @@ impl ControllerApp {
             self.cs.hint = "讀到的角色沒有名字，無法對應 Profile。".to_owned();
             return;
         }
-        let level = snap.level;
+        let level = snap.logic_level();
         let s2 = snap.clone();
         let ok = self.run_profile_admin(move |root| cs::apply_character(root, &s2));
         self.cs.hint = self.profile_admin_hint.clone();
@@ -389,7 +394,7 @@ impl ControllerApp {
 
         // 分區 A：開戰模式與技能順序
         egui::CollapsingHeader::new(
-            RichText::new("🎯 開戰模式與技能順序（1~0 順位／王戰順位／驅散色塊）").size(12.5).strong().color(Palette::ACCENT),
+            RichText::new("開戰模式與技能順序（1~0 順位／王戰順位／驅散色塊）").size(12.5).strong().color(Palette::FG),
         )
         .default_open(crate::ui_snapshot::expand_all())
         .show(ui, |ui| {
@@ -478,7 +483,7 @@ impl ControllerApp {
 
         // 分區 B：獵人印記與鋒銳射擊（僅獵人）
         if is_hunter {
-            egui::CollapsingHeader::new(RichText::new("🎯 獵人印記與鋒銳射擊節奏").size(12.5).strong().color(Palette::GOLD))
+            egui::CollapsingHeader::new(RichText::new("獵人印記與鋒銳射擊節奏").size(12.5).strong().color(Palette::FG))
                 .default_open(crate::ui_snapshot::expand_all())
                 .show(ui, |ui| {
                     let hm = &mut self.settings_draft.hunter_mark;
@@ -551,7 +556,7 @@ impl ControllerApp {
         }
 
         // 分區 C：AoE 群怪模式
-        egui::CollapsingHeader::new(RichText::new("🌀 AoE 群怪模式（熱鍵／白名單／自動換目標／脫戰／自動判別）").size(12.5).strong().color(Palette::CYAN))
+        egui::CollapsingHeader::new(RichText::new("AoE 群怪模式（熱鍵／白名單／自動換目標／脫戰／自動判別）").size(12.5).strong().color(Palette::FG))
             .default_open(crate::ui_snapshot::expand_all())
             .show(ui, |ui| {
                 let Some(a) = self.settings_draft.aoe_mode.as_mut() else {
@@ -621,7 +626,7 @@ impl ControllerApp {
             });
 
         // 分區 D：小隊補充欄位
-        egui::CollapsingHeader::new(RichText::new("💚 小隊掃描補充（隊友鍵／群補人數／專精建議／框選 ROI／掃描測試）").size(12.5).strong().color(Palette::GREEN))
+        egui::CollapsingHeader::new(RichText::new("小隊掃描補充（隊友鍵／群補人數／專精建議／框選 ROI／掃描測試）").size(12.5).strong().color(Palette::FG))
             .default_open(crate::ui_snapshot::expand_all())
             .show(ui, |ui| {
                 let data = crate::class_logic::data();
@@ -664,7 +669,7 @@ impl ControllerApp {
             });
 
         // 分區 E：節點表
-        egui::CollapsingHeader::new(RichText::new("⚙ 節點表（座標／門檻／延遲／色塊比對）").size(12.5).strong().color(Palette::FG))
+        egui::CollapsingHeader::new(RichText::new("節點表（座標／門檻／延遲／色塊比對）").size(12.5).strong().color(Palette::FG))
             .default_open(crate::ui_snapshot::expand_all())
             .show(ui, |ui| self.cs_render_node_table(ui));
 

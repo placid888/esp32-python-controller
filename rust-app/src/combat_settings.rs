@@ -604,6 +604,14 @@ pub struct CharacterSnapshot {
     pub level: i64,
 }
 
+impl CharacterSnapshot {
+    /// 選循環用的等級：滿 10 級但遊戲說還沒選專精時，照新手期算
+    pub fn logic_level(&self) -> i64 {
+        // 只有盜賊有新手期循環
+        if self.source == "live_strip" && self.spec_id.is_none() && self.class_id == "rogue" { self.level.min(9) } else { self.level }
+    }
+}
+
 /// 從 SavedVariables 取出各角色的等級（`playerSnapshot` 每職業一筆 + `lastPlayer`），以角色名稱為鍵；
 /// 同名多筆時取 updatedAt 最新者。用於 Profile 下拉選單顯示等級。
 pub fn character_levels(db: &std::collections::BTreeMap<String, crate::eab_sync::LuaValue>) -> std::collections::HashMap<String, i64> {

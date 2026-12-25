@@ -227,7 +227,14 @@ const SHOW: Post = Post { show: Some(0), list: false };
 
 /// 錯誤訊息可以直接給人看
 fn post_live(host: &str, code: &str, pages: &[Vec<u8>], how: Post) -> Result<(), String> {
-    let r = send_pages(host, code, pages, how);
+    let body: Vec<u8> = pages.iter().flat_map(|p| (p.len() as u32).to_le_bytes().into_iter().chain(p.iter().copied())).collect();
+    let show = how.show.map_or(String::new(), |p| format!("&show={}", p + 1));
+    post_to(host, code, &format!("/guide/live?list={}{show}", how.list as u8), &body)
+}
+
+/// 把內容送到 S31 的某個網址（控制台也用這個）
+pub(crate) fn post_to(host: &str, code: &str, path: &str, body: &[u8]) -> Result<(), String> {
+    let r = send_body(host, code, path, body);
     // 配對碼不對時板子不等內容收完就關線，這裡常只看到連線中斷；再問一次確認原因
     if r.is_err() && code_refused(host, code) {
         return Err(BAD_CODE.to_owned());
@@ -250,24 +257,21 @@ fn code_refused(host: &str, code: &str) -> bool {
     ask().unwrap_or(false)
 }
 
-fn send_pages(host: &str, code: &str, pages: &[Vec<u8>], how: Post) -> Result<(), String> {
+fn send_body(host: &str, code: &str, path: &str, body: &[u8]) -> Result<(), String> {
     if host.is_empty() {
         return Err("還沒找到 S31，請先在上面選 S31 七吋板".to_owned());
     }
     let addr: SocketAddr = (host, 80).to_socket_addrs().ok().and_then(|mut a| a.next()).ok_or("S31 的位址不對")?;
-    let body: Vec<u8> = pages.iter().flat_map(|p| (p.len() as u32).to_le_bytes().into_iter().chain(p.iter().copied())).collect();
     let io = |e: std::io::Error| format!("連不到 S31（{host}）：{e}");
     let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(3)).map_err(io)?;
     let _ = s.set_read_timeout(Some(Duration::from_secs(8)));
     let _ = s.set_write_timeout(Some(Duration::from_secs(8)));
     let head = format!(
-        "POST /guide/live?list={}{} HTTP/1.1\r\nHost: {host}\r\nX-Code: {code}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-        how.list as u8,
-        how.show.map_or(String::new(), |p| format!("&show={}", p + 1)),
+        "POST {path} HTTP/1.1\r\nHost: {host}\r\nX-Code: {code}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         body.len()
     );
     // 寫到一半失敗，也先看板子有沒有說原因
-    let wrote = s.write_all(head.as_bytes()).and_then(|()| s.write_all(&body));
+    let wrote = s.write_all(head.as_bytes()).and_then(|()| s.write_all(body));
     let mut buf = [0u8; 512];
     let n = match s.read(&mut buf) {
         Ok(n) => n,
@@ -449,9 +453,9 @@ impl QuestRemote {
 /// 送給手機的清單；now 是 S31 正在顯示的任務，why 有字表示現在不能用的原因
 fn phone_list(set: &Settings, rows: &[Row], on: On) -> String {
     let why = if set.pos.is_none() {
-        "主控台的任務攻略還沒設定好：到「硬體與進階」勾選任務攻略，並填 S31 主頁上的 6 位配對碼。"
+        "主控台的任務攻略還沒設定好：到「硬體與進階 → 任務攻略」打勾，並填 S31 主頁上的 6 位配對碼。"
     } else if set.host.is_empty() {
-        "主控台還沒找到 S31：到「硬體與進階」的任務攻略按「找 S31」。"
+        "主控台還沒找到 S31：到「硬體與進階 → 任務攻略」按「找 S31」。"
     } else {
         ""
     };
@@ -833,7 +837,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
 
 // ---------- 排版 ----------
 
-mod render {
+pub(crate) mod render {
     use super::{Quest, Row, Up, FOUND, MAX_PAGES, UP_MAX};
     use crate::quest_data::Guide;
     use windows::core::PCWSTR;
@@ -935,7 +939,7 @@ mod render {
         if let Some(g) = guide.filter(|g| !g.steps.is_empty()) {
             v.push(head("攻略步驟"));
             if g.old {
-                v.push(para("只有舊版遊戲的攻略，位置可能和現在不同", 26, YELLOW, 4));
+                v.push(Para { head: true, ..para("只有舊版遊戲的攻略，位置可能和現在不同", 26, YELLOW, 4) });
             }
             for (i, s) in g.steps.iter().enumerate() {
                 // 座標要和步驟在同一頁
@@ -1006,7 +1010,7 @@ mod render {
     }
 
     /// 同樣的內容給手機排版：h 小標題、o 還沒做、x 做完了、g 可以交了、y 地點、s 次要、t 一般
-    pub fn blocks(q: &Quest, guide: Option<&Guide>) -> Vec<(&'static str, String)> {
+    pub(super) fn blocks(q: &Quest, guide: Option<&Guide>) -> Vec<(&'static str, String)> {
         let kind = |p: &Para| match (p.mark, p.color) {
             (Mark::Todo, _) => "o",
             (Mark::Done, _) => "x",
@@ -1021,7 +1025,7 @@ mod render {
         content(q, guide, &[]).into_iter().skip(1).map(|p| (kind(&p), p.text)).collect()
     }
 
-    struct Canvas {
+    pub(crate) struct Canvas {
         dc: HDC,
         dib: HBITMAP,
         old: HGDIOBJ,
@@ -1031,7 +1035,7 @@ mod render {
     }
 
     impl Canvas {
-        fn new() -> Option<Self> {
+        pub(crate) fn new() -> Option<Self> {
             let mut bmi = BITMAPINFO::default();
             bmi.bmiHeader = BITMAPINFOHEADER {
                 biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
@@ -1063,7 +1067,7 @@ mod render {
         }
 
         /// 之後的量寬與寫字都用這個字級
-        fn font(&mut self, px: i32) {
+        pub(crate) fn font(&mut self, px: i32) {
             let f = match self.fonts.iter().find(|f| f.0 == px) {
                 Some(f) => f.1,
                 None => {
@@ -1093,7 +1097,7 @@ mod render {
             unsafe { SelectObject(self.dc, f) };
         }
 
-        fn width(&self, s: &str) -> i32 {
+        pub(crate) fn width(&self, s: &str) -> i32 {
             let w: Vec<u16> = s.encode_utf16().collect();
             let mut z = SIZE::default();
             unsafe {
@@ -1102,7 +1106,7 @@ mod render {
             z.cx
         }
 
-        fn text(&self, x: i32, y: i32, s: &str, c: u32) {
+        pub(crate) fn text(&self, x: i32, y: i32, s: &str, c: u32) {
             let w: Vec<u16> = s.encode_utf16().collect();
             // GDI 的顏色順序是 0xBBGGRR
             let bgr = COLORREF((c & 0xFF) << 16 | (c & 0xFF00) | c >> 16);
@@ -1113,7 +1117,7 @@ mod render {
             }
         }
 
-        fn fill(&mut self, x: i32, y: i32, w: i32, h: i32, c: u32) {
+        pub(crate) fn fill(&mut self, x: i32, y: i32, w: i32, h: i32, c: u32) {
             for j in y.max(0)..(y + h).min(JPEG_H as i32) {
                 for i in x.max(0)..(x + w).min(W as i32) {
                     // 座標已夾在 W×JPEG_H 之內
@@ -1142,7 +1146,12 @@ mod render {
             }
         }
 
-        fn jpeg(&self) -> Option<Vec<u8>> {
+        /// 太長就截短加上…
+        pub(crate) fn cut(&self, s: &str, max: i32) -> String {
+            cut(self, s, max)
+        }
+
+        pub(crate) fn jpeg(&self) -> Option<Vec<u8>> {
             let raw = unsafe { std::slice::from_raw_parts(self.bits.cast::<u8>(), W * JPEG_H * 4) };
             crate::side_screen::encode_still(raw, JPEG_H as u16)
         }
@@ -1213,8 +1222,9 @@ mod render {
             c.font(p.px);
             let x = if p.mark == Mark::None { LEFT } else { LEFT + 50 };
             let h = line_h(p.px);
-            // 小標題不要孤單留在頁尾
-            let next = all.get(k + 1).filter(|_| p.head).map_or(0, |n| n.gap + line_h(n.px));
+            // 小標題不要孤單留在頁尾；後面接的也是標題（步驟＋座標）就一路算到內容
+            let more = all[k..].iter().take_while(|p| p.head).count();
+            let next: i32 = all[k + 1..].iter().take(more).map(|n| n.gap + line_h(n.px)).sum();
             y += p.gap;
             for (i, text) in wrap(&p.text, W as i32 - LEFT - x, |s| c.width(s)).into_iter().enumerate() {
                 if y + h + next > FOOT {
@@ -1233,8 +1243,17 @@ mod render {
     const ROW_Y: i32 = 92;
     const ROW_H: i32 = 70;
 
+    /// 每一頁最後一行是不是標題（測試用）
+    #[cfg(test)]
+    pub(super) fn ends_with_heading(q: &Quest, guide: Option<&Guide>) -> bool {
+        let mut c = Canvas::new().unwrap();
+        let all = content(q, guide, &[]);
+        let lines = layout(&mut c, &all);
+        lines.windows(2).any(|w| w[0].page != w[1].page && all.iter().any(|p| p.head && p.color == BLUE && p.text == w[0].text))
+    }
+
     /// 清單第 page 頁高度 y 是第幾個任務
-    pub fn row_at(page: usize, y: i32) -> Option<usize> {
+    pub(super) fn row_at(page: usize, y: i32) -> Option<usize> {
         let i = (y - ROW_Y).div_euclid(ROW_H);
         (0..ROWS as i32).contains(&i).then_some(page * ROWS + i as usize)
     }
@@ -1254,7 +1273,7 @@ mod render {
         String::new()
     }
 
-    pub fn list(rows: &[Row]) -> Vec<Vec<u8>> {
+    pub(super) fn list(rows: &[Row]) -> Vec<Vec<u8>> {
         let Some(mut c) = Canvas::new() else { return Vec::new() };
         let total = rows.len().div_ceil(ROWS).clamp(1, MAX_PAGES);
         let mut out = Vec::new();
@@ -1303,12 +1322,12 @@ mod render {
     }
 
     /// 「接下來」每個任務佔清單的兩列；回傳每一列點了是哪個任務
-    pub fn after_rows(ups: &[Up]) -> Vec<u32> {
+    pub(super) fn after_rows(ups: &[Up]) -> Vec<u32> {
         ups.iter().flat_map(|u| [u.id, u.id]).collect()
     }
 
     /// 剛交掉任務：下一個是什麼、去哪裡接。只有一頁，點哪一個就看哪一個
-    pub fn after(done: &str, ups: &[Up]) -> Vec<Vec<u8>> {
+    pub(super) fn after(done: &str, ups: &[Up]) -> Vec<Vec<u8>> {
         let Some(mut c) = Canvas::new() else { return Vec::new() };
         let full = W as i32 - LEFT * 2;
         c.fill(0, 0, W as i32, JPEG_H as i32, BG);
@@ -1335,7 +1354,7 @@ mod render {
         c.jpeg().into_iter().collect()
     }
 
-    pub fn pages(q: &Quest, guide: Option<&Guide>, ups: &[Up]) -> Vec<Vec<u8>> {
+    pub(super) fn pages(q: &Quest, guide: Option<&Guide>, ups: &[Up]) -> Vec<Vec<u8>> {
         let Some(mut c) = Canvas::new() else { return Vec::new() };
         let lines = layout(&mut c, &content(q, guide, ups));
         let total = lines.last().map_or(1, |l| l.page + 1).min(MAX_PAGES);
@@ -1695,6 +1714,20 @@ mod tests {
             if now != last {
                 println!("{:.1}s {now:?}", t.elapsed().as_secs_f32());
                 last = now;
+            }
+        }
+    }
+
+    /// 任務說明長短不同時，「攻略步驟」都不能單獨留在頁尾
+    #[test]
+    fn headings_stay_with_their_text() {
+        let step = |i: usize| quest_data::Step { text: format!("第 {i} 步要做的事"), place: "暴風城　座標 71.0, 72.4".into(), more: vec![] };
+        for old in [false, true] {
+            let g = quest_data::Guide { start: None, steps: (0..4).map(step).collect(), tips: vec!["注意".into()], english: false, old, source: "WoW-Pro".into() };
+            for n in 0..14 {
+                let mut q = Quest::parse(&sample(1)).unwrap();
+                q.objectives = vec![(false, "收集東西".to_owned()); n];
+                assert!(!render::ends_with_heading(&q, Some(&g)), "{n} 個目標");
             }
         }
     }

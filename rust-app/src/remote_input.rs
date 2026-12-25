@@ -135,21 +135,7 @@ impl RemoteInputs {
                         }
                     }
                     RemoteInput::FishStart => {
-                        if combat_live.load(Ordering::Relaxed) {
-                            "戰鬥循環執行中，先停止再開始釣魚".to_owned()
-                        } else if sink.is_dry_run() {
-                            "主控台是模擬模式，請先切到實機".to_owned()
-                        } else if platform::wow_window().is_none() {
-                            "魔獸沒有開著，無法開始釣魚".to_owned()
-                        } else if !platform::bring_wow_front() {
-                            // 釣魚會一直送按鍵，魔獸不在最前面就會打進別的視窗
-                            "魔獸沒辦法切到最前面，先不開始；請在畫面上點一下魔獸視窗再試".to_owned()
-                        } else {
-                            match sink.send(&crate::fishing::cmd_fish_start_confirmed(), "手機開始釣魚") {
-                                Ok(_) => "已送出開始釣魚".to_owned(),
-                                Err(e) => format!("送出失敗：{}", e),
-                            }
-                        }
+                        start_fishing(&sink, combat_live.load(Ordering::Relaxed), "手機開始釣魚")
                     }
                     RemoteInput::WowPerf(mode) => {
                         if combat_live.load(Ordering::Relaxed) {
@@ -368,6 +354,25 @@ fn battle_net_exe() -> Option<std::path::PathBuf> {
     dirs.push(r"C:\Program Files (x86)\Battle.net".into());
     dirs.extend(platform::battle_net_registry_dir().map(std::path::PathBuf::from));
     dirs.into_iter().map(|d| d.join("Battle.net.exe")).find(|p| p.is_file())
+}
+
+/// 開始釣魚（手機與 S31 控制台共用），回傳要給人看的結果；要等魔獸切到最前面，不能在畫面迴圈呼叫
+pub(crate) fn start_fishing(sink: &crate::transport::CommandSink, fighting: bool, source: &str) -> String {
+    if fighting {
+        "戰鬥循環執行中，先停止再開始釣魚".to_owned()
+    } else if sink.is_dry_run() {
+        "主控台是模擬模式，請先切到實機".to_owned()
+    } else if platform::wow_window().is_none() {
+        "魔獸沒有開著，無法開始釣魚".to_owned()
+    } else if !platform::bring_wow_front() {
+        // 釣魚會一直送按鍵，魔獸不在最前面就會打進別的視窗
+        "魔獸沒辦法切到最前面，先不開始；請在畫面上點一下魔獸視窗再試".to_owned()
+    } else {
+        match sink.send(&crate::fishing::cmd_fish_start_confirmed(), source) {
+            Ok(_) => "已送出開始釣魚".to_owned(),
+            Err(e) => format!("送出失敗：{}", e),
+        }
+    }
 }
 
 /// 魔獸視窗在不在（縮到最小也算）

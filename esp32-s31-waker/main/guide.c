@@ -45,6 +45,9 @@ static size_t s_live_at[LIVE_MAX];
 static int s_live_n;
 static volatile int s_live_show;     // 要翻到第幾頁，1 起算
 static volatile bool s_live_list;
+static uint8_t *s_pnl;               // 控制台頁面的 JPEG，由 s_lock 保護
+static size_t s_pnl_len;
+static volatile int s_pnl_v;
 static uint8_t *s_in, *s_out;        // 讀檔與解碼用
 static size_t s_out_len;
 
@@ -210,6 +213,34 @@ bool guide_draw(int i, uint16_t *out)
     return ok;
 }
 
+int guide_panel(void) { return s_pnl_v; }
+
+static void set_panel(uint8_t *jpg, size_t len, int v)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    uint8_t *old = s_pnl;
+    s_pnl = jpg;
+    s_pnl_len = len;
+    s_pnl_v = v;
+    xSemaphoreGive(s_lock);
+    free(old);
+}
+
+void guide_panel_clear(void)
+{
+    if (s_part && s_pnl_v) set_panel(NULL, 0, 0);
+}
+
+bool guide_panel_draw(uint16_t *out)
+{
+    if (!s_pnl_v) return false;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    size_t len = s_pnl_len;
+    if (len) memcpy(s_in, s_pnl, len);
+    xSemaphoreGive(s_lock);
+    return len && pc_screen_decode_still(s_in, len, s_out, s_out_len, out);
+}
+
 // ---------- 手機介面 ----------
 
 static esp_err_t reply(httpd_req_t *req, const char *status, const char *json)
@@ -337,6 +368,24 @@ static esp_err_t on_live(httpd_req_t *req)
     return reply(req, "200 OK", "{\"status\":\"ok\"}");
 }
 
+static esp_err_t on_panel(httpd_req_t *req)
+{
+    if (!guide_allowed(req)) return fail(req, "403 Forbidden", "bad_code");
+    if (req->content_len == 0 || req->content_len > GUIDE_MAX_BYTES) return fail(req, "413 Content Too Large", "too_big");
+    char q[8] = "";
+    int v = query(req, "v", q, sizeof(q)) ? atoi(q) : 0;
+    if (v < 1 || v > 9999) return fail(req, "400 Bad Request", "no_v");
+    uint8_t *b = read_body(req);
+    if (!b) return ESP_FAIL;
+    if (!jpeg_ok(b, req->content_len)) {
+        free(b);
+        return fail(req, "400 Bad Request", "bad_image");
+    }
+    set_panel(b, req->content_len, v);
+    s_notify();
+    return reply(req, "200 OK", "{\"status\":\"ok\"}");
+}
+
 static esp_err_t on_add(httpd_req_t *req)
 {
     if (!guide_allowed(req)) return fail(req, "403 Forbidden", "bad_code");
@@ -381,8 +430,9 @@ void guide_register(httpd_handle_t srv)
         { .uri = "/guide", .method = HTTP_POST, .handler = on_add },
         { .uri = "/guide/delete", .method = HTTP_POST, .handler = on_delete },
         { .uri = "/guide/live", .method = HTTP_POST, .handler = on_live },
+        { .uri = "/guide/panel", .method = HTTP_POST, .handler = on_panel },
     };
-    for (int i = 0; i < 4; i++) httpd_register_uri_handler(srv, &u[i]);
+    for (int i = 0; i < 5; i++) httpd_register_uri_handler(srv, &u[i]);
 }
 
 static void load_code(void)

@@ -4,6 +4,7 @@
 //!
 //! 快照模式不送任何按鍵、不連 UDP；可摺疊區塊全部預設展開，方便一次看完。
 
+use crate::ui::settings::SettingsTab;
 use crate::{ControllerApp, Page};
 use eframe::egui;
 use std::path::PathBuf;
@@ -28,6 +29,8 @@ enum Extra {
     Talents,
     BarDesigner,
     Guide,
+    /// 設定頁的分頁；false＝選 S3
+    Settings(SettingsTab, bool),
 }
 
 struct Step {
@@ -63,7 +66,15 @@ fn page_slug(p: Page) -> &'static str {
 impl SnapshotRunner {
     pub fn new() -> Self {
         let mut steps = Vec::new();
-        for p in Page::ALL {
+        for s31 in [true, false] {
+            for (n, tab) in SettingsTab::list(s31).iter().enumerate() {
+                for (i, scroll) in [0.0f32, 480.0].into_iter().enumerate() {
+                    let name = format!("set_{}_{n}_{i}", if s31 { "s31" } else { "s3" });
+                    steps.push(Step { name, page: Page::Settings, zoom: 1.0, scroll, extra: Extra::Settings(*tab, s31) });
+                }
+            }
+        }
+        for p in Page::ALL.into_iter().filter(|p| *p != Page::Settings) {
             // 每頁從上到下捲動擷取（一般大小），長頁面一張拍不完
             for (i, scroll) in [0.0f32, 700.0, 1400.0, 2100.0, 2800.0].into_iter().enumerate() {
                 steps.push(Step { name: format!("{}_{}", page_slug(p), i), page: p, zoom: 1.0, scroll, extra: Extra::None });
@@ -144,6 +155,10 @@ impl ControllerApp {
             match step.extra {
                 Extra::Talents => self.tg_open(),
                 Extra::BarDesigner => self.bd_open(),
+                Extra::Settings(tab, s31) => {
+                    self.settings_tab = tab;
+                    self.board_s31 = s31;
+                }
                 _ => {}
             }
         }

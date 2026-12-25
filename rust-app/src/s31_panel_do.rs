@@ -1,0 +1,225 @@
+//! S31 控制台上每個按鈕實際做的事；全部呼叫主控台原本的函式
+
+use super::{plain, Act};
+use crate::side_screen::{LinkPref, SideScreen};
+use crate::transport::OutputMode;
+use crate::ControllerApp;
+use serde_json::json;
+use std::net::UdpSocket;
+use std::time::Instant;
+
+fn onoff(on: bool) -> &'static str {
+    if on { "已開啟" } else { "已關閉" }
+}
+
+impl ControllerApp {
+    /// 要按兩次的：第一次只記下來，回傳 false
+    fn panel_confirm(&mut self, a: Act) -> bool {
+        let yes = self.s31_panel.asked(a);
+        self.s31_panel.ask = (!yes).then(|| (a, Instant::now()));
+        yes
+    }
+
+    pub(super) fn panel_do(&mut self, a: Act) {
+        let began = Instant::now();
+        // 中間按了別的，就要重新按兩次
+        if self.s31_panel.ask.is_some_and(|(b, _)| b != a) {
+            self.s31_panel.ask = None;
+        }
+        // None＝什麼都不顯示；空字串＝用剛寫進紀錄的那一句
+        let said = match self.panel_run(a) {
+            None => {
+                self.s31_panel.msg = None;
+                return;
+            }
+            Some(s) if s.is_empty() => self.toast_msg.as_ref().filter(|t| t.2 >= began).map(|t| plain(&t.0)).unwrap_or_default(),
+            Some(s) => {
+                self.push_log(format!("[S31 控制台] {s}"));
+                s
+            }
+        };
+        self.s31_panel.msg = (!said.is_empty()).then(|| (said, Instant::now()));
+    }
+
+    fn panel_run(&mut self, a: Act) -> Option<String> {
+        let logged = String::new;
+        Some(match a {
+            Act::Tab(_) | Act::Guide => return None,
+            Act::OpenLit => self.open_lit_slots(),
+            Act::Reapply => {
+                if !self.panel_confirm(a) {
+                    return None;
+                }
+                if self.vision.is_combat_running() {
+                    self.toggle_combat_loop();
+                }
+                self.cl_apply();
+                plain(self.cl_status())
+            }
+            Act::Combat => {
+                if !self.vision.is_combat_running() {
+                    if self.panel_fishing() {
+                        return Some("正在釣魚，請先停止釣魚".to_owned());
+                    }
+                    if !self.panel_confirm(a) {
+                        return None;
+                    }
+                }
+                self.toggle_combat_loop();
+                logged()
+            }
+            Act::Aoe => {
+                self.toggle_aoe_mode("S31");
+                logged()
+            }
+            Act::Scene(id) => {
+                self.apply_scene_mode(id);
+                self.reload_running_combat().unwrap_or_default()
+            }
+            Act::Connect => {
+                if self.transport.is_open() {
+                    self.stop_all();
+                    "已中斷連線，自動操作全部停止".to_owned()
+                } else {
+                    // 在 S31 上按「連線」就是要真的送按鍵；只連線，不會開始動作
+                    let _ = self.transport.set_output_mode(OutputMode::Normal);
+                    self.connect_udp();
+                    logged()
+                }
+            }
+            Act::Pause => {
+                let p = if self.vision.is_paused() { "0" } else { "1" };
+                self.phone_pause(p)
+            }
+            Act::CombatMode => {
+                let manual = self.active_profile_summary().is_some_and(|s| s.combat_mode == "manual_first_hit");
+                self.set_combat_mode(if manual { "auto" } else { "manual_first_hit" });
+                self.reload_running_combat().unwrap_or_default()
+            }
+            Act::Profile(i) => {
+                let name = self.loaded_config.doc.as_ref().and_then(|d| d.profile_names().get(i).cloned())?;
+                self.switch_profile_from_cyd(&name);
+                if self.selected_profile == name { format!("角色設定檔：{name}") } else { "沒有換成功，請先停止戰鬥循環".to_owned() }
+            }
+            Act::Fish => {
+                if self.panel_fishing() {
+                    return Some(self.panel_stop_fishing());
+                }
+                if !self.panel_confirm(a) {
+                    return None;
+                }
+                // 要把魔獸叫到最前面，會等一下，不能卡住介面
+                let (sink, fight, tx) = (self.transport.command_sink(), self.vision.is_combat_running(), self.s31_panel.notes.0.clone());
+                let _ = std::thread::Builder::new().name("s31-fish".to_owned()).spawn(move || {
+                    let _ = tx.send(crate::remote_input::start_fishing(&sink, fight, "S31 開始釣魚"));
+                });
+                "正在開始釣魚".to_owned()
+            }
+            Act::FishAudio => {
+                self.fishing_cfg.boot_auto_audio ^= true;
+                self.save_and_push_fishing_config(false);
+                format!("釣魚自動切喇叭{}", onoff(self.fishing_cfg.boot_auto_audio))
+            }
+            Act::FishGameSound => {
+                self.fishing_cfg.sync_game_sound ^= true;
+                self.save_and_push_fishing_config(false);
+                format!("釣魚自動切遊戲音效{}", onoff(self.fishing_cfg.sync_game_sound))
+            }
+            Act::FishReset => {
+                let _ = self.transport.send_command(&crate::cmd_fish_reset_stats(), "S31 釣魚歸零");
+                self.fishing_telemetry.reset_local_stats();
+                "釣魚次數已歸零".to_owned()
+            }
+            Act::Speaker => {
+                if self.s31_probe.state().speaker { self.audio_restore() } else { self.audio_switch(true) }
+                plain(&self.fishing_hint)
+            }
+            Act::Guard(id, on) => self.phone_tac_set(&json!({ "g": id, "en": on }).to_string()),
+            Act::Foreground => {
+                self.require_wow_foreground ^= true;
+                self.vision.set_require_wow_foreground(self.require_wow_foreground);
+                self.save_ui_prefs();
+                format!("只在魔獸最前面時送按鍵{}", onoff(self.require_wow_foreground))
+            }
+            Act::Beep => {
+                self.aoe_beep_enabled ^= true;
+                format!("換群怪提示音{}", onoff(self.aoe_beep_enabled))
+            }
+            Act::Side => {
+                self.set_side_screen(self.side_screen.is_none());
+                format!("電腦副屏{}", onoff(self.side_screen.is_some()))
+            }
+            Act::Quality => {
+                // 一般 → 高畫質 → 速度優先
+                let (fast, high, name) = match (self.side_screen_fast, self.side_screen_high) {
+                    (false, false) => (false, true, "高畫質：走 USB 時彩色小字更清楚"),
+                    (false, true) => (true, true, "速度優先：動作比較順，漸層會有色帶"),
+                    (true, _) => (false, false, "一般畫質"),
+                };
+                (self.side_screen_fast, self.side_screen_high) = (fast, high);
+                if let Some(s) = &self.side_screen {
+                    s.set_fast(fast);
+                    s.set_high(high);
+                }
+                self.save_ui_prefs();
+                name.to_owned()
+            }
+            Act::Link => {
+                let (link, name) = match self.side_screen_link {
+                    LinkPref::Auto => (LinkPref::Usb, "只用 USB"),
+                    LinkPref::Usb => (LinkPref::Wifi, "只用 Wi-Fi"),
+                    LinkPref::Wifi => (LinkPref::Auto, "自動，有接 USB 就用 USB"),
+                };
+                self.side_screen_link = link;
+                if let Some(s) = &self.side_screen {
+                    s.set_link(link);
+                }
+                self.save_ui_prefs();
+                format!("副屏傳輸：{name}")
+            }
+            Act::Touch => {
+                self.side_screen_touch ^= true;
+                if let Some(s) = &self.side_screen {
+                    s.set_touch(self.side_screen_touch);
+                }
+                self.save_ui_prefs();
+                format!("點副屏操作電腦{}", onoff(self.side_screen_touch))
+            }
+            Act::Sound => {
+                self.side_screen_sound ^= true;
+                if let Some(s) = &self.side_screen {
+                    s.set_sound(self.side_screen_sound.then_some(self.side_screen_volume));
+                }
+                self.save_ui_prefs();
+                format!("S31 播電腦聲音{}", onoff(self.side_screen_sound))
+            }
+            Act::Quest => {
+                self.quest_guide_on ^= true;
+                self.quest_set_at = Instant::now();
+                self.save_ui_prefs();
+                format!("點任務顯示攻略{}", onoff(self.quest_guide_on))
+            }
+            Act::AutoMode => {
+                self.s31_auto_mode ^= true;
+                self.wow_watch.reset();
+                self.save_ui_prefs();
+                format!("魔獸開著時自動切到遊戲模式{}", onoff(self.s31_auto_mode))
+            }
+        })
+    }
+
+    /// 停止一定要停得下來：按鍵沒連線時也直接告訴 S31
+    fn panel_stop_fishing(&mut self) -> String {
+        let cmd = crate::cmd_fish_stop();
+        let sent = self.transport.is_open() && self.transport.send_command(&cmd, "S31 停止釣魚").is_ok();
+        let direct = UdpSocket::bind("0.0.0.0:0").and_then(|s| s.send_to(cmd.to_string().as_bytes(), (self.s31_host.as_str(), 8888))).is_ok();
+        if sent || direct { "已送出停止釣魚".to_owned() } else { "停止失敗，請按 S31 主頁的「全部放開」".to_owned() }
+    }
+
+    /// 開關電腦副屏（設定頁與 S31 控制台共用）
+    pub(crate) fn set_side_screen(&mut self, on: bool) {
+        let sound = self.side_screen_sound.then_some(self.side_screen_volume);
+        self.side_screen = on.then(|| SideScreen::start(self.side_screen_fast, self.side_screen_high, self.side_screen_touch, sound, self.side_screen_link));
+        self.save_ui_prefs();
+    }
+}

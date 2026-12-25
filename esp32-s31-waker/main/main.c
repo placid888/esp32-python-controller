@@ -8,10 +8,12 @@
 // 指令（UDP 8888）：
 //   {"action":"ping"}                 → {"status":"ok","action":"pong","dev":"s31-waker",...}
 //     可帶 "pc_link"：主控台設定的副屏傳輸方式（1 自動、2 USB、3 Wi-Fi）；回覆的 pc_link 是板子上剛點選的，0＝沒有
+//     主控台會帶 "spk"：電腦目前的喇叭（1 原本的、2 S31）；回覆的 spk_n 是在主頁按了幾次「切喇叭」
 //   {"action":"wake"[,"mac":"AA:.."]} → 送網路喚醒封包
 //   {"action":"wol_set","mac":"AA:.."} → 手動指定目標 MAC
 //   {"action":"mode"[,"set":"game|screen"]} → 查詢或切換遊戲／副屏模式
 //   {"action":"guide"} → 主控台定時來問使用者在任務清單點了什麼，回 {"n":第幾次,"page":頁或 -1（要看清單）,"y":高度,"age":多久以前 ms}
+//   {"action":"panel","fight":戰鬥循環在跑,"guide":請打開任務攻略} → 主控台來問控制台頁面：{"open":有沒有打開,"have":板子上是第幾版（0＝沒有）,"n":第幾次點,"x","y","v":點的是第幾版,"age"}
 //   {"action":"tap","key":"shift+1"[,"hold_ms":50]}、press／release（key 單字元或 btn）、click、move、scroll、release_all
 //                                      → USB 鍵鼠，格式同主按鍵器；只有遊戲模式能按，放開隨時可用
 //   {"action":"screen"[,"show":"status|saver|off"][,"saver_s":60][,"off_s":600][,"bright":70][,"dim":12][,"tap_x":0,"tap_y":0]}
@@ -276,6 +278,7 @@ static void add_status(cJSON *o)
     cJSON_AddNumberToObject(o, "usb_drops", usb_hid_drops());
     cJSON_AddNumberToObject(o, "pc_link", pc_screen_wish());
     cJSON_AddBoolToObject(o, "fish", fish_armed());
+    cJSON_AddNumberToObject(o, "spk_n", screen_spk_taps());
     cJSON_AddBoolToObject(o, "phone", phone_screen_active());
     cJSON_AddStringToObject(o, "fw", ota_version());
 }
@@ -452,6 +455,8 @@ static char *handle_cmd(const char *payload, int sock, const struct sockaddr_in 
 
     if (strcmp(action, "ping") == 0) {
         pc_screen_note_pref(num(doc, "pc_link", 0, 0, 3));
+        int spk = num(doc, "spk", 0, 0, 2);
+        if (spk) screen_note_pc(spk);
         cJSON *o = cJSON_CreateObject();
         cJSON_AddStringToObject(o, "status", "ok");
         cJSON_AddStringToObject(o, "action", "pong");
@@ -546,6 +551,20 @@ static char *handle_cmd(const char *payload, int sock, const struct sockaddr_in 
         cJSON_AddNumberToObject(o, "page", page);
         cJSON_AddNumberToObject(o, "y", y);
         cJSON_AddNumberToObject(o, "age", age);
+        out = reply_json(o);
+    } else if (strcmp(action, "panel") == 0) {
+        panel_event_t e;
+        screen_panel_event(cJSON_IsTrue(cJSON_GetObjectItem(doc, "fight")), cJSON_IsTrue(cJSON_GetObjectItem(doc, "guide")), &e);
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "status", "ok");
+        cJSON_AddStringToObject(o, "action", "panel");
+        cJSON_AddBoolToObject(o, "open", e.open);
+        cJSON_AddNumberToObject(o, "have", guide_panel());
+        cJSON_AddNumberToObject(o, "n", e.n);
+        cJSON_AddNumberToObject(o, "x", e.x);
+        cJSON_AddNumberToObject(o, "y", e.y);
+        cJSON_AddNumberToObject(o, "v", e.v);
+        cJSON_AddNumberToObject(o, "age", e.age_ms);
         out = reply_json(o);
     } else if (strcmp(action, "xpad") == 0) {
         out = handle_xpad(doc);
@@ -704,6 +723,7 @@ static void start_screen_http(void)
     cfg.stack_size = 5120;
     cfg.recv_wait_timeout = 3;
     cfg.max_open_sockets = 4;
+    cfg.max_uri_handlers = 12;
     httpd_handle_t srv = NULL;
     if (httpd_start(&srv, &cfg) != ESP_OK) return;
     guide_register(srv);

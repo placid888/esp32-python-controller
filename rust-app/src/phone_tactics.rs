@@ -34,7 +34,7 @@ pub(crate) const GUARDS: [(&str, &str, &str, bool); 10] = [
     ("tab", "自動換目標", "目標死亡或消失時按換目標鍵", true),
 ];
 
-fn guard_state(p: &RuntimeSettingsPatch, id: &str) -> Option<(bool, String)> {
+pub(crate) fn guard_state(p: &RuntimeSettingsPatch, id: &str) -> Option<(bool, String)> {
     let aoe = p.aoe_mode.as_ref();
     Some(match id {
         "hb" => (p.heartbeat_guard.enabled, String::new()),
@@ -333,7 +333,7 @@ pub(crate) fn apply_boost(rules: &mut Vec<Value>, v: &Value) -> Result<String, S
 
 impl ControllerApp {
     /// 存檔成功後的共同收尾：重載設定、戰鬥中立即套用
-    fn after_tactics_save(&mut self, what: String) -> String {
+    pub(crate) fn after_tactics_save(&mut self, what: String) -> String {
         self.backup_files = list_backups();
         self.reload_config();
         match self.reload_running_combat() {

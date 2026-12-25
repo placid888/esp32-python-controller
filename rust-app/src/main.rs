@@ -81,6 +81,7 @@ mod wow_combatlog;
 mod wow_paths;
 mod quest_data;
 mod quest_guide;
+mod s31_panel;
 mod mouse_bridge;
 mod ui;
 mod ui_snapshot;
@@ -186,7 +187,7 @@ impl Page {
             Page::Fishing => ("[釣]", "自動釣魚", "釣魚流程、音訊偵測與 UAC 監控"),
             Page::Profession => ("[工]", "生活專業", "採集、製作與專業輔助"),
             Page::Skills => ("[技]", "技能與採色", "職業專精、技能節點與螢幕採色校準"),
-            Page::Settings => ("[設]", "硬體與進階", "ESP32 硬體、LCD、Wi-Fi 與備份還原"),
+            Page::Settings => ("[設]", "硬體與進階", "板子連線、任務攻略、螢幕、戰鬥參數與備份"),
             Page::Reports => ("[報]", "戰鬥報告", "戰鬥紀錄分析與效率報表"),
             Page::Versions => ("[版]", "版本資訊", "Rust 主控台、ESP32 韌體與遊戲 UI 插件版本對照"),
         }
@@ -417,6 +418,12 @@ struct ControllerApp {
     audio_devices: Vec<AudioDevice>,
     audio_prev_default_id: Option<String>,
     audio_current_default_id: Option<String>,
+    /// 上次處理過的釣魚狀態（true＝正在釣）
+    fish_on: Option<bool>,
+    s31_probe: board::S31Probe,
+    s31_panel: s31_panel::S31Panel,
+    fight: s31_panel::FightWatch,
+    s31_taps: Option<i64>,
     reload_prompter: ReloadPrompter,
     // Phase 16：WoWCombatLog 最新真實傷害戰報與 AoE 提示音開關
     wow_combatlog_report: Option<WowCombatLogSummary>,
@@ -490,6 +497,7 @@ struct ControllerApp {
     s31_code: String,
     quest_guide: quest_guide::QuestGuide,
     quest_find: ui::settings::QuestFind,
+    settings_tab: ui::settings::SettingsTab,
     /// 滑鼠移到 S31 的攻略頁
     mouse_edge: mouse_bridge::Edge,
     mouse_bridge: mouse_bridge::MouseBridge,
@@ -558,6 +566,7 @@ impl ControllerApp {
         // 送鍵、急停與 AoE 切換都由背景執行緒直接處理，不等 UI 畫面更新
         let transport = UdpTransport::new(OutputMode::DryRun);
         let mut vision = VisionMonitor::new();
+        let combat_live = vision.combat_live_handle();
         vision.set_repaint_context(cc.egui_ctx.clone());
         let mut hotkeys = GlobalHotkeyManager::new();
         hotkeys.set_hooks(HotkeyHooks {
@@ -717,6 +726,11 @@ impl ControllerApp {
             audio_devices: list_active_playback_devices(),
             audio_prev_default_id: None,
             audio_current_default_id: get_default_playback_id(),
+            fish_on: None,
+            s31_probe: board::S31Probe::start(),
+            s31_panel: s31_panel::S31Panel::start(cc.egui_ctx.clone(), window_title(), combat_live),
+            fight: Default::default(),
+            s31_taps: None,
             reload_prompter: ReloadPrompter::new(),
             wow_combatlog_report: None,
             aoe_beep_enabled: true,
@@ -764,7 +778,7 @@ impl ControllerApp {
             cyd_phones_dirty: true,
             cyd_phone_control: ui_prefs.cyd_phone_control,
             auto_udp: ui_prefs.auto_udp,
-            side_screen: ui_prefs.side_screen.then(|| {
+            side_screen: (ui_prefs.side_screen && ui_snapshot::snapshot_dir().is_none()).then(|| {
                 let sound = ui_prefs.side_screen_sound.then_some(ui_prefs.side_screen_volume);
                 side_screen::SideScreen::start(ui_prefs.side_screen_fast, ui_prefs.side_screen_high, ui_prefs.side_screen_touch, sound, side_screen::LinkPref::from_id(&ui_prefs.side_screen_link))
             }),
@@ -781,6 +795,7 @@ impl ControllerApp {
             s31_code: ui_prefs.s31_code.clone(),
             quest_guide: quest_guide::QuestGuide::start(),
             quest_find: Default::default(),
+            settings_tab: Default::default(),
             mouse_edge: mouse_bridge::Edge::from_id(&ui_prefs.s31_mouse),
             mouse_bridge: mouse_bridge::MouseBridge::start(),
             quest_set_at: Instant::now(),
@@ -1219,6 +1234,7 @@ impl ControllerApp {
         let Some(summary) = self.dmg_collector.feed(damage_strip::decode_cells(&cells)) else {
             return;
         };
+        self.fight.damage(&summary);
         let written = self.recorder.record_damage(&summary.to_record_json());
         if summary.readable {
             let dps = summary
@@ -1615,6 +1631,7 @@ impl ControllerApp {
         let spec_for_rec = sum.selected_spec.clone();
         let diag_info = (sum.profile_name.clone(), sum.combat_mode.clone(), sum.skill_priority.clone());
         let combat_cfg = self.combat_config_from(sum);
+        self.fight.begin();
         // 新一輪戰鬥從「未暫停」開始
         self.vision.set_paused(false);
         let sink = self.transport.command_sink();
@@ -1721,6 +1738,7 @@ impl ControllerApp {
                 }
             }
             self.was_in_combat = in_combat_now;
+            self.fight.combat(in_combat_now, Instant::now());
             self.recorder.record_frame_throttled(active, diagnostics::is_moving());
             self.diag.scan(&snap.node_states, snap.decision.as_ref());
         }
@@ -1744,6 +1762,9 @@ impl ControllerApp {
                 self.cyd_key_hist.pop_front();
             }
             self.diag.dispatch(cmd, &out.result);
+            if out.result.is_ok() {
+                self.fight.key(&cmd.node_name, &cmd.key, out.sent_at);
+            }
             match &out.result {
                 Ok(_) => self
                     .recorder
@@ -1945,66 +1966,18 @@ impl ControllerApp {
         }
     }
 
-    /// 處理 ESP32 釣魚啟動／停止邊緣事件：依設定自動切換 Windows 喇叭與遊戲音效熱鍵
-    fn handle_fishing_transition(&mut self, tr: FishingTransition) {
-        match tr {
-            FishingTransition::Start => {
-                if self.fishing_cfg.boot_auto_audio {
-                    self.audio_devices = list_active_playback_devices();
-                    if let Some(target) = find_esp32_speaker(&self.audio_devices, self.board_s31).cloned() {
-                        if self.audio_prev_default_id.is_none() {
-                            if let Some(cur_id) = get_default_playback_id() {
-                                if !cur_id.eq_ignore_ascii_case(&target.id) {
-                                    self.audio_prev_default_id = Some(cur_id);
-                                }
-                            }
-                        }
-                        match set_default_playback_id(&target.id) {
-                            Ok(()) => {
-                                self.audio_current_default_id = Some(target.id.clone());
-                                self.push_log(format!(
-                                    "[釣魚自動音訊] 已切換預設播放至：{}",
-                                    target.label
-                                ));
-                            }
-                            Err(err) => {
-                                self.push_log(format!("[釣魚自動音訊錯誤] 切換失敗：{}", err));
-                            }
-                        }
-                        self.unbind_wow_speaker();
-                    }
-                }
-                self.send_game_sound_keys(true);
-            }
-            FishingTransition::Stop => {
-                if self.fishing_cfg.boot_auto_audio {
-                    // 主控台重開過就不記得原本的喇叭：改用第一個非 ESP32 的裝置
-                    self.audio_devices = list_active_playback_devices();
-                    let target = audio_switcher::restore_target(
-                        &self.audio_devices,
-                        self.audio_prev_default_id.as_deref(),
-                        get_default_playback_id().as_deref(),
-                    );
-                    if let Some(prev_id) = target {
-                        match set_default_playback_id(&prev_id) {
-                            Ok(()) => {
-                                self.audio_current_default_id = Some(prev_id.clone());
-                                let lbl = label_for_id(&self.audio_devices, &prev_id).to_owned();
-                                self.push_log(format!(
-                                    "[釣魚自動音訊] 釣魚結束，已還原原本播放裝置：{}",
-                                    lbl
-                                ));
-                            }
-                            Err(err) => {
-                                self.push_log(format!("[釣魚自動音訊錯誤] 還原失敗：{}", err));
-                            }
-                        }
-                    }
-                }
-                // 先還原 Windows 預設喇叭，再讓魔獸重新認喇叭
-                self.send_game_sound_keys(false);
-            }
+    /// 釣魚開始或停止：依設定自動切換 Windows 喇叭與遊戲音效熱鍵。s31：是哪塊板子在釣
+    fn handle_fishing_transition(&mut self, tr: FishingTransition, s31: bool) {
+        let start = tr == FishingTransition::Start;
+        if self.fish_on == Some(start) {
+            return;
         }
+        self.fish_on = Some(start);
+        // 停止時先還原 Windows 預設喇叭，再讓魔獸重新認喇叭
+        if self.fishing_cfg.boot_auto_audio {
+            if start { self.audio_switch(s31) } else { self.audio_restore() }
+        }
+        self.send_game_sound_keys(start);
     }
 
     /// 儲存釣魚設定至共享 JSON，若已連線則同步推送 `fish_config` 給 ESP32
@@ -2213,6 +2186,9 @@ impl ControllerApp {
 
     /// 將目前個人介面偏好設定同步寫入 `python/rust_ui_prefs.json`（失敗時寫入系統日誌，不靜默吞錯）
     pub(crate) fn save_ui_prefs(&mut self) {
+        if ui_snapshot::snapshot_dir().is_some() {
+            return;
+        }
         let prefs = config::RustUiPrefs {
             require_wow_foreground: self.require_wow_foreground,
             combat_log_keep_files: self.combat_log_keep_files,
@@ -3041,6 +3017,14 @@ impl ControllerApp {
         }
     }
 
+    /// 用預設瀏覽器開網頁
+    pub(crate) fn open_web_page(&mut self, url: &str) {
+        match open_url(url) {
+            Ok(()) => self.push_log(format!("[開啟網頁] {url}")),
+            Err(code) => self.push_log(format!("[開啟網頁錯誤] 瀏覽器打不開 {url}（代碼 {code}）")),
+        }
+    }
+
     fn poll_transport_events(&mut self) {
         let events = self.transport.poll_events(64);
         for ev in events {
@@ -3061,7 +3045,7 @@ impl ControllerApp {
                     self.last_ack_at = Some(received_at);
                     self.conn_state = ConnState::Connected;
                     if let Some(tr) = self.fishing_telemetry.observe_reply(&reply) {
-                        self.handle_fishing_transition(tr);
+                        self.handle_fishing_transition(tr, self.board_s31);
                     }
                     if let Some(ev_name) = reply.get("event").and_then(|v| v.as_str()) {
                         if !ev_name.is_empty() && ev_name != "heartbeat" {
@@ -3099,7 +3083,7 @@ impl ControllerApp {
                     self.last_ack_at = Some(received_at);
                     self.conn_state = ConnState::Connected;
                     if let Some(tr) = self.fishing_telemetry.observe_reply(&reply) {
-                        self.handle_fishing_transition(tr);
+                        self.handle_fishing_transition(tr, self.board_s31);
                     }
                     if let Some(ev_name) = reply.get("event").and_then(|v| v.as_str()) {
                         if !ev_name.is_empty() && ev_name != "heartbeat" {
@@ -3120,17 +3104,15 @@ impl ControllerApp {
         }
     }
 
+    pub(crate) fn board_name(&self) -> &'static str {
+        if self.board_s31 { "S31" } else { "S3" }
+    }
+
     fn conn_badge_info(&self) -> (String, Color32) {
         match self.conn_state {
-            ConnState::Idle => ("● UDP 待命".to_owned(), Palette::FG_MUTED),
-            ConnState::Waiting => (
-                format!("● UDP 等待回覆 {}", self.connected_host),
-                Palette::GOLD,
-            ),
-            ConnState::Connected => (
-                format!("● ESP32 已連線 {}", self.connected_host),
-                Palette::GREEN,
-            ),
+            ConnState::Idle => (format!("○ {} 按鍵未連線", self.board_name()), Palette::FG_MUTED),
+            ConnState::Waiting => (format!("● 等待 {} 回覆 {}", self.board_name(), self.connected_host), Palette::GOLD),
+            ConnState::Connected => (format!("● {} 已連線 {}", self.board_name(), self.connected_host), Palette::GREEN),
         }
     }
 
@@ -3308,6 +3290,8 @@ impl eframe::App for ControllerApp {
         }
         self.tick_auto_mode();
         self.tick_quest_guide();
+        self.tick_s31();
+        self.tick_s31_panel();
         if let Some((key, idx, total)) = self.prof_runner.poll_due(Instant::now()) {
             let payload = json!({ "action": "tap", "key": key });
             let src = format!("Profession ({}/{})", idx, total);
@@ -3460,13 +3444,76 @@ impl eframe::App for ControllerApp {
     }
 }
 
+/// 交給 Windows 用預設瀏覽器開網址。不能用 explorer.exe：它把「=」當參數分隔，
+/// 網址裡有「quest=編號」時會改開「文件」資料夾
+#[cfg(windows)]
+fn open_url(url: &str) -> Result<(), isize> {
+    use windows::core::{w, HSTRING, PCWSTR};
+    use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let r = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(url), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+    // 大於 32 才是成功
+    if r.0 as isize > 32 { Ok(()) } else { Err(r.0 as isize) }
+}
+
+#[cfg(not(windows))]
+fn open_url(_url: &str) -> Result<(), isize> {
+    Err(0)
+}
+
+#[cfg(all(test, windows))]
+mod open_url_tests {
+    /// 會真的開瀏覽器，要看時才跑
+    #[test]
+    #[ignore]
+    fn opens_quest_page() {
+        assert_eq!(super::open_url(&crate::quest_guide::web_url(82946)), Ok(()));
+    }
+}
+
+/// 只讓一個主控台執行：兩個同時開會重複送按鍵、搶著控制板子。
+fn window_title() -> String {
+    format!("ESP32 Macro Controller — Rust Native v{RUST_APP_VERSION}")
+}
+
+/// 已經有一個開著就把它叫到前面，回傳 false；剛關掉的等它結束
+#[cfg(windows)]
+fn only_instance(title: &str) -> bool {
+    use windows::core::{w, HSTRING, PCWSTR};
+    use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS};
+    use windows::Win32::System::Threading::CreateMutexW;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE};
+    for _ in 0..25 {
+        unsafe {
+            let Ok(m) = CreateMutexW(None, false, w!("Local\\esp32-rust-controller")) else { return true };
+            if GetLastError() != ERROR_ALREADY_EXISTS {
+                return true; // 不關閉，程式結束時系統會收
+            }
+            let _ = CloseHandle(m);
+            if let Ok(h) = FindWindowW(PCWSTR::null(), &HSTRING::from(title)) {
+                if IsIconic(h).as_bool() {
+                    let _ = ShowWindow(h, SW_RESTORE);
+                }
+                let _ = SetForegroundWindow(h);
+                return false;
+            }
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    false
+}
+
+#[cfg(not(windows))]
+fn only_instance(_title: &str) -> bool {
+    true
+}
+
 fn main() -> eframe::Result<()> {
+    if ui_snapshot::snapshot_dir().is_none() && !only_instance(&window_title()) {
+        return Ok(());
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title(format!(
-                "ESP32 Macro Controller — Rust Native v{}",
-                RUST_APP_VERSION
-            ))
+            .with_title(window_title())
             .with_inner_size([1020.0, 680.0])
             .with_min_inner_size([720.0, 480.0]),
         ..Default::default()

@@ -1,10 +1,10 @@
 //! 按鍵、釣魚、手把用哪一塊板子：主按鍵器（S3，IP 照設定檔）或 S31 七吋板（自動在區網找）。
 //! 選 S31 時，可以看魔獸有沒有開著，自動切換它的遊戲模式與副屏模式。
 
-use crate::ControllerApp;
+use crate::{audio_switcher, ControllerApp};
 use serde_json::{json, Value};
 use std::net::UdpSocket;
-use std::sync::mpsc;
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// discover 回覆裡 S31 的 firmware 名稱
@@ -38,6 +38,116 @@ impl WowWatch {
     pub fn reset(&mut self) {
         *self = Self::default();
     }
+}
+
+/// S31 自己回報的現況
+#[derive(Clone, Default)]
+pub struct S31State {
+    /// 最近一次有回應的時間
+    pub at: Option<Instant>,
+    pub game: bool,
+    pub usb: bool,
+    pub fish: bool,
+    pub fw: String,
+    /// 在 S31 上按了幾次「換喇叭」；舊韌體沒有
+    pub taps: Option<i64>,
+    /// Windows 現在的預設喇叭是不是 S31
+    pub speaker: bool,
+}
+
+impl S31State {
+    pub fn alive(&self) -> bool {
+        self.at.is_some_and(|t| t.elapsed() < Duration::from_secs(4))
+    }
+
+    fn read(&mut self, v: &Value) {
+        if v["action"] != "pong" || v["dev"] != "s31-waker" {
+            return;
+        }
+        self.at = Some(Instant::now());
+        self.game = v["mode"] == "game";
+        self.usb = v["usb"] == true;
+        self.fish = v["fish"] == true;
+        self.fw = v["fw"].as_str().unwrap_or_default().to_owned();
+        self.taps = v["spk_n"].as_i64();
+    }
+}
+
+/// 背景每半秒問一次 S31 的現況；不送按鍵，沒按「初始化 UDP」也會問
+pub struct S31Probe {
+    host: Arc<Mutex<String>>,
+    state: Arc<Mutex<S31State>>,
+}
+
+impl S31Probe {
+    pub fn start() -> Self {
+        let me = Self { host: Default::default(), state: Default::default() };
+        // 截圖模式不碰板子，免得干擾正在用的主控台
+        if crate::ui_snapshot::snapshot_dir().is_some() {
+            if let Ok(mut s) = me.state.lock() {
+                *s = S31State { at: Some(Instant::now() + Duration::from_secs(3600)), game: true, usb: true, fw: "5.2".to_owned(), ..Default::default() };
+            }
+            return me;
+        }
+        let (host, state) = (me.host.clone(), me.state.clone());
+        let _ = std::thread::Builder::new().name("s31-probe".to_owned()).spawn(move || {
+            let mut link: Option<(String, UdpSocket)> = None;
+            let mut default: Option<(String, bool)> = None;
+            let mut buf = [0u8; 1024];
+            loop {
+                std::thread::sleep(Duration::from_millis(500));
+                // 預設喇叭換了才重新查名稱
+                let id = audio_switcher::get_default_playback_id().unwrap_or_default();
+                if default.as_ref().is_none_or(|d| d.0 != id) {
+                    let s31 = audio_switcher::find_esp32_speaker(&audio_switcher::list_active_playback_devices(), true).is_some_and(|d| d.id.eq_ignore_ascii_case(&id));
+                    default = Some((id, s31));
+                }
+                let speaker = default.as_ref().is_some_and(|d| d.1);
+                let h = host.lock().map(|h| h.clone()).unwrap_or_default();
+                if link.as_ref().map(|l| &l.0) != Some(&h) {
+                    link = UdpSocket::bind("0.0.0.0:0")
+                        .and_then(|s| s.connect((h.as_str(), 8888)).and(s.set_read_timeout(Some(Duration::from_millis(400)))).map(|()| (h.clone(), s)))
+                        .ok()
+                        .filter(|_| !h.is_empty());
+                    if let Ok(mut s) = state.lock() {
+                        *s = S31State::default();
+                    }
+                }
+                let mut got = None;
+                if let Some((_, sock)) = &link {
+                    let _ = sock.send(json!({"action": "ping", "spk": 1 + speaker as u8}).to_string().as_bytes());
+                    got = sock.recv(&mut buf).ok().and_then(|n| serde_json::from_slice::<Value>(&buf[..n]).ok());
+                }
+                if let Ok(mut s) = state.lock() {
+                    s.speaker = speaker;
+                    if let Some(v) = got {
+                        s.read(&v);
+                    }
+                }
+            }
+        });
+        me
+    }
+
+    pub fn state(&self) -> S31State {
+        self.state.lock().map(|s| s.clone()).unwrap_or_default()
+    }
+
+    fn set_host(&self, host: &str) {
+        if let Ok(mut h) = self.host.lock() {
+            if *h != host {
+                *h = host.to_owned();
+            }
+        }
+    }
+}
+
+/// 釣魚開始或停止：on 是已經處理過的狀態，兩條路都看得到時不會做兩次
+fn fish_edge(on: Option<bool>, s: &S31State) -> Option<bool> {
+    // 斷線一陣子才當作停了，Wi-Fi 閃一下不要把喇叭切來切去
+    let gone = s.at.is_none_or(|t| t.elapsed() > Duration::from_secs(10));
+    let now = if s.alive() { s.fish } else if gone { false } else { return None };
+    (now != (on == Some(true))).then_some(now)
 }
 
 /// 換到另一個模式，回傳現在是不是遊戲模式
@@ -133,6 +243,29 @@ impl ControllerApp {
         self.save_ui_prefs();
     }
 
+    /// 跟著 S31 的現況換喇叭：開始釣魚切到 S31 Speaker，停了切回；S31 上按「切喇叭」也在這裡處理
+    pub(crate) fn tick_s31(&mut self) {
+        self.s31_probe.set_host(&self.s31_host);
+        let s = self.s31_probe.state();
+        if s.alive() {
+            let old = std::mem::replace(&mut self.s31_taps, s.taps);
+            // 板子重開機會從 0 算起
+            if let (Some(a), Some(b)) = (old, s.taps) {
+                if a != b && b != 0 {
+                    if s.speaker { self.audio_restore() } else { self.audio_switch(true) }
+                }
+            }
+        }
+        // 已經用 S31 連線時，釣魚狀態走原本的即時推播
+        if self.transport.is_open() && self.board_s31 {
+            return;
+        }
+        if let Some(start) = fish_edge(self.fish_on, &s) {
+            let tr = if start { crate::FishingTransition::Start } else { crate::FishingTransition::Stop };
+            self.handle_fishing_transition(tr, true);
+        }
+    }
+
     /// 每秒把目前的位址、配對碼、色塊位置交給任務攻略的背景執行緒
     pub(crate) fn tick_quest_guide(&mut self) {
         let now = Instant::now();
@@ -192,6 +325,36 @@ mod tests {
         w.observe(true);
         w.reset();
         assert_eq!(w.observe(true), Some(true));
+    }
+
+    #[test]
+    fn follows_fishing_without_flapping() {
+        let mut s = S31State::default();
+        assert_eq!(fish_edge(None, &s), None, "還沒連上");
+        s.read(&json!({"action": "pong", "dev": "s31-waker", "fish": true, "mode": "game", "usb": true, "fw": "5.2", "spk_n": 3}));
+        assert!(s.alive() && s.game && s.usb && s.taps == Some(3));
+        assert_eq!(fish_edge(None, &s), Some(true));
+        assert_eq!(fish_edge(Some(true), &s), None, "已經切過了");
+        s.at = Instant::now().checked_sub(Duration::from_secs(6));
+        assert_eq!(fish_edge(Some(true), &s), None, "剛斷線先等一下");
+        s.at = Instant::now().checked_sub(Duration::from_secs(11));
+        assert_eq!(fish_edge(Some(true), &s), Some(false), "板子不見了就切回來");
+        s.read(&json!({"action": "pong", "dev": "s31-waker", "fish": false}));
+        assert_eq!(fish_edge(Some(true), &s), Some(false));
+        assert_eq!(fish_edge(Some(false), &s), None);
+        assert_eq!(s.taps, None, "舊韌體");
+    }
+
+    /// 對真的 S31 讀現況，不改任何設定。S31_IP=位址
+    #[test]
+    #[ignore = "需要 S31"]
+    fn reads_real_board() {
+        let p = S31Probe::start();
+        p.set_host(&std::env::var("S31_IP").unwrap());
+        std::thread::sleep(Duration::from_millis(2500));
+        let s = p.state();
+        println!("alive={} game={} usb={} fish={} fw={} taps={:?} speaker={}", s.alive(), s.game, s.usb, s.fish, s.fw, s.taps, s.speaker);
+        assert!(s.alive() && !s.fw.is_empty());
     }
 
     #[test]

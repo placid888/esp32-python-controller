@@ -3,7 +3,7 @@
 //! 職責單一：
 //! - 讀取 Windows 啟用中的音訊播放裝置清單（含自動辨識 ESP32 Fishing Speaker）。
 //! - 透過 Core Audio COM（`IMMDeviceEnumerator` / `IPolicyConfig`）即時查詢與切換預設播放裝置。
-//! - 僅在使用者明確點擊切換／還原按鈕時動作，絕不背景擅自更動系統音效設定。
+//! - 只在使用者按切換／還原（主控台、手機或 S31），或開了「釣魚時自動切換」而開始、停止釣魚時才動作。
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AudioDevice {

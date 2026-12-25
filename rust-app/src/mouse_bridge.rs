@@ -312,7 +312,7 @@ fn run(set: &Mutex<(String, Edge)>) {
         while let Ok(n) = sock.recv(&mut buf) {
             let v: Value = serde_json::from_slice(&buf[..n]).unwrap_or_default();
             if v["action"] == "pointer" {
-                guide = Some(v["screen"] == "guide");
+                guide = Some(v["screen"] == "guide" || v["screen"] == "panel");
                 heard = Instant::now();
             }
         }

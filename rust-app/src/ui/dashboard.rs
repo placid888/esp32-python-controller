@@ -10,7 +10,7 @@ impl ControllerApp {
         // 卡片 1：ESP32 UDP 連線與即時控制
         card_frame().show(ui, |ui| {
             ui.label(
-                RichText::new("ESP32 UDP 連線與即時控制")
+                RichText::new(format!("按鍵連線（{}）", self.board_name()))
                     .size(14.0)
                     .strong()
                     .color(Palette::FG),
@@ -96,6 +96,7 @@ impl ControllerApp {
         let aoe_active = self.vision.is_aoe_active();
         let aoe_key_label = self.hotkeys.active_aoe_label().to_owned();
 
+        self.render_fight_hint(ui);
         card_frame().show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(
