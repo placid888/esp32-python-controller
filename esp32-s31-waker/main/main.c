@@ -11,6 +11,7 @@
 //   {"action":"wake"[,"mac":"AA:.."]} → 送網路喚醒封包
 //   {"action":"wol_set","mac":"AA:.."} → 手動指定目標 MAC
 //   {"action":"mode"[,"set":"game|screen"]} → 查詢或切換遊戲／副屏模式
+//   {"action":"guide"} → 主控台定時來問使用者在任務清單點了什麼，回 {"n":第幾次,"page":頁或 -1（要看清單）,"y":高度,"age":多久以前 ms}
 //   {"action":"tap","key":"shift+1"[,"hold_ms":50]}、press／release（key 單字元或 btn）、click、move、scroll、release_all
 //                                      → USB 鍵鼠，格式同主按鍵器；只有遊戲模式能按，放開隨時可用
 //   {"action":"screen"[,"show":"status|saver|off"][,"saver_s":60][,"off_s":600][,"bright":70][,"dim":12][,"tap_x":0,"tap_y":0]}
@@ -533,6 +534,17 @@ static char *handle_cmd(const char *payload, int sock, const struct sockaddr_in 
         cJSON_AddStringToObject(o, "status", "ok");
         cJSON_AddStringToObject(o, "action", "pointer");
         cJSON_AddStringToObject(o, "screen", screen_mode_name());
+        out = reply_json(o);
+    } else if (strcmp(action, "guide") == 0) {
+        int n, page, y, age;
+        screen_guide_event(&n, &page, &y, &age);
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "status", "ok");
+        cJSON_AddStringToObject(o, "action", "guide");
+        cJSON_AddNumberToObject(o, "n", n);
+        cJSON_AddNumberToObject(o, "page", page);
+        cJSON_AddNumberToObject(o, "y", y);
+        cJSON_AddNumberToObject(o, "age", age);
         out = reply_json(o);
     } else if (strcmp(action, "xpad") == 0) {
         out = handle_xpad(doc);

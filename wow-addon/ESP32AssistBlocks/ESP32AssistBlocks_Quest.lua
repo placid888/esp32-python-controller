@@ -1,4 +1,4 @@
--- ESP32AssistBlocks 任務攻略色塊（v4.6）
+-- ESP32AssistBlocks 任務攻略色塊（v4.7）
 -- 點追蹤列、任務日誌或地圖上的任務時，把那個任務的內容（目標進度、地點座標、要用的物品、說明）
 -- 寫在身分色塊下方第 5 排（y + 40），主控台收齊後排版顯示在 S31。之後目標進度有變也會再送一次。
 --
@@ -7,6 +7,7 @@
 -- 所有段落接起來是一筆 UTF-8 文字，欄位用 \31 隔開，順序見 encode()；必須與主控台 quest_guide.rs 同步。
 -- 主控台約 0.04～0.15 秒讀一次；每段顯示 0.12 秒，整筆重複播三輪，漏掉的段落下一輪補齊。
 -- 剛點任務時先送不含劇情的重點（一兩秒就到），播兩輪後再送含劇情的完整版。
+-- 沒事做的時候在背景送任務日誌的清單和每個任務的重點，S31 上就能直接挑任務來看；戰鬥中不送。
 local _, NS = ...
 
 local CELLS, CELL_W, CELL_H = 56, 4, 8
@@ -25,6 +26,10 @@ local playing = nil          -- 目前這筆的內容
 local MIN_FRAMES = 7         -- 很短的內容至少播這麼多格（約 0.8 秒），主控台才來得及讀
 local send
 local shown = nil            -- 目前顯示在 S31 的任務：{ id, sig }
+-- 背景傳送：now 正在送什麼（"list" 或任務編號）、ids 等著送的任務、sig 上次看到的進度、order 清單順序
+local bg = { ids = {}, sig = {}, order = {}, list = "", listAt = -1e9, slowAt = 0, slow = 0 }
+local LIST_AGAIN, SLOW_AGAIN = 120, 30      -- 主控台可能晚開：清單每兩分鐘、任務每半分鐘輪一個重送
+local pump
 local mouseAt = -10
 
 local function isSecret(v)
@@ -141,7 +146,7 @@ local function collect(id)
     return q
 end
 
--- kind：1 使用者點的、0 進度更新、2 已交任務（S31 收掉這一頁）
+-- kind：1 使用者點的、0 進度更新、2 已交任務（S31 收掉這一頁）、3 切換模式、4 背景送的（只存起來）、5 任務清單
 local function encode(q, kind, brief)
     local head = table.concat({
         tostring(q.id), tostring(kind), q.title, q.tags, q.map, q.x, q.y, q.dx, q.dy, q.dist, q.hint,
@@ -192,10 +197,11 @@ local function step()
             send(table.remove(queue, 1), queue)
             return
         end
-        if loops >= LOOPS and loops * #frames >= MIN_FRAMES then
-            frames, playing = nil, nil
+        if loops >= (bg.now and 2 or LOOPS) and loops * #frames >= MIN_FRAMES then
+            frames, playing, bg.now = nil, nil, nil
             strip:Hide()
             if ticker then ticker:Cancel(); ticker = nil end
+            pump()
             return
         end
     end
@@ -206,8 +212,14 @@ local function step()
     end
 end
 
-function send(text, after)
+function send(text, after, background)
     if not NS.PhysToUi or not NS.StripFrameToCells or not C_Timer then return end
+    if frames and bg.now == "list" then      -- 背景的被插隊，晚點重送
+        bg.dirty = true
+    elseif frames and bg.now then
+        table.insert(bg.ids, 1, bg.now)
+    end
+    bg.now = background
     if not strip then
         strip = CreateFrame("Frame", "EAB_QuestStrip", UIParent)
         strip:SetFrameStrata("TOOLTIP")
@@ -275,11 +287,92 @@ function NS.ToggleS31Mode()
     end
     modeAt = GetTime()
     local after = {}
-    if frames and playing then
+    if frames and playing and not bg.now then
         after[1] = playing
         for _, t in ipairs(queue) do after[#after + 1] = t end
     end
     send(table.concat({ "0", "3" }, US), after)
+end
+
+-- ============================================================ 背景送任務日誌
+local function queued(id)
+    for _, v in ipairs(bg.ids) do if v == id then return true end end
+    return bg.now == id
+end
+
+-- 看一遍任務日誌：清單有變就重送清單，哪個任務的進度變了就排隊重送
+local function scan()
+    if not enabled() then return end
+    local head, watched, rest, order = "", {}, {}, {}
+    for i = 1, ask(C_QuestLog.GetNumQuestLogEntries) or 0 do
+        local info = ask(C_QuestLog.GetInfo, i)
+        if type(info) == "table" and info.isHeader then
+            head = clean(info.title)
+        elseif type(info) == "table" and info.questID and not info.isHidden and not info.isTask and not info.isBounty then
+            local id, done, total, sig = info.questID, 0, 0, ""
+            for _, o in ipairs(ask(C_QuestLog.GetQuestObjectives, id) or {}) do
+                total = total + 1
+                if o.finished then done = done + 1 end
+                sig = sig .. clean(o.text)
+            end
+            local ready = ask(C_QuestLog.ReadyForTurnIn, id) and "1" or "0"
+            local row = table.concat({ tostring(id), NS.IdentityUtf8Truncate(clean(info.title), 60), NS.IdentityUtf8Truncate(head, 45),
+                ready, tostring(done), tostring(total) }, US)
+            -- 追蹤中的排前面，其餘照任務日誌的順序
+            local into = ask(C_QuestLog.GetQuestWatchType, id) and watched or rest
+            into[#into + 1] = { id, row }
+            sig = sig .. ready
+            if bg.sig[id] ~= sig then
+                bg.sig[id] = sig
+                -- 正在看的那個由 onProgress 送
+                if not (shown and shown.id == id) and not queued(id) then bg.ids[#bg.ids + 1] = id end
+            end
+        end
+    end
+    local rows = { "0", "5" }
+    for _, t in ipairs({ watched, rest }) do
+        for _, q in ipairs(t) do
+            rows[#rows + 1], order[#order + 1] = q[2], q[1]
+        end
+    end
+    -- 剛登入時日誌可能還沒載入，不要把主控台記著的清單清空
+    if #order == 0 and #bg.order == 0 then return end
+    local list = NS.IdentityUtf8Truncate(table.concat(rows, US), 8000)
+    if list ~= bg.list then bg.list, bg.dirty = list, true end
+    bg.order = order
+end
+
+local function rescan(wait)
+    if bg.waiting then return end
+    bg.waiting = true
+    C_Timer.After(wait, function()
+        bg.waiting = false
+        pcall(scan)
+    end)
+end
+
+local function inLog(id)
+    for _, v in ipairs(bg.order) do if v == id then return true end end
+end
+
+-- 色塊空著時送下一樣：清單優先，再來是有變的任務，最後慢慢輪
+function pump()
+    if frames or not enabled() or (InCombatLockdown and InCombatLockdown()) or #bg.order == 0 and not bg.dirty then return end
+    local now = GetTime()
+    if bg.dirty or now - bg.listAt >= LIST_AGAIN then
+        bg.dirty, bg.listAt = false, now
+        send(bg.list, nil, "list")
+        return
+    end
+    local id = table.remove(bg.ids, 1)
+    if not id and now - bg.slowAt >= SLOW_AGAIN then
+        bg.slow = bg.slow % #bg.order + 1
+        id = bg.order[bg.slow]
+    end
+    if not id or not inLog(id) then return end
+    bg.slowAt = now
+    local q = collect(id)
+    if q then send(encode(q, 4, true), nil, id) end
 end
 
 -- ============================================================ 遊戲裡的小按鈕列（可拖曳；/eab s31 顯示或隱藏）
@@ -361,13 +454,16 @@ local function onProgress()
 end
 
 local ev = CreateFrame("Frame")
-for _, name in ipairs({ "PLAYER_LOGIN", "GLOBAL_MOUSE_DOWN", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do
+for _, name in ipairs({ "PLAYER_LOGIN", "GLOBAL_MOUSE_DOWN", "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do
     pcall(ev.RegisterEvent, ev, name)
 end
 ev:SetScript("OnEvent", function(_, event, id)
     if event == "GLOBAL_MOUSE_DOWN" then
         mouseAt = GetTime()
+    elseif event == "QUEST_WATCH_LIST_CHANGED" then
+        rescan(3)
     elseif event == "QUEST_LOG_UPDATE" then
+        rescan(3)
         if shown and not pending then
             pending = true
             C_Timer.After(0.7, onProgress)
@@ -379,6 +475,8 @@ ev:SetScript("OnEvent", function(_, event, id)
         end
     elseif event == "PLAYER_LOGIN" and hooksecurefunc then
         if not barCfg().hidden then buildBar() end
+        rescan(5)
+        C_Timer.NewTicker(2, function() pcall(pump) end)
         -- 內建追蹤列與 Kaliel's Tracker 點任務名稱都會走第一個；第二個是在任務日誌裡點
         for _, name in ipairs({ "QuestMapFrame_OpenToQuestDetails", "QuestMapFrame_ShowQuestDetails" }) do
             if type(_G[name]) == "function" then

@@ -2,11 +2,12 @@
 //!
 //! 插件（`ESP32AssistBlocks_Quest.lua`）把內容切段寫成身分色塊下方第 5 排（y + 40）的色塊；
 //! 這裡收齊後排成 1024×600 的頁面，用 HTTP 送到 S31 的 `/guide/live`（格式見韌體 main/guide.h）。
+//! 插件平常也在背景送任務日誌，所以 S31 上按「任務清單」就能直接挑任務來看（點了哪裡用 UDP `guide` 問）。
 //! 看過的任務存在 `python/quest_history.json`，主控台可以再叫出來看。
 
 use crate::safety_guards::{decode_frame_cells, quantize_rgb, IDENTITY_CELLS, IDENTITY_CELL_W};
 use std::io::{Read, Write};
-use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -21,11 +22,12 @@ const POLL_BUSY: Duration = Duration::from_millis(40);
 const HISTORY_MAX: usize = 200;
 /// 韌體一次最多收幾頁
 const MAX_PAGES: usize = 6;
+const ASK_EVERY: Duration = Duration::from_millis(250);
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Quest {
     pub id: u32,
-    /// 1 使用者點的、0 進度更新、2 已交任務、3 切換 S31 模式（不是任務）
+    /// 1 使用者點的、0 進度更新、2 已交任務、3 切換 S31 模式（不是任務）、4 背景送來先存著的
     pub kind: u8,
     pub title: String,
     tags: String,
@@ -88,6 +90,33 @@ impl Quest {
     }
 }
 
+/// 任務清單的一列
+#[derive(Debug, Clone, PartialEq)]
+struct Row {
+    id: u32,
+    title: String,
+    zone: String,
+    ready: bool,
+    done: u32,
+    total: u32,
+}
+
+/// 清單是 kind 5；不是清單就回 None
+fn parse_list(s: &str) -> Option<Vec<Row>> {
+    let f: Vec<&str> = s.strip_prefix("0\u{1f}5")?.split('\u{1f}').skip(1).collect();
+    let row = |c: &[&str]| {
+        Some(Row {
+            id: c[0].parse().ok()?,
+            title: c[1].to_owned(),
+            zone: c[2].to_owned(),
+            ready: c[3] == "1",
+            done: c[4].parse().ok()?,
+            total: c[5].parse().ok()?,
+        })
+    };
+    Some(f.chunks_exact(6).filter_map(row).collect())
+}
+
 /// 這個任務的網頁攻略（用使用者自己的瀏覽器開，程式不抓內容）
 pub fn web_url(id: u32) -> String {
     format!("https://www.wowhead.com/tw/quest={id}")
@@ -128,9 +157,18 @@ fn read_strip(x: i32, y: i32, tolerance: u16) -> Option<Vec<u8>> {
 
 // ---------- 送到 S31 ----------
 
+#[derive(Clone, Copy, Default)]
+struct Post {
+    /// 馬上翻到第幾頁（0 起算）；None＝只換內容，不打擾畫面
+    show: Option<usize>,
+    list: bool,
+}
+
+const SHOW: Post = Post { show: Some(0), list: false };
+
 /// 錯誤訊息可以直接給人看
-fn post_live(host: &str, code: &str, pages: &[Vec<u8>], show: bool) -> Result<(), String> {
-    let r = send_pages(host, code, pages, show);
+fn post_live(host: &str, code: &str, pages: &[Vec<u8>], how: Post) -> Result<(), String> {
+    let r = send_pages(host, code, pages, how);
     // 配對碼不對時板子不等內容收完就關線，這裡常只看到連線中斷；再問一次確認原因
     if r.is_err() && code_refused(host, code) {
         return Err(BAD_CODE.to_owned());
@@ -153,7 +191,7 @@ fn code_refused(host: &str, code: &str) -> bool {
     ask().unwrap_or(false)
 }
 
-fn send_pages(host: &str, code: &str, pages: &[Vec<u8>], show: bool) -> Result<(), String> {
+fn send_pages(host: &str, code: &str, pages: &[Vec<u8>], how: Post) -> Result<(), String> {
     if host.is_empty() {
         return Err("還沒找到 S31，請先在上面選 S31 七吋板".to_owned());
     }
@@ -164,8 +202,9 @@ fn send_pages(host: &str, code: &str, pages: &[Vec<u8>], show: bool) -> Result<(
     let _ = s.set_read_timeout(Some(Duration::from_secs(8)));
     let _ = s.set_write_timeout(Some(Duration::from_secs(8)));
     let head = format!(
-        "POST /guide/live{} HTTP/1.1\r\nHost: {host}\r\nX-Code: {code}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-        if show { "?show=1" } else { "" },
+        "POST /guide/live?list={}{} HTTP/1.1\r\nHost: {host}\r\nX-Code: {code}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        how.list as u8,
+        how.show.map_or(String::new(), |p| format!("&show={}", p + 1)),
         body.len()
     );
     // 寫到一半失敗，也先看板子有沒有說原因
@@ -184,17 +223,102 @@ fn send_pages(host: &str, code: &str, pages: &[Vec<u8>], show: bool) -> Result<(
     }
 }
 
+// ---------- S31 上點了什麼 ----------
+
+#[derive(Debug, PartialEq)]
+enum Tap {
+    /// 要看任務清單
+    List,
+    Row { page: usize, y: i32 },
+}
+
+#[derive(Default)]
+struct Board {
+    link: Option<(String, UdpSocket)>,
+    asked: Option<Instant>,
+    /// 上次看到的次數；None＝剛連上，之前點的不算
+    seen: Option<i64>,
+}
+
+impl Board {
+    /// 定時問 S31；有新的點選才回傳
+    fn poll(&mut self, host: &str) -> Option<Tap> {
+        if host.is_empty() {
+            return None;
+        }
+        if self.link.as_ref().is_none_or(|l| l.0 != host) {
+            let s = UdpSocket::bind("0.0.0.0:0").ok()?;
+            s.connect((host, 8888)).and(s.set_nonblocking(true)).ok()?;
+            *self = Self { link: Some((host.to_owned(), s)), ..Default::default() };
+        }
+        let sock = &self.link.as_ref()?.1;
+        if self.asked.is_none_or(|t| t.elapsed() >= ASK_EVERY) {
+            self.asked = Some(Instant::now());
+            let _ = sock.send(br#"{"action":"guide"}"#);
+        }
+        let mut buf = [0u8; 512];
+        let mut tap = None;
+        while let Ok(n) = sock.recv(&mut buf) {
+            let v: serde_json::Value = serde_json::from_slice(&buf[..n]).unwrap_or_default();
+            tap = tapped(&v, &mut self.seen).or(tap);
+        }
+        tap
+    }
+}
+
+fn tapped(v: &serde_json::Value, seen: &mut Option<i64>) -> Option<Tap> {
+    let n = v["n"].as_i64().filter(|_| v["action"] == "guide")?;
+    let old = seen.replace(n)?;
+    // 板子重開機後從 0 算起；太久以前的也不理
+    if n == old || n == 0 || v["age"].as_i64()? > 3000 {
+        return None;
+    }
+    Some(match usize::try_from(v["page"].as_i64()?) {
+        Ok(page) => Tap::Row { page, y: v["y"].as_i64()? as i32 },
+        Err(_) => Tap::List,
+    })
+}
+
 // ---------- 看過的任務 ----------
 
 fn history_path() -> Option<PathBuf> {
     crate::config::rust_ui_prefs_path().map(|p| p.with_file_name("quest_history.json"))
 }
 
-/// 新的放最前面，同一個任務只留最新的
-fn remember(list: &mut Vec<String>, raw: String, id: u32) {
-    list.retain(|r| Quest::parse(r).is_some_and(|q| q.id != id));
-    list.insert(0, raw);
-    list.truncate(HISTORY_MAX);
+fn id_of(raw: &str) -> Option<u32> {
+    raw.split('\u{1f}').next()?.parse().ok()
+}
+
+fn with_kind(raw: &str, kind: u8) -> String {
+    let mut f: Vec<&str> = raw.split('\u{1f}').collect();
+    let k = kind.to_string();
+    if let Some(v) = f.get_mut(1) {
+        *v = &k;
+    }
+    f.join("\u{1f}")
+}
+
+/// 看過的放最前面；背景送來的只更新內容，不改順序。同一個任務只留最新的，回傳存下來的內容。
+/// 重點版沒有劇情，沿用之前收過的；存太多時先丟不在任務日誌（active）裡的
+fn remember(list: &mut Vec<String>, raw: &str, active: &[Row]) -> String {
+    let (id, background) = (id_of(raw), raw.split('\u{1f}').nth(1) == Some("4"));
+    let mut raw = raw.to_owned();
+    let at = list.iter().position(|r| id_of(r) == id);
+    let old = at.map(|i| list.remove(i));
+    if let Some(old) = &old {
+        if let (Some(""), Some(desc)) = (raw.split('\u{1f}').nth(15), old.split('\u{1f}').nth(15)) {
+            raw += desc;
+        }
+        if background && old.split('\u{1f}').nth(1) != Some("4") {
+            raw = with_kind(&raw, 0);
+        }
+    }
+    list.insert(if background { at.unwrap_or(list.len()) } else { 0 }, raw.clone());
+    while list.len() > HISTORY_MAX {
+        let drop = list.iter().rposition(|r| id_of(r) != id && !active.iter().any(|a| Some(a.id) == id_of(r)));
+        list.remove(drop.unwrap_or(list.len() - 1));
+    }
+    raw
 }
 
 // ---------- 背景執行緒 ----------
@@ -211,7 +335,25 @@ pub struct Settings {
 struct Shared {
     set: Settings,
     history: Vec<String>,
+    /// 任務清單的原文；和 history 存在同一個檔，放在最後
+    list: Option<String>,
     status: Option<Result<String, String>>,
+}
+
+impl Shared {
+    fn rows(&self) -> Vec<Row> {
+        self.list.as_deref().and_then(parse_list).unwrap_or_default()
+    }
+
+    fn save(&self) {
+        if cfg!(test) {
+            return;
+        }
+        let all: Vec<&String> = self.history.iter().chain(&self.list).collect();
+        if let (Some(p), Ok(j)) = (history_path(), serde_json::to_vec(&all)) {
+            let _ = std::fs::write(p, j);
+        }
+    }
 }
 
 /// 主控台視窗最小化時畫面迴圈會停，所以用背景執行緒讀色塊
@@ -222,8 +364,9 @@ pub struct QuestGuide {
 
 impl QuestGuide {
     pub fn start() -> Self {
-        let history = history_path().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        let shared = Arc::new(Mutex::new(Shared { history, ..Default::default() }));
+        let mut history: Vec<String> = history_path().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let list = history.pop_if(|r| parse_list(r).is_some());
+        let shared = Arc::new(Mutex::new(Shared { history, list, ..Default::default() }));
         let (again, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
         let _ = thread::Builder::new().name("quest-guide".to_owned()).spawn(move || watch(&s, &rx));
@@ -243,7 +386,7 @@ impl QuestGuide {
 
     /// 最近看過的任務（編號, 名稱）
     pub fn recent(&self, n: usize) -> Vec<(u32, String)> {
-        self.shared.lock().map(|s| s.history.iter().filter_map(|r| Quest::parse(r)).take(n).map(|q| (q.id, q.title)).collect()).unwrap_or_default()
+        self.shared.lock().map(|s| s.history.iter().filter_map(|r| Quest::parse(r)).filter(|q| q.kind != 4).take(n).map(|q| (q.id, q.title)).collect()).unwrap_or_default()
     }
 
     pub fn status(&self) -> Option<Result<String, String>> {
@@ -251,44 +394,158 @@ impl QuestGuide {
     }
 }
 
+/// S31 的即時頁現在放的是什麼
+#[derive(Clone, Copy, PartialEq)]
+enum On {
+    Unknown,
+    Quest(u32),
+    List,
+}
+
+/// 從 S31 或主控台挑的任務。存著的方向和距離已經過時，不顯示；還沒收到內容就先說明
+fn picked(history: &[String], rows: &[Row], id: u32) -> Option<Quest> {
+    if let Some(q) = history.iter().find(|r| id_of(r) == Some(id)).and_then(|r| Quest::parse(r)) {
+        return Some(Quest { dir: None, dist: None, ..q });
+    }
+    let r = rows.iter().find(|r| r.id == id)?;
+    Some(Quest {
+        id,
+        title: r.title.clone(),
+        map: r.zone.clone(),
+        ready: r.ready,
+        summary: "詳細內容還沒從遊戲傳過來，收到後這一頁會自己補上。急著看的話，請在遊戲裡點一下這個任務。".to_owned(),
+        ..Default::default()
+    })
+}
+
 fn watch(shared: &Mutex<Shared>, again: &Receiver<u32>) {
     let mut asm = Assembler::default();
     let mut busy: Option<Instant> = None;
+    let mut board = Board::default();
+    let mut on = On::Unknown;
+    // 清單頁上每一列是哪個任務，以及離開清單前在第幾頁
+    let (mut listed, mut list_page): (Vec<u32>, usize) = (Vec::new(), 0);
     loop {
         thread::sleep(if busy.is_some_and(|t| t.elapsed() < Duration::from_secs(1)) { POLL_BUSY } else { POLL_IDLE });
         let Ok(set) = shared.lock().map(|s| s.set.clone()) else { return };
-        let mut raw = match again.try_recv() {
-            Ok(id) => shared.lock().ok().and_then(|s| s.history.iter().find(|r| Quest::parse(r).is_some_and(|q| q.id == id)).cloned()),
+        let say = |r: Result<String, String>| {
+            if let Ok(mut s) = shared.lock() {
+                s.status = Some(r);
+            }
+        };
+
+        // 在 S31 上挑任務，或在主控台按「顯示」
+        let mut want = match again.try_recv() {
+            Ok(id) => Some(id),
             Err(mpsc::TryRecvError::Disconnected) => return,
             Err(mpsc::TryRecvError::Empty) => None,
         };
-        let from_list = raw.is_some();
-        if let (None, Some((x, y, tol))) = (&raw, set.pos) {
-            if let Some(p) = read_strip(x, y, tol) {
-                busy = Some(Instant::now());
-                raw = asm.feed(&p);
+        let mut open_list = false;
+        match set.pos.and_then(|_| board.poll(&set.host)) {
+            Some(Tap::List) => open_list = true,
+            Some(Tap::Row { page, y }) => {
+                list_page = page;
+                match render::row_at(page, y).map(|i| listed.get(i).copied()) {
+                    Some(Some(id)) if on == On::List => want = Some(id),
+                    // 主控台剛重開，不知道 S31 上的清單是哪些：重送一份
+                    _ => open_list = true,
+                }
             }
+            None => {}
         }
-        let Some((raw, q)) = raw.and_then(|r| Quest::parse(&r).map(|q| (r, q))) else { continue };
-        if q.kind == 3 {
-            let done = crate::board::toggle_mode(&set.host);
-            let Ok(mut s) = shared.lock() else { return };
-            s.status = Some(done.map(|game| format!("S31 已切到{}模式", if game { "遊戲" } else { "副屏" })).map_err(|e| format!("切換模式失敗：{e}")));
+        if let Some(id) = want {
+            let Ok((q, title)) = shared.lock().map(|s| {
+                let q = picked(&s.history, &s.rows(), id);
+                let t = q.as_ref().map(|q| q.title.clone()).unwrap_or_default();
+                (q, t)
+            }) else {
+                return;
+            };
+            if let Some(q) = q {
+                let r = post_live(&set.host, &set.code, &render::pages(&q), SHOW);
+                if r.is_ok() {
+                    on = On::Quest(id);
+                }
+                say(r.map(|()| format!("已顯示：{title}")));
+            }
             continue;
         }
-        let pages = if q.kind == 2 { Vec::new() } else { render::pages(&q) };
-        let sent = post_live(&set.host, &set.code, &pages, from_list || q.kind == 1);
-        let Ok(mut s) = shared.lock() else { return };
-        s.status = Some(match sent {
-            Ok(()) if q.kind == 2 => Ok("任務已交，S31 收掉那一頁".to_owned()),
-            Ok(()) => Ok(format!("已顯示：{}", q.title)),
-            Err(e) => Err(e),
-        });
-        if q.kind != 2 {
-            remember(&mut s.history, raw, q.id);
-            if let (Some(p), Ok(j)) = (history_path(), serde_json::to_vec(&s.history)) {
-                let _ = std::fs::write(p, j);
+        if open_list {
+            let Ok(rows) = shared.lock().map(|s| s.rows()) else { return };
+            let pages = render::list(&rows);
+            list_page = list_page.min(pages.len().saturating_sub(1));
+            let r = post_live(&set.host, &set.code, &pages, Post { show: Some(list_page), list: true });
+            if r.is_ok() {
+                on = On::List;
+                listed = rows.iter().map(|r| r.id).collect();
             }
+            say(r.map(|()| format!("S31 正在看任務清單（{} 個）", rows.len())));
+            continue;
+        }
+
+        // 遊戲裡的色塊
+        let Some((x, y, tol)) = set.pos else { continue };
+        let Some(p) = read_strip(x, y, tol) else { continue };
+        busy = Some(Instant::now());
+        let Some(raw) = asm.feed(&p) else { continue };
+        if let Some(rows) = parse_list(&raw) {
+            let Ok(mut s) = shared.lock() else { return };
+            let old = s.rows();
+            if old == rows {
+                continue;
+            }
+            s.list = Some(raw);
+            s.save();
+            drop(s);
+            let gone = |id| old.iter().any(|r| r.id == id) && !rows.iter().any(|r| r.id == id);
+            match on {
+                On::List => {
+                    if post_live(&set.host, &set.code, &render::list(&rows), Post { show: None, list: true }).is_ok() {
+                        listed = rows.iter().map(|r| r.id).collect();
+                    }
+                }
+                // 正在看的任務交掉或放棄了
+                On::Quest(id) if gone(id) => {
+                    if post_live(&set.host, &set.code, &[], Post::default()).is_ok() {
+                        on = On::Unknown;
+                    }
+                }
+                _ => {}
+            }
+            continue;
+        }
+        let Some(q) = Quest::parse(&raw) else { continue };
+        if q.kind == 3 {
+            let done = crate::board::toggle_mode(&set.host);
+            say(done.map(|game| format!("S31 已切到{}模式", if game { "遊戲" } else { "副屏" })).map_err(|e| format!("切換模式失敗：{e}")));
+            continue;
+        }
+        // S31 上正在看別的任務或清單時，不要被進度更新換掉
+        let mine = on == On::Quest(q.id);
+        if q.kind == 2 {
+            if mine || on == On::Unknown {
+                let r = post_live(&set.host, &set.code, &[], Post::default());
+                if r.is_ok() {
+                    on = On::Unknown;
+                }
+                say(r.map(|()| "任務已交，S31 收掉那一頁".to_owned()));
+            }
+            continue;
+        }
+        let q = {
+            let Ok(mut s) = shared.lock() else { return };
+            let rows = s.rows();
+            let raw = remember(&mut s.history, &raw, &rows);
+            s.save();
+            // 補上之前收過的劇情再顯示
+            Quest { kind: q.kind, ..Quest::parse(&raw).unwrap_or(q) }
+        };
+        if q.kind == 1 || mine || (q.kind == 0 && on == On::Unknown) {
+            let r = post_live(&set.host, &set.code, &render::pages(&q), if q.kind == 1 { SHOW } else { Post::default() });
+            if r.is_ok() {
+                on = On::Quest(q.id);
+            }
+            say(r.map(|()| format!("已顯示：{}", q.title)));
         }
     }
 }
@@ -296,7 +553,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<u32>) {
 // ---------- 排版 ----------
 
 mod render {
-    use super::{Quest, MAX_PAGES};
+    use super::{Quest, Row, MAX_PAGES};
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{COLORREF, SIZE};
     use windows::Win32::Graphics::Gdi::{
@@ -600,6 +857,80 @@ mod render {
         lines
     }
 
+    // 清單頁：每頁 6 列，一列 70 點高；最下面是 S31 自己的按鈕
+    const ROWS: usize = 6;
+    const ROW_Y: i32 = 92;
+    const ROW_H: i32 = 70;
+
+    /// 清單第 page 頁高度 y 是第幾個任務
+    pub fn row_at(page: usize, y: i32) -> Option<usize> {
+        let i = (y - ROW_Y).div_euclid(ROW_H);
+        (0..ROWS as i32).contains(&i).then_some(page * ROWS + i as usize)
+    }
+
+    /// 太長就截短加上…
+    fn cut(c: &Canvas, s: &str, max: i32) -> String {
+        if c.width(s) <= max {
+            return s.to_owned();
+        }
+        let mut t: Vec<char> = s.chars().collect();
+        while t.pop().is_some() {
+            let u: String = t.iter().chain(&['…']).collect();
+            if c.width(&u) <= max {
+                return u;
+            }
+        }
+        String::new()
+    }
+
+    pub fn list(rows: &[Row]) -> Vec<Vec<u8>> {
+        let Some(mut c) = Canvas::new() else { return Vec::new() };
+        let total = rows.len().div_ceil(ROWS).clamp(1, MAX_PAGES);
+        let mut out = Vec::new();
+        for n in 0..total {
+            c.fill(0, 0, W as i32, JPEG_H as i32, BG);
+            c.font(42);
+            c.text(LEFT, 20, "任務清單", TEXT);
+            let x = LEFT + c.width("任務清單") + 24;
+            c.font(26);
+            let s = if rows.is_empty() { String::new() } else { format!("共 {} 個，點一下看要做什麼", rows.len()) };
+            c.text(x, 36, &s, SUB);
+            c.fill(LEFT, ROW_Y - 2, W as i32 - LEFT * 2, 2, LINE);
+            if rows.is_empty() {
+                c.font(34);
+                for (i, s) in ["還沒有任務資料", "請開著魔獸並登入角色，任務會自己傳過來", "插件要是最新版；戰鬥中會先暫停"].into_iter().enumerate() {
+                    c.text(LEFT, 180 + i as i32 * 60, s, if i == 0 { TEXT } else { SUB });
+                }
+            }
+            for (i, r) in rows.iter().skip(n * ROWS).take(ROWS).enumerate() {
+                let y = ROW_Y + i as i32 * ROW_H;
+                // 右邊：進度靠右對齊，左邊一點是地區
+                let (state, col) = if r.ready {
+                    ("可以交了".to_owned(), GREEN)
+                } else if r.total > 0 {
+                    (format!("{} / {}", r.done, r.total), YELLOW)
+                } else {
+                    (String::new(), SUB)
+                };
+                c.font(26);
+                c.text(W as i32 - LEFT - c.width(&state), y + 18, &state, col);
+                let zone = cut(&c, &r.zone, 200);
+                c.text(650, y + 18, &zone, SUB);
+                c.font(34);
+                let title = cut(&c, &r.title, 650 - LEFT - 24);
+                c.text(LEFT, y + 12, &title, TEXT);
+                c.fill(LEFT, y + ROW_H - 2, W as i32 - LEFT * 2, 2, LINE);
+            }
+            if total > 1 {
+                c.font(26);
+                let s = format!("{} / {total}", n + 1);
+                c.text(278 - c.width(&s) / 2, 537, &s, SUB);
+            }
+            out.extend(c.jpeg());
+        }
+        out
+    }
+
     pub fn pages(q: &Quest) -> Vec<Vec<u8>> {
         let Some(mut c) = Canvas::new() else { return Vec::new() };
         let lines = layout(&mut c, &content(q));
@@ -612,9 +943,9 @@ mod render {
                 c.text(l.x, l.y, &l.text, l.color);
                 c.mark(l.mark, LEFT, l.y + (line_h(l.px) - 30) / 2);
             }
-            c.fill(LEFT, H - 46, 680, 2, LINE);
+            c.fill(LEFT, H - 46, 440, 2, LINE);
             c.font(24);
-            // 右下角是 S31 自己的切換模式按鈕，不要放字
+            // 右半邊是 S31 自己的按鈕（任務清單、切換模式），不要放字
             let s = if total > 1 { format!("　第 {} / {total} 頁", n + 1) } else { String::new() };
             c.text(LEFT, H - 40, &format!("任務 {}{s}", q.id), SUB);
             out.extend(c.jpeg());
@@ -695,10 +1026,105 @@ mod tests {
     fn history_keeps_latest_of_each_quest() {
         let mut h = Vec::new();
         for (id, t) in [(1, "甲"), (2, "乙"), (1, "甲新")] {
-            remember(&mut h, format!("{id}\u{1f}1\u{1f}{t}"), id);
+            remember(&mut h, &format!("{id}\u{1f}1\u{1f}{t}"), &[]);
         }
         let names: Vec<String> = h.iter().map(|r| Quest::parse(r).unwrap().title).collect();
         assert_eq!(names, ["甲新", "乙"]);
+    }
+
+    #[test]
+    fn background_quests_do_not_disturb_history() {
+        let q = |id: u32, kind: u8, title: &str, desc: &str| format!("{id}\u{1f}{kind}\u{1f}{title}{}{desc}", "\u{1f}".repeat(13));
+        let mut h = Vec::new();
+        remember(&mut h, &q(1, 1, "甲", ""), &[]);
+        remember(&mut h, &q(1, 0, "甲", "劇情"), &[]);
+        remember(&mut h, &q(2, 1, "乙", ""), &[]);
+        let raw = remember(&mut h, &q(1, 4, "甲二", ""), &[]);
+        let got = Quest::parse(&raw).unwrap();
+        assert_eq!((got.title.as_str(), got.desc.as_str(), got.kind), ("甲二", "劇情", 0), "沿用劇情，還是算看過的");
+        assert_eq!(h.iter().map(|r| id_of(r).unwrap()).collect::<Vec<_>>(), [2, 1], "順序不變");
+        assert_eq!(Quest::parse(&remember(&mut h, &q(3, 4, "丙", ""), &[])).unwrap().kind, 4);
+        assert_eq!(id_of(h.last().unwrap()), Some(3));
+        // 存滿時留住任務日誌裡的
+        let active = parse_list("0\u{1f}5\u{1f}3\u{1f}丙\u{1f}區\u{1f}0\u{1f}0\u{1f}1").unwrap();
+        for i in 10..10 + HISTORY_MAX as u32 + 5 {
+            remember(&mut h, &q(i, 1, "x", ""), &active);
+        }
+        assert_eq!(h.len(), HISTORY_MAX);
+        assert!(h.iter().any(|r| id_of(r) == Some(3)) && !h.iter().any(|r| id_of(r) == Some(1)));
+    }
+
+    fn rows(n: u32) -> Vec<Row> {
+        let names = ["地心之戰", "收集發光的水晶碎片並交給在希利蘇斯等你的那位代言者", "A Very Long English Quest Name That Never Ends At All"];
+        (0..n)
+            .map(|i| Row { id: 100 + i, title: names[i as usize % 3].to_owned(), zone: "多恩島與回響之城附近".to_owned(), ready: i % 4 == 1, done: i % 3, total: i % 5 })
+            .collect()
+    }
+
+    #[test]
+    fn parses_the_list_and_finds_the_tapped_row() {
+        let r = parse_list("0\u{1f}5\u{1f}2\u{1f}乙\u{1f}多恩島\u{1f}1\u{1f}2\u{1f}3\u{1f}7\u{1f}被截").unwrap();
+        assert_eq!(r, [Row { id: 2, title: "乙".into(), zone: "多恩島".into(), ready: true, done: 2, total: 3 }]);
+        assert_eq!(parse_list("0\u{1f}5"), Some(vec![]));
+        assert_eq!(parse_list("0\u{1f}3"), None);
+        assert_eq!((render::row_at(0, 50), render::row_at(0, 92), render::row_at(1, 511), render::row_at(0, 512)), (None, Some(0), Some(11), None));
+        // 點到還沒收到內容的任務，也有東西看
+        let q = picked(&[], &rows(2), 101).unwrap();
+        assert!(q.ready && q.summary.contains("還沒"));
+        let q = picked(&[sample(1)], &[], 78713).unwrap();
+        assert_eq!(q.way(), "", "存著的方向已經過時");
+        assert!(picked(&[], &[], 5).is_none());
+    }
+
+    #[test]
+    fn list_pages_fit_the_board() {
+        for (n, pages) in [(0, 1), (6, 1), (7, 2), (35, 6), (60, 6)] {
+            let p = render::list(&rows(n));
+            assert_eq!(p.len(), pages, "{n} 個任務");
+            assert!(p.iter().map(|j| j.len() + 4).sum::<usize>() < 1024 * 1024);
+        }
+    }
+
+    #[test]
+    fn counts_each_tap_once() {
+        let v = |n: i64, page: i64, age: i64| serde_json::json!({ "action": "guide", "n": n, "page": page, "y": 200, "age": age });
+        let mut seen = None;
+        assert_eq!(tapped(&v(4, 0, 100), &mut seen), None, "剛連上，之前點的不算");
+        assert_eq!(tapped(&v(5, 1, 100), &mut seen), Some(Tap::Row { page: 1, y: 200 }));
+        assert_eq!(tapped(&v(5, 1, 400), &mut seen), None);
+        assert_eq!(tapped(&v(6, -1, 100), &mut seen), Some(Tap::List));
+        assert_eq!(tapped(&v(7, -1, 9000), &mut seen), None, "太久以前");
+        assert_eq!(tapped(&v(0, 0, 10), &mut seen), None, "板子重開機");
+        assert_eq!(tapped(&v(1, -1, 10), &mut seen), Some(Tap::List));
+    }
+
+    /// 真的跑背景執行緒：QUEST_POS=x,y、S31_IP、S31_CODE；在 S31 上點，秒數用 QUEST_SECS
+    #[test]
+    #[ignore = "需要 S31 開著"]
+    fn quest_pick_live() {
+        let env = |k: &str| std::env::var(k).unwrap();
+        let pos: Vec<i32> = env("QUEST_POS").split(',').map(|v| v.parse().unwrap()).collect();
+        let list = "0\u{1f}5\u{1f}".to_owned()
+            + &rows(14).iter().map(|r| [r.id.to_string(), r.title.clone(), r.zone.clone(), (r.ready as u8).to_string(), r.done.to_string(), r.total.to_string()].join("\u{1f}")).collect::<Vec<_>>().join("\u{1f}");
+        let shared = Arc::new(Mutex::new(Shared {
+            set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((pos[0], pos[1], 30)) },
+            history: vec![sample(4).replacen("78713", "102", 1)],
+            list: Some(list),
+            ..Default::default()
+        }));
+        let (_tx, rx) = mpsc::channel();
+        let s = Arc::clone(&shared);
+        thread::spawn(move || watch(&s, &rx));
+        let t = Instant::now();
+        let mut last = None;
+        while t.elapsed() < Duration::from_secs(env("QUEST_SECS").parse().unwrap()) {
+            thread::sleep(Duration::from_millis(50));
+            let now = shared.lock().unwrap().status.clone();
+            if now != last {
+                println!("{:.1}s {now:?}", t.elapsed().as_secs_f32());
+                last = now;
+            }
+        }
     }
 
     #[test]
@@ -714,9 +1140,9 @@ mod tests {
     fn quest_live() {
         let (ip, code) = (std::env::var("S31_IP").unwrap(), std::env::var("S31_CODE").unwrap());
         let p = render::pages(&Quest::parse(&sample(1)).unwrap());
-        assert_eq!(post_live(&ip, "000000", &p, true).unwrap_err(), BAD_CODE);
+        assert_eq!(post_live(&ip, "000000", &p, SHOW).unwrap_err(), BAD_CODE);
         let t = Instant::now();
-        post_live(&ip, &code, &p, true).unwrap();
+        post_live(&ip, &code, &p, SHOW).unwrap();
         println!("{} 頁 {:?} 位元組，{:?}", p.len(), p.iter().map(Vec::len).collect::<Vec<_>>(), t.elapsed());
     }
 
@@ -736,6 +1162,6 @@ mod tests {
         println!("收齊 {} 段", a.parts.len());
         let q = Quest::parse(&raw).unwrap();
         println!("{q:?}");
-        post_live(&std::env::var("S31_IP").unwrap(), &std::env::var("S31_CODE").unwrap(), &render::pages(&q), true).unwrap();
+        post_live(&std::env::var("S31_IP").unwrap(), &std::env::var("S31_CODE").unwrap(), &render::pages(&q), SHOW).unwrap();
     }
 }

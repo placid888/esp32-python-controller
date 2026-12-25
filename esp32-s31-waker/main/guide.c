@@ -43,7 +43,8 @@ static void (*s_notify)(void);
 static uint8_t *s_live;              // 即時頁：一頁頁的「長度 + JPEG」，由 s_lock 保護
 static size_t s_live_at[LIVE_MAX];
 static int s_live_n;
-static volatile bool s_live_show;
+static volatile int s_live_show;     // 要翻到第幾頁，1 起算
+static volatile bool s_live_list;
 static uint8_t *s_in, *s_out;        // 讀檔與解碼用
 static size_t s_out_len;
 
@@ -163,14 +164,16 @@ uint8_t *guide_scratch(size_t *len)
 
 int guide_count(void) { return s_live_n + s_n; }
 int guide_live_count(void) { return s_live_n; }
+bool guide_live_list(void) { return s_live_n && s_live_list; }
 uint32_t guide_version(void) { return s_ver; }
 const char *guide_code(void) { return s_code; }
 
 int guide_take_show(void)
 {
-    if (s_live_show) {
-        s_live_show = false;
-        return s_live_n ? 0 : -1;
+    int live = s_live_show;
+    if (live) {
+        s_live_show = 0;
+        return live <= s_live_n ? live - 1 : s_live_n - 1;
     }
     uint32_t id = s_show_id;
     if (!id) return -1;
@@ -319,15 +322,17 @@ static esp_err_t on_live(httpd_req_t *req)
         }
     }
     char v[4] = "";
-    bool show = query(req, "show", v, sizeof(v)) && v[0] == '1';
+    int show = query(req, "show", v, sizeof(v)) ? atoi(v) : 0;
+    bool list = query(req, "list", v, sizeof(v)) && v[0] == '1';
     xSemaphoreTake(s_lock, portMAX_DELAY);
     uint8_t *old = s_live;
+    s_live_list = list;
     s_live = b;
     s_live_n = n;
     memcpy(s_live_at, at, n * sizeof(at[0]));
     xSemaphoreGive(s_lock);
     free(old);
-    if (show && n) s_live_show = true;
+    if (show > 0 && n) s_live_show = show;
     changed();
     return reply(req, "200 OK", "{\"status\":\"ok\"}");
 }

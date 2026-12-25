@@ -118,7 +118,7 @@ impl ControllerApp {
             ui.add_space(6.0);
             if ui
                 .checkbox(&mut self.quest_guide_on, "在遊戲裡點任務，S31 就顯示要做什麼、去哪裡")
-                .on_hover_text("點追蹤列、任務日誌或地圖上的任務都可以，做到一半進度會自己更新。內容來自遊戲本身；要同步最新版插件並重開魔獸")
+                .on_hover_text("點追蹤列、任務日誌或地圖上的任務都可以，做到一半進度會自己更新。也可以在 S31 主頁按「任務清單」直接挑。內容來自遊戲本身；要同步最新版插件並重開魔獸")
                 .changed()
             {
                 self.save_ui_prefs();

@@ -299,6 +299,9 @@ typedef struct { int x, y, w, h; } rect_t;
 static uint32_t s_ptr;                   // 電腦滑鼠的位置，最高位＝顯示中
 static int s_ptr_wheel;
 static int64_t s_ptr_at;
+#define PC_KEEP_US 3000000               // 主控台這麼久沒來問，就當它沒開
+static int s_ev_n, s_ev_page, s_ev_y;    // 任務清單上最近一次點選，由 s_mux 保護
+static int64_t s_ev_at, s_ev_poll = -PC_KEEP_US;
 static uint16_t *s_guide_base;           // 畫好的攻略頁，移動游標時不用重新解碼
 
 static void draw_cursor(uint16_t *fb, int x, int y)
@@ -321,6 +324,30 @@ static void button(uint16_t *fb, rect_t r, const char *s, uint16_t bg, uint16_t 
     text(fb, &FONT_TEXT, r.x + (r.w - text_w(&FONT_TEXT, s)) / 2, r.y + (r.h - FONT_TEXT.line) / 2, s, fg);
 }
 
+// 告訴主控台：點了清單第 page 頁高度 y 的地方；page -1＝要看清單
+static void tell_pc(int page, int y)
+{
+    portENTER_CRITICAL(&s_mux);
+    s_ev_n++;
+    s_ev_page = page;
+    s_ev_y = y;
+    s_ev_at = esp_timer_get_time();
+    portEXIT_CRITICAL(&s_mux);
+}
+
+void screen_guide_event(int *n, int *page, int *y, int *age_ms)
+{
+    int64_t now = esp_timer_get_time();
+    portENTER_CRITICAL(&s_mux);
+    s_ev_poll = now;
+    *n = s_ev_n;
+    *page = s_ev_page;
+    *y = s_ev_y;
+    int64_t age = (now - s_ev_at) / 1000;
+    portEXIT_CRITICAL(&s_mux);
+    *age_ms = age > 600000 ? 600000 : age;
+}
+
 // ---------- 主頁：副屏與遊戲模式同一個版面，按鈕位置不變 ----------
 
 static const rect_t BTN_SCREEN = { 596, 18, 190, 72 };
@@ -329,6 +356,8 @@ static const rect_t BTN_GAME = { 794, 18, 190, 72 };
 static const rect_t BTN_FISH = CELL(0, 0), BTN_GUIDE = CELL(1, 0), BTN_PHONE = CELL(2, 0), BTN_RELEASE = CELL(3, 0);
 static const rect_t BTN_WAKE = CELL(0, 1), BTN_LINK = CELL(1, 1), BTN_OFF = CELL(2, 1), BTN_SET = CELL(3, 1);
 static const rect_t BTN_MODE = { 776, 520, 232, 68 };      // 攻略頁右下角：一鍵切換模式
+static const rect_t BTN_SIDE = { 528, 520, 232, 68 };      // 它的左邊：攻略頁是「任務清單」，清單頁是「離開」
+static const rect_t BTN_PREV = { 40, 520, 146, 68 }, BTN_NEXT = { 370, 520, 146, 68 };     // 清單頁翻頁，中間是主控台畫的頁碼
 static const rect_t ROW_LINK = { 0, 218, W, 52 };          // 狀態列那一行也可以點
 
 static void home_row(uint16_t *fb, int y, const char *name, const char *value, bool ok)
@@ -340,11 +369,11 @@ static void home_row(uint16_t *fb, int y, const char *name, const char *value, b
 
 typedef struct {
     screen_info_t in;
-    bool game, usb, ask, phone;
+    bool game, usb, ask, phone, pc_app, wait;
     fish_view_t fish;
     pc_link_t pref;
     uint32_t guide, press, ptr;
-    int page, percent;
+    int page, pages, percent;
     bool badge;
     ota_state_t ota;
     screen_cfg_t cfg;
@@ -392,9 +421,11 @@ static void draw_home(uint16_t *fb, const view_t *v)
     bool on = v->fish.armed || v->ask;
     button(fb, BTN_FISH, v->fish.armed ? "停止釣魚" : v->ask ? "再按開始" : "釣魚", on ? C_GREEN : C_LINE, on ? C_BG : C_TEXT);
     int n = guide_count();
-    if (n) snprintf(s, sizeof(s), "攻略 %d 頁", n);
+    bool quests = v->pc_app && !guide_live_count();          // 按下去會跟主控台要清單
+    if (quests || guide_live_list()) snprintf(s, sizeof(s), "任務清單");
+    else if (n) snprintf(s, sizeof(s), "攻略 %d 頁", n);
     else snprintf(s, sizeof(s), "攻略");
-    button(fb, BTN_GUIDE, s, n ? C_BLUE : C_LINE, n ? C_BG : C_SUB);
+    button(fb, BTN_GUIDE, s, n || quests ? C_BLUE : C_LINE, n || quests ? C_BG : C_SUB);
     button(fb, BTN_PHONE, "手機畫面", v->phone ? C_BLUE : C_LINE, v->phone ? C_BG : C_SUB);
     button(fb, BTN_RELEASE, "全部放開", v->game ? C_YELLOW : C_LINE, v->game ? C_BG : C_TEXT);
     button(fb, BTN_WAKE, "喚醒電腦", C_KEY, C_TEXT);
@@ -512,6 +543,7 @@ static void ui_task(void *arg)
     int64_t badge_until = 0;
     uint32_t actions = 0;
     bool was_game = false;
+    int64_t wait_until = 0;                  // 等主控台把清單或任務送來
     int64_t ask_until = 0, fish_at = 0;      // 釣魚要按兩下才開始；音量半秒更新一次
     fish_view_t fish = { 0 };
     bool settings = false, phone_hide = false, had_phone = false, off_after = false;
@@ -523,6 +555,7 @@ static void ui_task(void *arg)
         int64_t now = esp_timer_get_time();
         portENTER_CRITICAL(&s_mux);
         uint32_t ptr = now - s_ptr_at < PTR_KEEP_US ? s_ptr : 0;
+        bool pc_app = now - s_ev_poll < PC_KEEP_US;
         int wheel = s_ptr_wheel;
         s_ptr_wheel = 0;
         screen_cfg_t c = s_cfg;
@@ -540,8 +573,24 @@ static void ui_task(void *arg)
             int x = tap & 0xFFF, y = (tap >> 12) & 0xFFF;
             if (s_mode == SCREEN_GUIDE) {
                 int how = (tap >> 28) & 3;
+                bool mine = page < had_live, list = mine && guide_live_list();
                 if (!how && (page < had_live || now < badge_until) && hit(BTN_MODE, x, y))
                     app_mode_set(app_mode_get() == APP_MODE_GAME ? APP_MODE_SCREEN : APP_MODE_GAME);
+                else if (!how && list && hit(BTN_SIDE, x, y)) guide_open = false;
+                else if (!how && mine && !list && pc_app && hit(BTN_SIDE, x, y)) {
+                    tell_pc(-1, 0);
+                    wait_until = now + 3000000;
+                }
+                else if (!how && list && y >= BTN_PREV.y) turn = hit(BTN_PREV, x, y) ? -1 : hit(BTN_NEXT, x, y) ? 1 : 0;
+                else if (!how && list) {
+                    if (pc_app) {
+                        tell_pc(page, y);
+                        wait_until = now + 3000000;
+                    } else {
+                        guide_open = false;
+                        screen_notice("主控台沒有開，拿不到任務內容");
+                    }
+                }
                 else if (how == 1 || (!how && x < W / 4)) turn = -1;
                 else if (how == 2 || (!how && x >= W * 3 / 4)) turn = 1;
                 else guide_open = false;
@@ -560,7 +609,11 @@ static void ui_task(void *arg)
             }
             else if (hit(ROW_LINK, x, y) || hit(BTN_LINK, x, y)) pc_screen_pref_next();
             else if (hit(BTN_GUIDE, x, y)) {
-                if (guide_count()) {
+                if (pc_app && !guide_live_count()) {
+                    tell_pc(-1, 0);
+                    wait_until = now + 3000000;
+                    screen_notice("正在向主控台拿任務清單");
+                } else if (guide_count()) {
                     guide_open = true;
                     badge_until = now + 3000000;
                 } else screen_notice("還沒有攻略，請用手機分享圖片或文字過來");
@@ -600,11 +653,22 @@ static void ui_task(void *arg)
             guide_open = guide_top = true;       // 剛要求看的攻略蓋在電腦副屏上面，點中間就回副屏
             badge_until = now + 3000000;
             last_input = now;
+            wait_until = 0;
         }
         int pages = guide_count(), live = guide_live_count();
+        if (wait_until && now >= wait_until) {   // 主控台沒有送來；有手機傳的攻略就先看那些
+            wait_until = 0;
+            if (s_mode != SCREEN_GUIDE) {
+                if (pages) {
+                    guide_open = true;
+                    badge_until = now + 3000000;
+                } else screen_notice("主控台沒有回應，請在電腦上看一下");
+            }
+        }
         if (show < 0 && live != had_live) {      // 前面的即時頁變多或變少，停在原本那一頁
             if (page >= had_live) page += live - had_live;
             else if (!live) guide_open = false;
+            else if (page >= live) page = live - 1;
         }
         had_live = live;
         if (!pages) guide_open = false;
@@ -665,6 +729,7 @@ static void ui_task(void *arg)
         s_info(&cur.in);
         cur.game = game;
         cur.phone = phone;
+        cur.pc_app = pc_app;
         cur.press = s_press;
         cur.cfg = c;
         cur.ota = ota;
@@ -684,7 +749,10 @@ static void ui_task(void *arg)
             memset(&cur, 0, sizeof(cur));
             cur.guide = guide_version();
             cur.page = page;
+            cur.pages = pages;
             cur.badge = now < badge_until;
+            cur.pc_app = pc_app;
+            cur.wait = now < wait_until;
             cur.game = game;
             cur.ptr = ptr;
         } else if (s_mode == SCREEN_SAVER) cur.press = 0;
@@ -734,10 +802,16 @@ static void ui_task(void *arg)
                     fill(fb, 0, 0, W, H, C_BG);
                     text(fb, &FONT_TEXT, 64, 280, "這一頁讀不出來，請用手機刪掉再傳一次", C_YELLOW);
                 }
-                if (redraw && cur.badge) {
+                bool mine = page < live, list = mine && guide_live_list();
+                if (redraw && cur.badge && !list) {
                     char v[64];
                     snprintf(v, sizeof(v), "%d / %d　點中間離開", page + 1, pages);
-                    button(fb, (rect_t){ W / 2 - 220, H - 76, 440, 60 }, v, C_BG, C_TEXT);
+                    button(fb, mine ? (rect_t){ 40, 518, 456, 80 } : (rect_t){ W / 2 - 220, H - 76, 440, 60 }, v, C_BG, C_TEXT);
+                }
+                if (redraw && mine && (list || pc_app)) button(fb, BTN_SIDE, cur.wait ? "開啟中…" : list ? "離開" : "任務清單", C_LINE, C_TEXT);
+                if (redraw && list && pages > 1) {
+                    button(fb, BTN_PREV, "上一頁", C_KEY, page ? C_TEXT : C_SUB);
+                    button(fb, BTN_NEXT, "下一頁", C_KEY, page < pages - 1 ? C_TEXT : C_SUB);
                 }
                 // 任務攻略的右下角留了位置，一直顯示；手機傳來的圖只跟著頁碼出現，免得擋住內容
                 if (redraw && (page < live || cur.badge)) button(fb, BTN_MODE, game ? "切到副屏" : "切遊戲模式", game ? C_BLUE : C_GREEN, C_BG);

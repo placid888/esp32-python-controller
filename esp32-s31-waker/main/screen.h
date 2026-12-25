@@ -42,6 +42,8 @@ void screen_show(screen_mode_t m);
 void screen_tap(int x, int y);
 // 電腦滑鼠移到攻略頁上：on＝顯示游標、wheel＝往後翻幾頁（負數往前）、click＝在這裡點一下。不在攻略頁時沒有作用
 void screen_pointer(int x, int y, bool on, int wheel, bool click);
+// 主控台定時來問：在任務清單上點了哪裡。n 每點一次加一（0＝還沒點過），page 是 -1 表示要看清單
+void screen_guide_event(int *n, int *page, int *y, int *age_ms);
 // 亮起來並顯示一段訊息（例如已送出喚醒封包）；字要在 tools/gen_font.py 的字庫內
 void screen_notice(const char *text);
 // GET /screen.bmp：目前畫面內容，要帶配對碼（見 guide.h）

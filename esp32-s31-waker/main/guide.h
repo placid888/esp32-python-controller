@@ -6,7 +6,8 @@
 //   POST /guide?show=1             → 內容是一頁 JPEG，標頭 X-Title 是網址編碼的名稱；show＝馬上翻到這頁。回 {"status":"ok","id":n}
 //   POST /guide/delete?id=3 或 all → 刪一頁或全部
 //   POST /guide/live?show=1        → 即時頁（主控台送的任務攻略），只放記憶體、排在最前面，每次整組換掉；內容是一頁頁的「長度 u32 + JPEG」，
-//                                    空的就清掉。show＝馬上翻到第一頁；沒帶就只更新內容，不打擾目前的畫面
+//                                    空的就清掉。show＝馬上翻到第幾頁（1 起算）；沒帶就只更新內容，不打擾目前的畫面。
+//                                    再帶 &list=1 表示這組是任務清單：點一下不翻頁，而是由 UDP {"action":"guide"} 回報點了哪裡
 // JPEG：1024×608（最下面 8 行不顯示；手機壓的是 4:2:0，高度要是 16 的倍數），顏色同 pc_screen.h 用縮限範圍。
 
 #include <stdbool.h>
@@ -23,6 +24,7 @@ const char *guide_code(void);
 uint8_t *guide_scratch(size_t *len);      // 解 1024×608 用的暫存，只給畫面工作用
 int guide_count(void);               // 即時頁加上存著的頁
 int guide_live_count(void);
+bool guide_live_list(void);          // 即時頁是不是任務清單
 uint32_t guide_version(void);        // 內容有變就加一
 int guide_take_show(void);           // 手機要求翻到第幾頁（0 起算），沒有回 -1；取走就清掉
 // 把第 i 頁畫到 out（RGB565，1024×600），由畫面工作呼叫
