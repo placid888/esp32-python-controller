@@ -7,6 +7,7 @@
   en/78.json     編號 78000–78999 的攻略（build 產生，可以隨時重做）
   zh/78.json     {"英文原句": "中文"}（翻譯成果，重做 en 也不會動到）
   after.json     {"任務編號": [[下一個任務, "只有誰能接"], …]}（after 產生，可以隨時重做）
+  addon/         遊戲裡指路用的資料插件 ESP32QuestData（after 產生），整個資料夾複製到魔獸的 Interface/AddOns
   wanted.txt     使用者點過、還有英文的任務（主控台寫的，最優先翻）
   work/          領走還沒交的批次；done/ 是交回來的
 
@@ -404,6 +405,57 @@ def follow_ups(steps: list[tuple[str, int]]) -> dict[int, list[int]]:
     return out
 
 
+def whereabouts(q) -> dict[int, tuple[int, float, float]]:
+    """去哪裡接：任務編號 → 遊戲地圖編號與座標"""
+    name_of = dict(q("SELECT id, name FROM maps WHERE flavor='retail'"))
+    by_name = defaultdict(list)
+    for i, n in name_of.items():
+        by_name[n].append(i)
+    home = {i: m for i, m in q("SELECT id, zone_map FROM quests WHERE flavor='retail'") if m in name_of}
+    sure, guess = {}, {}
+    for qid, coords, zone, guide in q("SELECT quest_id, coords, zone, guide_file FROM wowpro_steps WHERE action IN ('A','a') AND coords<>'' ORDER BY id"):
+        m = re.match(r"\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)", coords)
+        if not m or qid in sure or rank(guide) >= OLD_RANK:
+            continue
+        at, zone = (float(m[1]), float(m[2])), (zone or "").strip()
+        if number := re.match(r"\d+", zone):  # 例如「2437; Zul'Aman」；經典版的地圖編號不能用
+            if int(number[0]) in name_of:
+                sure[qid] = (int(number[0]), *at)
+        elif zone:
+            same = by_name.get(re.split(r"[@!;]", zone)[0].strip(), [])
+            if home.get(qid) in same or len(same) == 1:
+                sure[qid] = (home[qid] if home.get(qid) in same else same[0], *at)
+        elif qid in home:  # 沒寫地區就是任務所屬的地區；和維基座標對得上的有 95% 正確
+            guess.setdefault(qid, (home[qid], *at))
+    wiki = {}
+    for qid, m, x, y in q("SELECT quest_id, map, x, y FROM quest_endpoints WHERE flavor='retail' AND role='start' AND x IS NOT NULL ORDER BY idx"):
+        if m in name_of:
+            wiki.setdefault(qid, (m, x, y))
+    return {k: v for k, v in (guess | wiki | sure).items() if 0 < v[1] < 100 and 0 < v[2] < 100}
+
+
+def write_addon(q, follow: dict[str, list]) -> int:
+    """遊戲讀不到外面的檔案，所以做成插件；每 1000 個編號併成一串，才不會佔太多記憶體"""
+    places, nexts = defaultdict(list), defaultdict(list)
+    spots = whereabouts(q)
+    clean = lambda s: re.sub(r'[;"\\\r\n]', " ", s)
+    for n in shard_numbers():
+        for k, v in sorted(shard("en", n).items(), key=lambda kv: int(kv[0])):
+            if at := spots.get(int(k)):
+                who = next((s.get("who", "") for s in v.get("s", []) if s["k"] == "A"), "")
+                places[n].append(f"{k};{at[0]};{at[1]:.1f};{at[2]:.1f};{clean(who)};{clean(v.get('zh') or v.get('en') or '')}")
+    for k, v in follow.items():
+        nexts[int(k) // 1000].append(f"{k};" + ",".join(f"{i}{ {'聯盟': 'A', '部落': 'H'}.get(side, '') }" for i, side in v))
+    table = lambda t: "{\n" + "".join(f'[{n}]="\\n' + "\\n".join(rows) + '\\n",\n' for n, rows in sorted(t.items())) + "}"
+    out = OUT / "addon" / "ESP32QuestData"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "ESP32QuestData.toc").write_text(
+        "## Interface: 120107, 120105, 120100\n## Title: |cff38bdf8ESP32 任務位置資料|r\n## Notes: 給 ESP32AssistBlocks 指路用，需要時才載入\n"
+        "## LoadOnDemand: 1\n## Version: 1\n\nData.lua\n", encoding="utf-8")
+    (out / "Data.lua").write_text(f"ESP32QuestData = {{\nat = {table(places)},\nafter = {table(nexts)},\n}}\n", encoding="utf-8", newline="\n")
+    return sum(map(len, places.values()))
+
+
 def after() -> None:
     db = sqlite3.connect(f"file:{(ROOT / 'wow_quests_all.sqlite').as_posix()}?mode=ro", uri=True)
     info = {i: (f, c or "", t or "") for i, f, c, t in db.execute("SELECT id, faction, classes, type FROM quests WHERE flavor='retail'")}
@@ -446,6 +498,8 @@ def after() -> None:
         if got:
             out[str(qid)] = got[:NEXT_MAX]
     write_json(OUT / "after.json", out)
+    n = write_addon(lambda sql: db.execute(sql), out)
+    print(f"遊戲插件資料：{n} 個任務有位置，{(OUT / 'addon/ESP32QuestData/Data.lua').stat().st_size // 1024} KB")
     print(f"{len(out)} 個任務查得到下一個，{(OUT / 'after.json').stat().st_size // 1024} KB")
 
 

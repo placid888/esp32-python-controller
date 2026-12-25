@@ -164,6 +164,7 @@ HTTP（都要標頭 `X-Code: 配對碼`，錯了等 1 秒回 403）：
 - 內容裡的「任務線」（完成幾個、下一個找誰接、還要先完成什麼）由插件的 `ESP32AssistBlocks_QuestLine.lua` 提供：優先讀玩家自己裝的 BtWQuests 插件，沒開或沒收錄就用遊戲內建的任務線順序。不含 BtWQuests 的資料。
 - 「攻略步驟」和「注意事項」來自電腦上的攻略資料（預設 `D:\WoW-Quest-Guides`，可用環境變數 `WOW_QUEST_GUIDES` 改），主控台依任務編號查；沒有資料就只顯示遊戲內容。資料不在專案裡，整理與翻譯用 `rust-app/tools/quest_guides.py`。
 - 交掉任務後（插件 4.9 起），主控台改送「接下來」這一頁：最多 3 個，寫明找誰、在哪裡接，點一下看它的攻略。順序是遊戲的任務線優先，其次是本機的 `after.json`（`quest_guides.py after` 產生），還有空位就放身上的任務。放棄任務只會收掉那一頁。
+- 遊戲裡指路（插件 5.0 起，`ESP32AssistBlocks_QuestGo.lua`）：交完任務 3 秒後，用遊戲內建的地圖標記指向下一個接任務的地方；接到就清掉，不覆蓋玩家自己放的標記。按鈕列「指路」、`/eab go 任務編號`、`/eab go off`／`on`。位置資料是另一個插件 `ESP32QuestData`，由 `quest_guides.py after` 產生在攻略資料夾的 `s31\addon`，要自己複製到 `Interface\AddOns`；主控台的同步不含它，也不要放進專案。裝了它，插件會把角色做過的任務濾掉再告訴主控台。
 
 ## 主頁、手機畫面與更新
 

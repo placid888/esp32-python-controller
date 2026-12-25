@@ -1,4 +1,4 @@
--- ESP32AssistBlocks 任務攻略色塊（v4.9）
+-- ESP32AssistBlocks 任務攻略色塊（v5.0）
 -- 點追蹤列、任務日誌或地圖上的任務時，把那個任務的內容（目標進度、地點座標、要用的物品、說明）
 -- 寫在身分色塊下方第 5 排（y + 40），主控台收齊後排版顯示在 S31。之後目標進度有變也會再送一次。
 --
@@ -145,7 +145,7 @@ local function collect(id)
     return q
 end
 
--- kind：1 使用者點的、0 進度更新、2 任務不在了（後面有 1＝交掉了，主控台接著顯示下一個；沒有＝放棄，收掉那一頁）、3 切換模式、4 背景送的（只存起來）、5 任務清單
+-- kind：1 使用者點的、0 進度更新、2 任務不在了（後面有 1＝交掉了，再後面是接下來的任務編號，用空白隔開，沒有資料就省略；沒有 1＝放棄）、3 切換模式、4 背景送的（只存起來）、5 任務清單
 local function encode(q, kind, brief)
     -- 任務線接在標籤後面，用 \30 隔開：名稱、完成幾個、共幾個、下一個…（見 ESP32AssistBlocks_QuestLine.lua）
     local tags = q.line and q.tags .. RS .. table.concat(q.line, RS) or q.tags
@@ -395,7 +395,7 @@ local function buildBar()
     if bar then return end
     local c = barCfg()
     bar = CreateFrame("Frame", "EAB_S31Bar", UIParent)
-    bar:SetSize(222, 28)
+    bar:SetSize(313, 28)
     bar:SetFrameStrata("MEDIUM")
     bar:SetClampedToScreen(true)
     if type(c.x) == "number" and type(c.y) == "number" then
@@ -419,6 +419,7 @@ local function buildBar()
     label:SetText("S31")
     for i, b in ipairs({
         { "任務攻略", "把目前追蹤的任務顯示在 S31", NS.ShowTrackedQuest },
+        { "指路", "在地圖上標出下一個任務去哪裡接；再按一次清掉", function() if NS.QuestGo then NS.QuestGo() end end },
         { "切換模式", "S31 在遊戲模式與副屏模式之間切換", NS.ToggleS31Mode },
     }) do
         local btn = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
@@ -465,7 +466,11 @@ local function sendGone(id, done)
     local mine = shown and shown.id == id
     if mine then shown = nil end
     if not enabled() then return end
-    local t = table.concat({ tostring(id), "2", done and "1" or nil }, US)
+    local t = tostring(id) .. US .. "2"
+    if done then
+        local after = NS.QuestAfter and NS.QuestAfter(id)
+        t = t .. US .. "1" .. (after and US .. table.concat(after, " ") or "")
+    end
     if not mine and frames and not bg.now then queue[#queue + 1] = t else send(t) end
 end
 

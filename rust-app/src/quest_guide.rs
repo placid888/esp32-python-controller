@@ -52,6 +52,8 @@ pub struct Quest {
     objectives: Vec<(bool, String)>,
     summary: String,
     desc: String,
+    /// 交掉的任務才有：遊戲裡查過、這個角色還沒做的下一個；None＝沒裝資料插件
+    after: Option<Vec<u32>>,
 }
 
 /// 這個任務所在的任務線
@@ -99,7 +101,7 @@ impl Quest {
         let id = f.first()?.parse().ok()?;
         let kind = f.get(1)?.parse().ok()?;
         if kind == 2 || kind == 3 {
-            return Some(Self { id, kind, ready: f.get(2) == Some(&"1"), ..Default::default() });
+            return Some(Self { id, kind, ready: f.get(2) == Some(&"1"), after: f.get(3).map(|l| l.split(' ').filter_map(|n| n.parse().ok()).collect()), ..Default::default() });
         }
         let get = |i: usize| f.get(i).copied().unwrap_or("").to_owned();
         let pair = |i: usize| Some((f.get(i)?.parse().ok()?, f.get(i + 1)?.parse().ok()?));
@@ -125,6 +127,7 @@ impl Quest {
                 .collect(),
             summary: get(14),
             desc: get(15),
+            after: None,
         };
         (!q.title.is_empty()).then_some(q)
     }
@@ -556,7 +559,8 @@ const UP_MAX: usize = 3;
 
 /// 交完任務 q 接下來可以做的。遊戲裡的任務線知道這個角色做過哪些，優先用；沒有才查本機的對照
 fn upcoming(q: &Quest, rows: &[Row], dir: &std::path::Path) -> Vec<Up> {
-    let known: Vec<_> = quest_data::after(dir, q.id).into_iter().filter_map(|(id, side)| Some((id, quest_data::name_of(dir, id)?.0, side))).collect();
+    let after = q.after.as_ref().map_or_else(|| quest_data::after(dir, q.id), |l| l.iter().map(|&id| (id, String::new())).collect());
+    let known: Vec<_> = after.into_iter().filter_map(|(id, side)| Some((id, quest_data::name_of(dir, id)?.0, side))).collect();
     let up = |id: u32, title: String, side: &str| {
         let start = quest_data::load(dir, id).and_then(|g| g.start).unwrap_or_default();
         let have = rows.iter().any(|r| r.id == id || r.title == title);
@@ -744,7 +748,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
         if q.kind == 2 {
             if q.ready && (mine || matches!(on, On::Unknown | On::After)) {
                 let Ok((old, rows)) = shared.lock().map(|s| (picked(&s.history, &s.rows(), q.id, &quest_data::dir()), s.rows())) else { return };
-                let old = old.unwrap_or(q);
+                let old = Quest { after: q.after.clone(), ..old.unwrap_or(q) };
                 let zone = rows.iter().find(|r| r.id == old.id).map_or(old.map.clone(), |r| r.zone.clone());
                 let ups = after_done(&old, &zone, &rows, &quest_data::dir());
                 // 沒在看任務時，查得到下一個才顯示
@@ -1346,6 +1350,8 @@ mod tests {
         assert_eq!(Quest::parse("5\u{1f}0\u{1f}短\u{1f}\u{1e}線\u{1e}1").unwrap().line, None);
         assert_eq!(Quest::parse("5\u{1f}0\u{1f}短\u{1f}\u{1e}線\u{1e}1\u{1e}2\u{1e}\u{1e}你壞\u{1e}>").unwrap().line.unwrap().next, []);
         let gone = |s: &str| Quest::parse(s).map(|q| (q.kind, q.ready)).unwrap();
+        let after = |s: &str| Quest::parse(s).unwrap().after;
+        assert_eq!((after("5\u{1f}2\u{1f}1"), after("5\u{1f}2\u{1f}1\u{1f}"), after("5\u{1f}2\u{1f}1\u{1f}6 71")), (None, Some(vec![]), Some(vec![6, 71])));
         assert_eq!((gone("5\u{1f}2"), gone("5\u{1f}2\u{1f}1")), ((2, false), (2, true)), "放棄、交掉");
         assert_eq!(Quest::parse("0\u{1f}3").unwrap().kind, 3);
         assert!(Quest::parse("x\u{1f}1\u{1f}a").is_none());
@@ -1478,6 +1484,9 @@ mod tests {
             [t(6, "下一個", "接任務：馬克　北郡　座標 1.0, 2.0"), t(7, "只有部落能接", ""), t(101, "已經接了", "")],
             "查不到名稱的不列"
         );
+        let seen = Quest { after: Some(vec![7]), ..q.clone() };
+        assert_eq!(brief(upcoming(&seen, &[], &dir)), [t(7, "下一個", "")], "遊戲查過的只列還沒做的");
+        assert_eq!(upcoming(&Quest { after: Some(vec![]), ..q.clone() }, &[], &dir), []);
         // 遊戲給了任務線就照遊戲的；名稱對得上本機資料才點得進去
         let line = Quest { line: Quest::parse(&sample(1)).unwrap().line, ..q };
         assert_eq!(brief(upcoming(&line, &[], &dir)), [t(6, "還有前置任務", "要先完成：收集碎片、守護營地"), t(0, "另一條任務線", "")]);
