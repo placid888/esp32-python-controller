@@ -6,11 +6,13 @@
 
   en/78.json     編號 78000–78999 的攻略（build 產生，可以隨時重做）
   zh/78.json     {"英文原句": "中文"}（翻譯成果，重做 en 也不會動到）
+  after.json     {"任務編號": [[下一個任務, "只有誰能接"], …]}（after 產生，可以隨時重做）
   wanted.txt     使用者點過、還有英文的任務（主控台寫的，最優先翻）
   work/          領走還沒交的批次；done/ 是交回來的
 
 用法：
   quest_guides.py build                       從 wow_quests_all.sqlite 重做 en
+  quest_guides.py after                       做「交完這個任務，接下來做什麼」的對照（build 之後跑一次）
   quest_guides.py auto                        固定句型用官方譯名直接翻（build 之後跑一次）
   quest_guides.py status                      看進度，並更新 進度.md
   quest_guides.py next --who 名字 [--n 25] [--quest 編號 ...] [--min 80000] [--max 99999] [--steps-only] [--main-only]
@@ -379,6 +381,74 @@ def build() -> None:
     status()
 
 
+# ---------- 接下來做什麼 ----------
+
+SIDES = {"Alliance": "聯盟", "Horde": "部落"}
+NEXT_MAX = 5
+
+
+def follow_ups(steps: list[tuple[str, int]]) -> dict[int, list[int]]:
+    """一份攻略裡，交掉每個任務之後馬上要接的任務；中間要先去做別的就不算"""
+    out = {}
+    for i, (action, qid) in enumerate(steps):
+        if action not in "Tt":
+            continue
+        got: list[int] = []
+        for act, other in steps[i + 1:]:
+            if act in "Aa":
+                if other != qid and other not in got:
+                    got.append(other)
+            elif act in "CKUlB" or (got and act in "Tt"):
+                break
+        out[qid] = got  # 分好幾次交的看最後一次
+    return out
+
+
+def after() -> None:
+    db = sqlite3.connect(f"file:{(ROOT / 'wow_quests_all.sqlite').as_posix()}?mode=ro", uri=True)
+    info = {i: (f, c or "", t or "") for i, f, c, t in db.execute("SELECT id, faction, classes, type FROM quests WHERE flavor='retail'")}
+    named = {int(k) for n in shard_numbers() for k, v in shard("en", n).items() if v.get("zh") or v.get("en")}
+    # 分數高的先列：任務資料寫明的、升級攻略的順序、官方任務線的順序
+    votes: dict[int, Counter] = defaultdict(Counter)
+    for qid, n in db.execute("SELECT quest_id, next_id FROM quest_next WHERE flavor='retail' ORDER BY rowid"):
+        votes[qid][n] += 4
+    guides = defaultdict(list)
+    for guide, action, qid in db.execute("SELECT guide_file, action, quest_id FROM wowpro_steps WHERE guide_file NOT LIKE '%/Vendors/%' ORDER BY id"):
+        if len(action) == 1 and rank(guide) < OLD_RANK:
+            guides[guide].append((action, qid))
+    pro: dict[int, set] = defaultdict(set)
+    for steps in guides.values():
+        for qid, got in follow_ups(steps).items():
+            for n in got:
+                if n not in pro[qid]:
+                    pro[qid].add(n)
+                    votes[qid][n] += 3
+    lines = defaultdict(list)
+    for line, qid in db.execute("SELECT questline_id, quest_id FROM zhtw_questline_quests ORDER BY questline_id, order_index, quest_id"):
+        lines[line].append(qid)
+    sure = set(votes)
+    for ids in lines.values():
+        for qid, n in zip(ids, ids[1:]):
+            if qid not in sure or n in votes[qid]:
+                votes[qid][n] += 1
+
+    out = {}
+    for qid, c in votes.items():
+        side, classes, _ = info.get(qid, ("Both", "", ""))
+        got = []
+        for n, _ in c.most_common():  # 同分照出現的順序
+            if n == qid or n not in named or n not in info:
+                continue
+            f, only, kind = info[n]
+            if (side in SIDES and f in SIDES and f != side) or (only and only != classes) or "World Quest" in kind or kind == "Bonus Objective":
+                continue
+            got.append([n, "" if f == side else SIDES.get(f, "")])
+        if got:
+            out[str(qid)] = got[:NEXT_MAX]
+    write_json(OUT / "after.json", out)
+    print(f"{len(out)} 個任務查得到下一個，{(OUT / 'after.json').stat().st_size // 1024} KB")
+
+
 # ---------- 翻譯 ----------
 
 def lines_of(rec: dict, tips: bool = True) -> list[str]:
@@ -640,6 +710,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")
+    sub.add_parser("after")
     sub.add_parser("status")
     sub.add_parser("auto")
     n = sub.add_parser("next")
@@ -655,6 +726,8 @@ def main() -> None:
     a = p.parse_args()
     if a.cmd == "build":
         build()
+    elif a.cmd == "after":
+        after()
     elif a.cmd == "status":
         status()
     elif a.cmd == "auto":

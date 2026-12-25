@@ -88,6 +88,12 @@ pub fn name_of(dir: &Path, id: u32) -> Option<(String, String)> {
     (!r.title().is_empty()).then(|| (r.title().to_owned(), r.zone))
 }
 
+/// 交完這個任務接下來可以做的（編號, 只有哪個陣營能接），最可能的在前面；`tools/quest_guides.py after` 產生
+pub fn after(dir: &Path, id: u32) -> Vec<(u32, String)> {
+    let all: Option<HashMap<String, Vec<(u32, String)>>> = std::fs::read(dir.join("after.json")).ok().and_then(|b| serde_json::from_slice(&b).ok());
+    all.and_then(|mut a| a.remove(&id.to_string())).unwrap_or_default()
+}
+
 // ---------- 用名稱找任務 ----------
 
 #[derive(Debug, Clone, PartialEq)]
@@ -232,6 +238,9 @@ mod tests {
         std::fs::write(dir.join("zh/78.json"), r#"{"Use the scroll.":"使用卷軸。","NOTE: Slow.":"注意：很慢。","Bring a friend.":"找人一起。"}"#).unwrap();
         let g = load(&dir, 78713).unwrap();
         assert_eq!((g.tips[0].as_str(), g.english), ("找人一起。", false));
+        assert_eq!(after(&dir, 78713), [], "還沒產生對照檔");
+        std::fs::write(dir.join("after.json"), r#"{"78713":[[78714,""],[5,"部落"]]}"#).unwrap();
+        assert_eq!((after(&dir, 78713), after(&dir, 5)), (vec![(78714, String::new()), (5, "部落".to_owned())], vec![]));
         // 沒有內容、格式不對、沒有這個任務、沒有這個檔
         for id in [78714, 78715, 78716, 5] {
             assert_eq!(load(&dir, id), None);
