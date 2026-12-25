@@ -11,8 +11,9 @@
 
 用法：
   quest_guides.py build                       從 wow_quests_all.sqlite 重做 en
+  quest_guides.py auto                        固定句型用官方譯名直接翻（build 之後跑一次）
   quest_guides.py status                      看進度，並更新 進度.md
-  quest_guides.py next --who 名字 [--n 25] [--quest 編號 ...] [--min 80000] [--max 99999] [--steps-only]
+  quest_guides.py next --who 名字 [--n 25] [--quest 編號 ...] [--min 80000] [--max 99999] [--steps-only] [--main-only]
   quest_guides.py put work/某一批.json        檢查並收下翻譯
 """
 
@@ -173,10 +174,10 @@ def template(body: str) -> str:
     return plain[0] if plain else ("" if len(name) > 12 else name.title())
 
 
-TRIVIA = re.compile(r"reference to|references? the|prior to patch|during (?:the )?(?:alpha|development|ptr)|different gossip|before patch|in patch \d|this quest was|trivia|the name of this quest|voiced by|pre-rendered|cutscene plays|"
+TRIVIA = re.compile(r"reference to|references? the|prior to patch|during (?:the )?(?:alpha|development|ptr)|different gossip|criterion|requirement for|missing many|needs? to be added|rewards progress on|says? (?:one|1) of|before patch|in patch \d|this quest was|trivia|the name of this quest|voiced by|pre-rendered|cutscene plays|"
                     r"awarded reputation|hotfix|datamin|beta|Blizzard|Expac|Easter egg|the quest text|the quest is named|cutscene [\"“]|completing this quest awards|"
                     r"(?:has|have) (?:a |the same |some |something |more |this )?(?:to say|gossip|dialogue)|^same gossip", re.I)
-CUE = re.compile(r"^(?:up)?on (?:accept|complet|turn)|^accepting|^after (?:accept|complet|turn)|^arriving|^approaching|^or$|^alliance$|^horde$", re.I)
+CUE = re.compile(r"^(?:up)?on (?:accept|complet|turn)|^accepting|^after (?:accept|complet|turn)|^arriving|^approaching|^or$|^alliance$|^horde$|^(?:up)?on approach|^new gossip|^after filling|^upon filling", re.I)
 
 
 def wiki_tips(text: str, limit: int = 1100) -> list[str]:
@@ -311,6 +312,7 @@ def build() -> None:
     ):
         ends[qid].append((role, name, kind, m, x, y))
 
+    in_line = {r[0] for r in q("SELECT DISTINCT quest_id FROM zhtw_questline_quests")}
     shards, seen = defaultdict(dict), Counter()
     rows = q("SELECT q.id, q.name, q.zone_map, g.walkthrough, g.notes FROM quests q LEFT JOIN quest_wiki_guides g ON g.wiki_page=q.wiki_page WHERE q.flavor='retail'").fetchall()
     known = {r[0] for r in rows}
@@ -352,6 +354,8 @@ def build() -> None:
         if not rec:
             continue
         rec["en"] = name or ""
+        if qid in in_line:
+            rec["main"] = 1
         if qid in zh_quest:
             rec["zh"] = zh_quest[qid]
         if zh_map.get(zone):
@@ -366,7 +370,8 @@ def build() -> None:
             old.unlink()
     for n, v in shards.items():
         write_json(OUT / "en" / f"{n}.json", v)
-    write_json(OUT / "terms.json", quest_terms | terms)
+    write_json(OUT / "terms.json", terms)
+    write_json(OUT / "terms_quests.json", quest_terms)
     me = OUT / "quest_guides.py"
     if me.resolve() != Path(__file__).resolve():
         me.write_bytes(Path(__file__).read_bytes())
@@ -457,9 +462,10 @@ def lock():
 
 
 _parts: dict = defaultdict(list)
+_in_quest: dict = defaultdict(list)
 
 
-def terms_in(text: str, terms: dict) -> dict:
+def terms_in(text: str, terms: dict, quests: dict) -> dict:
     words = re.findall(r"[^\s]+", text)
     out = {}
     for i in range(len(words)):
@@ -467,18 +473,84 @@ def terms_in(text: str, terms: dict) -> dict:
             w = " ".join(words[i:i + n]).strip(".,;:!?()\"・").removesuffix("'s")
             if w[:1].isupper() and w in terms:
                 out[w] = terms[w]
-    # 只寫了名字的一部分（Rommath → Grand Magister Rommath）
+    # 只寫了名字的最後一段（Rommath → Grand Magister Rommath）
     if not _parts:
         for t in terms:
-            for w in t.split() if " " in t and len(t) < 40 else ():
-                _parts[w].append(t)
+            if " " in t and len(t) < 40:
+                _parts[t.split()[-1]].append(t)
     covered = {w for t in out for w in t.split()}
     for w in words:
         w = w.strip(".,;:!?()\"・").removesuffix("'s")
-        if len(w) > 4 and w[0].isupper() and w not in covered and 0 < len(_parts.get(w, ())) <= 12:
-            t = min(_parts[w], key=len)
+        if len(w) > 4 and w[0].isupper() and w not in covered and len(_parts.get(w, ())) == 1:
+            t = _parts[w][0]
             out[t] = terms[t]
+    for i in range(len(words)):
+        for n in range(2, 8):
+            w = " ".join(words[i:i + n]).strip(".,;:!?()\"・")
+            if w in quests:
+                out[w] = f"任務「{quests[w]}」"
+    # 還是沒有的名字，從任務名找線索（Talanji → Talanji's Mercy）
+    if not _in_quest:
+        for t in quests:
+            for w in set(re.findall(r"[A-Z][\w'’]{4,}", t)):
+                _in_quest[w.removesuffix("'s")].append(t)
+    covered = {w.removesuffix("'s") for t in out for w in t.split()}
+    for w in re.findall(r"(?<=[a-z,] )[A-Z][\w'’]{4,}", text):
+        w = w.removesuffix("'s")
+        if w not in covered and 0 < len(_in_quest.get(w, ())) <= 15:
+            t = min(_in_quest[w], key=len)
+            covered.add(w)
+            out[t] = f"任務「{quests[t]}」"
     return out
+
+
+SAY = {
+    "Kill": "殺掉{}。", "Kill the": "殺掉{}。", "Slay": "殺掉{}。", "Slay the": "殺掉{}。", "Defeat": "打敗{}。", "Defeat the": "打敗{}。", "Fight": "和{}戰鬥。",
+    "Talk to": "和{}說話。", "Talk with": "和{}說話。", "Speak to": "和{}說話。", "Speak with": "和{}說話。", "Speaking with": "和{}說話。", "Speaking to": "和{}說話。",
+    "Chat with": "和{}說話。", "Check in with": "找{}談談。", "Listen to": "聽{}說完。", "Meet": "和{}會合。", "Meet with": "和{}會合。", "Follow": "跟著{}走。",
+    "Find": "找到{}。", "Find the": "找到{}。", "Rescue": "救出{}。", "Return to": "回到{}那裡。", "Report to": "向{}回報。", "Turn in to": "交任務給{}。",
+    "Turn into": "交任務給{}。", "From": "找{}接。", "To": "交給{}。",
+}
+GO = {k: "前往{}。" for k in ("Go to", "Go to the", "Head to", "Head to the", "Travel to", "Travel to the", "Run to", "Run to the")} | {
+    "Fly to": "飛往{}。", "Fly to the": "飛往{}。", "Return to": "回到{}。", "Return to the": "回到{}。", "Head back to": "回到{}。", "Fly back to": "飛回{}。",
+    "Back to": "回到{}。", "Enter": "進入{}。", "Enter the": "進入{}。", "At": "在{}。", "Location:": "地點：{}。", "Arrive at": "到達{}。", "Arrive in": "到達{}。"}
+
+
+def auto() -> None:
+    """固定句型、而且名字查得到官方譯名的句子，不用 AI 就能翻"""
+    db = sqlite3.connect(f"file:{(ROOT / 'wow_quests_all.sqlite').as_posix()}?mode=ro", uri=True)
+    terms = read_json(OUT / "terms.json", {})
+    zones = {n for (n,) in db.execute("SELECT name FROM maps WHERE flavor='retail'")}
+    zones |= {z.removeprefix("The ") for z in zones}
+    verbs = sorted(SAY.keys() | GO.keys(), key=len, reverse=True)
+
+    def translate(line: str) -> str:
+        dot = "・" if line.startswith("・") else ""
+        body = re.sub(r"[.:]$", "", line.removeprefix("・"))
+        verb = next((v for v in verbs if body.startswith(v + " ")), None)
+        if not verb:
+            return ""
+        what = [x for x in re.split(r", and | and |, ", body[len(verb) + 1:]) if x]
+        if not what or any(x not in terms for x in what):
+            return ""
+        table = GO if all(x in zones for x in what) else SAY if not any(x in zones for x in what) else {}
+        # 一般名詞（Guard、Prisoner）配到的多半是同名的別種東西
+        if table is SAY and any(" " not in x and "'" not in x and x.lower() in common for x in what):
+            return ""
+        return dot + table[verb].format("、".join(terms[x] for x in what)) if verb in table else ""
+
+    common = Counter(w for n in shard_numbers() for rec in shard("en", n).values() for l in lines_of(rec) for w in set(re.findall(r"(?<= )[a-z]+", l)))
+    common = {w for w, c in common.items() if c > 2}
+    total = 0
+    with lock():
+        for n in shard_numbers():
+            zh = read_json(OUT / "zh" / f"{n}.json", {})
+            new = {l: t for rec in shard("en", n).values() for l in lines_of(rec) if l not in zh and (t := translate(l))}
+            total += len(new)
+            if new:
+                write_json(OUT / "zh" / f"{n}.json", zh | new)
+    _cache.clear()
+    print(f"固定句型自動翻好 {total:,} 句")
 
 
 def next_batch(a) -> None:
@@ -487,9 +559,12 @@ def next_batch(a) -> None:
         if a.quest:
             ids = a.quest
         else:
-            ids = wanted_ids() + [int(i) for n in shard_numbers() if a.min // 1000 <= n <= a.max // 1000
-                                  for i in sorted(shard("en", n), key=int, reverse=True) if a.min <= int(i) <= a.max]
-        terms, picked, size, listed = read_json(OUT / "terms.json", {}), [], 0, set()
+            # 屬於任務線的先翻；同一條任務線的編號多半相連，所以每 1000 個一組由小到大，內容前後連貫
+            rest = [(not rec.get("main"), -n, int(i)) for n in shard_numbers() if a.min // 1000 <= n <= a.max // 1000
+                    for i, rec in shard("en", n).items() if a.min <= int(i) <= a.max and (rec.get("main") or not a.main_only)]
+            ids = wanted_ids() + [i for _, _, i in sorted(rest)]
+        terms, quests = read_json(OUT / "terms.json", {}), read_json(OUT / "terms_quests.json", {})
+        picked, size, listed = [], 0, set()
         for i in dict.fromkeys(ids):
             lines = [] if i in taken else [l for l in todo(i, not a.steps_only) if l not in listed]
             if not lines:
@@ -497,9 +572,9 @@ def next_batch(a) -> None:
             listed.update(lines)
             rec = shard("en", i // 1000)[str(i)]
             picked.append({"quest": i, "name": rec.get("zh") or rec["en"], "name_en": rec["en"], "zone": rec.get("zone", ""),
-                           "terms": terms_in(" . ".join(lines), terms), "lines": [{"en": l, "zh": ""} for l in lines]})
+                           "terms": terms_in(" . ".join(lines), terms, quests), "lines": [{"en": l, "zh": ""} for l in lines]})
             size += sum(map(len, lines))
-            if len(picked) >= a.n or size > 12000:
+            if len(picked) >= a.n or size > a.chars:
                 break
         if not picked:
             sys.exit("這個範圍沒有要翻的了")
@@ -566,9 +641,12 @@ def main() -> None:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")
     sub.add_parser("status")
+    sub.add_parser("auto")
     n = sub.add_parser("next")
     n.add_argument("--who", required=True)
     n.add_argument("--n", type=int, default=25)
+    n.add_argument("--chars", type=int, default=12000, help="一批最多幾個英文字元")
+    n.add_argument("--main-only", action="store_true", help="只拿屬於任務線的任務")
     n.add_argument("--quest", type=int, nargs="*")
     n.add_argument("--min", type=int, default=1)
     n.add_argument("--max", type=int, default=99999)
@@ -579,6 +657,8 @@ def main() -> None:
         build()
     elif a.cmd == "status":
         status()
+    elif a.cmd == "auto":
+        auto()
     elif a.cmd == "next":
         next_batch(a)
     else:
