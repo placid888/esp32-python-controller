@@ -26,6 +26,13 @@ impl ControllerApp {
         if self.s31_panel.ask.is_some_and(|(b, _)| b != a) {
             self.s31_panel.ask = None;
         }
+        // 剛調過的數字先存，免得被後面的動作蓋掉；還在調同一個就不用
+        let same = matches!((a, &self.s31_panel.pend), (Act::Step(id, _), Some(p)) if p.1 == id);
+        if !same {
+            if let Some(m) = self.panel_settle(true) {
+                self.push_log(format!("[S31 控制台] {m}"));
+            }
+        }
         // None＝什麼都不顯示；空字串＝用剛寫進紀錄的那一句
         let said = match self.panel_run(a) {
             None => {
@@ -44,7 +51,53 @@ impl ControllerApp {
     fn panel_run(&mut self, a: Act) -> Option<String> {
         let logged = String::new;
         Some(match a {
-            Act::Tab(_) | Act::Guide => return None,
+            Act::Tab(_) | Act::Back | Act::Guide => return None,
+            Act::Step(id, dir) => {
+                self.panel_step(id, dir);
+                return None;
+            }
+            Act::Flag(id) => self.panel_flag(id),
+            Act::Next(id) => self.panel_next(id),
+            Act::SetKey(i, k) => self.panel_set_key(i, k),
+            Act::Slot(i) => self.panel_slot(i),
+            Act::Up(i) => self.panel_up(i, false),
+            Act::BossUp(i) => self.panel_up(i, true),
+            Act::AoePick(i) => self.panel_aoe_list(Some(i)),
+            Act::AoeClear => self.panel_aoe_list(None),
+            Act::Alert(k) => self.panel_alert(k),
+            Act::Away => {
+                let on = self.away.with(|s| s.enabled);
+                self.phone_away_set(&json!({ "on": !on }).to_string())
+            }
+            Act::CharSync => match self.switch_to_game_character(true) {
+                Ok(m) | Err(m) => m,
+            },
+            Act::AutoUdp => {
+                self.auto_udp ^= true;
+                self.save_ui_prefs();
+                format!("開主控台就自動連線{}", onoff(self.auto_udp))
+            }
+            Act::StopAll => {
+                if self.panel_fishing() {
+                    self.panel_stop_fishing();
+                }
+                self.stop_all();
+                "已全部停止並中斷連線".to_owned()
+            }
+            Act::Prof => {
+                if self.prof_runner.is_running() {
+                    self.prof_runner.stop();
+                    return Some("已停止加工".to_owned());
+                }
+                if self.vision.is_combat_running() || self.panel_fishing() {
+                    return Some("請先停止戰鬥循環與釣魚".to_owned());
+                }
+                if !self.panel_confirm(a) {
+                    return None;
+                }
+                self.start_prof_runner();
+                plain(&self.prof_hint)
+            }
             Act::OpenLit => self.open_lit_slots(),
             Act::Reapply => {
                 if !self.panel_confirm(a) {
@@ -140,10 +193,6 @@ impl ControllerApp {
                 self.vision.set_require_wow_foreground(self.require_wow_foreground);
                 self.save_ui_prefs();
                 format!("只在魔獸最前面時送按鍵{}", onoff(self.require_wow_foreground))
-            }
-            Act::Beep => {
-                self.aoe_beep_enabled ^= true;
-                format!("換群怪提示音{}", onoff(self.aoe_beep_enabled))
             }
             Act::Side => {
                 self.set_side_screen(self.side_screen.is_none());

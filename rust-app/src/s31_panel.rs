@@ -19,12 +19,29 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-const TABS: [&str; 4] = ["戰鬥", "釣魚", "安全戰術", "畫面任務"];
-/// 選角色設定檔的那一頁，從「戰鬥」頁進去，沒有自己的分頁
-const PROFILES: usize = 4;
+const TABS: [&str; 6] = ["戰鬥", "技能", "防護", "群怪", "釣魚", "其他"];
+const SKILLS: usize = 1;
+const GUARDS: usize = 2;
+const CROWD: usize = 3;
+const FISHING: usize = 4;
+const MENU: usize = 5;
+// 細部頁：從上面那幾頁進去，按「返回」回來
+const PROFILES: usize = 6;
 /// 戰鬥畫面：沒有分頁列，戰鬥循環在跑才有
-const FIGHT: usize = 5;
-const PAGES: usize = 6;
+const FIGHT: usize = 7;
+const ORDER: usize = 8;
+const BOSS_ORDER: usize = 9;
+const AOE_LIST: usize = 10;
+const GUARD_MORE: usize = 11;
+const KEY_LIST: usize = 12;
+const FISH_MORE: usize = 13;
+const SCREEN: usize = 14;
+const LIFE: usize = 15;
+const PARTY: usize = 16;
+const AWAY: usize = 17;
+const PAGES: usize = 18;
+/// 從這裡開始是選按鍵的頁：PICK＋第幾個按鍵
+const PICK: usize = 50;
 /// 戰鬥畫面的字一直在變，送圖不要比這個快
 const FIGHT_EVERY: Duration = Duration::from_millis(450);
 /// 一頁最多幾個角色；最後一格留給「返回」
@@ -36,6 +53,8 @@ const STALE: Duration = Duration::from_secs(2);
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Act {
     Tab(usize),
+    /// 回上一頁
+    Back,
     Combat,
     Aoe,
     Scene(&'static str),
@@ -50,7 +69,6 @@ pub enum Act {
     Speaker,
     Guard(&'static str, bool),
     Foreground,
-    Beep,
     Side,
     Quality,
     Link,
@@ -64,6 +82,26 @@ pub enum Act {
     OpenLit,
     /// 重新套用職業循環
     Reapply,
+    /// 數字的 －（-1）／＋（1）
+    Step(&'static str, i8),
+    /// 設定檔裡的開關
+    Flag(&'static str),
+    /// 輪流換下一個選項
+    Next(&'static str),
+    SetKey(usize, &'static str),
+    /// 第一排第幾格技能：開關、往前排、王戰往前排、群怪名單
+    Slot(u8),
+    Up(u8),
+    BossUp(u8),
+    AoePick(u8),
+    AoeClear,
+    CharSync,
+    AutoUdp,
+    StopAll,
+    /// 批量加工開始／停止
+    Prof,
+    Away,
+    Alert(u8),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -79,7 +117,8 @@ enum Look {
 
 #[derive(Clone, Debug, PartialEq)]
 struct Cell {
-    /// 0～2 欄、佔幾欄、0～3 列
+    /// 一列分成幾欄；第幾欄、佔幾欄、第 0～3 列
+    cols: i32,
     col: i32,
     span: i32,
     row: i32,
@@ -90,7 +129,7 @@ struct Cell {
 }
 
 fn cell(col: i32, row: i32, label: impl Into<String>, value: impl Into<String>, look: Look, act: Act) -> Cell {
-    Cell { col, span: 1, row, label: label.into(), value: value.into(), look, act: (look != Look::Off).then_some(act) }
+    Cell { cols: 3, col, span: 1, row, label: label.into(), value: value.into(), look, act: (look != Look::Off).then_some(act) }
 }
 
 /// 開關：字也寫出來，不只靠顏色
@@ -106,15 +145,15 @@ impl Cell {
 
     /// (x, y, 寬, 高)
     fn rect(&self) -> (i32, i32, i32, i32) {
-        const W: i32 = 306;
         const GAP: i32 = 13;
-        (40 + self.col * (W + GAP), 152 + self.row * 110, self.span * W + (self.span - 1) * GAP, 98)
+        let w = (944 + GAP) / self.cols - GAP;
+        (40 + self.col * (w + GAP), 152 + self.row * 110, self.span * w + (self.span - 1) * GAP, 98)
     }
 }
 
 /// 分頁按鈕；右上角 (812,16) 是 S31 自己畫的「離開」
 fn tab_rect(i: usize) -> (i32, i32, i32, i32) {
-    (40 + i as i32 * 191, 16, 182, 68)
+    (40 + i as i32 * 127, 16, 120, 68)
 }
 
 fn inside(r: (i32, i32, i32, i32), x: i32, y: i32) -> bool {
@@ -123,7 +162,32 @@ fn inside(r: (i32, i32, i32, i32), x: i32, y: i32) -> bool {
 
 fn hit(v: &View, page: usize, x: i32, y: i32) -> Option<Act> {
     let tab = (0..TABS.len()).find(|i| page != FIGHT && inside(tab_rect(*i), x, y)).map(Act::Tab);
-    tab.or_else(|| v.pages[page].iter().find(|c| inside(c.rect(), x, y)).and_then(|c| c.act))
+    tab.or_else(|| {
+        let cells = cells(v, page);
+        let c = cells.iter().find(|c| inside(c.rect(), x, y))?;
+        let r = c.rect();
+        Some(match c.act? {
+            Act::Step(id, _) => Act::Step(id, if x < r.0 + r.2 / 2 { -1 } else { 1 }),
+            a => a,
+        })
+    })
+}
+
+fn cells(v: &View, page: usize) -> Vec<Cell> {
+    if page >= PICK { sets::pick_cells(v, page - PICK) } else { v.pages[page].clone() }
+}
+
+/// 換頁：上面的分頁與戰鬥畫面從頭開始，其他的疊上去，之後能回來
+fn go(path: &mut Vec<usize>, a: Act) {
+    match a {
+        Act::Tab(t) if t < TABS.len() || t == FIGHT => *path = vec![t],
+        Act::Tab(t) => path.push(t),
+        // 選好按鍵或角色就回上一頁
+        Act::Back | Act::SetKey(..) | Act::Profile(_) if path.len() > 1 => {
+            path.pop();
+        }
+        _ => {}
+    }
 }
 
 /// 主控台目前的樣子；每一頁都先算好，換分頁不用等
@@ -134,14 +198,17 @@ pub struct View {
     warn: bool,
     pages: [Vec<Cell>; PAGES],
     fight: fight::FightTop,
+    /// 各個可以改的按鍵現在是什麼，順序同 `sets::KEYS`
+    keys: Vec<String>,
 }
 
 /// 這一頁畫出來會不會一樣
 fn same_page(a: &View, b: &View, tab: usize) -> bool {
-    a.line == b.line && a.warn == b.warn && a.pages[tab] == b.pages[tab] && (tab != FIGHT || a.fight == b.fight)
+    a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab) && (tab != FIGHT || a.fight == b.fight)
 }
 
-fn draw(v: &View, tab: usize) -> Option<Vec<u8>> {
+/// `root`：上面亮哪個分頁
+fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
     const BG: u32 = 0x000B_0D10;
     const LINE: u32 = 0x0028_2E38;
     const KEY: u32 = 0x0016_1A20;
@@ -179,15 +246,19 @@ fn draw(v: &View, tab: usize) -> Option<Vec<u8>> {
     }
     for (i, t) in TABS.iter().enumerate().filter(|_| tab != FIGHT) {
         let (x, y, w, h) = tab_rect(i);
-        let on = i == tab || (i == 0 && tab == PROFILES);
+        let on = i == root;
         c.fill(x, y, w, h, if on { BLUE } else { LINE });
         c.font(32);
         c.text(x + (w - c.width(t)) / 2, y + 12, t, if on { BG } else { TEXT });
     }
     c.font(28);
-    let line = c.cut(&v.line, 944);
+    let line = match tab.checked_sub(PICK).and_then(|i| sets::KEYS.get(i)) {
+        Some(k) => format!("「{}」要按哪個鍵？S+ 是 Shift", k.1),
+        None => v.line.clone(),
+    };
+    let line = c.cut(&line, 944);
     c.text(40, 98, &line, if v.warn { YELLOW } else { SUB });
-    for b in &v.pages[tab] {
+    for b in &cells(v, tab) {
         let (x, y, w, h) = b.rect();
         let (bg, fg, sub) = match b.look {
             Look::Plain => (LINE, TEXT, SUB),
@@ -196,8 +267,20 @@ fn draw(v: &View, tab: usize) -> Option<Vec<u8>> {
             Look::Off => (KEY, DIM, DIM),
         };
         c.fill(x, y, w, h, bg);
+        if let Some(Act::Step(..)) = b.act {
+            c.font(24);
+            let label = c.cut(&b.label, w - 24);
+            c.text(x + (w - c.width(&label)) / 2, y + 6, &label, sub);
+            c.font(34);
+            c.text(x + (w - c.width(&b.value)) / 2, y + 42, &b.value, fg);
+            c.fill(x + 26, y + 62, 28, 5, BLUE);
+            c.fill(x + w - 54, y + 62, 28, 5, BLUE);
+            c.fill(x + w - 43, y + 51, 5, 28, BLUE);
+            continue;
+        }
         c.font(32);
         let label = c.cut(&b.label, w - 36);
+        let x = if b.cols > 3 { x + (w - 36 - c.width(&label)) / 2 } else { x };
         c.text(x + 18, y + if b.value.is_empty() { 27 } else { 8 }, &label, fg);
         c.font(24);
         let value = c.cut(&b.value, w - 36);
@@ -251,6 +334,8 @@ pub struct S31Panel {
     msg: Option<(String, Instant)>,
     ask: Option<(Act, Instant)>,
     built: Option<Instant>,
+    /// 按過 －／＋ 還沒存的數字：（角色, 代號, 數字, 最後一次按的時間）
+    pend: Option<(String, &'static str, u64, Instant)>,
 }
 
 impl S31Panel {
@@ -262,7 +347,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None }
     }
 
     fn asked(&self, a: Act) -> bool {
@@ -321,10 +406,10 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
     let mut posted: Option<Instant> = None;
     let mut link: Option<(String, UdpSocket)> = None;
     let mut seen = None;
-    let mut tab = 0;
+    let mut path = vec![0];
     let mut version = 0;
     // 最近送出的幾版：點的是哪一版就照那一版的按鈕算，畫面剛換也不會按錯
-    let mut sent: Vec<(i64, usize, View)> = Vec::new();
+    let mut sent: Vec<(i64, Vec<usize>, View)> = Vec::new();
     let mut open = false;
     let (mut retry, mut woke) = (Instant::now(), None::<Instant>);
     let mut buf = [0u8; 512];
@@ -341,12 +426,13 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
         }
         let Some((_, sock)) = &link else { continue };
         if show.step(live.load(Ordering::SeqCst), Instant::now()) {
-            tab = FIGHT;
+            path = vec![FIGHT];
         }
+        let tab = path[path.len() - 1];
         // 停止時如果正在看控制台其他頁，就留著，等人自己離開
         hold = open && (show.on || (hold && tab != FIGHT));
         if !show.on && tab == FIGHT && show.off_at.is_some_and(|t| t.elapsed() > Duration::from_millis(1600)) {
-            tab = 0;
+            path = vec![0];
         }
         let ask = serde_json::json!({ "action": "panel", "fight": show.on || hold, "guide": std::mem::take(&mut guide) });
         let _ = sock.send(ask.to_string().as_bytes());
@@ -359,23 +445,23 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
                 s.view = None;
             }
             if show.on {
-                tab = FIGHT;
-            } else if tab >= TABS.len() {
-                tab = 0;
+                path = vec![FIGHT];
+            } else if path[0] == FIGHT {
+                path = vec![0];
+            } else {
+                path.truncate(1);
             }
             sent.clear();
             wake();
         }
         if a.tapped(&mut seen) {
-            let act = sent.iter().find(|s| s.0 == a.v).and_then(|(_, t, v)| hit(v, *t, a.x, a.y));
+            let act = sent.iter().find(|s| s.0 == a.v).and_then(|(_, p, v)| hit(v, p[p.len() - 1], a.x, a.y));
             posted = None;
             match act {
-                Some(Act::Tab(t)) => tab = t,
+                Some(act @ (Act::Tab(_) | Act::Back)) => go(&mut path, act),
                 Some(Act::Guide) => guide = true,
                 Some(act) => {
-                    if matches!(act, Act::Profile(_)) {
-                        tab = 0;
-                    }
+                    go(&mut path, act);
                     let _ = acts.send(act);
                     wake();
                 }
@@ -394,16 +480,17 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
             }
         }
         let Some(view) = view else { continue };
-        let same = sent.last().is_some_and(|(n, t, v)| *n == a.have && *t == tab && same_page(v, &view, tab));
+        let tab = path[path.len() - 1];
+        let same = sent.last().is_some_and(|(n, p, v)| *n == a.have && *p == path && same_page(v, &view, tab));
         let soon = tab == FIGHT && posted.is_some_and(|t| t.elapsed() < FIGHT_EVERY);
         if same || soon || Instant::now() < retry {
             continue;
         }
-        let Some(jpg) = draw(&view, tab) else { continue };
+        let Some(jpg) = draw(&view, path[0], tab) else { continue };
         version = version % 9999 + 1;
         if post_to(&host, &code, &format!("/guide/panel?v={version}"), &jpg).is_ok() {
             posted = Some(Instant::now());
-            sent.push((version, tab, view));
+            sent.push((version, path.clone(), view));
             if sent.len() > 4 {
                 sent.remove(0);
             }
@@ -428,9 +515,10 @@ impl ControllerApp {
             if self.s31_panel.built.is_none() {
                 self.s31_panel.built = Some(Instant::now());
                 self.cl_refresh(false);
+                self.load_slots();
                 let v = self.panel_view();
-                for i in 0..PAGES {
-                    let _ = std::fs::write(dir.join(format!("panel_{i}.jpg")), draw(&v, i).unwrap_or_default());
+                for i in (0..PAGES).chain([PICK]) {
+                    let _ = std::fs::write(dir.join(format!("panel_{i}.jpg")), draw(&v, i.min(MENU), i).unwrap_or_default());
                 }
             }
             return;
@@ -439,6 +527,11 @@ impl ControllerApp {
         let mut did = false;
         while let Ok(a) = self.s31_panel.acts.try_recv() {
             self.panel_do(a);
+            did = true;
+        }
+        if let Some(m) = self.panel_settle(false) {
+            self.push_log(format!("[S31 控制台] {m}"));
+            self.s31_panel.msg = Some((m, Instant::now()));
             did = true;
         }
         while let Ok(m) = self.s31_panel.notes.1.try_recv() {
@@ -458,6 +551,7 @@ impl ControllerApp {
         };
         if open {
             self.cl_refresh(false);
+            self.load_slots();
             let v = self.panel_view();
             self.s31_panel.built = Some(Instant::now());
             if let Ok(mut s) = self.s31_panel.shared.lock() {
@@ -566,7 +660,7 @@ impl ControllerApp {
         } else {
             cell(0, 0, "開始釣魚", "要按兩次才會開始", Look::Plain, Act::Fish)
         };
-        let info = |col, label: String, value: &str| Cell { col, span: 1, row: 1, label, value: value.to_owned(), look: Look::Plain, act: None };
+        let info = |col, label: String, value: &str| Cell { cols: 3, col, span: 1, row: 1, label, value: value.to_owned(), look: Look::Plain, act: None };
         let count = |n: u32| if open { n.to_string() } else { "－".to_owned() };
         let rate = t.success_rate_pct().filter(|_| open).map_or("－".to_owned(), |r| format!("{r:.0}%"));
         let p1 = vec![
@@ -579,10 +673,11 @@ impl ControllerApp {
             switch(1, 2, "釣魚自動切音效", cfg.sync_game_sound, Act::FishGameSound),
             cell(2, 2, "次數歸零", "", if open { Look::Plain } else { Look::Off }, Act::FishReset),
             if board.speaker {
-                cell(0, 3, "電腦聲音：S31", "按一下切回電腦喇叭", Look::On, Act::Speaker).wide(3)
+                cell(0, 3, "電腦聲音：S31", "按一下切回電腦喇叭", Look::On, Act::Speaker).wide(2)
             } else {
-                cell(0, 3, "電腦聲音：電腦喇叭", "按一下切到 S31", Look::Plain, Act::Speaker).wide(3)
+                cell(0, 3, "電腦聲音：電腦喇叭", "按一下切到 S31", Look::Plain, Act::Speaker).wide(2)
             },
+            cell(2, 3, "釣魚細部", "門檻、魚餌、按鍵…", Look::Plain, Act::Tab(FISH_MORE)),
         ];
 
         // 安全與戰術
@@ -596,21 +691,20 @@ impl ControllerApp {
                 (1, 1, "lowhp", "低血保命"),
                 (2, 1, "int", "自動斷法"),
                 (0, 2, "disp", "優先驅散"),
-                (1, 2, "aoe_auto", "自動判斷群怪"),
-                (2, 2, "tab", "自動換目標"),
-                (0, 3, "boss", "王戰順序"),
+                (1, 2, "boss", "王戰順序"),
             ];
             for (col, row, id, label) in all {
                 if let Some((on, key)) = crate::phone_tactics::guard_state(&patch, id) {
                     let mut c = switch(col, row, label, on, Act::Guard(id, !on));
                     if !key.is_empty() {
-                        c.value += &format!("　按鍵 {key}");
+                        c.value += &format!("　按鍵 {}", sets::key_name(&key));
                     }
                     p2.push(c);
                 }
             }
         }
-        p2.push(switch(1, 3, "換群怪提示音", self.aoe_beep_enabled, Act::Beep));
+        p2.push(cell(0, 3, "防護細部", "間隔、靈敏度", Look::Plain, Act::Tab(GUARD_MORE)));
+        p2.push(cell(1, 3, "改按鍵", "保命、斷法、驅散…", Look::Plain, Act::Tab(KEY_LIST)).wide(2));
 
         // 畫面與任務
         use crate::side_screen::LinkPref;
@@ -631,7 +725,7 @@ impl ControllerApp {
             switch(0, 1, "點副屏操作電腦", self.side_screen_touch, Act::Touch),
             switch(1, 1, "S31 播電腦聲音", self.side_screen_sound, Act::Sound),
             switch(2, 1, "隨魔獸換模式", self.s31_auto_mode, Act::AutoMode),
-            switch(0, 2, "點任務顯示攻略", self.quest_guide_on, Act::Quest).wide(3),
+            switch(0, 2, "點任務顯示攻略", self.quest_guide_on, Act::Quest),
         ];
 
         let mut p4: Vec<Cell> = names
@@ -643,13 +737,20 @@ impl ControllerApp {
                 cell(i as i32 % 3, i as i32 / 3, n.clone(), if on { "使用中" } else { "" }, if on { Look::On } else { Look::Plain }, Act::Profile(i))
             })
             .collect();
-        p4.push(cell(2, 3, "返回", if names.len() > PROFILE_MAX { "其餘的請在電腦上選" } else { "" }, Look::Plain, Act::Tab(0)));
-        View { line, warn, pages: [p0, p1, p2, p3, p4, p5], fight: top }
+        p4.push(cell(2, 3, "返回", if names.len() > PROFILE_MAX { "其餘的請在電腦上選" } else { "" }, Look::Plain, Act::Back));
+        let mut pages: [Vec<Cell>; PAGES] = Default::default();
+        (pages[0], pages[FISHING], pages[GUARDS], pages[SCREEN], pages[PROFILES], pages[FIGHT]) = (p0, p1, p2, p3, p4, p5);
+        let keys = self.panel_keys(sum.as_ref());
+        self.more_pages(sum.as_ref(), &keys, &mut pages);
+        View { line, warn, pages, fight: top, keys }
     }
 }
 
 #[path = "s31_panel_do.rs"]
 mod actions;
+
+#[path = "s31_panel_sets.rs"]
+mod sets;
 
 #[path = "s31_panel_fight.rs"]
 mod fight;

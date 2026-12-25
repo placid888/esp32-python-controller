@@ -363,24 +363,7 @@ impl ControllerApp {
         let Ok(v) = serde_json::from_str::<Value>(arg) else {
             return "補師設定格式錯誤".to_owned();
         };
-        let Some(sum) = self.active_profile_summary() else {
-            return "沒有載入角色設定".to_owned();
-        };
-        let mut patch = Self::draft_from_summary(&sum);
-        let what = match apply_party(&mut patch, &v) {
-            Ok(w) => w,
-            Err(e) => return format!("沒有存檔：{e}"),
-        };
-        let (Some(cfg), Some(bdir)) = (self.loaded_config.source_path.clone(), backup_directory()) else {
-            return "找不到 config.json，無法存檔".to_owned();
-        };
-        if let Err(e) = save_runtime_settings_safely(&cfg, &bdir, &sum.profile_name, &patch) {
-            return format!("存檔失敗：{e}");
-        }
-        if self.settings_draft_profile == sum.profile_name {
-            let _ = apply_party(&mut self.settings_draft, &v);
-        }
-        self.after_tactics_save(what)
+        self.save_patch(|p| apply_party(p, &v))
     }
 
     /// 手機改條件式插隊規則
@@ -506,11 +489,16 @@ impl ControllerApp {
         let Ok(v) = serde_json::from_str::<Value>(arg) else {
             return "戰術設定格式錯誤".to_owned();
         };
+        self.save_patch(|p| apply_tac(p, &v))
+    }
+
+    /// 從設定檔重建一份、照 `f` 修改、檢查、備份後存檔；戰鬥中立即套用。`f` 回傳變更說明
+    pub(crate) fn save_patch(&mut self, f: impl Fn(&mut RuntimeSettingsPatch) -> Result<String, String>) -> String {
         let Some(sum) = self.active_profile_summary() else {
             return "沒有載入角色設定".to_owned();
         };
         let mut patch = Self::draft_from_summary(&sum);
-        let what = match apply_tac(&mut patch, &v) {
+        let what = match f(&mut patch).and_then(|w| patch.validate().map(|()| w)) {
             Ok(w) => w,
             Err(e) => return format!("沒有存檔：{e}"),
         };
@@ -522,7 +510,7 @@ impl ControllerApp {
         }
         // 主控台編輯中的草稿也套用同一筆修改，畫面才不會顯示舊值
         if self.settings_draft_profile == sum.profile_name {
-            let _ = apply_tac(&mut self.settings_draft, &v);
+            let _ = f(&mut self.settings_draft);
         }
         self.after_tactics_save(what)
     }

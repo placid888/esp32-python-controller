@@ -13,7 +13,11 @@ fn sample() -> View {
         switch(2, 2, "低血保命", false, Act::Guard("lowhp", true)),
         cell(0, 3, "角色設定檔：測試角色", "共 5 個，按一下選別的", Look::Plain, Act::Tab(PROFILES)).wide(3),
     ];
-    View { line: "測試角色　按鍵已連線".into(), warn: false, pages: [p0, vec![], vec![], vec![], vec![], fight_cells()], fight: fight_top() }
+    let mut pages: [Vec<Cell>; PAGES] = Default::default();
+    pages[0] = p0;
+    pages[FIGHT] = fight_cells();
+    pages[GUARD_MORE] = vec![cell(0, 0, "低血保命：間隔", "1.5 秒", Look::Plain, Act::Step("lowhp_cd", 0))];
+    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), keys: vec!["shift+1".into()] }
 }
 
 fn fight_cells() -> Vec<Cell> {
@@ -66,6 +70,13 @@ fn buttons_fit_and_do_not_overlap() {
     for row in 0..4 {
         all.extend((0..3).map(|col| cell(col, row, "", "", Look::Plain, Act::Aoe).rect()));
     }
+    no_overlap(&all);
+    let keys: Vec<_> = cells(&sample(), PICK).iter().map(Cell::rect).collect();
+    assert_eq!(keys.len(), 28);
+    no_overlap(&keys);
+}
+
+fn no_overlap(all: &[(i32, i32, i32, i32)]) {
     for (i, a) in all.iter().enumerate() {
         assert!(a.0 >= 0 && a.1 >= 0 && a.0 + a.2 <= 984 && a.1 + a.3 <= 600, "{a:?}");
         assert!(a.3 >= 48);
@@ -81,10 +92,31 @@ fn a_tap_finds_its_button() {
     let at = |x, y| hit(&v, 0, x, y);
     assert_eq!(at(300, 200), Some(Act::Combat));
     assert_eq!(at(700, 200), Some(Act::Aoe));
-    assert_eq!(at(250, 40), Some(Act::Tab(1)));
+    assert_eq!(at(250, 40), Some(Act::Tab(SKILLS)));
     assert_eq!(at(400, 400), None, "現在不能按的按鈕");
     assert_eq!(at(10, 120), None);
     assert_eq!(at(600, 520), Some(Act::Tab(PROFILES)));
+    // 數字：左半減、右半加
+    assert_eq!(hit(&v, GUARD_MORE, 100, 200), Some(Act::Step("lowhp_cd", -1)));
+    assert_eq!(hit(&v, GUARD_MORE, 300, 200), Some(Act::Step("lowhp_cd", 1)));
+    assert_eq!(hit(&v, PICK, 100, 200), Some(Act::SetKey(0, "1")));
+    assert_eq!(hit(&v, PICK, 950, 520), Some(Act::Back));
+}
+
+#[test]
+fn back_returns_to_where_it_was_opened() {
+    let mut p = vec![0];
+    go(&mut p, Act::Tab(MENU));
+    go(&mut p, Act::Tab(LIFE));
+    go(&mut p, Act::Tab(KEY_LIST));
+    go(&mut p, Act::Tab(PICK + 8));
+    assert_eq!(p, [MENU, LIFE, KEY_LIST, PICK + 8]);
+    go(&mut p, Act::SetKey(8, "f"));
+    go(&mut p, Act::Back);
+    assert_eq!(p, [MENU, LIFE]);
+    go(&mut p, Act::Tab(FIGHT));
+    go(&mut p, Act::Back);
+    assert_eq!(p, [FIGHT]);
 }
 
 #[test]
@@ -108,8 +140,8 @@ fn messages_lose_their_tags_and_icons() {
 
 #[test]
 fn draws_a_page_the_board_accepts() {
-    for page in [0, FIGHT] {
-        let j = draw(&sample(), page).unwrap();
+    for page in [0, FIGHT, GUARD_MORE, PICK] {
+        let j = draw(&sample(), 0, page).unwrap();
         assert!(j.starts_with(&[0xFF, 0xD8]) && j.len() < 200_000, "{}", j.len());
     }
 }

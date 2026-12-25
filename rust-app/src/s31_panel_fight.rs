@@ -86,7 +86,7 @@ impl FightWatch {
         self.off.iter().filter(|(n, _)| self.lit.get(n).is_some_and(|c| *c >= LIT)).map(|(n, _)| n.clone()).collect()
     }
 
-    fn label(&self, name: &str) -> String {
+    pub(super) fn label(&self, name: &str) -> String {
         self.names.get(name).cloned().unwrap_or_else(|| match name.strip_prefix("Skill_") {
             Some(k) => format!("{} 號技能", k.replace('S', "Shift+")),
             None => super::plain(name),
@@ -196,6 +196,25 @@ fn read_nodes(nodes: &serde_json::Value) -> (HashMap<String, String>, Vec<(Strin
 }
 
 impl ControllerApp {
+    /// 設定檔改過就重讀技能名稱與關掉的技能格
+    pub(super) fn load_slots(&mut self) {
+        let Some(sum) = self.active_profile_summary() else { return };
+        let time = self.loaded_config.source_path.as_ref().and_then(|p| p.metadata().ok()?.modified().ok());
+        let now = Some((self.selected_profile.clone(), time));
+        if self.fight.loaded == now {
+            return;
+        }
+        let p = self.cl_profile_json();
+        let nodes = &p["classes"][sum.selected_class.as_str()]["specs"][sum.selected_spec.as_str()]["nodes"];
+        (self.fight.names, self.fight.off) = read_nodes(nodes);
+        // 斷法與保命的按鍵由另外的防護在按，不算漏開
+        let r = &sum.reflex_guard;
+        let used = [(r.interrupt_enabled, &r.interrupt_key), (r.lowhp_enabled, &r.lowhp_key)];
+        self.fight.off.retain(|(n, _)| !used.iter().any(|(on, k)| *on && n.strip_prefix("Skill_") == Some(k.as_str())));
+        self.fight.lit.clear();
+        self.fight.loaded = now;
+    }
+
     /// 每秒看一次：設定檔裡關掉的技能格，遊戲裡是不是亮著
     pub(super) fn tick_fight_watch(&mut self) {
         let running = self.vision.is_combat_running();
@@ -203,20 +222,7 @@ impl ControllerApp {
             return;
         }
         self.fight.polled = Some(Instant::now());
-        let Some(sum) = self.active_profile_summary() else { return };
-        let time = self.loaded_config.source_path.as_ref().and_then(|p| p.metadata().ok()?.modified().ok());
-        let now = Some((self.selected_profile.clone(), time));
-        if self.fight.loaded != now {
-            let p = self.cl_profile_json();
-            let nodes = &p["classes"][sum.selected_class.as_str()]["specs"][sum.selected_spec.as_str()]["nodes"];
-            (self.fight.names, self.fight.off) = read_nodes(nodes);
-            // 斷法與保命的按鍵由另外的防護在按，不算漏開
-            let r = &sum.reflex_guard;
-            let used = [(r.interrupt_enabled, &r.interrupt_key), (r.lowhp_enabled, &r.lowhp_key)];
-            self.fight.off.retain(|(n, _)| !used.iter().any(|(on, k)| *on && n.strip_prefix("Skill_") == Some(k.as_str())));
-            self.fight.lit.clear();
-            self.fight.loaded = now;
-        }
+        self.load_slots();
         let snap = self.vision.snapshot();
         let ok = snap.decision.as_ref().is_some_and(|d| d.skill_gate);
         for (name, n) in self.fight.off.clone() {
@@ -238,17 +244,20 @@ impl ControllerApp {
         if lit.is_empty() {
             return "現在沒有亮著卻沒開的技能".to_owned();
         }
+        self.fight.told = false;
+        self.set_slots(&lit, true)
+    }
+
+    /// 打開或關掉第一排的技能格
+    pub(super) fn set_slots(&mut self, names: &[String], on: bool) -> String {
         let (Some(sum), Some(cfg), Some(dir)) = (self.active_profile_summary(), self.loaded_config.source_path.clone(), self.settings_backup_dir()) else {
             return "找不到 config.json，無法存檔".to_owned();
         };
         let done = crate::profile_admin::modify_config(&cfg, &dir, |root| {
-            crate::class_logic::enable_slots(root, &sum.profile_name, &sum.selected_class, &sum.selected_spec, &lit)
+            crate::class_logic::enable_slots(root, &sum.profile_name, &sum.selected_class, &sum.selected_spec, names, on)
         });
         match done {
-            Ok((_, m)) => {
-                self.fight.told = false;
-                self.after_tactics_save(m)
-            }
+            Ok((_, m)) => self.after_tactics_save(m),
             Err(e) => format!("存檔失敗：{e}"),
         }
     }

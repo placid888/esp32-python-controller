@@ -2276,8 +2276,8 @@ pub fn needs_apply(profile: &Value, class_id: &str, level: i64, plan: &[Item]) -
     (!new.is_empty()).then(|| format!("升到 {level} 級學會「{}」，設定裡還沒有", new.iter().take(2).cloned().collect::<Vec<_>>().join("」「")))
 }
 
-/// 把幾個第一排的技能格打開（遊戲裡亮了燈、設定檔卻沒開的那幾格）
-pub fn enable_slots(root: &mut Item, profile: &str, class_id: &str, spec_id: &str, names: &[String]) -> Result<String, String> {
+/// 打開或關掉幾個第一排的技能格
+pub fn enable_slots(root: &mut Item, profile: &str, class_id: &str, spec_id: &str, names: &[String], on: bool) -> Result<String, String> {
     let nodes = root
         .get_mut("profiles")
         .and_then(|p| p.get_mut(profile))
@@ -2292,11 +2292,11 @@ pub fn enable_slots(root: &mut Item, profile: &str, class_id: &str, spec_id: &st
     for name in names {
         let key = name.strip_prefix("Skill_").filter(|k| k.len() == 1 && KEY_ORDER.contains(k)).ok_or("不是第一排的技能格")?;
         let node = nodes.get_mut(name).and_then(Value::as_object_mut).ok_or_else(|| format!("設定檔裡沒有 {key} 號技能格"))?;
-        node.insert("enabled".into(), json!(true));
+        node.insert("enabled".into(), json!(on));
         node.entry("command").or_insert_with(|| skill_command(key));
         keys.push(key);
     }
-    Ok(format!("已打開 {} 號技能", keys.join("、")))
+    Ok(format!("已{} {} 號技能", if on { "打開" } else { "關掉" }, keys.join("、")))
 }
 
 /// 角色等級與遊戲版本（`python/guide_state.json`，與 Python 技能書頁共用）
@@ -2357,7 +2357,7 @@ mod tests {
         let mut root = json!({"profiles": {"P": {"classes": {"rogue": {"specs": {"outlaw": {"nodes": {
             "Skill_6": {"enabled": false}, "Skill_3": {"enabled": false, "command": {"action": "tap", "key": "f"}}}}}}}}}});
         let root = root.as_object_mut().unwrap();
-        let go = |root: &mut Item, n: &str| enable_slots(root, "P", "rogue", "outlaw", &[n.to_owned()]);
+        let go = |root: &mut Item, n: &str| enable_slots(root, "P", "rogue", "outlaw", &[n.to_owned()], true);
         assert_eq!(go(root, "Skill_6").unwrap(), "已打開 6 號技能");
         go(root, "Skill_3").unwrap();
         let nodes = &root["profiles"]["P"]["classes"]["rogue"]["specs"]["outlaw"]["nodes"];
