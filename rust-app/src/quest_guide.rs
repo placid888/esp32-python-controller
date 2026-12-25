@@ -11,6 +11,7 @@
 
 use crate::phone_panel::PhoneSendHandle;
 use crate::quest_data;
+use crate::game_status::Reminders;
 use crate::safety_guards::{decode_frame_cells, quantize_rgb, IDENTITY_CELLS, IDENTITY_CELL_W};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
@@ -392,6 +393,8 @@ pub struct Settings {
     pub code: String,
     /// 色塊位置與容差；None＝停用
     pub pos: Option<(i32, i32, u16)>,
+    /// 要不要處理任務；關掉時只收角色狀態
+    pub quests: bool,
 }
 
 #[derive(Default)]
@@ -452,7 +455,7 @@ impl QuestRemote {
 
 /// 送給手機的清單；now 是 S31 正在顯示的任務，why 有字表示現在不能用的原因
 fn phone_list(set: &Settings, rows: &[Row], on: On) -> String {
-    let why = if set.pos.is_none() {
+    let why = if set.pos.is_none() || !set.quests {
         "主控台的任務攻略還沒設定好：到「硬體與進階 → 任務攻略」打勾，並填 S31 主頁上的 6 位配對碼。"
     } else if set.host.is_empty() {
         "主控台還沒找到 S31：到「硬體與進階 → 任務攻略」按「找 S31」。"
@@ -504,6 +507,8 @@ fn phone_guide(id: u32, q: Option<Quest>, rows: &[Row], dir: &std::path::Path) -
 pub struct QuestGuide {
     shared: Arc<Mutex<Shared>>,
     again: Sender<Ask>,
+    /// 同一排色塊送來的角色狀態
+    pub reminders: Reminders,
 }
 
 impl QuestGuide {
@@ -512,9 +517,10 @@ impl QuestGuide {
         let list = history.pop_if(|r| parse_list(r).is_some());
         let shared = Arc::new(Mutex::new(Shared { history, list, ..Default::default() }));
         let (again, rx) = mpsc::channel();
-        let s = Arc::clone(&shared);
-        let _ = thread::Builder::new().name("quest-guide".to_owned()).spawn(move || watch(&s, &rx));
-        Self { shared, again }
+        let reminders = Reminders::default();
+        let (s, r) = (Arc::clone(&shared), reminders.clone());
+        let _ = thread::Builder::new().name("quest-guide".to_owned()).spawn(move || watch(&s, &rx, &r));
+        Self { shared, again, reminders }
     }
 
     pub fn set(&self, set: Settings) {
@@ -657,7 +663,7 @@ fn draw(q: &Quest, rows: &[Row]) -> Vec<Vec<u8>> {
     render::pages(q, guide.as_ref(), &ups)
 }
 
-fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
+fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders) {
     let mut asm = Assembler::default();
     let mut busy: Option<Instant> = None;
     let mut board = Board::default();
@@ -705,7 +711,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
             Err(mpsc::TryRecvError::Empty) => None,
         };
         let mut open_list = false;
-        match set.pos.and_then(|_| board.poll(&set.host)) {
+        match set.pos.filter(|_| set.quests).and_then(|_| board.poll(&set.host)) {
             Some(Tap::List) => open_list = true,
             Some(Tap::Row { page, y }) => {
                 if on == On::List {
@@ -719,6 +725,9 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
                 }
             }
             None => {}
+        }
+        if want.is_some() || open_list {
+            reminders.reading_guide();
         }
         if let Some(id) = want {
             let Ok((q, rows)) = shared.lock().map(|s| (picked(&s.history, &s.rows(), id, &quest_data::dir()), s.rows())) else { return };
@@ -757,6 +766,9 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
         let Some(p) = read_strip(x, y, tol) else { continue };
         busy = Some(Instant::now());
         let Some(raw) = asm.feed(&p) else { continue };
+        if reminders.feed(&raw) || !set.quests {
+            continue;
+        }
         if let Some(rows) = parse_list(&raw) {
             let Ok(mut s) = shared.lock() else { return };
             let old = s.rows();
@@ -825,6 +837,9 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
             // 補上之前收過的劇情再顯示
             (Quest { kind: q.kind, ..Quest::parse(&raw).unwrap_or(q) }, rows)
         };
+        if q.kind == 1 {
+            reminders.reading_guide();
+        }
         if q.kind == 1 || mine || (q.kind == 0 && on == On::Unknown) {
             let r = post_live(&set.host, &set.code, &draw(&q, &rows), if q.kind == 1 { SHOW } else { Post::default() });
             if r.is_ok() {
@@ -1524,7 +1539,7 @@ mod tests {
     #[test]
     fn phone_gets_the_list_and_why_it_cannot_show() {
         let v = |set: &Settings, on| serde_json::from_str::<serde_json::Value>(&phone_list(set, &rows(2), on)).unwrap();
-        let ok = Settings { host: "192.0.2.31".into(), code: "123456".into(), pos: Some((0, 0, 30)) };
+        let ok = Settings { host: "192.0.2.31".into(), code: "123456".into(), pos: Some((0, 0, 30)), quests: true };
         let j = v(&ok, On::Quest(101));
         assert_eq!((j["cmd"].as_str(), j["why"].as_str(), j["now"].as_u64()), (Some("quests"), Some(""), Some(101)));
         assert_eq!(j["l"][1], serde_json::json!([101, rows(2)[1].title, rows(2)[1].zone, true, 1, 1]));
@@ -1644,7 +1659,7 @@ mod tests {
         while t.elapsed() < Duration::from_secs(secs) {
             // 前幾秒當作還沒設定好
             if t.elapsed() > Duration::from_secs(12) {
-                guide.set(Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 0)) });
+                guide.set(Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 0)), quests: true });
             }
             thread::sleep(Duration::from_millis(50));
             if guide.status() != last {
@@ -1667,10 +1682,10 @@ mod tests {
     #[ignore = "需要 S31 與本機的攻略資料"]
     fn quest_after_live() {
         let env = |k: &str| std::env::var(k).unwrap();
-        let shared = Arc::new(Mutex::new(Shared { set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 30)) }, ..Default::default() }));
+        let shared = Arc::new(Mutex::new(Shared { set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 30)), quests: true }, ..Default::default() }));
         let (_tx, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
-        thread::spawn(move || watch(&s, &rx));
+        thread::spawn(move || watch(&s, &rx, &Reminders::default()));
         play(1, "0\u{1f}5\u{1f}53870\u{1f}葛羅瑪許堡的貴客\u{1f}奧格瑪\u{1f}1\u{1f}1\u{1f}1\u{1f}81673\u{1f}向你致敬\u{1f}聖落之地\u{1f}0\u{1f}0\u{1f}2");
         play(2, "53870\u{1f}1\u{1f}葛羅瑪許堡的貴客\u{1f}\u{1f}奧格瑪");
         let (t, mut last, mut turned) = (Instant::now(), None, false);
@@ -1698,14 +1713,14 @@ mod tests {
         let list = "0\u{1f}5\u{1f}".to_owned()
             + &rows(14).iter().map(|r| [r.id.to_string(), r.title.clone(), r.zone.clone(), (r.ready as u8).to_string(), r.done.to_string(), r.total.to_string()].join("\u{1f}")).collect::<Vec<_>>().join("\u{1f}");
         let shared = Arc::new(Mutex::new(Shared {
-            set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((pos[0], pos[1], 30)) },
+            set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((pos[0], pos[1], 30)), quests: true },
             history: vec![sample(4).replacen("78713", "102", 1)],
             list: Some(list),
             ..Default::default()
         }));
         let (_tx, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
-        thread::spawn(move || watch(&s, &rx));
+        thread::spawn(move || watch(&s, &rx, &Reminders::default()));
         let t = Instant::now();
         let mut last = None;
         while t.elapsed() < Duration::from_secs(env("QUEST_SECS").parse().unwrap()) {

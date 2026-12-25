@@ -51,7 +51,11 @@ impl ControllerApp {
     fn panel_run(&mut self, a: Act) -> Option<String> {
         let logged = String::new;
         Some(match a {
-            Act::Tab(_) | Act::Back | Act::Guide => return None,
+            Act::Tab(_) | Act::Back | Act::Guide | Act::Seen => return None,
+            Act::Next("remind") => {
+                self.s31_panel.remind_at += 1;
+                return None;
+            }
             Act::Step(id, dir) => {
                 self.panel_step(id, dir);
                 return None;
@@ -247,6 +251,12 @@ impl ControllerApp {
                 self.quest_set_at = Instant::now();
                 self.save_ui_prefs();
                 format!("點任務顯示攻略{}", onoff(self.quest_guide_on))
+            }
+            Act::Remind => {
+                self.s31_remind ^= true;
+                self.quest_set_at = Instant::now();
+                self.save_ui_prefs();
+                format!("自動跳出提醒{}", onoff(self.s31_remind))
             }
             Act::AutoMode => {
                 self.s31_auto_mode ^= true;

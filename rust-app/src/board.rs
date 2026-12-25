@@ -269,14 +269,16 @@ impl ControllerApp {
     /// 每秒把目前的位址、配對碼、色塊位置交給任務攻略的背景執行緒
     pub(crate) fn tick_quest_guide(&mut self) {
         let now = Instant::now();
-        if now < self.quest_set_at {
+        // 截圖模式不碰板子
+        if now < self.quest_set_at || crate::ui_snapshot::snapshot_dir().is_some() {
             return;
         }
         self.quest_set_at = now + Duration::from_secs(1);
         self.mouse_bridge.set(&self.s31_host, self.mouse_edge);
-        let on = self.quest_guide_on && self.s31_code.len() == 6;
+        self.quest_guide.reminders.set_on(self.s31_remind);
+        let on = (self.quest_guide_on || self.s31_remind) && self.s31_code.len() == 6;
         let pos = if on { self.active_profile_summary().map(|s| s.identity_guard).map(|g| (g.x, g.y, g.tolerance)) } else { None };
-        self.quest_guide.set(crate::quest_guide::Settings { host: self.s31_host.clone(), code: self.s31_code.clone(), pos });
+        self.quest_guide.set(crate::quest_guide::Settings { host: self.s31_host.clone(), code: self.s31_code.clone(), pos, quests: self.quest_guide_on });
     }
 
     /// 魔獸一開就切遊戲模式，關掉切回副屏模式。切模式不送任何按鍵，所以 Dry Run 也作用
@@ -293,6 +295,7 @@ impl ControllerApp {
         }
         let on = self.board_s31
             && self.s31_auto_mode
+            && crate::ui_snapshot::snapshot_dir().is_none()
             && !self.s31_host.is_empty();
         if !on || !self.wow_watch.due(Instant::now()) {
             return;

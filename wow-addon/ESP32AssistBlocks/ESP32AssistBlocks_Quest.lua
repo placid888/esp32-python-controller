@@ -26,7 +26,7 @@ local playing = nil          -- 目前這筆的內容
 local MIN_FRAMES = 7         -- 很短的內容至少播這麼多格（約 0.8 秒），主控台才來得及讀
 local send
 local shown = nil            -- 目前顯示在 S31 的任務：{ id, sig }
--- 背景傳送：now 正在送什麼（"list" 或任務編號）、ids 等著送的任務、sig 上次看到的進度、order 清單順序
+-- 背景傳送：now 正在送什麼（"list"、"status" 或任務編號）、ids 等著送的任務、sig 上次看到的進度、order 清單順序
 local bg = { ids = {}, sig = {}, order = {}, list = "", listAt = -1e9, slowAt = 0, slow = 0 }
 local LIST_AGAIN, SLOW_AGAIN = 120, 30      -- 主控台可能晚開：清單每兩分鐘、任務每半分鐘輪一個重送
 local pump
@@ -145,7 +145,7 @@ local function collect(id)
     return q
 end
 
--- kind：1 使用者點的、0 進度更新、2 任務不在了（後面有 1＝交掉了，再後面是接下來的任務編號，用空白隔開，沒有資料就省略；沒有 1＝放棄）、3 切換模式、4 背景送的（只存起來）、5 任務清單
+-- kind：1 使用者點的、0 進度更新、2 任務不在了（後面有 1＝交掉了，再後面是接下來的任務編號，用空白隔開，沒有資料就省略；沒有 1＝放棄）、3 切換模式、4 背景送的（只存起來）、5 任務清單、6 角色狀態（見 ESP32AssistBlocks_Status.lua）
 local function encode(q, kind, brief)
     -- 任務線接在標籤後面，用 \30 隔開：名稱、完成幾個、共幾個、下一個…（見 ESP32AssistBlocks_QuestLine.lua）
     local tags = q.line and q.tags .. RS .. table.concat(q.line, RS) or q.tags
@@ -217,6 +217,8 @@ function send(text, after, background)
     if not NS.PhysToUi or not NS.StripFrameToCells or not C_Timer then return end
     if frames and bg.now == "list" then      -- 背景的被插隊，晚點重送
         bg.dirty = true
+    elseif frames and bg.now == "status" then
+        NS.StatusAgain()
     elseif frames and bg.now then
         table.insert(bg.ids, 1, bg.now)
     end
@@ -364,8 +366,15 @@ end
 
 -- 色塊空著時送下一樣：清單優先，再來是有變的任務，最後慢慢輪
 function pump()
-    if frames or not enabled() or (InCombatLockdown and InCombatLockdown()) or #bg.order == 0 and not bg.dirty then return end
+    if frames or not enabled() or (InCombatLockdown and InCombatLockdown()) then return end
     local now = GetTime()
+    -- 角色狀態（ESP32AssistBlocks_Status.lua）很短，先送
+    local status = NS.StatusNext and NS.StatusNext(now)
+    if status then
+        send(status, nil, "status")
+        return
+    end
+    if #bg.order == 0 and not bg.dirty then return end
     if bg.dirty or now - bg.listAt >= LIST_AGAIN then
         bg.dirty, bg.listAt = false, now
         send(bg.list, nil, "list")

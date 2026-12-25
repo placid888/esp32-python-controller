@@ -521,7 +521,8 @@ impl ControllerApp {
                 cell(1, 2, "重新套用循環", "技能格照職業重新設定", Look::Plain, Act::Reapply)
             },
             switch(2, 2, "開主控台就連線", self.auto_udp, Act::AutoUdp),
-            cell(0, 3, "全部停止", "戰鬥、釣魚、加工都停，並中斷連線", Look::Plain, Act::StopAll).wide(3),
+            self.remind_entry(),
+            cell(1, 3, "全部停止", "戰鬥、釣魚、加工都停，並中斷連線", Look::Plain, Act::StopAll).wide(2),
         ];
 
         // 畫面與任務：前面幾個在 s31_panel.rs，這裡補上會調數字的

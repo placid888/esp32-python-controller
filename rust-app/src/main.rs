@@ -81,6 +81,7 @@ mod wow_combatlog;
 mod wow_paths;
 mod quest_data;
 mod quest_guide;
+mod game_status;
 mod s31_panel;
 mod mouse_bridge;
 mod ui;
@@ -494,6 +495,7 @@ struct ControllerApp {
     s31_auto_mode: bool,
     /// 遊戲裡點任務就在 S31 顯示攻略
     quest_guide_on: bool,
+    s31_remind: bool,
     s31_code: String,
     quest_guide: quest_guide::QuestGuide,
     quest_find: ui::settings::QuestFind,
@@ -567,6 +569,7 @@ impl ControllerApp {
         let transport = UdpTransport::new(OutputMode::DryRun);
         let mut vision = VisionMonitor::new();
         let combat_live = vision.combat_live_handle();
+        let quest_guide = quest_guide::QuestGuide::start();
         vision.set_repaint_context(cc.egui_ctx.clone());
         let mut hotkeys = GlobalHotkeyManager::new();
         hotkeys.set_hooks(HotkeyHooks {
@@ -728,7 +731,7 @@ impl ControllerApp {
             audio_current_default_id: get_default_playback_id(),
             fish_on: None,
             s31_probe: board::S31Probe::start(),
-            s31_panel: s31_panel::S31Panel::start(cc.egui_ctx.clone(), window_title(), combat_live),
+            s31_panel: s31_panel::S31Panel::start(cc.egui_ctx.clone(), window_title(), combat_live, quest_guide.reminders.clone()),
             fight: Default::default(),
             s31_taps: None,
             reload_prompter: ReloadPrompter::new(),
@@ -792,8 +795,9 @@ impl ControllerApp {
             s31_host: ui_prefs.s31_host.clone(),
             s31_auto_mode: ui_prefs.s31_auto_mode,
             quest_guide_on: ui_prefs.quest_guide,
+            s31_remind: ui_prefs.s31_remind,
             s31_code: ui_prefs.s31_code.clone(),
-            quest_guide: quest_guide::QuestGuide::start(),
+            quest_guide,
             quest_find: Default::default(),
             settings_tab: Default::default(),
             mouse_edge: mouse_bridge::Edge::from_id(&ui_prefs.s31_mouse),
@@ -2225,6 +2229,7 @@ impl ControllerApp {
             s31_host: self.s31_host.clone(),
             s31_auto_mode: self.s31_auto_mode,
             quest_guide: self.quest_guide_on,
+            s31_remind: self.s31_remind,
             s31_code: self.s31_code.clone(),
             s31_mouse: self.mouse_edge.id().to_owned(),
         };

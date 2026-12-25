@@ -27,6 +27,8 @@ pub struct ClassLogicState {
     game_level: Option<(String, i64)>,
     /// 該重新套用循環的原因
     need: Option<String>,
+    /// 上次套用時的等級
+    applied: Option<i64>,
     defn: Option<class_logic::SpecLogic>,
     knobs: Item,
     summary: String,
@@ -168,6 +170,7 @@ impl ControllerApp {
         };
         st.summary = class_logic::summary_text(ctx, &cid, &sid, lv, &st.version);
         st.plan = class_logic::zone_plan(ctx, &cid, &sid, lv, &st.version, Some(&st.knobs));
+        st.applied = class_logic::applied_level(&profile, &cid);
         st.need = class_logic::needs_apply(&profile, &cid, lv, &st.plan);
         st.defn = Some(defn);
         st.knob_key = knob_key;
@@ -185,6 +188,18 @@ impl ControllerApp {
 
     pub(crate) fn cl_need(&self) -> Option<&str> {
         self.cl.need.as_deref()
+    }
+
+    /// 上次套用循環之後又升過級
+    pub(crate) fn cl_behind(&self) -> bool {
+        self.cl.applied.is_some_and(|a| a < self.cl.level)
+    }
+
+    /// 這個技能在目前的循環裡放哪個鍵（S3＝Shift+3）
+    pub(crate) fn cl_key_of(&self, spell: &str) -> Option<String> {
+        let text = |x: &Item, k: &str| x.get(k).and_then(Value::as_str).unwrap_or_default().to_owned();
+        let same = |name: &str| name.split(['/', '／']).any(|n| class_logic::base_name(n) == spell);
+        self.cl.plan.iter().find(|x| same(&text(x, "name"))).map(|x| text(x, "key")).filter(|k| !k.is_empty())
     }
 
     pub(crate) fn cl_status(&self) -> &str {

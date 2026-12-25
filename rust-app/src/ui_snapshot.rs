@@ -102,6 +102,12 @@ fn save_png(path: &std::path::Path, img: &egui::ColorImage) -> Result<(), String
 }
 
 impl ControllerApp {
+    /// 截圖用的角色狀態，看得到提醒頁的排版
+    pub(crate) fn snapshot_status(&self) {
+        let f = [&self.selected_profile, "6", "45", "15", "腳", "2", "36", "5", "0", "0", "6", "腳踢", "暗影護甲頭盔\u{1e}頭部\u{1e}12\u{1e}5"];
+        self.quest_guide.reminders.feed(&format!("0\u{1f}6\u{1f}{}", f.join("\u{1f}")));
+    }
+
     /// 每幀呼叫；快照模式外直接返回
     pub(crate) fn snapshot_tick(&mut self, ctx: &egui::Context) {
         let Some(dir) = snapshot_dir() else { return };

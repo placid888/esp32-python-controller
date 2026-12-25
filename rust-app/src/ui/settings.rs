@@ -178,6 +178,13 @@ impl ControllerApp {
             {
                 self.save_ui_prefs();
             }
+            if ui
+                .checkbox(&mut self.s31_remind, "升級、裝備快壞、背包快滿或有更好的裝備時，S31 自己跳出提醒")
+                .on_hover_text("戰鬥中和正在看攻略時不會跳。關掉後還是可以在 S31 的「控制台 → 其他 → 角色提醒」看。要同步最新版插件，並完全關掉魔獸再打開")
+                .changed()
+            {
+                self.save_ui_prefs();
+            }
             ui.horizontal(|ui| {
                 ui.label(RichText::new("S31 配對碼").size(12.0).color(Palette::FG_MUTED));
                 let r = ui.add(egui::TextEdit::singleline(&mut self.s31_code).desired_width(70.0).char_limit(6)).on_hover_text("S31 主頁上的 6 位數字");

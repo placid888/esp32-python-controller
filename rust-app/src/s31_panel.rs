@@ -6,8 +6,9 @@
 //!
 //! 需要打字或抓座標的設定不放這裡。開始戰鬥循環與開始釣魚要按兩次，停止按一次就停。
 //!
-//! 戰鬥循環在跑時，問的時候帶上 `fight`，S31 就會自己換成「戰鬥畫面」，停止後回主頁。
+//! 戰鬥循環在跑時，問的時候帶上 `fight`，S31 就會自己換成「戰鬥畫面」，停止後回主頁。角色提醒也是這樣跳出來的。
 
+use crate::game_status::Reminders;
 use crate::quest_guide::{post_to, render::Canvas};
 use crate::transport::OutputMode;
 use crate::{ConnState, ControllerApp};
@@ -39,7 +40,9 @@ const SCREEN: usize = 14;
 const LIFE: usize = 15;
 const PARTY: usize = 16;
 const AWAY: usize = 17;
-const PAGES: usize = 18;
+/// 角色提醒
+const REMIND: usize = 18;
+const PAGES: usize = 19;
 /// 從這裡開始是選按鍵的頁：PICK＋第幾個按鍵
 const PICK: usize = 50;
 /// 戰鬥畫面的字一直在變，送圖不要比這個快
@@ -102,6 +105,10 @@ pub enum Act {
     Prof,
     Away,
     Alert(u8),
+    /// 看過提醒了
+    Seen,
+    /// 要不要自己跳出提醒
+    Remind,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -140,6 +147,12 @@ fn switch(col: i32, row: i32, label: &str, on: bool, act: Act) -> Cell {
 impl Cell {
     fn wide(mut self, span: i32) -> Self {
         self.span = span;
+        self
+    }
+
+    /// 只是顯示，不能按
+    fn still(mut self) -> Self {
+        self.act = None;
         self
     }
 
@@ -198,13 +211,15 @@ pub struct View {
     warn: bool,
     pages: [Vec<Cell>; PAGES],
     fight: fight::FightTop,
+    /// 角色提醒頁上面那一行
+    remind: String,
     /// 各個可以改的按鍵現在是什麼，順序同 `sets::KEYS`
     keys: Vec<String>,
 }
 
 /// 這一頁畫出來會不會一樣
 fn same_page(a: &View, b: &View, tab: usize) -> bool {
-    a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab) && (tab != FIGHT || a.fight == b.fight)
+    a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab) && (tab != FIGHT || a.fight == b.fight) && (tab != REMIND || a.remind == b.remind)
 }
 
 /// `root`：上面亮哪個分頁
@@ -254,10 +269,11 @@ fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
     c.font(28);
     let line = match tab.checked_sub(PICK).and_then(|i| sets::KEYS.get(i)) {
         Some(k) => format!("「{}」要按哪個鍵？S+ 是 Shift", k.1),
+        None if tab == REMIND => v.remind.clone(),
         None => v.line.clone(),
     };
     let line = c.cut(&line, 944);
-    c.text(40, 98, &line, if v.warn { YELLOW } else { SUB });
+    c.text(40, 98, &line, if v.warn && (tab != REMIND || v.remind == v.line) { YELLOW } else { SUB });
     for b in &cells(v, tab) {
         let (x, y, w, h) = b.rect();
         let (bg, fg, sub) = match b.look {
@@ -324,6 +340,8 @@ struct Shared {
     /// 畫面迴圈最近一次更新的時間
     at: Option<Instant>,
     open: bool,
+    /// 正在打怪
+    fighting: bool,
 }
 
 pub struct S31Panel {
@@ -336,18 +354,20 @@ pub struct S31Panel {
     built: Option<Instant>,
     /// 按過 －／＋ 還沒存的數字：（角色, 代號, 數字, 最後一次按的時間）
     pend: Option<(String, &'static str, u64, Instant)>,
+    /// 提醒太多時看到第幾頁
+    remind_at: usize,
 }
 
 impl S31Panel {
     /// `live`：戰鬥循環是不是在跑
-    pub fn start(ctx: egui::Context, title: String, live: Arc<AtomicBool>) -> Self {
+    pub fn start(ctx: egui::Context, title: String, live: Arc<AtomicBool>, reminders: Reminders) -> Self {
         let shared = Arc::new(Mutex::new(Shared::default()));
         let (tx, acts) = mpsc::channel();
         if crate::ui_snapshot::snapshot_dir().is_none() {
             let s = shared.clone();
-            let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live));
+            let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0 }
     }
 
     fn asked(&self, a: Act) -> bool {
@@ -399,8 +419,9 @@ impl FightShow {
     }
 }
 
-fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &str, live: &AtomicBool) {
+fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &str, live: &AtomicBool, reminders: &Reminders) {
     let mut show = FightShow::default();
+    let mut pop = remind::Pop::default();
     let mut hold = false;
     let mut guide = false;
     let mut posted: Option<Instant> = None;
@@ -415,7 +436,7 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
     let mut buf = [0u8; 512];
     loop {
         std::thread::sleep(Duration::from_millis(if open { 60 } else { 250 }));
-        let Ok((host, code)) = shared.lock().map(|s| (s.host.clone(), s.code.clone())) else { return };
+        let Ok((host, code, fighting)) = shared.lock().map(|s| (s.host.clone(), s.code.clone(), s.fighting)) else { return };
         if host.is_empty() || code.len() != 6 {
             open = false;
             continue;
@@ -428,13 +449,15 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
         if show.step(live.load(Ordering::SeqCst), Instant::now()) {
             path = vec![FIGHT];
         }
+        let now = remind::Now { at: Instant::now(), pops: reminders.pops(), open, live: show.on, fighting, quiet: reminders.guide_quiet() };
+        hold |= pop.step(&now, &mut path);
         let tab = path[path.len() - 1];
         // 停止時如果正在看控制台其他頁，就留著，等人自己離開
         hold = open && (show.on || (hold && tab != FIGHT));
         if !show.on && tab == FIGHT && show.off_at.is_some_and(|t| t.elapsed() > Duration::from_millis(1600)) {
             path = vec![0];
         }
-        let ask = serde_json::json!({ "action": "panel", "fight": show.on || hold, "guide": std::mem::take(&mut guide) });
+        let ask = serde_json::json!({ "action": "panel", "fight": show.on || hold || pop.up(), "guide": std::mem::take(&mut guide) });
         let _ = sock.send(ask.to_string().as_bytes());
         let answer = sock.recv(&mut buf).ok().and_then(|n| serde_json::from_slice(&buf[..n]).ok()).as_ref().and_then(Answer::read);
         let Some(a) = answer else { continue };
@@ -446,7 +469,7 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
             }
             if show.on {
                 path = vec![FIGHT];
-            } else if path[0] == FIGHT {
+            } else if path[0] == FIGHT || (path[0] == REMIND && !pop.up()) {
                 path = vec![0];
             } else {
                 path.truncate(1);
@@ -459,7 +482,13 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
             posted = None;
             match act {
                 Some(act @ (Act::Tab(_) | Act::Back)) => go(&mut path, act),
-                Some(Act::Guide) => guide = true,
+                Some(Act::Guide) => {
+                    guide = true;
+                    reminders.reading_guide();
+                }
+                Some(Act::Seen) if pop.up() => pop.close(show.on, &mut path),
+                Some(Act::Seen) if path.len() < 2 => path = vec![if show.on { FIGHT } else { 0 }],
+                Some(Act::Seen) => go(&mut path, Act::Back),
                 Some(act) => {
                     go(&mut path, act);
                     let _ = acts.send(act);
@@ -516,6 +545,7 @@ impl ControllerApp {
                 self.s31_panel.built = Some(Instant::now());
                 self.cl_refresh(false);
                 self.load_slots();
+                self.snapshot_status();
                 let v = self.panel_view();
                 for i in (0..PAGES).chain([PICK]) {
                     let _ = std::fs::write(dir.join(format!("panel_{i}.jpg")), draw(&v, i.min(MENU), i).unwrap_or_default());
@@ -539,9 +569,11 @@ impl ControllerApp {
             self.s31_panel.msg = Some((m, Instant::now()));
             did = true;
         }
+        let fighting = self.vision.is_combat_running() && self.vision.snapshot().decision.is_some_and(|d| d.node_combat);
         let open = match self.s31_panel.shared.lock() {
             Ok(mut s) => {
                 s.at = Some(Instant::now());
+                s.fighting = fighting;
                 if s.host != self.s31_host || s.code != self.s31_code {
                     (s.host, s.code) = (self.s31_host.clone(), self.s31_code.clone());
                 }
@@ -578,6 +610,10 @@ impl ControllerApp {
 
         // 上面那一行：剛做的事，沒有就說明現在的狀況
         let said = self.s31_panel.msg.as_ref().filter(|m| m.1.elapsed() < Duration::from_secs(6)).map(|m| m.0.clone());
+        let (mut remind, page) = self.remind_page();
+        if let Some(m) = &said {
+            remind = m.clone();
+        }
         let (line, warn) = match said {
             Some(m) => {
                 let bad = ["失敗", "錯誤", "無法", "請先", "沒有存檔", "找不到", "不能", "沒辦法"].iter().any(|w| m.contains(w));
@@ -742,7 +778,8 @@ impl ControllerApp {
         (pages[0], pages[FISHING], pages[GUARDS], pages[SCREEN], pages[PROFILES], pages[FIGHT]) = (p0, p1, p2, p3, p4, p5);
         let keys = self.panel_keys(sum.as_ref());
         self.more_pages(sum.as_ref(), &keys, &mut pages);
-        View { line, warn, pages, fight: top, keys }
+        pages[REMIND] = page;
+        View { line, warn, pages, fight: top, remind, keys }
     }
 }
 
@@ -751,6 +788,9 @@ mod actions;
 
 #[path = "s31_panel_sets.rs"]
 mod sets;
+
+#[path = "s31_panel_remind.rs"]
+mod remind;
 
 #[path = "s31_panel_fight.rs"]
 mod fight;
