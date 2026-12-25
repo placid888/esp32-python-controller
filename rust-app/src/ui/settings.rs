@@ -117,8 +117,8 @@ impl ControllerApp {
             ui.label(RichText::new("任務攻略（S31）").size(14.0).strong().color(Palette::FG));
             ui.add_space(6.0);
             if ui
-                .checkbox(&mut self.quest_guide_on, "在遊戲裡點任務，S31 就顯示要做什麼、去哪裡")
-                .on_hover_text("點追蹤列、任務日誌或地圖上的任務都可以，做到一半進度會自己更新。也可以在 S31 主頁按「任務清單」直接挑。內容來自遊戲本身；要同步最新版插件並重開魔獸")
+                .checkbox(&mut self.quest_guide_on, "在遊戲裡點任務，S31 就顯示攻略：要做什麼、去哪裡、怎麼做")
+                .on_hover_text("點追蹤列、任務日誌或地圖上的任務都可以，做到一半進度會自己更新。也可以在 S31 主頁按「任務清單」直接挑。要同步最新版插件並重開魔獸")
                 .changed()
             {
                 self.save_ui_prefs();
@@ -165,6 +165,12 @@ impl ControllerApp {
                     self.scan_boards();
                 }
             });
+            let (text, tip) = if crate::quest_data::ready() {
+                ("詳細攻略：已接上本機資料", "步驟與注意事項來自這台電腦上的攻略資料；沒有攻略的任務只顯示遊戲內的說明")
+            } else {
+                ("詳細攻略：找不到資料，只顯示遊戲內的說明", "資料放在 D:\\WoW-Quest-Guides\\s31，用 tools/quest_guides.py build 產生")
+            };
+            ui.label(RichText::new(text).size(12.0).color(Palette::FG_MUTED)).on_hover_text(tip);
             let recent = self.quest_guide.recent(30);
             if !recent.is_empty() {
                 ui.add_space(4.0);

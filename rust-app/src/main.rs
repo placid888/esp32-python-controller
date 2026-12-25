@@ -79,6 +79,7 @@ mod version_info;
 mod vision;
 mod wow_combatlog;
 mod wow_paths;
+mod quest_data;
 mod quest_guide;
 mod mouse_bridge;
 mod ui;

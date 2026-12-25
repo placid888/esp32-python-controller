@@ -4,9 +4,11 @@
 //! 這裡收齊後排成 1024×600 的頁面，用 HTTP 送到 S31 的 `/guide/live`（格式見韌體 main/guide.h）。
 //! 插件平常也在背景送任務日誌，所以 S31 上按「任務清單」就能直接挑任務來看（點了哪裡用 UDP `guide` 問）。
 //! 手機 App 的「任務」頁也能挑：手機定時要清單（`quests`）、點了送 `quest:編號`，都在這裡處理，主控台縮小也有效。
+//! 本機有下載的攻略時（quest_data.rs），步驟與注意事項也一起顯示。
 //! 看過的任務存在 `python/quest_history.json`，主控台可以再叫出來看。
 
 use crate::phone_panel::PhoneSendHandle;
+use crate::quest_data;
 use crate::safety_guards::{decode_frame_cells, quantize_rgb, IDENTITY_CELLS, IDENTITY_CELL_W};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
@@ -511,6 +513,16 @@ fn picked(history: &[String], rows: &[Row], id: u32) -> Option<Quest> {
     })
 }
 
+/// 遊戲給的內容加上本機的攻略，排成頁面
+fn draw(q: &Quest) -> Vec<Vec<u8>> {
+    let dir = quest_data::dir();
+    let guide = quest_data::load(&dir, q.id);
+    if !cfg!(test) && guide.as_ref().is_some_and(|g| g.english) {
+        quest_data::want(&dir, q.id);
+    }
+    render::pages(q, guide.as_ref())
+}
+
 fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
     let mut asm = Assembler::default();
     let mut busy: Option<Instant> = None;
@@ -565,7 +577,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
                 return;
             };
             let r = match q {
-                Some(q) => post_live(&set.host, &set.code, &render::pages(&q), SHOW),
+                Some(q) => post_live(&set.host, &set.code, &draw(&q), SHOW),
                 None => Err("找不到這個任務，可能已經交掉了".to_owned()),
             };
             if r.is_ok() {
@@ -651,7 +663,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
             Quest { kind: q.kind, ..Quest::parse(&raw).unwrap_or(q) }
         };
         if q.kind == 1 || mine || (q.kind == 0 && on == On::Unknown) {
-            let r = post_live(&set.host, &set.code, &render::pages(&q), if q.kind == 1 { SHOW } else { Post::default() });
+            let r = post_live(&set.host, &set.code, &draw(&q), if q.kind == 1 { SHOW } else { Post::default() });
             if r.is_ok() {
                 on = On::Quest(q.id);
             }
@@ -664,6 +676,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
 
 mod render {
     use super::{Quest, Row, MAX_PAGES};
+    use crate::quest_data::Guide;
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{COLORREF, SIZE};
     use windows::Win32::Graphics::Gdi::{
@@ -715,7 +728,7 @@ mod render {
         Para { head: true, ..para(text, 26, BLUE, 18) }
     }
 
-    fn content(q: &Quest) -> Vec<Para> {
+    fn content(q: &Quest, guide: Option<&Guide>) -> Vec<Para> {
         let mut v = vec![para(&q.title, 46, TEXT, 0)];
         if !q.tags.is_empty() {
             v.push(para(&q.tags, 26, SUB, 4));
@@ -749,6 +762,20 @@ mod render {
             v.push(head("要用的物品"));
             v.push(para(format!("{}（追蹤列任務旁的圖示，點它使用）", q.item), 36, TEXT, 6));
         }
+        if let Some(g) = guide.filter(|g| !g.steps.is_empty()) {
+            v.push(head("攻略步驟"));
+            if g.old {
+                v.push(para("只有舊版遊戲的攻略，位置可能和現在不同", 26, YELLOW, 4));
+            }
+            for (i, s) in g.steps.iter().enumerate() {
+                // 座標要和步驟在同一頁
+                v.push(Para { head: !s.place.is_empty(), ..para(format!("{}. {}", i + 1, s.text), 32, TEXT, 10) });
+                if !s.place.is_empty() {
+                    v.push(para(&s.place, 28, YELLOW, 2));
+                }
+                v.extend(s.more.iter().map(|t| para(t, 28, SUB, 2)));
+            }
+        }
         if let Some(l) = &q.line {
             v.push(head("任務線"));
             v.push(para(format!("{}（完成 {} / {}）", l.name, l.done, l.total), 32, TEXT, 6));
@@ -770,6 +797,20 @@ mod render {
             if l.next.is_empty() && l.done + 1 >= l.total {
                 v.push(para("這是這條任務線的最後一個任務", 30, SUB, 6));
             }
+        }
+        if let Some(g) = guide {
+            if !g.tips.is_empty() {
+                v.push(head("注意事項"));
+                v.extend(g.tips.iter().map(|t| para(t, 30, TEXT, 8)));
+            }
+            let mut from = vec![g.source.as_str()];
+            if !g.tips.is_empty() {
+                from.push("Warcraft Wiki");
+            }
+            from.retain(|s| !s.is_empty());
+            from.dedup();
+            let english = if g.english { "　英文的部分還沒翻譯" } else { "" };
+            v.push(para(format!("攻略資料：{}{english}", from.join("、")), 24, SUB, 12));
         }
         if !q.objectives.is_empty() && !q.summary.is_empty() {
             v.push(head("任務說明"));
@@ -1063,9 +1104,9 @@ mod render {
         out
     }
 
-    pub fn pages(q: &Quest) -> Vec<Vec<u8>> {
+    pub fn pages(q: &Quest, guide: Option<&Guide>) -> Vec<Vec<u8>> {
         let Some(mut c) = Canvas::new() else { return Vec::new() };
-        let lines = layout(&mut c, &content(q));
+        let lines = layout(&mut c, &content(q, guide));
         let total = lines.last().map_or(1, |l| l.page + 1).min(MAX_PAGES);
         let mut out = Vec::new();
         for n in 0..total {
@@ -1322,9 +1363,15 @@ mod tests {
 
     #[test]
     fn renders_pages_that_fit_the_board() {
-        let p = render::pages(&Quest::parse(&sample(1)).unwrap());
+        let p = render::pages(&Quest::parse(&sample(1)).unwrap(), None);
         assert!((2..=MAX_PAGES).contains(&p.len()), "{} 頁", p.len());
         assert!(p.iter().all(|j| j.starts_with(&[0xFF, 0xD8]) && j.len() < 250_000));
+        // 攻略再長也不能超過板子收得下的頁數
+        let step = quest_data::Step { text: "Meet Thrall in Silithus.".into(), place: "希利蘇斯　座標 41.7, 45.0".into(), more: vec!["注意：路上有很多怪。".into()] };
+        let g = quest_data::Guide { steps: vec![step], tips: vec!["很長的注意事項。".repeat(40); 30], english: true, old: true, source: "WoW-Pro".into() };
+        let long = render::pages(&Quest::parse(&sample(1)).unwrap(), Some(&g));
+        assert_eq!(long.len(), MAX_PAGES);
+        assert!(long.iter().map(|j| j.len() + 4).sum::<usize>() < 1024 * 1024);
     }
 
     /// S31_IP=... S31_CODE=... cargo test quest_live -- --ignored
@@ -1332,7 +1379,7 @@ mod tests {
     #[ignore = "需要 S31 開著"]
     fn quest_live() {
         let (ip, code) = (std::env::var("S31_IP").unwrap(), std::env::var("S31_CODE").unwrap());
-        let p = render::pages(&Quest::parse(&sample(1)).unwrap());
+        let p = draw(&Quest::parse(&sample(1)).unwrap());
         assert_eq!(post_live(&ip, "000000", &p, SHOW).unwrap_err(), BAD_CODE);
         let t = Instant::now();
         post_live(&ip, &code, &p, SHOW).unwrap();
@@ -1355,6 +1402,6 @@ mod tests {
         println!("收齊 {} 段", a.parts.len());
         let q = Quest::parse(&raw).unwrap();
         println!("{q:?}");
-        post_live(&std::env::var("S31_IP").unwrap(), &std::env::var("S31_CODE").unwrap(), &render::pages(&q), SHOW).unwrap();
+        post_live(&std::env::var("S31_IP").unwrap(), &std::env::var("S31_CODE").unwrap(), &draw(&q), SHOW).unwrap();
     }
 }
