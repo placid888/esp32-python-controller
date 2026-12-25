@@ -60,6 +60,7 @@ object Protocol {
             "ncfg" -> Result(s.copy(nodeCfg = nodeCfg(obj)))
             "tac" -> Result(s.copy(tactics = if (obj.optBoolean("ok")) tactics(obj) else null))
             "quests" -> Result(s.copy(quests = quests(obj)))
+            "qpage" -> Result(s.copy(questPage = questPage(s.questPage, obj)))
             "qfound" -> Result(s.copy(questFound = questFound(obj)))
             "loot" -> Result(s.copy(loot = loot(obj)))
             "awayhit" -> awayHit(s, obj)
@@ -186,6 +187,20 @@ object Protocol {
             mine = l.filter { it.optBoolean(3) }.map { it.optLong(0) }.toSet(),
             why = o.optString("why"),
         )
+    }
+
+    /** 同一份的各包併在一起；換了任務或包數不同就重來 */
+    private fun questPage(old: QuestPage?, o: JSONObject): QuestPage {
+        val page = QuestPage(
+            id = o.optLong("id"),
+            title = o.optString("t"),
+            total = o.optInt("n", 1),
+            next = arrays(o.optJSONArray("x")).map { QuestNext(it.optLong(0), it.optString(1), it.optString(2), it.optString(3)) }.filter { it.id > 0 }.distinctBy { it.id },
+            why = o.optString("why"),
+        )
+        val blocks = arrays(o.optJSONArray("b")).map { GuideBlock(it.optString(0).firstOrNull() ?: 't', it.optString(1)) }
+        val had = old?.takeIf { it.id == page.id && it.total == page.total }?.parts.orEmpty()
+        return page.copy(parts = had + (o.optInt("i", 1) to blocks))
     }
 
     private fun loot(o: JSONObject): LootStats {

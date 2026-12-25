@@ -296,6 +296,8 @@ data class PanelState(
     val quests: Quests? = null,
     /** 用名稱找任務的結果（手機專屬 `qfound`） */
     val questFound: QuestFound? = null,
+    /** 在手機上看的攻略（手機專屬 `qpage`），只留最近看的那一個 */
+    val questPage: QuestPage? = null,
     /** 最近收到的遊戲警示（新的在前） */
     val gameAlerts: List<GameAlertItem> = emptyList(),
 ) {
@@ -328,16 +330,35 @@ sealed interface Signal {
 }
 
 /** 任務清單的一列；done／total 是完成幾個目標 */
-data class QuestRow(val id: Long, val title: String, val zone: String, val ready: Boolean, val done: Int, val total: Int) {
-    /** 玩家留言與詳細打法，用瀏覽器開 */
-    val webUrl: String get() = "https://www.wowhead.com/tw/quest=$id"
-}
+data class QuestRow(val id: Long, val title: String, val zone: String, val ready: Boolean, val done: Int, val total: Int)
+
+/** 玩家留言與詳細打法，用瀏覽器開 */
+fun questWebUrl(id: Long): String = "https://www.wowhead.com/tw/quest=$id"
 
 /** 遊戲裡身上的任務；[why] 有字表示現在不能送到 S31 的原因，[now] 是 S31 正在顯示的任務 */
 data class Quests(val rows: List<QuestRow> = emptyList(), val now: Long = 0, val why: String = "")
 
 /** 搜尋結果；[query] 是主控台回覆的那次搜尋，[total] 是全部找到幾個，[mine] 是已經接的 */
 data class QuestFound(val query: String, val total: Int, val rows: List<QuestRow> = emptyList(), val mine: Set<Long> = emptySet(), val why: String = "")
+
+/** 攻略的一段；[kind]：h 小標題、o 還沒做、x 做完了、g 可以交了、y 地點、s 次要、t 一般 */
+data class GuideBlock(val kind: Char, val text: String)
+
+/** 交完之後可以接著看的任務；[note] 例如「下一個」「已經接了」，[from] 是找誰接 */
+data class QuestNext(val id: Long, val title: String, val note: String, val from: String)
+
+/** 一份攻略，可能分成 [total] 包送來；[why] 有字表示沒有內容的原因 */
+data class QuestPage(
+    val id: Long,
+    val title: String,
+    val total: Int,
+    val parts: Map<Int, List<GuideBlock>> = emptyMap(),
+    val next: List<QuestNext> = emptyList(),
+    val why: String = "",
+) {
+    val complete: Boolean get() = parts.size >= total
+    val blocks: List<GuideBlock> get() = parts.toSortedMap().values.flatten()
+}
 
 /** 一筆遊戲警示紀錄 */
 data class GameAlertItem(val atMs: Long, val kind: Int, val label: String, val text: String)

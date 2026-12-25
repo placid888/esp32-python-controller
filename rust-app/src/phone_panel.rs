@@ -373,7 +373,7 @@ impl PhoneHub {
                                     }
                                     // 任務清單：只在 S31 上顯示文字，不操作電腦，配對過就能用
                                     Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. })
-                                        if matches!(cmd.as_str(), "quests" | "quest" | "qfind") =>
+                                        if matches!(cmd.as_str(), "quests" | "quest" | "qfind" | "qread") =>
                                     {
                                         if let Some(q) = &quests {
                                             q.submit(&cmd, &arg);

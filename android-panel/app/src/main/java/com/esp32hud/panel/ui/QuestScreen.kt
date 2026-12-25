@@ -1,7 +1,5 @@
 package com.esp32hud.panel.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
@@ -31,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,7 +42,7 @@ import com.esp32hud.panel.PanelRepository
 import com.esp32hud.panel.QuestRow
 import kotlinx.coroutines.delay
 
-/** 身上的任務，或用名稱找任何任務：點一下就在 S31 顯示要做什麼、去哪裡 */
+/** 身上的任務，或用名稱找任何任務：點一下就在 S31 顯示要做什麼、去哪裡；按「閱讀」在手機上看 */
 @Composable
 fun QuestTab(now: Long) {
     val state by PanelRepository.state.collectAsStateWithLifecycle()
@@ -87,7 +85,24 @@ fun QuestTab(now: Long) {
     }
     val ok = alive && q != null && q.why.isBlank()
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    // 正在手機上看的任務；最後一個是現在這頁，返回就回前一個
+    var reading by rememberSaveable { mutableStateOf(longArrayOf()) }
+    val list = rememberLazyListState()
+    val current = reading.lastOrNull()
+    if (current != null) {
+        QuestReader(
+            id = current,
+            alive = alive,
+            showing = current == q?.now,
+            canShow = ok,
+            onOpen = { reading = reading + it },
+            onBack = { reading = reading.copyOf(reading.size - 1) },
+        )
+        return
+    }
+    val read = { r: QuestRow -> reading = longArrayOf(r.id) }
+
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = list) {
         item(key = "find") { SearchBox(text) { text = it.take(60) } }
         if (query.isNotEmpty()) {
             item(key = "found") {
@@ -107,7 +122,7 @@ fun QuestTab(now: Long) {
                         when {
                             q != null && q.why.isNotBlank() -> q.why
                             more -> "先列最相近的 ${found?.rows?.size} 個，多打幾個字可以縮小範圍。"
-                            else -> "點任務，S31 就會顯示攻略。"
+                            else -> "點任務會顯示到 S31，按「閱讀」在手機上看。"
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -116,7 +131,7 @@ fun QuestTab(now: Long) {
                 }
             }
             items(found?.rows.orEmpty(), key = { it.id }) { r ->
-                QuestLine(r, showing = r.id == q?.now, enabled = ok, mine = r.id in found?.mine.orEmpty())
+                QuestLine(r, showing = r.id == q?.now, enabled = ok, mine = r.id in found?.mine.orEmpty(), canRead = alive, onRead = { read(r) })
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
             }
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
@@ -127,14 +142,14 @@ fun QuestTab(now: Long) {
             SectionTitle(if (count > 0) "身上的任務（$count）" else "身上的任務")
             if (note != null) EmptyNote(note)
             else Text(
-                "點任務，S31 就會顯示要做什麼、去哪裡。",
+                "點任務會顯示到 S31，按「閱讀」在手機上看。",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
         }
         items(q?.rows.orEmpty(), key = { it.id }) { r ->
-            QuestLine(r, showing = r.id == q?.now, enabled = ok)
+            QuestLine(r, showing = r.id == q?.now, enabled = ok, canRead = alive, onRead = { read(r) })
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
         }
         item(key = "end") { Spacer(Modifier.height(24.dp)) }
@@ -162,8 +177,7 @@ private fun SearchBox(text: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun QuestLine(r: QuestRow, showing: Boolean, enabled: Boolean, mine: Boolean = false) {
-    val context = LocalContext.current
+private fun QuestLine(r: QuestRow, showing: Boolean, enabled: Boolean, mine: Boolean = false, canRead: Boolean, onRead: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(
             Modifier
@@ -198,8 +212,9 @@ private fun QuestLine(r: QuestRow, showing: Boolean, enabled: Boolean, mine: Boo
             }
         }
         TextButton(
-            onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.webUrl))) } },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "用瀏覽器看「${r.title}」的網頁攻略" },
-        ) { Text("網頁") }
+            onClick = onRead,
+            enabled = canRead,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "在手機上看「${r.title}」的攻略" },
+        ) { Text("閱讀") }
     }
 }

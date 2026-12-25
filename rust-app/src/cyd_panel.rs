@@ -265,6 +265,7 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     "quests",
     "quest",
     "qfind",
+    "qread",
     // 技能計算
     "calc_scen",
     "calc_stand",

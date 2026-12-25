@@ -5,6 +5,7 @@
 //! 插件平常也在背景送任務日誌，所以 S31 上按「任務清單」就能直接挑任務來看（點了哪裡用 UDP `guide` 問）。
 //! 手機 App 的「任務」頁也能挑：手機定時要清單（`quests`）、點了送 `quest:編號`，都在這裡處理，主控台縮小也有效。
 //! 本機有下載的攻略時（quest_data.rs），步驟與注意事項也一起顯示；還沒接的任務可以用名稱搜尋（手機送 `qfind:文字`）。
+//! 手機也能直接看整份攻略（`qread:編號`），不用經過 S31。
 //! 交掉任務後改顯示「接下來」：下一個任務是什麼、去哪裡接，點一下就看它的攻略。
 //! 看過的任務存在 `python/quest_history.json`，主控台可以再叫出來看。
 
@@ -422,6 +423,8 @@ enum Ask {
     Phone(u32),
     List,
     Find(String),
+    /// 在手機上看攻略
+    Read(u32),
 }
 
 /// 給手機執行緒用的入口
@@ -429,11 +432,13 @@ enum Ask {
 pub struct QuestRemote(Sender<Ask>);
 
 impl QuestRemote {
-    /// 手機的 `quests`（要清單）、`quest:編號`（顯示到 S31）與 `qfind:文字`（用名稱找任務）
+    /// 手機的 `quests`（要清單）、`quest:編號`（顯示到 S31）、`qfind:文字`（用名稱找任務）
+    /// 與 `qread:編號`（在手機上看）
     pub fn submit(&self, cmd: &str, arg: &str) {
         let ask = match (cmd, arg.parse()) {
             ("quests", _) => Ask::List,
             ("quest", Ok(id)) => Ask::Phone(id),
+            ("qread", Ok(id)) => Ask::Read(id),
             ("qfind", _) => Ask::Find(arg.to_owned()),
             _ => return,
         };
@@ -461,6 +466,34 @@ fn phone_found(all: &[quest_data::Entry], rows: &[Row], q: &str) -> String {
     let l: Vec<_> = l.iter().map(|e| serde_json::json!([e.id, e.title, e.zone, rows.iter().any(|r| r.id == e.id)])).collect();
     let why = if all.is_empty() { "這台電腦沒有攻略資料，不能搜尋。" } else { "" };
     serde_json::json!({ "cmd": "qfound", "q": q, "why": why, "n": n, "l": l }).to_string()
+}
+
+/// 一包最多放多少內容；一包 UDP 太大容易掉
+const PAGE_BYTES: usize = 5000;
+
+/// 送給手機看的整份攻略，太長就分成幾包。b 是一段段的 [樣式, 文字]，x 是交完之後可以接著看的任務
+fn phone_guide(id: u32, q: Option<Quest>, rows: &[Row], dir: &std::path::Path) -> Vec<String> {
+    let Some(q) = q else {
+        return vec![serde_json::json!({ "cmd": "qpage", "id": id, "i": 1, "n": 1, "why": "找不到這個任務，可能已經交掉了，也沒有它的攻略資料。" }).to_string()];
+    };
+    let guide = quest_data::load(dir, id);
+    if !cfg!(test) && guide.as_ref().is_some_and(|g| g.english) {
+        quest_data::want(dir, id);
+    }
+    let next: Vec<_> = upcoming(&q, rows, dir).into_iter().filter(|u| u.id > 0).map(|u| serde_json::json!([u.id, u.title, u.note, u.from])).collect();
+    let mut parts: Vec<Vec<(&str, String)>> = vec![Vec::new()];
+    let mut size = 0;
+    for b in render::blocks(&q, guide.as_ref()) {
+        size += b.1.len();
+        if size > PAGE_BYTES && !parts[parts.len() - 1].is_empty() {
+            parts.push(Vec::new());
+            size = b.1.len();
+        }
+        parts.last_mut().unwrap().push(b);
+    }
+    let n = parts.len();
+    let page = |(i, b)| serde_json::json!({ "cmd": "qpage", "id": id, "t": q.title, "i": i + 1, "n": n, "b": b, "x": next, "why": "" }).to_string();
+    parts.into_iter().enumerate().map(page).collect()
 }
 
 /// 主控台視窗最小化時畫面迴圈會停，所以用背景執行緒讀色塊
@@ -648,6 +681,15 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>) {
                 let Ok((phones, rows)) = shared.lock().map(|s| (s.phones.clone(), s.rows())) else { return };
                 // 第一次要讀全部名稱，不要擋住收色塊
                 thread::spawn(move || phones.send(phone_found(quest_data::index(), &rows, &q)));
+                continue;
+            }
+            Ok(Ask::Read(id)) => {
+                let Ok((phones, rows, q)) = shared.lock().map(|s| (s.phones.clone(), s.rows(), picked(&s.history, &s.rows(), id, &quest_data::dir()))) else { return };
+                thread::spawn(move || {
+                    for p in phone_guide(id, q, &rows, &quest_data::dir()) {
+                        phones.send(p);
+                    }
+                });
                 continue;
             }
             Ok(Ask::List) => {
@@ -936,7 +978,7 @@ mod render {
             }
         }
         if q.kind == FOUND && guide.is_none_or(|g| g.steps.is_empty() && g.tips.is_empty()) {
-            v.push(para("這個任務沒有詳細攻略，可以在手機或主控台按「網頁」看玩家留言", 30, SUB, 18));
+            v.push(para("這個任務沒有詳細攻略，手機或主控台的「網頁攻略」可以看玩家留言", 30, SUB, 18));
         }
         if let Some(g) = guide.filter(|g| q.kind == FOUND || !g.steps.is_empty() || !g.tips.is_empty()) {
             if !g.tips.is_empty() {
@@ -961,6 +1003,22 @@ mod render {
             v.push(para(&q.desc, 30, SUB, 6));
         }
         v
+    }
+
+    /// 同樣的內容給手機排版：h 小標題、o 還沒做、x 做完了、g 可以交了、y 地點、s 次要、t 一般
+    pub fn blocks(q: &Quest, guide: Option<&Guide>) -> Vec<(&'static str, String)> {
+        let kind = |p: &Para| match (p.mark, p.color) {
+            (Mark::Todo, _) => "o",
+            (Mark::Done, _) => "x",
+            // 步驟為了和座標同頁也標成 head，看顏色才分得出小標題
+            (_, BLUE) => "h",
+            (_, GREEN) => "g",
+            (_, YELLOW) => "y",
+            (_, SUB) => "s",
+            _ => "t",
+        };
+        // 第一段是任務名稱，另外送
+        content(q, guide, &[]).into_iter().skip(1).map(|p| (kind(&p), p.text)).collect()
     }
 
     struct Canvas {
@@ -1458,11 +1516,11 @@ mod tests {
         assert!(phone_list(&ok, &rows(35), On::List).len() < 9000);
         let (tx, rx) = mpsc::channel();
         let r = QuestRemote(tx);
-        for (c, a) in [("quests", ""), ("quest", "12"), ("quest", "x"), ("other", "1"), ("qfind", "12")] {
+        for (c, a) in [("quests", ""), ("quest", "12"), ("quest", "x"), ("other", "1"), ("qfind", "12"), ("qread", "7"), ("qread", "")] {
             r.submit(c, a);
         }
         assert!(matches!(rx.try_recv(), Ok(Ask::List)) && matches!(rx.try_recv(), Ok(Ask::Phone(12))));
-        assert!(matches!(rx.try_recv(), Ok(Ask::Find(q)) if q == "12") && rx.try_recv().is_err());
+        assert!(matches!(rx.try_recv(), Ok(Ask::Find(q)) if q == "12") && matches!(rx.try_recv(), Ok(Ask::Read(7))) && rx.try_recv().is_err());
         assert!(serde_json::from_str::<serde_json::Value>(&phone_found(&[], &[], "狼")).unwrap()["why"].as_str().unwrap().contains("沒有攻略資料"));
     }
 
@@ -1503,6 +1561,27 @@ mod tests {
     }
 
     #[test]
+    fn phone_gets_the_whole_guide_in_pieces() {
+        let no = std::path::Path::new("沒有這個資料夾");
+        let v = |s: &String| serde_json::from_str::<serde_json::Value>(s).unwrap();
+        let q = Quest::parse(&sample(1)).unwrap();
+        let p = phone_guide(78713, Some(q.clone()), &[], no);
+        let j = v(&p[0]);
+        assert_eq!((p.len(), j["t"].as_str(), j["b"][1][1].as_str()), (1, Some("地心之戰"), Some("要做什麼")));
+        assert_eq!(j["b"][1][0], "h");
+        assert_eq!((j["b"][2][0].as_str(), j["b"][3][0].as_str()), (Some("x"), Some("o")));
+        assert_eq!(j["x"], serde_json::json!([]), "點了沒東西看的不列");
+        // 很長的分幾包，接起來一字不漏
+        let long = Quest { objectives: (0..300).map(|i| (false, format!("第 {i} 個很長很長很長很長很長很長的目標"))).collect(), ..q };
+        let p = phone_guide(78713, Some(long.clone()), &[], no);
+        assert!(p.len() > 2 && p.iter().all(|s| s.len() < 9000));
+        let n: usize = p.iter().map(|s| v(s)["b"].as_array().unwrap().len()).sum();
+        assert_eq!(n, render::blocks(&long, None).len());
+        assert!(p.iter().enumerate().all(|(i, s)| v(s)["i"] == i + 1 && v(s)["n"] == p.len()));
+        assert!(v(&phone_guide(5, None, &[], no)[0])["why"].as_str().unwrap().contains("找不到"));
+    }
+
+    #[test]
     fn list_pages_fit_the_board() {
         for (n, pages) in [(0, 1), (6, 1), (7, 2), (35, 6), (60, 6)] {
             let p = render::list(&rows(n));
@@ -1535,7 +1614,7 @@ mod tests {
             let mut s = guide.shared.lock().unwrap();
             let list = rows(14).iter().map(|r| [r.id.to_string(), r.title.clone(), r.zone.clone(), (r.ready as u8).to_string(), r.done.to_string(), r.total.to_string()].join("\u{1f}")).collect::<Vec<_>>().join("\u{1f}");
             s.list = Some(format!("0\u{1f}5\u{1f}{list}"));
-            s.history = vec![sample(4).replacen("78713", "102", 1)];
+            s.history = vec![sample(4).replacen("78713", "102", 1), sample(4)];
         }
         let mut hub = crate::phone_panel::PhoneHub::new();
         guide.set_phones(hub.send_handle());

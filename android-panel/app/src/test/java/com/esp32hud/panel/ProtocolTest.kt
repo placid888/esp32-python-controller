@@ -31,7 +31,7 @@ class ProtocolTest {
         assertEquals(listOf(7L, 8L), q.rows.map { it.id })
         assertEquals(QuestRow(7, "地心之戰", "多恩島", false, 2, 3), q.rows[0])
         assertTrue(q.rows[1].ready && q.now == 7L && q.why.isEmpty())
-        assertEquals("https://www.wowhead.com/tw/quest=8", q.rows[1].webUrl)
+        assertEquals("https://www.wowhead.com/tw/quest=8", questWebUrl(q.rows[1].id))
         assertEquals("沒設定", apply(PanelState(), """{"cmd":"quests","why":"沒設定"}""").state.quests!!.why)
     }
 
@@ -42,6 +42,20 @@ class ProtocolTest {
         assertEquals(listOf(7L, 9L), f.rows.map { it.id })
         assertEquals(setOf(7L), f.mine)
         assertEquals("沒資料", apply(PanelState(), """{"cmd":"qfound","q":"x","why":"沒資料"}""").state.questFound!!.why)
+    }
+
+    @Test
+    fun questGuideJoinsPieces() {
+        fun p(id: Int, i: Int, n: Int, text: String) = """{"cmd":"qpage","id":$id,"t":"野狼","i":$i,"n":$n,"b":[["h","$text"]],"x":[[9,"狼群","下一個","接任務：馬克"],[0,"","",""]],"why":""}"""
+        var s = apply(PanelState(), p(7, 2, 2, "後")).state
+        assertEquals(false, s.questPage!!.complete)
+        s = apply(s, p(7, 1, 2, "前")).state
+        assertEquals(listOf("前", "後"), s.questPage!!.blocks.map { it.text })
+        assertEquals(true, s.questPage!!.complete)
+        assertEquals(listOf(9L), s.questPage!!.next.map { it.id })
+        s = apply(s, p(8, 1, 1, "別的")).state
+        assertEquals("別的" to 'h', s.questPage!!.blocks.single().let { it.text to it.kind })
+        assertEquals("沒有", apply(s, """{"cmd":"qpage","id":8,"i":1,"n":1,"why":"沒有"}""").state.questPage!!.why)
     }
 
     @Test
