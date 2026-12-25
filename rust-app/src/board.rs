@@ -276,9 +276,9 @@ impl ControllerApp {
         self.quest_set_at = now + Duration::from_secs(1);
         self.mouse_bridge.set(&self.s31_host, self.mouse_edge);
         self.quest_guide.reminders.set_on(self.s31_remind);
-        let on = (self.quest_guide_on || self.s31_remind) && self.s31_code.len() == 6;
+        let on = (self.quest_guide_on || self.s31_remind || self.s31_boss) && self.s31_code.len() == 6;
         let pos = if on { self.active_profile_summary().map(|s| s.identity_guard).map(|g| (g.x, g.y, g.tolerance)) } else { None };
-        self.quest_guide.set(crate::quest_guide::Settings { host: self.s31_host.clone(), code: self.s31_code.clone(), pos, quests: self.quest_guide_on });
+        self.quest_guide.set(crate::quest_guide::Settings { host: self.s31_host.clone(), code: self.s31_code.clone(), pos, quests: self.quest_guide_on, boss: self.s31_boss });
     }
 
     /// 魔獸一開就切遊戲模式，關掉切回副屏模式。切模式不送任何按鍵，所以 Dry Run 也作用

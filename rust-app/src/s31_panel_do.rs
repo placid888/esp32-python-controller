@@ -56,6 +56,22 @@ impl ControllerApp {
                 self.s31_panel.report_at += 1;
                 return None;
             }
+            Act::Next("tiers") => {
+                self.s31_panel.dungeon.0 += 1;
+                return None;
+            }
+            Act::Next("dungeons") => {
+                self.s31_panel.dungeon.2 += 1;
+                return None;
+            }
+            Act::DungeonTier(i) => {
+                (self.s31_panel.dungeon.1, self.s31_panel.dungeon.2) = (usize::from(i), 0);
+                return None;
+            }
+            Act::DungeonShow(inst) => {
+                self.quest_guide.show_bosses(u32::from(inst));
+                return None;
+            }
             Act::Next("remind") => {
                 self.s31_panel.remind_at += 1;
                 return None;
@@ -107,6 +123,17 @@ impl ControllerApp {
                 plain(&self.prof_hint)
             }
             Act::OpenLit => self.open_lit_slots(),
+            Act::ShowQuest(id) => {
+                self.quest_guide.show_again(id);
+                return None;
+            }
+            Act::QuickPick(i) => self.quick_pick(i),
+            Act::QuickReset => {
+                if !self.panel_confirm(a) {
+                    return None;
+                }
+                self.quick_reset()
+            }
             Act::Reapply => {
                 if !self.panel_confirm(a) {
                     return None;
@@ -260,6 +287,17 @@ impl ControllerApp {
                 self.s31_report ^= true;
                 self.save_ui_prefs();
                 format!("打完一場自動顯示報告{}", onoff(self.s31_report))
+            }
+            Act::Home => {
+                self.s31_home ^= true;
+                self.save_ui_prefs();
+                format!("沒在戰鬥時顯示總覽{}", onoff(self.s31_home))
+            }
+            Act::BossAuto => {
+                self.s31_boss ^= true;
+                self.quest_set_at = Instant::now();
+                self.save_ui_prefs();
+                format!("進副本自動顯示首領攻略{}", onoff(self.s31_boss))
             }
             Act::Remind => {
                 self.s31_remind ^= true;

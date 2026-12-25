@@ -37,6 +37,8 @@ pub(super) struct Pop {
     /// 這次真的有打開
     shown: bool,
     retry: Option<Instant>,
+    /// 收掉後回到總覽
+    home: bool,
 }
 
 impl Pop {
@@ -50,6 +52,8 @@ impl Pop {
         self.up = None;
         if live {
             *path = vec![FIGHT];
+        } else if self.home {
+            *path = vec![HOME];
         }
     }
 
@@ -85,8 +89,9 @@ impl Pop {
             return false;
         }
         // 戰鬥畫面開著就換一下；沒開控制台就請 S31 打開；正在改設定時不打擾
-        let swap = now.open && *path == [FIGHT];
-        if swap || (!now.open && !now.live && now.quiet) {
+        let swap = now.open && (*path == [FIGHT] || *path == [HOME]);
+        if swap || (path[0] != HOME && !now.open && !now.live && now.quiet) {
+            self.home = *path == [HOME];
             *path = vec![REMIND];
             (self.up, self.shown, self.retry) = (Some(now.at), swap, None);
         }
@@ -227,6 +232,15 @@ mod tests {
         let mut r = Run::new();
         r.at(1, |n| (n.pops, n.quiet) = (1, false));
         assert!(!r.at(700, |n| n.quiet = true).0, "太久以前的就算了");
+    }
+
+    #[test]
+    fn goes_back_to_the_overview() {
+        let mut r = Run::new();
+        r.path = vec![HOME];
+        assert!(!r.at(1, |n| n.pops = 1).0, "總覽被攻略蓋住，等看完");
+        assert_eq!(r.at(2, |n| n.open = true), (true, vec![REMIND]));
+        assert_eq!(r.at(60, |_| {}), (false, vec![HOME]));
     }
 
     #[test]

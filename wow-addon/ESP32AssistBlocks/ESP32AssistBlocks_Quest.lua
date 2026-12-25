@@ -145,7 +145,7 @@ local function collect(id)
     return q
 end
 
--- kind：1 使用者點的、0 進度更新、2 任務不在了（後面有 1＝交掉了，再後面是接下來的任務編號，用空白隔開，沒有資料就省略；沒有 1＝放棄）、3 切換模式、4 背景送的（只存起來）、5 任務清單、6 角色狀態（見 ESP32AssistBlocks_Status.lua）
+-- kind：1 使用者點的、0 進度更新、2 任務不在了（後面有 1＝交掉了，再後面是接下來的任務編號，用空白隔開，沒有資料就省略；沒有 1＝放棄）、3 切換模式、4 背景送的（只存起來）、5 任務清單、6 角色狀態（見 ESP32AssistBlocks_Status.lua）、7 副本首領（見 ESP32AssistBlocks_Boss.lua）
 local function encode(q, kind, brief)
     -- 任務線接在標籤後面，用 \30 隔開：名稱、完成幾個、共幾個、下一個…（見 ESP32AssistBlocks_QuestLine.lua）
     local tags = q.line and q.tags .. RS .. table.concat(q.line, RS) or q.tags
@@ -219,6 +219,8 @@ function send(text, after, background)
         bg.dirty = true
     elseif frames and bg.now == "status" then
         NS.StatusAgain()
+    elseif frames and bg.now == "boss" then
+        NS.BossAgain()
     elseif frames and bg.now then
         table.insert(bg.ids, 1, bg.now)
     end
@@ -286,7 +288,18 @@ function NS.ShowTrackedQuest()
     NS.ShowQuestGuide(id)
 end
 
--- S31 在遊戲模式與副屏模式之間切換。正在送的任務先讓路，之後接著送完
+-- 馬上送這一筆（戰鬥中也送）；正在送的任務先讓路，之後接著送完。副本首領的舊消息過時了，不補送
+function NS.S31Send(text)
+    if not enabled() then return end
+    local after = {}
+    if frames and playing and not bg.now then
+        if not playing:find("^0\0317\031") then after[1] = playing end
+        for _, t in ipairs(queue) do after[#after + 1] = t end
+    end
+    send(text, after)
+end
+
+-- S31 在遊戲模式與副屏模式之間切換
 local modeAt = -10
 function NS.ToggleS31Mode()
     if GetTime() - modeAt < 1.5 then return end
@@ -295,12 +308,7 @@ function NS.ToggleS31Mode()
         return
     end
     modeAt = GetTime()
-    local after = {}
-    if frames and playing and not bg.now then
-        after[1] = playing
-        for _, t in ipairs(queue) do after[#after + 1] = t end
-    end
-    send(table.concat({ "0", "3" }, US), after)
+    NS.S31Send(table.concat({ "0", "3" }, US))
 end
 
 -- ============================================================ 背景送任務日誌
@@ -372,6 +380,11 @@ function pump()
     local status = NS.StatusNext and NS.StatusNext(now)
     if status then
         send(status, nil, "status")
+        return
+    end
+    local boss = NS.BossNext and NS.BossNext(now)
+    if boss then
+        send(boss, nil, "boss")
         return
     end
     if #bg.order == 0 and not bg.dirty then return end

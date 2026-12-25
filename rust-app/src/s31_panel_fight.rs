@@ -105,6 +105,11 @@ impl FightWatch {
         self.off.iter().filter(|(n, _)| self.lit.get(n).is_some_and(|c| *c >= LIT)).map(|(n, _)| n.clone()).collect()
     }
 
+    /// 這一格在設定檔裡是關著的
+    pub(super) fn is_off(&self, name: &str) -> bool {
+        self.off.iter().any(|(n, _)| n == name)
+    }
+
     pub(super) fn label(&self, name: &str) -> String {
         self.names.get(name).cloned().unwrap_or_else(|| match name.strip_prefix("Skill_") {
             Some(k) => format!("{} 號技能", k.replace('S', "Shift+")),
@@ -251,6 +256,10 @@ impl ControllerApp {
         }
         let lit = self.fight.lit_off();
         let bad = self.fight.quiet() && !lit.is_empty();
+        if bad {
+            let slots = lit.iter().map(|n| (n.clone(), self.fight.label(n))).collect();
+            self.fight.log.lit(slots);
+        }
         if bad && !self.fight.told {
             let names: Vec<_> = lit.iter().map(|n| self.fight.label(n)).collect();
             self.push_log(format!("[戰鬥循環] 遊戲裡「{}」亮了，但設定檔沒開，所以沒有按。", names.join("」「")));
@@ -260,7 +269,11 @@ impl ControllerApp {
 
     /// 打開遊戲裡亮著、設定檔卻沒開的技能格
     pub(super) fn open_lit_slots(&mut self) -> String {
-        let lit = self.fight.lit_off();
+        let mut lit = self.fight.lit_off();
+        if lit.is_empty() {
+            // 從戰後報告按的：那一場亮了卻沒開的
+            lit = self.fight.log.list.front().map(|f| f.lit.iter().map(|l| l.0.clone()).filter(|n| self.fight.is_off(n)).collect()).unwrap_or_default();
+        }
         if lit.is_empty() {
             return "現在沒有亮著卻沒開的技能".to_owned();
         }

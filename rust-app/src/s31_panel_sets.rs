@@ -522,7 +522,8 @@ impl ControllerApp {
             },
             switch(2, 2, "開主控台就連線", self.auto_udp, Act::AutoUdp),
             self.remind_entry(),
-            cell(1, 3, "全部停止", "戰鬥、釣魚、加工都停，並中斷連線", Look::Plain, Act::StopAll).wide(2),
+            go(1, 3, "副本攻略", "每隻首領怎麼打", DUNGEON),
+            cell(2, 3, "全部停止", "全部停下，並中斷連線", Look::Plain, Act::StopAll),
         ];
 
         // 畫面與任務：前面幾個在 s31_panel.rs，這裡補上會調數字的

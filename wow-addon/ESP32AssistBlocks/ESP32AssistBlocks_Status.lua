@@ -1,4 +1,4 @@
--- ESP32AssistBlocks 角色狀態（v5.1）
+-- ESP32AssistBlocks 角色狀態（v5.2）
 -- 等級、經驗、裝備耐久、背包空格、背包裡裝等較高的裝備、剛升級學會的技能，主控台收到後在 S31 上提醒。
 --
 -- 借用任務攻略那一排色塊（ESP32AssistBlocks_Quest.lua），沒在送任務、也不在戰鬥中時才送；有變才送，另外每兩分鐘重送一次。
@@ -223,7 +223,7 @@ local function checkSpells()
 end
 
 -- 0、6、名字、等級、經驗%、最低耐久%、那件的欄位、背包空格、總格數、灰色物品、沒點的天賦、還沒選專精、
--- 這次登入後升到幾級（沒升過是 0）、學會的技能、較好的裝備（每件四項：名稱、欄位、裝等、身上的裝等）
+-- 這次登入後升到幾級（沒升過是 0）、學會的技能、較好的裝備（每件四項：名稱、欄位、裝等、身上的裝等）、金錢（銅）
 local function build()
     local level = number(ask(UnitLevel, "player"))
     if not level or level <= 0 then return "" end
@@ -239,6 +239,7 @@ local function build()
     return table.concat({
         "0", "6", text((ask(UnitName, "player"))), tostring(level), xpPercent(), pct, where, free, total, junk, points, nospec,
         tostring(upTo), table.concat(learned, RS), table.concat(better, RS),
+        tostring(number(ask(GetMoney)) or ""),
     }, US)
 end
 NS.StatusBuild = build
@@ -251,7 +252,7 @@ local function key(s)
         if i == 5 then v = "" end
         if i == 6 and tonumber(v) then v = tostring(math.ceil(tonumber(v) / 10)) end
         if i == 8 and tonumber(v) then v = tonumber(v) > 5 and "+" or v end
-        if i == 10 then v = "" end
+        if i == 10 or i == 16 then v = "" end
         f[i] = v
     end
     return table.concat(f, US)

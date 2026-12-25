@@ -37,6 +37,8 @@ pub struct Status {
     pub up_to: i64,
     pub learned: Vec<String>,
     pub better: Vec<Better>,
+    /// 銅幣；5.1 以前的插件沒有
+    pub money: Option<u64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -79,6 +81,7 @@ impl Status {
             no_spec: f[9] == "1",
             up_to: f[10].parse().unwrap_or(0),
             learned: list(11),
+            money: f.get(13).and_then(|v| v.parse().ok()),
             better: better
                 .chunks_exact(4)
                 .filter_map(|c| Some(Better { name: c[0].to_owned(), slot: c[1].to_owned(), level: c[2].parse().ok()?, old: c[3].parse().ok()? }))
@@ -256,6 +259,8 @@ mod tests {
         let s = Status::parse(&with(&[(2, ""), (3, ""), (4, ""), (5, ""), (6, ""), (7, "")])).unwrap();
         assert!(s.notes().is_empty());
         assert_eq!(s.line(), "測試　5 級");
+        assert_eq!(s.money, None);
+        assert_eq!(Status::parse(&(with(&[]) + "\u{1f}12345")).unwrap().money, Some(12345));
     }
 
     #[test]

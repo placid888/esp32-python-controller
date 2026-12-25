@@ -13,11 +13,11 @@ fn sample() -> View {
         switch(2, 2, "低血保命", false, Act::Guard("lowhp", true)),
         cell(0, 3, "角色設定檔：測試角色", "共 5 個，按一下選別的", Look::Plain, Act::Tab(PROFILES)).wide(3),
     ];
-    let mut pages: [Vec<Cell>; PAGES] = Default::default();
+    let mut pages = blank();
     pages[0] = p0;
     pages[FIGHT] = fight_cells();
     pages[GUARD_MORE] = vec![cell(0, 0, "低血保命：間隔", "1.5 秒", Look::Plain, Act::Step("lowhp_cd", 0))];
-    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
+    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), home: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
 }
 
 fn fight_cells() -> Vec<Cell> {
@@ -92,7 +92,7 @@ fn a_tap_finds_its_button() {
     let at = |x, y| hit(&v, 0, x, y);
     assert_eq!(at(300, 200), Some(Act::Combat));
     assert_eq!(at(700, 200), Some(Act::Aoe));
-    assert_eq!(at(250, 40), Some(Act::Tab(SKILLS)));
+    assert_eq!((at(60, 40), at(300, 40)), (Some(Act::Tab(QUICK)), Some(Act::Tab(SKILLS))));
     assert_eq!(at(400, 400), None, "現在不能按的按鈕");
     assert_eq!(at(10, 120), None);
     assert_eq!(at(600, 520), Some(Act::Tab(PROFILES)));

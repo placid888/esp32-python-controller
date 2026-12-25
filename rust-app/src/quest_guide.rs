@@ -7,8 +7,10 @@
 //! 本機有下載的攻略時（quest_data.rs），步驟與注意事項也一起顯示；還沒接的任務可以用名稱搜尋（手機送 `qfind:文字`）。
 //! 手機也能直接看整份攻略（`qread:編號`），不用經過 S31。
 //! 交掉任務後改顯示「接下來」：下一個任務是什麼、去哪裡接，點一下就看它的攻略。
+//! 副本首領攻略（boss_data.rs）也用同一組頁面：進副本列出首領、開打時換成那一隻、打贏後標記並收掉。
 //! 看過的任務存在 `python/quest_history.json`，主控台可以再叫出來看。
 
+use crate::boss_data::{self, Do, Event, Place, Run};
 use crate::phone_panel::PhoneSendHandle;
 use crate::quest_data;
 use crate::game_status::Reminders;
@@ -33,6 +35,11 @@ const FOUND: u8 = 9;
 /// 手機一次最多收幾個搜尋結果
 const FIND_MAX: usize = 30;
 const ASK_EVERY: Duration = Duration::from_millis(250);
+/// 打贏後清單留這麼久就收掉，回到原本的畫面
+const WON_STAY: Duration = Duration::from_secs(20);
+// 清單上不是任務也不是首領的列
+const TO_BOSSES: u32 = u32::MAX;
+const TO_QUESTS: u32 = u32::MAX - 1;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Quest {
@@ -148,13 +155,13 @@ impl Quest {
 
 /// 任務清單的一列
 #[derive(Debug, Clone, PartialEq)]
-struct Row {
-    id: u32,
-    title: String,
-    zone: String,
-    ready: bool,
-    done: u32,
-    total: u32,
+pub struct Row {
+    pub id: u32,
+    pub title: String,
+    pub zone: String,
+    pub ready: bool,
+    pub done: u32,
+    pub total: u32,
 }
 
 /// 清單是 kind 5；不是清單就回 None
@@ -395,6 +402,8 @@ pub struct Settings {
     pub pos: Option<(i32, i32, u16)>,
     /// 要不要處理任務；關掉時只收角色狀態
     pub quests: bool,
+    /// 要不要自己顯示副本首領攻略
+    pub boss: bool,
 }
 
 #[derive(Default)]
@@ -432,6 +441,8 @@ enum Ask {
     Find(String),
     /// 在手機上看攻略
     Read(u32),
+    /// 看某個副本的首領清單
+    Bosses(u32),
 }
 
 /// 給手機執行緒用的入口
@@ -534,6 +545,18 @@ impl QuestGuide {
         let _ = self.again.send(Ask::Show(id));
     }
 
+    /// 在 S31 上列出這個副本的首領
+    pub fn show_bosses(&self, inst: u32) {
+        let _ = self.again.send(Ask::Bosses(inst));
+    }
+
+    /// 任務日誌裡的前幾個；追蹤中的在前
+    pub fn tracked(&self, n: usize) -> Vec<Row> {
+        let mut r = self.shared.lock().map(|s| s.rows()).unwrap_or_default();
+        r.truncate(n);
+        r
+    }
+
     pub fn remote(&self) -> QuestRemote {
         QuestRemote(self.again.clone())
     }
@@ -562,6 +585,9 @@ enum On {
     List,
     /// 剛交完任務的「接下來」
     After,
+    /// 副本的首領清單、某一隻首領
+    Bosses,
+    Boss(u32),
 }
 
 /// 從 S31、手機或主控台挑的任務。存著的方向和距離已經過時，不顯示；還沒收到內容就先說明。
@@ -663,6 +689,24 @@ fn draw(q: &Quest, rows: &[Row]) -> Vec<Vec<u8>> {
     render::pages(q, guide.as_ref(), &ups)
 }
 
+/// 首領清單的頁面，和每一列是哪一隻
+fn boss_list(place: &Place, run: &Run, quests: bool) -> (Vec<Vec<u8>>, Vec<u32>) {
+    let mut ids: Vec<u32> = place.bosses.iter().map(|b| b.0).collect();
+    if quests {
+        ids.push(TO_QUESTS);
+    }
+    (render::boss_list(place, &run.killed, quests), ids)
+}
+
+/// 任務清單每一列是哪個任務；在副本裡時第一列是首領攻略
+fn quest_list(rows: &[Row], here: Option<&Place>) -> (Vec<Vec<u8>>, Vec<u32>) {
+    let mut all = rows.to_vec();
+    if let Some(p) = here {
+        all.insert(0, Row { id: TO_BOSSES, title: "副本首領攻略".to_owned(), zone: p.name.clone(), ready: false, done: 0, total: 0 });
+    }
+    (render::list(&all), all.iter().map(|r| r.id).collect())
+}
+
 fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders) {
     let mut asm = Assembler::default();
     let mut busy: Option<Instant> = None;
@@ -670,6 +714,8 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders) {
     let mut on = On::Unknown;
     // 清單頁上每一列是哪個任務，以及離開清單前在第幾頁
     let (mut listed, mut list_page): (Vec<u32>, usize) = (Vec::new(), 0);
+    // 這一趟副本、清單上列的是哪個副本，以及什麼時候自己收掉
+    let (mut run, mut place, mut close): (Run, Option<Place>, Option<Instant>) = (Run::default(), None, None);
     loop {
         thread::sleep(if busy.is_some_and(|t| t.elapsed() < Duration::from_secs(1)) { POLL_BUSY } else { POLL_IDLE });
         let Ok(set) = shared.lock().map(|s| s.set.clone()) else { return };
@@ -679,7 +725,15 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders) {
             }
         };
 
+        if close.is_some_and(|t| Instant::now() >= t) {
+            close = None;
+            if on == On::Bosses && post_live(&set.host, &set.code, &[], Post::default()).is_ok() {
+                on = On::Unknown;
+            }
+        }
+
         // 在 S31 上挑任務，或在主控台按「顯示」
+        let (mut boss, mut open_bosses) = (None, false);
         let mut for_phone = false;
         let mut want = match again.try_recv() {
             Ok(Ask::Show(id)) => Some(id),
@@ -707,27 +761,112 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders) {
                 s.phones.send(phone_list(&set, &s.rows(), on));
                 continue;
             }
+            Ok(Ask::Bosses(inst)) => {
+                place = boss_data::index().place(inst);
+                (open_bosses, list_page) = (place.is_some(), 0);
+                None
+            }
             Err(mpsc::TryRecvError::Disconnected) => return,
             Err(mpsc::TryRecvError::Empty) => None,
         };
         let mut open_list = false;
-        match set.pos.filter(|_| set.quests).and_then(|_| board.poll(&set.host)) {
-            Some(Tap::List) => open_list = true,
+        match set.pos.filter(|_| set.quests || set.boss).and_then(|_| board.poll(&set.host)) {
+            Some(Tap::List) => match on {
+                On::Boss(_) => open_bosses = true,
+                On::Unknown | On::Bosses if run.place.is_some() => {
+                    place.clone_from(&run.place);
+                    (open_bosses, list_page) = (true, 0);
+                }
+                _ => open_list = true,
+            },
             Some(Tap::Row { page, y }) => {
-                if on == On::List {
+                if matches!(on, On::List | On::Bosses) {
                     list_page = page;
                 }
                 match render::row_at(page, y).map(|i| listed.get(i).copied()) {
                     Some(Some(0)) if on == On::After => {}
+                    Some(Some(TO_BOSSES)) if on == On::List => {
+                        place.clone_from(&run.place);
+                        (open_bosses, list_page) = (true, 0);
+                    }
+                    Some(Some(TO_QUESTS)) if on == On::Bosses => (open_list, list_page) = (true, 0),
+                    Some(Some(id)) if on == On::Bosses => boss = Some(id),
                     Some(Some(id)) if matches!(on, On::List | On::After) => want = Some(id),
+                    _ if on == On::Bosses => open_bosses = true,
                     // 主控台剛重開，不知道 S31 上的清單是哪些：重送一份
                     _ => open_list = true,
                 }
             }
             None => {}
         }
-        if want.is_some() || open_list {
+        // 遊戲裡的色塊
+        let mut raw = None;
+        if want.is_none() && boss.is_none() && !open_list && !open_bosses {
+            let Some((x, y, tol)) = set.pos else { continue };
+            let Some(p) = read_strip(x, y, tol) else { continue };
+            busy = Some(Instant::now());
+            raw = asm.feed(&p);
+            let Some(r) = &raw else { continue };
+            if let Some(e) = Event::parse(r) {
+                if !set.boss {
+                    continue;
+                }
+                match run.step(&e, boss_data::index(), Instant::now()) {
+                    Do::Nothing => {}
+                    Do::Boss(id) => {
+                        boss = Some(id);
+                        place.clone_from(&run.place);
+                    }
+                    Do::Pick if matches!(on, On::Boss(_) | On::Bosses) => {}
+                    Do::List | Do::Pick => {
+                        place.clone_from(&run.place);
+                        (open_bosses, list_page) = (true, 0);
+                    }
+                    Do::Won(who) => {
+                        // 只換掉剛打的那一隻，正在看別的就不動
+                        let mine = matches!(on, On::Boss(id) if who.contains(&id)) || (on == On::Bosses && place == run.place);
+                        if let Some(p) = run.place.as_ref().filter(|_| mine) {
+                            let (pages, ids) = boss_list(p, &run, set.quests);
+                            if post_live(&set.host, &set.code, &pages, Post { show: None, list: true }).is_ok() {
+                                (on, listed, place, close) = (On::Bosses, ids, run.place.clone(), Some(Instant::now() + WON_STAY));
+                            }
+                        }
+                    }
+                    Do::Leave => {
+                        if matches!(on, On::Boss(_) | On::Bosses) && post_live(&set.host, &set.code, &[], Post::default()).is_ok() {
+                            (on, close) = (On::Unknown, None);
+                        }
+                    }
+                }
+                if boss.is_none() && !open_bosses {
+                    continue;
+                }
+            }
+        }
+        if want.is_some() || open_list || boss.is_some() || open_bosses {
             reminders.reading_guide();
+            close = None;
+        }
+        if let Some(id) = boss {
+            let r = match boss_data::load(id) {
+                Some((b, inst)) => post_live(&set.host, &set.code, &render::boss(&b, inst, run.role, run.level(id)), SHOW).map(|()| b.name),
+                None => Err("找不到這隻首領的攻略，請重跑一次 boss_guides.py".to_owned()),
+            };
+            if r.is_ok() {
+                on = On::Boss(id);
+            }
+            say(r.map(|n| format!("已顯示首領攻略：{n}")));
+            continue;
+        }
+        if let Some(p) = place.as_ref().filter(|_| open_bosses) {
+            let (pages, ids) = boss_list(p, &run, set.quests);
+            list_page = list_page.min(pages.len().saturating_sub(1));
+            let r = post_live(&set.host, &set.code, &pages, Post { show: Some(list_page), list: true });
+            if r.is_ok() {
+                (on, listed) = (On::Bosses, ids);
+            }
+            say(r.map(|()| format!("S31 正在看首領清單：{}", p.name)));
+            continue;
         }
         if let Some(id) = want {
             let Ok((q, rows)) = shared.lock().map(|s| (picked(&s.history, &s.rows(), id, &quest_data::dir()), s.rows())) else { return };
@@ -750,22 +889,17 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders) {
         }
         if open_list {
             let Ok(rows) = shared.lock().map(|s| s.rows()) else { return };
-            let pages = render::list(&rows);
+            let (pages, ids) = quest_list(&rows, run.place.as_ref());
             list_page = list_page.min(pages.len().saturating_sub(1));
             let r = post_live(&set.host, &set.code, &pages, Post { show: Some(list_page), list: true });
             if r.is_ok() {
-                on = On::List;
-                listed = rows.iter().map(|r| r.id).collect();
+                (on, listed) = (On::List, ids);
             }
             say(r.map(|()| format!("S31 正在看任務清單（{} 個）", rows.len())));
             continue;
         }
 
-        // 遊戲裡的色塊
-        let Some((x, y, tol)) = set.pos else { continue };
-        let Some(p) = read_strip(x, y, tol) else { continue };
-        busy = Some(Instant::now());
-        let Some(raw) = asm.feed(&p) else { continue };
+        let Some(raw) = raw else { continue };
         if reminders.feed(&raw) || !set.quests {
             continue;
         }
@@ -781,8 +915,9 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders) {
             let gone = |id| old.iter().any(|r| r.id == id) && !rows.iter().any(|r| r.id == id);
             match on {
                 On::List => {
-                    if post_live(&set.host, &set.code, &render::list(&rows), Post { show: None, list: true }).is_ok() {
-                        listed = rows.iter().map(|r| r.id).collect();
+                    let (pages, ids) = quest_list(&rows, run.place.as_ref());
+                    if post_live(&set.host, &set.code, &pages, Post { show: None, list: true }).is_ok() {
+                        listed = ids;
                     }
                 }
                 // 正在看的任務交掉或放棄了
@@ -854,6 +989,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders) {
 
 pub(crate) mod render {
     use super::{Quest, Row, Up, FOUND, MAX_PAGES, UP_MAX};
+    use crate::boss_data::{self, Boss, Instance, Place, Role};
     use crate::quest_data::Guide;
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{COLORREF, SIZE};
@@ -1186,7 +1322,7 @@ pub(crate) mod render {
         }
     }
 
-    /// 中文每個字都能換行，英文與數字整串不拆；標點不放行首
+    /// 中文每個字都能換行，英文與數字整串不拆；標點不放行首，左括號不放行尾
     pub(super) fn wrap(text: &str, max: i32, width: impl Fn(&str) -> i32) -> Vec<String> {
         const NO_START: &str = "，。、；：！？」』）》〉…,.;:!?)";
         let mut out = Vec::new();
@@ -1194,7 +1330,7 @@ pub(crate) mod render {
             let mut words: Vec<String> = Vec::new();
             for c in l.chars() {
                 match words.last_mut() {
-                    Some(w) if NO_START.contains(c) || (c.is_ascii_graphic() && w.ends_with(|p: char| p.is_ascii_graphic())) => w.push(c),
+                    Some(w) if NO_START.contains(c) || w.ends_with(|p: char| "「『（《〈(".contains(p)) || (c.is_ascii_graphic() && w.ends_with(|p: char| p.is_ascii_graphic())) => w.push(c),
                     _ => words.push(c.to_string()),
                 }
             }
@@ -1288,18 +1424,50 @@ pub(crate) mod render {
         String::new()
     }
 
+    /// 清單的一列：名稱、中間的地區、右邊的狀態
+    struct Item {
+        title: String,
+        zone: String,
+        state: String,
+        color: u32,
+    }
+
     pub(super) fn list(rows: &[Row]) -> Vec<Vec<u8>> {
+        let item = |r: &Row| {
+            let (state, color) = if r.ready {
+                ("可以交了".to_owned(), GREEN)
+            } else if r.total > 0 {
+                (format!("{} / {}", r.done, r.total), YELLOW)
+            } else {
+                (String::new(), SUB)
+            };
+            Item { title: r.title.clone(), zone: r.zone.clone(), state, color }
+        };
+        let hint = if rows.is_empty() { String::new() } else { format!("共 {} 個，點一下看要做什麼", rows.iter().filter(|r| r.id != super::TO_BOSSES).count()) };
+        draw_list("任務清單", &hint, &rows.iter().map(item).collect::<Vec<_>>())
+    }
+
+    pub(super) fn boss_list(place: &Place, killed: &std::collections::HashSet<u32>, quests: bool) -> Vec<Vec<u8>> {
+        let item = |title: &str, state: &str| Item { title: title.to_owned(), zone: String::new(), state: state.to_owned(), color: GREEN };
+        let mut rows: Vec<Item> = place.bosses.iter().map(|b| item(&b.1, if killed.contains(&b.0) { "打過了" } else { "" })).collect();
+        if quests {
+            rows.push(Item { color: SUB, ..item("回任務清單", "任務") });
+        }
+        draw_list(&place.name, &format!("{} 隻首領，點一下看怎麼打", place.bosses.len()), &rows)
+    }
+
+    fn draw_list(title: &str, hint: &str, rows: &[Item]) -> Vec<Vec<u8>> {
         let Some(mut c) = Canvas::new() else { return Vec::new() };
         let total = rows.len().div_ceil(ROWS).clamp(1, MAX_PAGES);
         let mut out = Vec::new();
         for n in 0..total {
             c.fill(0, 0, W as i32, JPEG_H as i32, BG);
             c.font(42);
-            c.text(LEFT, 20, "任務清單", TEXT);
-            let x = LEFT + c.width("任務清單") + 24;
+            let title = cut(&c, title, 520);
+            c.text(LEFT, 20, &title, TEXT);
+            let x = LEFT + c.width(&title) + 24;
             c.font(26);
-            let s = if rows.is_empty() { String::new() } else { format!("共 {} 個，點一下看要做什麼", rows.len()) };
-            c.text(x, 36, &s, SUB);
+            c.text(x, 36, hint, SUB);
             c.fill(LEFT, ROW_Y - 2, W as i32 - LEFT * 2, 2, LINE);
             if rows.is_empty() {
                 c.font(34);
@@ -1310,19 +1478,12 @@ pub(crate) mod render {
             for (i, r) in rows.iter().skip(n * ROWS).take(ROWS).enumerate() {
                 let y = ROW_Y + i as i32 * ROW_H;
                 // 右邊：進度靠右對齊，左邊一點是地區
-                let (state, col) = if r.ready {
-                    ("可以交了".to_owned(), GREEN)
-                } else if r.total > 0 {
-                    (format!("{} / {}", r.done, r.total), YELLOW)
-                } else {
-                    (String::new(), SUB)
-                };
                 c.font(26);
-                c.text(W as i32 - LEFT - c.width(&state), y + 18, &state, col);
+                c.text(W as i32 - LEFT - c.width(&r.state), y + 18, &r.state, r.color);
                 let zone = cut(&c, &r.zone, 200);
                 c.text(650, y + 18, &zone, SUB);
                 c.font(34);
-                let title = cut(&c, &r.title, 650 - LEFT - 24);
+                let title = cut(&c, &r.title, if r.zone.is_empty() { 820 } else { 650 } - LEFT - 24);
                 c.text(LEFT, y + 12, &title, TEXT);
                 c.fill(LEFT, y + ROW_H - 2, W as i32 - LEFT * 2, 2, LINE);
             }
@@ -1370,8 +1531,83 @@ pub(crate) mod render {
     }
 
     pub(super) fn pages(q: &Quest, guide: Option<&Guide>, ups: &[Up]) -> Vec<Vec<u8>> {
+        draw_pages(&content(q, guide, ups), &format!("任務 {}", q.id))
+    }
+
+    fn role_name(r: Role) -> &'static str {
+        match r {
+            Role::Tank => "坦克",
+            Role::Heal => "治療",
+            Role::Dps => "輸出",
+        }
+    }
+
+    /// 首領頁：一句話重點 → 自己的職責 → 大家都要注意的 → 技能 → 其他職責
+    fn boss_content(b: &Boss, inst: &Instance, role: Option<Role>, level: Option<u8>) -> Vec<Para> {
+        let mut v = vec![para(&b.name, 46, TEXT, 0), para(format!("{}　{}", inst.name, inst.kind), 26, SUB, 4)];
+        let mut part = |title: String, list: &[String], px| {
+            if !list.is_empty() {
+                v.push(head(&title));
+                v.extend(list.iter().map(|t| para(format!("・{t}"), px, TEXT, 6)));
+            }
+        };
+        if !b.tip.is_empty() {
+            part("先記住這個".to_owned(), std::slice::from_ref(&b.tip), 36);
+        }
+        let lists = [(Role::Tank, &b.tank), (Role::Heal, &b.heal), (Role::Dps, &b.dps)];
+        for (r, l) in lists.iter().filter(|l| role == Some(l.0)) {
+            part(format!("你是{}，要注意", role_name(*r)), l, 34);
+        }
+        part("大家都要注意".to_owned(), &b.all, 34);
+        // 不知道職責就三種都列在前面
+        for (r, l) in lists.iter().filter(|_| role.is_none()) {
+            part(role_name(*r).to_owned(), l, 32);
+        }
+        if !b.overview.is_empty() {
+            part("怎麼打".to_owned(), &b.overview.lines().map(str::to_owned).collect::<Vec<_>>(), 32);
+        }
+        let skills = boss_data::skills(b, role, level);
+        if !skills.is_empty() {
+            v.push(head("技能說明"));
+            for (name, tags, text) in skills {
+                let tags = if tags.is_empty() { String::new() } else { format!("（{}）", tags.join("、")) };
+                v.push(Para { head: true, ..para(format!("{name}{tags}"), 32, if tags.contains("致命") || tags.contains("可中斷") { YELLOW } else { TEXT }, 12) });
+                v.push(para(text, 28, SUB, 2));
+            }
+        }
+        for (r, l) in lists.iter().filter(|l| role.is_some_and(|r| r != l.0) && !l.1.is_empty()) {
+            v.push(head(&format!("{}要注意", role_name(*r))));
+            v.extend(l.iter().map(|t| para(format!("・{t}"), 28, SUB, 4)));
+        }
+        if v.len() == 2 {
+            v.push(para("這一隻還沒有攻略", 36, TEXT, 18));
+        }
+        if !b.from.is_empty() {
+            let auto = if b.auto { "（重點是照技能標籤自動列的）" } else { "" };
+            v.push(para(format!("資料：{}{auto}", b.from.join("、")), 24, SUB, 18));
+        }
+        v
+    }
+
+    #[cfg(test)]
+    pub(super) fn boss_text(b: &Boss, inst: &Instance, role: Option<Role>) -> Vec<String> {
+        boss_content(b, inst, role, None).into_iter().map(|p| p.text).collect()
+    }
+
+    #[cfg(test)]
+    pub(super) fn boss_too_long(b: &Boss, inst: &Instance) -> bool {
+        layout(&mut Canvas::new().unwrap(), &boss_content(b, inst, Some(Role::Dps), None)).last().is_some_and(|l| l.page >= MAX_PAGES)
+    }
+
+    pub(super) fn boss(b: &Boss, inst: &Instance, role: Option<Role>, level: Option<u8>) -> Vec<Vec<u8>> {
+        draw_pages(&boss_content(b, inst, role, level), &b.name)
+    }
+
+    /// `foot`：每一頁左下角的字
+    fn draw_pages(all: &[Para], foot: &str) -> Vec<Vec<u8>> {
         let Some(mut c) = Canvas::new() else { return Vec::new() };
-        let lines = layout(&mut c, &content(q, guide, ups));
+        let lines = layout(&mut c, all);
+        let more = lines.last().is_some_and(|l| l.page >= MAX_PAGES);
         let total = lines.last().map_or(1, |l| l.page + 1).min(MAX_PAGES);
         let mut out = Vec::new();
         for n in 0..total {
@@ -1384,8 +1620,9 @@ pub(crate) mod render {
             c.fill(LEFT, H - 46, 440, 2, LINE);
             c.font(24);
             // 右半邊是 S31 自己的按鈕（任務清單、切換模式），不要放字
-            let s = if total > 1 { format!("　第 {} / {total} 頁", n + 1) } else { String::new() };
-            c.text(LEFT, H - 40, &format!("任務 {}{s}", q.id), SUB);
+            let s = if more && n + 1 == total { "　太長，後面沒有列出".to_owned() } else if total > 1 { format!("　第 {} / {total} 頁", n + 1) } else { String::new() };
+            let foot = cut(&c, foot, 440 - c.width(&s));
+            c.text(LEFT, H - 40, &format!("{foot}{s}"), SUB);
             out.extend(c.jpeg());
         }
         out
@@ -1469,6 +1706,7 @@ mod tests {
         let w = |s: &str| s.chars().map(|c| if c.is_ascii() { 1 } else { 2 }).sum();
         assert_eq!(render::wrap("找到水晶，回去", 8, w), ["找到水", "晶，回去"]);
         assert_eq!(render::wrap("問 Magni 吧", 6, w), ["問", "Magni", "吧"]);
+        assert_eq!(render::wrap("避開「火」", 6, w), ["避開", "「火」"]);
         assert_eq!(render::wrap("一\n\n二", 6, w), ["一", "二"]);
     }
 
@@ -1539,7 +1777,7 @@ mod tests {
     #[test]
     fn phone_gets_the_list_and_why_it_cannot_show() {
         let v = |set: &Settings, on| serde_json::from_str::<serde_json::Value>(&phone_list(set, &rows(2), on)).unwrap();
-        let ok = Settings { host: "192.0.2.31".into(), code: "123456".into(), pos: Some((0, 0, 30)), quests: true };
+        let ok = Settings { host: "192.0.2.31".into(), code: "123456".into(), pos: Some((0, 0, 30)), quests: true, boss: false };
         let j = v(&ok, On::Quest(101));
         assert_eq!((j["cmd"].as_str(), j["why"].as_str(), j["now"].as_u64()), (Some("quests"), Some(""), Some(101)));
         assert_eq!(j["l"][1], serde_json::json!([101, rows(2)[1].title, rows(2)[1].zone, true, 1, 1]));
@@ -1659,7 +1897,7 @@ mod tests {
         while t.elapsed() < Duration::from_secs(secs) {
             // 前幾秒當作還沒設定好
             if t.elapsed() > Duration::from_secs(12) {
-                guide.set(Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 0)), quests: true });
+                guide.set(Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 0)), quests: true, boss: false });
             }
             thread::sleep(Duration::from_millis(50));
             if guide.status() != last {
@@ -1677,12 +1915,109 @@ mod tests {
         FAKE_STRIP.lock().unwrap().extend(text.as_bytes().chunks(33).enumerate().map(|(i, p)| [&[txn, i as u8 + 1, n], p].concat()));
     }
 
+    /// 這台電腦上的假 S31，跑一整趟死亡礦坑：進去 → 開打 → 滅團 → 打贏 → 收掉 → 點清單 → 離開
+    #[test]
+    #[ignore = "需要本機的副本資料；會用 127.0.0.9 的 80 與 8888 埠"]
+    fn a_whole_dungeon_run() {
+        const IP: &str = "127.0.0.9";
+        let posts: Arc<Mutex<Vec<(String, usize)>>> = Arc::default();
+        let tap: Arc<Mutex<(i64, i64, i64)>> = Arc::default();
+        let (http, udp) = (std::net::TcpListener::bind((IP, 80)).unwrap(), UdpSocket::bind((IP, 8888)).unwrap());
+        let p = Arc::clone(&posts);
+        thread::spawn(move || {
+            for mut s in http.incoming().flatten() {
+                let (mut got, mut buf) = (Vec::new(), [0u8; 65536]);
+                let (path, body) = loop {
+                    let n = s.read(&mut buf).unwrap();
+                    got.extend(&buf[..n]);
+                    let Some(at) = got.windows(4).position(|w| w == b"\r\n\r\n") else { continue };
+                    let head = String::from_utf8_lossy(&got[..at]).into_owned();
+                    let len: usize = head.split("Content-Length: ").nth(1).unwrap().lines().next().unwrap().parse().unwrap();
+                    if got.len() >= at + 4 + len {
+                        break (head.split(' ').nth(1).unwrap().to_owned(), len);
+                    }
+                };
+                p.lock().unwrap().push((path, body));
+                let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+            }
+        });
+        let t = Arc::clone(&tap);
+        thread::spawn(move || {
+            let mut buf = [0u8; 256];
+            while let Ok((_, from)) = udp.recv_from(&mut buf) {
+                let (n, page, y) = *t.lock().unwrap();
+                let _ = udp.send_to(serde_json::json!({ "action": "guide", "n": n, "page": page, "y": y, "age": 10 }).to_string().as_bytes(), from);
+            }
+        });
+        let set = Settings { host: IP.into(), code: "123456".into(), pos: Some((0, 0, 0)), quests: true, boss: true };
+        let list = "0\u{1f}5\u{1f}101\u{1f}測試任務\u{1f}暴風城\u{1f}0\u{1f}0\u{1f}1".to_owned();
+        let shared = Arc::new(Mutex::new(Shared { set, list: Some(list), ..Default::default() }));
+        let (tx, rx) = mpsc::channel();
+        let s = Arc::clone(&shared);
+        thread::spawn(move || watch(&s, &rx, &Reminders::default()));
+        // 每一步：做一件事，等 S31 收到，看網址、有沒有內容，和主控台說了什麼
+        let step = |what: &str, path: &str, some: bool, said: &str, wait: u64| {
+            let t = Instant::now();
+            while posts.lock().unwrap().is_empty() && t.elapsed() < Duration::from_secs(wait) {
+                thread::sleep(Duration::from_millis(20));
+            }
+            thread::sleep(Duration::from_millis(300));
+            let got = std::mem::take(&mut *posts.lock().unwrap());
+            assert_eq!(got.len(), 1, "{what} {got:?}");
+            assert_eq!((got[0].0.as_str(), got[0].1 > 0), (path, some), "{what}");
+            let status = shared.lock().unwrap().status.clone();
+            assert!(said.is_empty() || matches!(&status, Some(Ok(m)) if m.contains(said)), "{what} {status:?}");
+            println!("{what}：{} 位元組，{:.1} 秒", got[0].1, t.elapsed().as_secs_f32());
+        };
+        let quiet = |what: &str| {
+            thread::sleep(Duration::from_millis(1200));
+            assert!(posts.lock().unwrap().is_empty(), "{what}");
+        };
+        let ev = |n: u8, s: &str| play(n, &format!("0\u{1f}7\u{1f}{}", s.replace(',', "\u{1f}")));
+        let touch = |n, page, y| *tap.lock().unwrap() = (n, page, y);
+        let (all, show) = ("/guide/live?list=1&show=1", "/guide/live?list=0&show=1");
+        quiet("還沒進副本");
+        ev(1, "in,36,1,,DAMAGER");
+        step("進副本", all, true, "死亡礦坑", 20);
+        ev(2, "here,36,1,,DAMAGER");
+        quiet("定時重送");
+        ev(3, "pull,36,1,2976,DAMAGER");
+        step("開打", show, true, "格魯巴托克", 20);
+        ev(4, "wipe,36,1,2976,DAMAGER");
+        quiet("滅團留在同一頁");
+        ev(5, "win,36,1,2976,DAMAGER");
+        step("打贏", "/guide/live?list=1", true, "", 20);
+        step("自己收掉", "/guide/live?list=0", false, "", 25);
+        touch(1, -1, 0);
+        step("按任務攻略", all, true, "死亡礦坑", 20);
+        touch(2, 0, 92 + 70 + 10);
+        step("點第二隻", show, true, "赫利克斯", 20);
+        touch(3, -1, 0);
+        step("回首領清單", all, true, "死亡礦坑", 20);
+        touch(4, 2, 92 + 70 + 10); // 13 隻加「回任務清單」：第 3 頁第 2 列
+        step("回任務清單", all, true, "任務清單", 20);
+        touch(5, 0, 100);
+        step("從任務清單回來", all, true, "死亡礦坑", 20);
+        tx.send(Ask::Bosses(187)).unwrap();
+        step("看別的副本", all, true, "巨龍之魂", 20);
+        touch(6, 0, 100);
+        step("看別的首領", show, true, "魔寇", 20);
+        ev(6, "win,36,1,2977,DAMAGER");
+        quiet("正在看別的，不換掉");
+        ev(7, "out,,,,DAMAGER");
+        step("離開", "/guide/live?list=0", false, "", 20);
+        shared.lock().unwrap().set.boss = false;
+        thread::sleep(Duration::from_millis(300));
+        ev(8, "in,36,1,,DAMAGER");
+        quiet("關掉就不顯示");
+    }
+
     /// 點任務 → 交掉 → S31 顯示接下來 → 在 S31 上點：S31_IP、S31_CODE、QUEST_SECS；用本機真的攻略資料
     #[test]
     #[ignore = "需要 S31 與本機的攻略資料"]
     fn quest_after_live() {
         let env = |k: &str| std::env::var(k).unwrap();
-        let shared = Arc::new(Mutex::new(Shared { set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 30)), quests: true }, ..Default::default() }));
+        let shared = Arc::new(Mutex::new(Shared { set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 30)), quests: true, boss: false }, ..Default::default() }));
         let (_tx, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
         thread::spawn(move || watch(&s, &rx, &Reminders::default()));
@@ -1713,7 +2048,7 @@ mod tests {
         let list = "0\u{1f}5\u{1f}".to_owned()
             + &rows(14).iter().map(|r| [r.id.to_string(), r.title.clone(), r.zone.clone(), (r.ready as u8).to_string(), r.done.to_string(), r.total.to_string()].join("\u{1f}")).collect::<Vec<_>>().join("\u{1f}");
         let shared = Arc::new(Mutex::new(Shared {
-            set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((pos[0], pos[1], 30)), quests: true },
+            set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((pos[0], pos[1], 30)), quests: true, boss: false },
             history: vec![sample(4).replacen("78713", "102", 1)],
             list: Some(list),
             ..Default::default()
@@ -1758,6 +2093,71 @@ mod tests {
         let long = render::pages(&Quest::parse(&sample(1)).unwrap(), Some(&g), &[]);
         assert_eq!(long.len(), MAX_PAGES);
         assert!(long.iter().map(|j| j.len() + 4).sum::<usize>() < 1024 * 1024);
+    }
+
+    fn boss_sample(n: usize) -> boss_data::Boss {
+        let say = |t: &str| vec![format!("{t}：看到地上的紅圈就走開，不要站在首領前面。"); 2];
+        let skill = |i: usize| (format!("技能{i}"), vec!["致命".to_owned()], "對附近的玩家造成傷害，看到就離開。".repeat(3));
+        boss_data::Boss { id: 10, name: "甲王".into(), tip: "先殺小怪再打王".into(), overview: "兩個階段。\n第二階段要散開。".into(), tank: say("坦"), heal: say("補"), dps: say("打"), all: say("全"), skills: (0..n).map(skill).collect(), auto: true, from: vec!["測試".into()] }
+    }
+
+    #[test]
+    fn boss_pages_fit_and_put_my_role_first() {
+        let index = boss_data::tests::sample();
+        let inst = index.get(1).unwrap();
+        assert!((1..=4).contains(&render::boss(&boss_sample(2), inst, None, None).len()));
+        assert_eq!(render::boss(&boss_sample(60), inst, None, None).len(), MAX_PAGES);
+        assert_eq!(render::boss(&boss_data::Boss::default(), inst, None, None).len(), 1);
+        let heads = |role| render::boss_text(&boss_sample(1), inst, role).into_iter().filter(|t| t.contains("要注意") || t.contains("怎麼打")).collect::<Vec<_>>();
+        assert_eq!(heads(Some(boss_data::Role::Heal)), ["你是治療，要注意", "大家都要注意", "怎麼打", "坦克要注意", "輸出要注意"]);
+        assert_eq!(heads(None), ["大家都要注意", "怎麼打"]);
+    }
+
+    #[test]
+    fn boss_and_quest_lists_link_to_each_other() {
+        let place = boss_data::tests::sample().place(1).unwrap();
+        let mut run = Run::default();
+        run.killed.insert(10);
+        let (p, ids) = boss_list(&place, &run, true);
+        assert_eq!((p.len(), ids), (1, vec![10, 11, 12, 13, TO_QUESTS]));
+        assert_eq!(boss_list(&place, &run, false).1, [10, 11, 12, 13]);
+        assert_eq!(quest_list(&rows(2), Some(&place)).1, [TO_BOSSES, 100, 101]);
+        assert_eq!(quest_list(&rows(2), None).1, [100, 101]);
+        let many = Place { name: "很長很長很長很長很長很長很長的副本名稱".into(), bosses: (0..40).map(|i| (i, "首領".to_owned())).collect() };
+        assert_eq!(boss_list(&many, &run, true).0.len(), MAX_PAGES);
+    }
+
+    /// 用電腦上真的資料每一隻都排一次；BOSS_OUT 設了就把 BOSS_IDS 那幾隻存成圖
+    #[test]
+    #[ignore = "需要本機的副本資料"]
+    fn every_real_boss_fits() {
+        let index = boss_data::index();
+        let pick: Vec<u32> = std::env::var("BOSS_IDS").unwrap_or_default().split(',').filter_map(|v| v.parse().ok()).collect();
+        let (mut n, mut most, mut long, mut count) = (0, 0, Vec::new(), [0; MAX_PAGES + 1]);
+        for id in index.tiers.iter().flat_map(|t| &t.1).collect::<std::collections::BTreeSet<_>>() {
+            let place = index.place(*id).unwrap();
+            assert!(place.bosses.len() < 36, "{}", place.name);
+            for (b, name) in &place.bosses {
+                let (boss, inst) = boss_data::load(*b).unwrap_or_else(|| panic!("{name} 讀不到"));
+                let p = render::boss(&boss, inst, Some(boss_data::Role::Dps), None);
+                let size: usize = p.iter().map(|j| j.len() + 4).sum();
+                assert!(!p.is_empty() && size < 1024 * 1024 && p.iter().all(|j| j.len() < 250_000), "{name} {size}");
+                (n, most) = (n + 1, most.max(size));
+                count[p.len()] += 1;
+                if render::boss_too_long(&boss, inst) {
+                    long.push(name.clone());
+                }
+                if let (Ok(d), true) = (std::env::var("BOSS_OUT"), pick.contains(b)) {
+                    for (i, j) in p.iter().enumerate() {
+                        std::fs::write(format!("{d}/boss_{b}_{}.jpg", i + 1), j).unwrap();
+                    }
+                    let mut run = Run::default();
+                    run.killed.insert(*b);
+                    std::fs::write(format!("{d}/list_{id}.jpg"), &boss_list(&place, &run, true).0[0]).unwrap();
+                }
+            }
+        }
+        println!("{n} 隻，最大 {most} 位元組，各有幾頁 {count:?}，太長的 {}：{long:?}", long.len());
     }
 
     /// S31_IP=... S31_CODE=... cargo test quest_live -- --ignored

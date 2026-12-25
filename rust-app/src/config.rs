@@ -1553,6 +1553,12 @@ pub struct RustUiPrefs {
     pub s31_remind: bool,
     /// 打完一場時，S31 的戰鬥畫面換成戰後報告
     pub s31_report: bool,
+    /// 魔獸開著、沒在戰鬥時，S31 顯示總覽
+    pub s31_home: bool,
+    /// 進副本時 S31 自己顯示首領攻略
+    pub s31_boss: bool,
+    /// S31 控制台「快捷」頁上的項目，照順序
+    pub s31_quick: Vec<String>,
     /// S31 主頁上的 6 位數配對碼
     pub s31_code: String,
     /// 滑鼠從螢幕哪一邊移到 S31：off／left／right／top／bottom
@@ -1599,6 +1605,9 @@ impl Default for RustUiPrefs {
             quest_guide: true,
             s31_remind: true,
             s31_report: true,
+            s31_home: true,
+            s31_boss: true,
+            s31_quick: crate::s31_panel::quick::default_ids(),
             s31_code: String::new(),
             s31_mouse: "right".to_owned(),
         }
@@ -1665,6 +1674,9 @@ impl RustUiPrefs {
             quest_guide: self.quest_guide,
             s31_remind: self.s31_remind,
             s31_report: self.s31_report,
+            s31_home: self.s31_home,
+            s31_boss: self.s31_boss,
+            s31_quick: crate::s31_panel::quick::clean(&self.s31_quick),
             s31_mouse: crate::mouse_bridge::Edge::from_id(&self.s31_mouse).id().to_owned(),
             s31_code: self.s31_code.chars().filter(char::is_ascii_digit).take(6).collect(),
         }
@@ -1783,6 +1795,9 @@ mod tests {
             quest_guide: false,
             s31_remind: false,
             s31_report: false,
+            s31_home: false,
+            s31_boss: false,
+            s31_quick: vec!["fish".to_owned(), "nope".to_owned(), "aoe".to_owned()],
             s31_code: "123456".to_owned(),
             s31_mouse: "top".to_owned(),
         };
@@ -1822,6 +1837,9 @@ mod tests {
         assert!(!loaded.quest_guide);
         assert!(!loaded.s31_remind);
         assert!(!loaded.s31_report);
+        assert!(!loaded.s31_home);
+        assert!(!loaded.s31_boss);
+        assert_eq!(loaded.s31_quick, ["fish", "aoe"]);
         assert_eq!(loaded.s31_code, "123456");
         assert_eq!(loaded.s31_mouse, "top");
         assert_eq!(loaded.cyd_phones.len(), 1);

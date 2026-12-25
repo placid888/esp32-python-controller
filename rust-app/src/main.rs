@@ -19,6 +19,7 @@ mod class_logic;
 mod class_logic_ui;
 mod game_bindings;
 mod board;
+mod boss_data;
 mod side_screen;
 #[cfg(windows)]
 mod side_usb;
@@ -497,6 +498,10 @@ struct ControllerApp {
     quest_guide_on: bool,
     s31_remind: bool,
     s31_report: bool,
+    s31_home: bool,
+    s31_boss: bool,
+    /// S31 快捷頁上的項目
+    s31_quick: Vec<String>,
     s31_code: String,
     quest_guide: quest_guide::QuestGuide,
     quest_find: ui::settings::QuestFind,
@@ -798,6 +803,9 @@ impl ControllerApp {
             quest_guide_on: ui_prefs.quest_guide,
             s31_remind: ui_prefs.s31_remind,
             s31_report: ui_prefs.s31_report,
+            s31_home: ui_prefs.s31_home,
+            s31_boss: ui_prefs.s31_boss,
+            s31_quick: s31_panel::quick::clean(&ui_prefs.s31_quick),
             s31_code: ui_prefs.s31_code.clone(),
             quest_guide,
             quest_find: Default::default(),
@@ -2234,6 +2242,9 @@ impl ControllerApp {
             quest_guide: self.quest_guide_on,
             s31_remind: self.s31_remind,
             s31_report: self.s31_report,
+            s31_home: self.s31_home,
+            s31_boss: self.s31_boss,
+            s31_quick: self.s31_quick.clone(),
             s31_code: self.s31_code.clone(),
             s31_mouse: self.mouse_edge.id().to_owned(),
         };

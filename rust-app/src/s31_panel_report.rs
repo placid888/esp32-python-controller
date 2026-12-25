@@ -81,6 +81,8 @@ pub(super) struct Fight {
     pub idle: (u32, f64),
     pub hurt: Option<Hurt>,
     pub died: bool,
+    /// 遊戲裡亮了、設定檔卻沒開的技能格：（節點, 名稱）
+    pub lit: Vec<(String, String)>,
 }
 
 /// 打過的每一場，新的在前
@@ -119,6 +121,15 @@ impl FightLog {
         match f.presses.iter_mut().find(|p| p.0 == name) {
             Some(p) => p.1 += 1,
             None => f.presses.push((name, 1)),
+        }
+    }
+
+    pub fn lit(&mut self, slots: Vec<(String, String)>) {
+        let Some(f) = &mut self.now else { return };
+        for s in slots {
+            if !f.lit.contains(&s) {
+                f.lit.push(s);
+            }
         }
     }
 
@@ -171,6 +182,10 @@ fn tips(f: &Fight, usual: Option<f64>, save: bool) -> Vec<String> {
     let mut out = Vec::new();
     if f.died {
         out.push(if save { "這一場倒下了：少拉一點怪，血太低先跑開".to_owned() } else { "這一場倒下了：「防護」頁的「低血保命」沒有開".to_owned() });
+    }
+    if !f.lit.is_empty() {
+        let n: Vec<_> = f.lit.iter().map(|l| l.1.as_str()).collect();
+        out.push(format!("「{}」亮了卻沒按，因為設定檔沒開", n.join("」「")));
     }
     let hurt = f.hurt.as_ref();
     if hurt.is_some_and(|h| h.skill == 0 && h.secs >= 8.0) {
@@ -266,7 +281,7 @@ impl ControllerApp {
     /// 截圖用的兩場，看得到報告頁的排版
     pub(super) fn snapshot_fight(&mut self) {
         let hurt = Hurt { total: 35_210, secs: 35.0, skill: 19_000, spells: vec![("普通攻擊".into(), 16_210), ("邪惡攻擊".into(), 13_100), ("剔骨".into(), 5_900)] };
-        let f = Fight { time: Duration::from_secs(35), presses: vec![("邪惡攻擊".into(), 14), ("剔骨".into(), 3)], idle: (2, 6.2), hurt: Some(hurt), died: true };
+        let f = Fight { time: Duration::from_secs(35), presses: vec![("邪惡攻擊".into(), 14), ("剔骨".into(), 3)], idle: (2, 6.2), hurt: Some(hurt), died: true, lit: vec![] };
         self.fight.log.list = [f.clone(), Fight { hurt: None, ..f }].into();
         self.fight.log.count = 2;
     }
@@ -283,7 +298,13 @@ impl ControllerApp {
             return (ReportTop { head: "還沒有打過".to_owned(), tips, ..Default::default() }, cells);
         }
         let i = self.s31_panel.report_at % n;
-        if n > 1 {
+        // 還沒修的才給按鈕；修好了就換回翻頁
+        let off: Vec<&(String, String)> = log.list[i].lit.iter().filter(|l| self.fight.is_off(&l.0)).collect();
+        if i == 0 && !off.is_empty() {
+            cells.push(cell(1, 3, format!("打開{}", off.iter().map(|l| format!("「{}」", l.1)).collect::<String>()), "會存進設定檔，馬上生效", Look::Ask, Act::OpenLit));
+        } else if i == 0 && log.list[i].died && !save && self.active_profile_summary().is_some_and(|s| !s.reflex_guard.lowhp_key.is_empty()) {
+            cells.push(cell(1, 3, "打開低血保命", "血太低時自動按保命技能", Look::Ask, Act::Guard("lowhp", true)));
+        } else if n > 1 {
             cells.push(cell(1, 3, if i + 1 < n { "再前一場" } else { "回到最新" }, format!("第 {} 場，這次共 {} 場", log.count as usize - i, log.count), Look::Plain, Act::Next("report")));
         }
         (top(&log.list[i], i, log.usual(i), save), cells)
@@ -362,6 +383,18 @@ mod tests {
         let dead = Fight { died: true, ..f(60, 10.0) };
         assert!(tips(&dead, None, false)[0].contains("低血保命"));
         assert_eq!((big(352), big(1_234_567)), ("352".into(), "123.5 萬".into()));
+    }
+
+    #[test]
+    fn says_which_skill_was_left_out() {
+        let t = Instant::now();
+        let mut g = FightLog::default();
+        g.begin(t);
+        g.key("剔骨".into(), t);
+        g.lit(vec![("Skill_6".into(), "邪惡攻擊".into())]);
+        g.lit(vec![("Skill_6".into(), "邪惡攻擊".into())]);
+        g.close(Some(t + Duration::from_secs(9)));
+        assert_eq!(tips(&g.list[0], None, true), ["「邪惡攻擊」亮了卻沒按，因為設定檔沒開"]);
     }
 
     #[test]
