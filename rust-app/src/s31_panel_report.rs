@@ -83,6 +83,10 @@ pub(super) struct Fight {
     pub died: bool,
     /// 遊戲裡亮了、設定檔卻沒開的技能格：（節點, 名稱）
     pub lit: Vec<(String, String)>,
+    /// 沒放出來：（原因代碼, 次數）
+    pub bad: Vec<(u8, u32)>,
+    /// 按了很多次、一次都沒放出來的技能
+    pub mute: Vec<String>,
 }
 
 /// 打過的每一場，新的在前
@@ -130,6 +134,20 @@ impl FightLog {
             if !f.lit.contains(&s) {
                 f.lit.push(s);
             }
+        }
+    }
+
+    pub fn bad(&mut self, reason: u8, n: u32) {
+        let Some(f) = &mut self.now else { return };
+        match f.bad.iter_mut().find(|b| b.0 == reason) {
+            Some(b) => b.1 += n,
+            None => f.bad.push((reason, n)),
+        }
+    }
+
+    pub fn mute(&mut self, names: Vec<String>) {
+        if let Some(f) = &mut self.now {
+            f.mute = names;
         }
     }
 
@@ -186,6 +204,14 @@ fn tips(f: &Fight, usual: Option<f64>, save: bool) -> Vec<String> {
     if !f.lit.is_empty() {
         let n: Vec<_> = f.lit.iter().map(|l| l.1.as_str()).collect();
         out.push(format!("「{}」亮了卻沒按，因為設定檔沒開", n.join("」「")));
+    }
+    if let Some(n) = f.mute.first() {
+        out.push(format!("「{n}」按了很多次都沒放出來，鍵位可能和遊戲裡不一樣"));
+    }
+    // 能量不夠很平常；次數少的不提
+    let all: u32 = f.bad.iter().filter(|b| b.0 != 6).map(|b| b.1).sum();
+    if let Some((r, _)) = f.bad.iter().filter(|b| !matches!(b.0, 0 | 6)).max_by_key(|b| b.1).filter(|_| all >= 5) {
+        out.push(format!("有 {all} 次沒放出來，多半是{}", crate::cast_report::reason_text(*r).0));
     }
     let hurt = f.hurt.as_ref();
     if hurt.is_some_and(|h| h.skill == 0 && h.secs >= 8.0) {
@@ -281,7 +307,7 @@ impl ControllerApp {
     /// 截圖用的兩場，看得到報告頁的排版
     pub(super) fn snapshot_fight(&mut self) {
         let hurt = Hurt { total: 35_210, secs: 35.0, skill: 19_000, spells: vec![("普通攻擊".into(), 16_210), ("邪惡攻擊".into(), 13_100), ("剔骨".into(), 5_900)] };
-        let f = Fight { time: Duration::from_secs(35), presses: vec![("邪惡攻擊".into(), 14), ("剔骨".into(), 3)], idle: (2, 6.2), hurt: Some(hurt), died: true, lit: vec![] };
+        let f = Fight { time: Duration::from_secs(35), presses: vec![("邪惡攻擊".into(), 14), ("剔骨".into(), 3)], idle: (2, 6.2), hurt: Some(hurt), died: true, bad: vec![(1, 9), (2, 3)], ..Default::default() };
         self.fight.log.list = [f.clone(), Fight { hurt: None, ..f }].into();
         self.fight.log.count = 2;
     }
@@ -385,6 +411,14 @@ mod tests {
         let dead = Fight { died: true, ..f(60, 10.0) };
         assert!(tips(&dead, None, false)[0].contains("低血保命"));
         assert_eq!((big(352), big(1_234_567)), ("352".into(), "123.5 萬".into()));
+    }
+
+    #[test]
+    fn says_why_skills_did_not_go_off() {
+        let f = |bad: &[(u8, u32)], mute: &[&str]| Fight { presses: vec![("甲".into(), 30)], bad: bad.to_vec(), mute: mute.iter().map(|m| (*m).to_owned()).collect(), ..Default::default() };
+        assert_eq!(tips(&f(&[(6, 40), (1, 9), (2, 3)], &[]), None, true), ["有 12 次沒放出來，多半是離太遠"]);
+        assert_eq!(tips(&f(&[(6, 40), (1, 3)], &[]), None, true), ["打得很順，沒有要改的地方"]);
+        assert!(tips(&f(&[], &["剔骨"]), None, true)[0].contains("鍵位"));
     }
 
     #[test]

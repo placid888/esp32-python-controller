@@ -172,7 +172,7 @@ pub fn toggle_mode(host: &str) -> Result<bool, String> {
 }
 
 /// 切模式並等板子確認；UDP 可能掉，最多送三次
-fn send_mode(host: &str, port: u16, game: bool) -> Result<(), String> {
+pub(crate) fn send_mode(host: &str, port: u16, game: bool) -> Result<(), String> {
     let name = if game { "game" } else { "screen" };
     let sock = UdpSocket::bind("0.0.0.0:0").map_err(|e| e.to_string())?;
     sock.connect((host, port)).map_err(|e| e.to_string())?;

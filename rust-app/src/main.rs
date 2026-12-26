@@ -43,6 +43,7 @@ mod combat_tactics;
 mod damage_strip;
 mod config;
 mod cyd_panel;
+mod cast_report;
 mod decision;
 mod eab_sync;
 mod firmware_replies;

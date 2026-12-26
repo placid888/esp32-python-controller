@@ -381,7 +381,7 @@ pub fn wow_running() -> bool {
 }
 
 #[cfg(windows)]
-mod platform {
+pub(crate) mod platform {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{HWND, POINT};
     use windows::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
@@ -496,7 +496,7 @@ mod platform {
 }
 
 #[cfg(not(windows))]
-mod platform {
+pub(crate) mod platform {
     pub fn cursor() -> Option<(i32, i32)> {
         None
     }

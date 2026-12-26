@@ -105,6 +105,7 @@ impl ControllerApp {
                 if self.panel_fishing() {
                     self.panel_stop_fishing();
                 }
+                self.s31_panel.go.cancel();
                 self.stop_all();
                 "已全部停止並中斷連線".to_owned()
             }
@@ -150,8 +151,17 @@ impl ControllerApp {
                     if self.panel_fishing() {
                         return Some("正在釣魚，請先停止釣魚".to_owned());
                     }
+                    let mock = self.transport.is_open() && self.transport.output_mode() == OutputMode::DryRun;
+                    if !mock {
+                        if let Some(said) = self.go_first(a) {
+                            return said;
+                        }
+                    }
                     if !self.panel_confirm(a) {
                         return None;
+                    }
+                    if !mock {
+                        self.wow_to_front(false);
                     }
                 }
                 self.toggle_combat_loop();
@@ -165,7 +175,16 @@ impl ControllerApp {
                 self.apply_scene_mode(id);
                 self.reload_running_combat().unwrap_or_default()
             }
+            Act::Wow => {
+                self.wow_to_front(true);
+                return None;
+            }
+            Act::GameMode => {
+                self.send_game_mode();
+                return None;
+            }
             Act::Connect => {
+                self.s31_panel.go.cancel();
                 if self.transport.is_open() {
                     self.stop_all();
                     "已中斷連線，自動操作全部停止".to_owned()
@@ -193,6 +212,12 @@ impl ControllerApp {
             Act::Fish => {
                 if self.panel_fishing() {
                     return Some(self.panel_stop_fishing());
+                }
+                if self.vision.is_combat_running() {
+                    return Some("戰鬥循環執行中，請先停止".to_owned());
+                }
+                if let Some(said) = self.go_first(a) {
+                    return said;
                 }
                 if !self.panel_confirm(a) {
                     return None;

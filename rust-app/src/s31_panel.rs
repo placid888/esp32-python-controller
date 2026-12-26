@@ -142,6 +142,10 @@ pub enum Act {
     DungeonShow(u16),
     /// 進副本要不要自己顯示首領攻略
     BossAuto,
+    /// 把魔獸叫到最前面
+    Wow,
+    /// S31 切到遊戲模式
+    GameMode,
     /// 木樁測試：start、stop、more、apply、close
     Dummy(&'static str),
 }
@@ -453,6 +457,7 @@ pub struct S31Panel {
     /// 副本攻略：選資料片看到第幾頁、選了哪個、它的副本看到第幾頁
     dungeon: (usize, usize, usize),
     dummy: dummy::DummyTest,
+    go: go::Go,
 }
 
 impl S31Panel {
@@ -464,7 +469,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), dummy: Default::default() }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), dummy: Default::default(), go: Default::default() }
     }
 
     fn asked(&self, a: Act) -> bool {
@@ -698,6 +703,7 @@ impl ControllerApp {
             self.panel_do(a);
             did = true;
         }
+        did |= self.tick_go();
         if let Some(m) = self.panel_settle(false) {
             self.push_log(format!("[S31 控制台] {m}"));
             self.s31_panel.msg = Some((m, Instant::now()));
@@ -752,6 +758,7 @@ impl ControllerApp {
         let fight = self.vision.is_combat_running();
         let fishing = self.panel_fishing();
         let board = self.s31_probe.state();
+        let ready = self.ready();
 
         let (top, why, p5) = self.fight_page();
         let need = self.cl_need();
@@ -764,7 +771,7 @@ impl ControllerApp {
         }
         let (line, warn) = match said {
             Some(m) => {
-                let bad = ["失敗", "錯誤", "無法", "請先", "沒有存檔", "找不到", "不能", "沒辦法"].iter().any(|w| m.contains(w));
+                let bad = ["失敗", "錯誤", "無法", "請先", "沒有存檔", "找不到", "不能", "沒辦法", "沒有放"].iter().any(|w| m.contains(w));
                 (m, bad)
             }
             None if fight => why,
@@ -772,7 +779,7 @@ impl ControllerApp {
             None => {
                 let who = if self.selected_profile.is_empty() { "沒有角色設定檔" } else { &self.selected_profile };
                 let conn = match self.conn_state {
-                    _ if dry => "模擬模式，不會真的送按鍵",
+                    _ if dry && open => "模擬模式，不會真的送按鍵",
                     ConnState::Idle => "按鍵沒有連線",
                     ConnState::Waiting => "正在等板子回覆",
                     ConnState::Connected if self.board_s31 && board.alive() && !board.game => "已連線；S31 要在遊戲模式才會送按鍵",
@@ -783,7 +790,7 @@ impl ControllerApp {
         };
 
         let link = |col, row| match (open, self.conn_state) {
-            (false, _) => cell(col, row, "連線", if dry { "按一下改成實際送鍵" } else { "按一下連線" }, Look::Plain, Act::Connect),
+            (false, _) => cell(col, row, "連線", "按一下連線", Look::Plain, Act::Connect),
             (true, ConnState::Connected) => cell(col, row, "已連線", "按一下中斷並全部停止", Look::On, Act::Connect),
             (true, _) => cell(col, row, "等待回覆", "按一下中斷", Look::Plain, Act::Connect),
         };
@@ -794,12 +801,12 @@ impl ControllerApp {
             cell(0, 0, "停止戰鬥循環", "執行中，按一下就停", Look::On, Act::Combat)
         } else if fishing {
             cell(0, 0, "開始戰鬥循環", "正在釣魚，要先停止釣魚", Look::Off, Act::Combat)
-        } else if !open && !dry {
-            cell(0, 0, "開始戰鬥循環", "要先按「連線」", Look::Off, Act::Combat)
-        } else if self.s31_panel.asked(Act::Combat) {
-            cell(0, 0, "再按一次開始", if dry { "模擬，不會真的送按鍵" } else { "會開始自動送戰鬥按鍵" }, Look::Ask, Act::Combat)
+        } else if open && dry {
+            // 連線了又特地選模擬：照模擬跑
+            let ask = self.s31_panel.asked(Act::Combat);
+            cell(0, 0, if ask { "再按一次開始" } else { "開始戰鬥循環" }, "模擬，不會真的送按鍵", if ask { Look::Ask } else { Look::Plain }, Act::Combat)
         } else {
-            cell(0, 0, "開始戰鬥循環", if dry { "模擬，不會真的送按鍵" } else { "要按兩次才會開始" }, Look::Plain, Act::Combat)
+            go::start_cell((0, 0), "開始戰鬥循環", "會開始自動送戰鬥按鍵", ready, self.s31_panel.go.waiting(Act::Combat), self.s31_panel.asked(Act::Combat), Act::Combat)
         };
         let scene = |col, id: &'static str, label| {
             let on = self.active_scene_id == id;
@@ -838,12 +845,8 @@ impl ControllerApp {
             cell(0, 0, "停止釣魚", "釣魚中，按一下就停", Look::On, Act::Fish)
         } else if fight {
             cell(0, 0, "開始釣魚", "戰鬥循環執行中，要先停止", Look::Off, Act::Fish)
-        } else if dry || !open {
-            cell(0, 0, "開始釣魚", "要先按「連線」", Look::Off, Act::Fish)
-        } else if self.s31_panel.asked(Act::Fish) {
-            cell(0, 0, "再按一次開始", "角色要先站好、面向水面", Look::Ask, Act::Fish)
         } else {
-            cell(0, 0, "開始釣魚", "要按兩次才會開始", Look::Plain, Act::Fish)
+            go::start_cell((0, 0), "開始釣魚", "角色要先站好、面向水面", ready, self.s31_panel.go.waiting(Act::Fish), self.s31_panel.asked(Act::Fish), Act::Fish)
         };
         let info = |col, label: String, value: &str| Cell { cols: 3, col, span: 1, row: 1, label, value: value.to_owned(), look: Look::Plain, act: None };
         let count = |n: u32| if open { n.to_string() } else { "－".to_owned() };
@@ -945,6 +948,9 @@ impl ControllerApp {
 
 #[path = "s31_panel_do.rs"]
 mod actions;
+
+#[path = "s31_panel_go.rs"]
+mod go;
 
 #[path = "s31_panel_sets.rs"]
 mod sets;

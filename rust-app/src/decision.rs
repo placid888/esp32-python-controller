@@ -5,9 +5,12 @@
 //! - 依單體／群怪 AoE 優先序與戰術格規則選出最高順位技能。
 //! - 套用隨機反應延遲（`min_delay..=max_delay`）、單一 `in-flight` 鎖與送出後 400ms 防連發冷卻鎖。
 //! - 支援群怪模式脫戰逾時自動退回單體模式。
+//! - 插件有回報「放出來了沒」時（`cast_report`）：剛亮的技能按下去還沒放成功就先不換別的，
+//!   免得遊戲佇列被後面的技能蓋掉；按了一陣子都放不出來的先讓位。沒有回報就照原本的做法。
 
+use crate::cast_report::CastEvent;
 use crate::config::{AoeModeConfig, ColorNode};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// 預設送出後防連發冷卻鎖（毫秒，對應 WoW `SpellQueueWindow=400`）
@@ -148,8 +151,36 @@ pub fn normalize_skill_priority(raw: &[String]) -> Vec<String> {
     out
 }
 
+/// 重按還沒放成功的技能：等這麼久以內，遊戲的 400 毫秒佇列才接得上
+const REPRESS_MS: u32 = 220;
+const REPRESS_DELAY: (u32, u32) = (25, 60);
+/// 按了這麼久都沒放成功就讓位；一次公共冷卻加佇列最多約 1.9 秒，要比它長
+const STUCK: Duration = Duration::from_millis(2500);
+/// 遊戲明講放不出來的，不用等那麼久
+const REFUSED: Duration = Duration::from_millis(500);
+const BENCH: Duration = Duration::from_millis(3000);
+const BENCH_REFUSED: Duration = Duration::from_millis(1500);
+/// 隔這麼久沒按就重新算
+const FRESH: Duration = Duration::from_millis(1500);
+
+/// 按了、還沒放成功的技能
+struct Try {
+    since: Instant,
+    last: Instant,
+    presses: u32,
+    refused: u32,
+}
+
 pub struct DecisionEngine {
     rng: FastRng,
+    /// 插件有沒有在回報技能結果
+    feedback: bool,
+    tries: BTreeMap<String, Try>,
+    /// 插件認得出來的技能格（這次戰鬥循環裡回報過成功）
+    known: BTreeSet<String>,
+    /// 放成功後燈還沒熄過：可以連放的技能，不必等它
+    still_lit: BTreeSet<String>,
+    benched: BTreeMap<String, Instant>,
     pending: Option<PendingArm>,
     inflight: Option<String>,
     chosen_skill: Option<String>,
@@ -178,6 +209,11 @@ impl DecisionEngine {
     fn with_rng(rng: FastRng) -> Self {
         Self {
             rng,
+            feedback: false,
+            tries: BTreeMap::new(),
+            known: BTreeSet::new(),
+            still_lit: BTreeSet::new(),
+            benched: BTreeMap::new(),
             pending: None,
             inflight: None,
             chosen_skill: None,
@@ -197,6 +233,9 @@ impl DecisionEngine {
         self.pending = None;
         self.inflight = None;
         self.chosen_skill = None;
+        self.tries.clear();
+        self.still_lit.clear();
+        self.benched.clear();
         self.cooldown_until.clear();
         self.cooldown_ms_map.clear();
         self.skill_gate = false;
@@ -205,6 +244,74 @@ impl DecisionEngine {
         self.ooc_since = None;
         self.aoe_saw_combat = false;
         self.prev_aoe_active = false;
+    }
+
+    /// 插件回報的結果；`live` 是插件現在有沒有在回報
+    /// `casting` 是角色正在讀條：這時別的技能按不出來很正常，不算卡住
+    pub fn feed(&mut self, live: bool, casting: bool, now: Instant, events: &[CastEvent]) {
+        self.feedback = live;
+        if casting {
+            for t in self.tries.values_mut() {
+                (t.since, t.presses) = (now, 0);
+            }
+        }
+        if !live {
+            self.tries.clear();
+            self.benched.clear();
+        }
+        for e in events {
+            match e {
+                CastEvent::Good(name) => {
+                    self.tries.remove(name);
+                    self.benched.remove(name);
+                    self.known.insert(name.clone());
+                    self.still_lit.insert(name.clone());
+                }
+                CastEvent::Bad(Some(name), _) => {
+                    if let Some(t) = self.tries.get_mut(name) {
+                        t.refused += 1;
+                    }
+                }
+                CastEvent::Bad(None, _) => {}
+            }
+        }
+    }
+
+    /// 目前先讓位的技能格
+    pub fn benched(&self) -> Vec<String> {
+        self.benched.keys().cloned().collect()
+    }
+
+    /// 燈熄了就不用再等；按太久都放不出來的先讓位
+    fn review(&mut self, now: Instant, conditions: &BTreeMap<String, bool>) {
+        let lit = |n: &String| conditions.get(n).copied().unwrap_or(false);
+        self.still_lit.retain(lit);
+        self.tries.retain(|n, _| lit(n));
+        self.benched.retain(|n, until| *until > now && lit(n));
+        let known = &self.known;
+        let give_up = |n: &String, t: &Try| {
+            let long = now.saturating_duration_since(t.since);
+            if t.refused >= 2 && long >= REFUSED {
+                Some(BENCH_REFUSED)
+            } else {
+                (known.contains(n) && t.presses >= 3 && long >= STUCK).then_some(BENCH)
+            }
+        };
+        let out: Vec<_> = self.tries.iter().filter_map(|(n, t)| Some((n.clone(), give_up(n, t)?))).collect();
+        for (n, rest) in out {
+            self.tries.remove(&n);
+            self.benched.insert(n, now + rest);
+        }
+    }
+
+    /// 按過一次、還沒放成功：重按要快一點
+    fn again(&self, name: &str) -> bool {
+        self.feedback && self.known.contains(name) && self.tries.contains_key(name)
+    }
+
+    /// 剛亮、按了還沒放成功：等它，不要按別的把它從遊戲佇列擠掉
+    fn waiting_for(&self, name: &str) -> bool {
+        self.again(name) && !self.still_lit.contains(name)
     }
 
     fn cooldown_remaining_ms(&self, name: &str, now: Instant) -> u32 {
@@ -229,7 +336,10 @@ impl DecisionEngine {
         let Some((action, key)) = resolve_skill_command(name, node) else {
             return;
         };
-        let (low, high) = Self::sanitize_delay_bounds(node);
+        let (mut low, mut high) = Self::sanitize_delay_bounds(node);
+        if self.again(name) {
+            (low, high) = (low.min(REPRESS_DELAY.0), high.min(REPRESS_DELAY.1));
+        }
         let delay_ms = self.rng.range_inclusive(low, high);
         self.pending = Some(PendingArm {
             node_name: name.to_owned(),
@@ -308,7 +418,13 @@ impl DecisionEngine {
             list
         };
 
+        if self.feedback {
+            self.review(now, conditions);
+        }
         let mut chosen: Option<String> = None;
+        // 讓位的技能：沒有別的可按時還是按它
+        let mut spare: Option<String> = None;
+        let mut hold = false;
         for name in &priority {
             let Some(node) = nodes.get(name) else {
                 continue;
@@ -322,9 +438,21 @@ impl DecisionEngine {
 
             let rem = self.cooldown_remaining_ms(name, now);
             let cond = *conditions.get(name).unwrap_or(&false);
-            if gate && node.enabled && cond && rem == 0 && chosen.is_none() {
-                chosen = Some(name.clone());
+            if !(gate && node.enabled && cond) || hold || chosen.is_some() {
+                continue;
             }
+            if self.benched.contains_key(name) {
+                if rem == 0 && spare.is_none() {
+                    spare = Some(name.clone());
+                }
+            } else if rem == 0 {
+                chosen = Some(name.clone());
+            } else {
+                hold = self.waiting_for(name);
+            }
+        }
+        if !hold && chosen.is_none() {
+            chosen = spare;
         }
 
         // 若目標技能改變或無可施放技能，立即取消舊排程
@@ -378,15 +506,33 @@ impl DecisionEngine {
             return;
         }
         self.inflight = None;
-        let cd_ms = *self
+        let mut cd_ms = *self
             .cooldown_ms_map
             .get(node_name)
             .unwrap_or(&DEFAULT_POST_DISPATCH_COOLDOWN_MS);
+        if self.feedback {
+            let t = self.tries.entry(node_name.to_owned()).or_insert(Try { since: now, last: now, presses: 0, refused: 0 });
+            if now.saturating_duration_since(t.last) > FRESH {
+                *t = Try { since: now, last: now, presses: 0, refused: 0 };
+            }
+            (t.last, t.presses) = (now, t.presses + 1);
+            // 特地設得比較久的（防連發）照設定
+            if self.again(node_name) && cd_ms <= DEFAULT_POST_DISPATCH_COOLDOWN_MS {
+                cd_ms = cd_ms.min(REPRESS_MS);
+            }
+        }
         if cd_ms > 0 {
             self.cooldown_until.insert(
                 node_name.to_owned(),
                 now + Duration::from_millis(u64::from(cd_ms)),
             );
+        }
+    }
+
+    /// 這一筆被擋下沒有送出（例如施法防打斷）：放掉，之後重新排
+    pub fn cancel_dispatch(&mut self) {
+        if self.inflight.take().is_some() {
+            self.dispatch_count -= 1;
         }
     }
 
@@ -790,6 +936,42 @@ mod tests {
     }
 
     #[test]
+    fn a_blocked_key_does_not_stop_the_rotation() {
+        let mut engine = DecisionEngine::with_seed(3);
+        let t0 = Instant::now();
+        let nodes: BTreeMap<_, _> = [("Node_Target", ""), ("Skill_1", "1")].map(|(n, k)| (n.to_owned(), enabled_node(k))).into();
+        let cond: BTreeMap<_, _> = nodes.keys().map(|n| (n.clone(), true)).collect();
+        let aoe = AoeModeConfig::default();
+        engine.observe(t0, &cond, &nodes, "auto", &[], false, &aoe);
+        assert!(engine.poll_due(t0 + Duration::from_millis(30)).is_some());
+        engine.cancel_dispatch(); // 正在讀條，沒有送出
+        let t1 = t0 + Duration::from_millis(50);
+        engine.observe(t1, &cond, &nodes, "auto", &[], false, &aoe);
+        assert!(engine.poll_due(t1 + Duration::from_millis(30)).is_some(), "讀條結束後要能繼續按");
+    }
+
+    #[test]
+    fn a_long_cast_is_not_a_stuck_skill() {
+        let mut engine = DecisionEngine::with_seed(3);
+        let t0 = Instant::now();
+        let nodes: BTreeMap<_, _> = [("Node_Target", ""), ("Skill_1", "1"), ("Skill_2", "2")].map(|(n, k)| (n.to_owned(), enabled_node(k))).into();
+        let cond: BTreeMap<_, _> = nodes.keys().map(|n| (n.clone(), true)).collect();
+        for casting in [true, false] {
+            engine.reset();
+            engine.feed(true, casting, t0, &[CastEvent::Good("Skill_1".into())]);
+            for ms in (0..3200).step_by(25) {
+                let t = t0 + Duration::from_millis(ms);
+                engine.feed(true, casting, t, &[]);
+                engine.observe(t, &cond, &nodes, "auto", &[], false, &AoeModeConfig::default());
+                if let Some(d) = engine.poll_due(t) {
+                    engine.complete_dispatch(t, &d.node_name);
+                }
+            }
+            assert_eq!(engine.benched().is_empty(), casting);
+        }
+    }
+
+    #[test]
     fn aoe_auto_exits_after_ooc_delay() {
         let mut engine = DecisionEngine::with_seed(1);
         let t0 = Instant::now();
@@ -929,3 +1111,7 @@ mod tests {
         assert!(!t.is_due(&cfg, false, false, true, true, t0 + Duration::from_secs(1)));
     }
 }
+
+#[cfg(test)]
+#[path = "decision_sim.rs"]
+mod sim;

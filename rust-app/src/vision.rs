@@ -36,6 +36,7 @@ use std::time::{Duration, Instant};
 
 /// 戰鬥決策啟動參數（僅在戰鬥循環模式使用；純視覺監控模式為 None）
 #[derive(Debug, Clone)]
+#[cfg_attr(test, derive(Default))]
 pub struct CombatConfig {
     pub combat_mode: String,
     pub selected_class: String,
@@ -168,6 +169,8 @@ pub struct VisionSnapshot {
     pub safety: SafetyGuardSnapshot,
     pub tactics: CombatTacticsSnapshot,
     pub party: PartyHealerSnapshot,
+    /// 插件回報的技能結果
+    pub cast: crate::cast_report::CastView,
 }
 
 impl Default for VisionSnapshot {
@@ -188,6 +191,7 @@ impl Default for VisionSnapshot {
             safety: SafetyGuardSnapshot::default(),
             tactics: CombatTacticsSnapshot::default(),
             party: PartyHealerSnapshot::default(),
+            cast: Default::default(),
         }
     }
 }
@@ -260,6 +264,11 @@ pub fn compute_frame_rect(nodes: &[(String, ColorNode)], desktop: Rect) -> Optio
 }
 
 /// 依啟用的安全防護區域動態擴張單輪擷取外接矩形（盡可能 0 額外截圖開銷；若施法條過遠超限則改用獨立 5x5 取樣）
+/// 讀插件的一排色條，每格取中間那一點
+fn strip_cells(frame: &FrameBuffer, x: i32, y: i32, tolerance: u16) -> Vec<Option<(u8, u8, u8)>> {
+    (0..IDENTITY_CELLS as i32).map(|i| frame.pixel_rgb(x + i * IDENTITY_CELL_W + IDENTITY_CELL_W / 2, y).and_then(|rgb| quantize_rgb(rgb, tolerance))).collect()
+}
+
 fn expand_rect_for_guards(base: Rect, combat: Option<&CombatConfig>, desktop: Rect) -> Rect {
     let Some(cfg) = combat else {
         return base;
@@ -301,6 +310,8 @@ fn expand_rect_for_guards(base: Rect, combat: Option<&CombatConfig>, desktop: Re
             cfg.identity_guard.y + 1,
         );
     }
+    let cast_y = cfg.identity_guard.y + crate::cast_report::CAST_Y_OFFSET;
+    include_box(cfg.identity_guard.x, cast_y, cfg.identity_guard.x + cfg.identity_guard.strip_width(), cast_y + 1);
     if cfg.cast_guard.enabled {
         let half = cfg.cast_guard.sample_size() / 2;
         include_box(
@@ -828,6 +839,7 @@ fn run_vision_loop(
     let is_combat = combat_cfg.is_some();
     let node_map: BTreeMap<String, ColorNode> = nodes.iter().cloned().collect();
     let mut engine = DecisionEngine::new();
+    let mut cast_reader = crate::cast_report::CastReader::default();
 
     // 初始化三大實戰安全防護狀態機（僅於戰鬥循環模式啟用）
     let mut hb_monitor = combat_cfg
@@ -977,16 +989,16 @@ fn run_vision_loop(
                         return None;
                     }
                     let cfg = mon.config();
-                    let mut cells = Vec::with_capacity(IDENTITY_CELLS);
-                    for i in 0..IDENTITY_CELLS {
-                        let px_x = cfg.x + (i as i32) * IDENTITY_CELL_W + IDENTITY_CELL_W / 2;
-                        let cell = frame
-                            .pixel_rgb(px_x, cfg.y)
-                            .and_then(|rgb| quantize_rgb(rgb, cfg.tolerance));
-                        cells.push(cell);
-                    }
-                    Some(cells)
+                    Some(strip_cells(frame, cfg.x, cfg.y, cfg.tolerance))
                 });
+
+                // 技能回報那一排：每一輪都讀，越早知道結果越好
+                if let Some(c) = &combat_cfg {
+                    let id = &c.identity_guard;
+                    let row = strip_cells(frame, id.x, id.y + crate::cast_report::CAST_Y_OFFSET, id.tolerance);
+                    let events = cast_reader.read(&row, now_guard);
+                    engine.feed(cast_reader.view.live, cast_reader.view.casting, now_guard, &events);
+                }
 
                 let cast_pixels = combat_cfg.as_ref().and_then(|c| {
                     if !c.cast_guard.enabled {
@@ -1487,6 +1499,7 @@ fn run_vision_loop(
                                         {
                                             cast_hold_count = cast_hold_count.saturating_add(1);
                                             cast_blocked_now = true;
+                                            engine.cancel_dispatch();
                                         } else {
                                             let dispatched_name = dispatch.node_name.clone();
                                             let _ = dispatch_tx.try_send(dispatch);
@@ -1585,6 +1598,7 @@ fn run_vision_loop(
                     guard.safety = safety_snap;
                     guard.tactics = tactics_snap;
                     guard.party = party_snap;
+                    guard.cast = crate::cast_report::CastView { benched: engine.benched(), ..cast_reader.view.clone() };
                 }
             }
             Err(err) => {
@@ -2237,6 +2251,34 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn reads_the_cast_strip_from_the_shared_frame() {
+        use crate::cast_report::{CastEvent, CastReader, CAST_Y_OFFSET};
+        let combat: CombatConfig = Default::default();
+        let id = &combat.identity_guard;
+        let desktop = Rect { left: 0, top: 0, width: 1920, height: 1080 };
+        let rect = expand_rect_for_guards(Rect { left: 20, top: 180, width: 280, height: 30 }, Some(&combat), desktop);
+        let mut frame = make_solid_frame(rect, 9, 9, 9);
+        let mut paint = |payload: &[u8]| {
+            for (i, c) in crate::safety_guards::frame_to_cells(0x43, payload).iter().enumerate() {
+                let (r, g, b) = c.unwrap();
+                for (dx, dy) in (0..IDENTITY_CELL_W).flat_map(|x| (-4..4).map(move |y| (x, y))) {
+                    let (x, y) = (id.x + i as i32 * IDENTITY_CELL_W + dx - rect.left, id.y + CAST_Y_OFFSET + dy - rect.top);
+                    if y < rect.height {
+                        let at = (y * rect.width + x) as usize * 4;
+                        frame.bgra[at..at + 3].copy_from_slice(&[b * 85, g * 85, r * 85]);
+                    }
+                }
+            }
+            strip_cells(&frame, id.x, id.y + CAST_Y_OFFSET, id.tolerance)
+        };
+        let mut r = CastReader::default();
+        let t = Instant::now();
+        r.read(&paint(&[0, 0, 0, 0, 0, 0, 0]), t);
+        assert_eq!(r.read(&paint(&[1, 3, 0, 0, 0, 0, 1]), t), [CastEvent::Good("Skill_3".into())]);
+        assert!(r.view.live && r.view.casting);
+    }
 
     fn make_solid_frame(bounds: Rect, r: u8, g: u8, b: u8) -> FrameBuffer {
         let pixels = (bounds.width as usize) * (bounds.height as usize);

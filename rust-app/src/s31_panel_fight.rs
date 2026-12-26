@@ -3,6 +3,7 @@
 //! 遊戲只在脫戰後才給傷害數字，所以傷害只有上一場的。
 
 use super::{cell, Act, Cell, Look, REPORT};
+use crate::cast_report::{reason_text, CastView};
 use crate::config::ColorNode;
 use crate::safety_guards::{HeartbeatState, IdentityState};
 use crate::transport::OutputMode;
@@ -19,6 +20,10 @@ const GAP: Duration = Duration::from_secs(5);
 const QUIET: Duration = Duration::from_millis(2500);
 /// 燈連續亮這麼多次（每秒看一次）才算真的亮著
 const LIT: u8 = 3;
+/// 按了這麼多次、插件一次都沒看到放出來，多半是鍵位和遊戲裡不一樣
+const MUTE: u32 = 15;
+/// 沒放出來的原因留在畫面上多久
+const SAY_BAD: Duration = Duration::from_millis(2500);
 
 #[derive(Default)]
 pub struct FightWatch {
@@ -37,6 +42,10 @@ pub struct FightWatch {
     off: Vec<(String, ColorNode)>,
     lit: HashMap<String, u8>,
     told: bool,
+    /// 上次看到的沒放出來次數
+    bad: [u32; crate::cast_report::REASONS + 1],
+    /// 這次循環各技能格按了幾次
+    tried: HashMap<String, u32>,
     pub(super) log: super::report::FightLog,
     class: String,
 }
@@ -80,9 +89,26 @@ impl FightWatch {
         self.touch(at);
         self.keys += 1;
         self.log.key(self.label(name), at);
+        *self.tried.entry(name.to_owned()).or_insert(0) += 1;
         self.sent.push_back((name.to_owned(), key.to_owned(), at));
         if self.sent.len() > 6 {
             self.sent.pop_front();
+        }
+    }
+
+    /// 插件回報的結果：沒放出來的原因記進這一場
+    pub(super) fn cast(&mut self, v: &CastView) {
+        for (r, (n, old)) in v.bad.iter().zip(&mut self.bad).enumerate() {
+            // 循環重新開始時會從 0 算起
+            let new = if n >= old { n - *old } else { *n };
+            *old = *n;
+            if new > 0 {
+                self.log.bad(r as u8, new);
+            }
+        }
+        if v.live && v.good >= 5 {
+            let mute: Vec<_> = self.tried.iter().filter(|(k, n)| k.starts_with("Skill_") && **n >= MUTE && !v.slots.contains(*k)).map(|(k, _)| self.label(k)).collect();
+            self.log.mute(mute);
         }
     }
 
@@ -139,6 +165,8 @@ pub(super) struct State<'a> {
     pub paused: bool,
     pub quiet: bool,
     pub lit_off: &'a [String],
+    /// 放不出來、先跳過的技能名稱
+    pub skipped: &'a [String],
     pub snap: &'a VisionSnapshot,
 }
 
@@ -166,6 +194,13 @@ pub(super) fn why(s: &State) -> (String, String, bool) {
     if g.identity_state == IdentityState::Mismatch {
         return (("沒有送按鍵").to_owned(), format!("遊戲裡的角色（{}）和設定檔不同，請先停止再換設定檔", g.identity_summary), true);
     }
+    // 能量不夠很平常，不用說
+    if let Some((r, _)) = s.snap.cast.last_bad.filter(|(r, at)| !matches!(r, 0 | 6) && at.elapsed() < SAY_BAD) {
+        return ("放不出來".to_owned(), reason_text(r).1.to_owned(), true);
+    }
+    if !s.quiet && !s.skipped.is_empty() {
+        return ("正在送按鍵".to_owned(), format!("「{}」一直放不出來，先按別的", s.skipped.join("」「")), false);
+    }
     if !s.quiet {
         return ("正在送按鍵".to_owned(), if s.dry { "模擬模式，沒有真的按下去".to_owned() } else { String::new() }, false);
     }
@@ -184,6 +219,21 @@ pub(super) fn why(s: &State) -> (String, String, bool) {
         return ("施法中".to_owned(), "等施法結束，免得打斷".to_owned(), false);
     }
     ("等技能亮起".to_owned(), "可能在等冷卻、能量，或離目標太遠".to_owned(), false)
+}
+
+/// 原因按一下就能解決的，給一個按鈕：（名稱, 說明, 動作）
+pub(super) fn remedy(s: &State) -> Option<(&'static str, &'static str, Act)> {
+    let g = &s.snap.safety;
+    if s.paused || s.dry {
+        return None;
+    }
+    if s.conn == ConnState::Idle {
+        return Some(("重新連線", "連上就會繼續送按鍵", Act::Connect));
+    }
+    if s.conn == ConnState::Connected && s.side_mode {
+        return Some(("切到遊戲模式", "切過去就會繼續送按鍵", Act::GameMode));
+    }
+    (g.foreground_guard_enabled && !g.foreground_ok).then_some(("叫出魔獸", "把遊戲切到最前面", Act::Wow))
 }
 
 /// 12345 → 12,345
@@ -243,6 +293,9 @@ impl ControllerApp {
     /// 每秒看一次：設定檔裡關掉的技能格，遊戲裡是不是亮著
     pub(super) fn tick_fight_watch(&mut self) {
         let running = self.vision.is_combat_running();
+        if running {
+            self.fight.cast(&self.vision.snapshot().cast);
+        }
         if !running || self.fight.polled.is_some_and(|t| t.elapsed() < Duration::from_secs(1)) {
             return;
         }
@@ -330,15 +383,18 @@ impl ControllerApp {
         let board = self.s31_probe.state();
         let lit = f.lit_off();
         let paused = self.vision.is_paused();
-        let (head, line, warn) = why(&State {
+        let skipped: Vec<_> = snap.cast.benched.iter().map(|n| f.label(n)).collect();
+        let state = State {
             dry: self.transport.output_mode() == OutputMode::DryRun,
             conn: if self.transport.is_open() { self.conn_state } else { ConnState::Idle },
             side_mode: self.board_s31 && board.alive() && !board.game,
             paused,
             quiet: f.quiet(),
             lit_off: &lit,
+            skipped: &skipped,
             snap: &snap,
-        });
+        };
+        let (head, line, warn) = why(&state);
         let aoe = self.vision.is_aoe_active();
         let secs = f.start.zip(f.last).map_or(0, |(a, b)| b.saturating_duration_since(a).as_secs());
         let info = vec![
@@ -346,7 +402,9 @@ impl ControllerApp {
             ("本場按鍵".to_owned(), format!("{} 次", f.keys)),
         ];
         let need = self.cl_need().is_some();
-        let fix = if f.quiet() && !lit.is_empty() {
+        let fix = if let Some((label, tip, act)) = remedy(&state) {
+            Some(cell(2, 1, label, tip, Look::Ask, act))
+        } else if f.quiet() && !lit.is_empty() {
             let k: Vec<_> = lit.iter().map(|n| n.trim_start_matches("Skill_")).collect();
             Some(cell(2, 1, format!("打開 {} 號技能", k.join("、")), "會存進設定檔，馬上生效", Look::Ask, Act::OpenLit))
         } else if need && self.s31_panel.asked(Act::Reapply) {
@@ -402,7 +460,7 @@ mod tests {
     }
 
     fn say(snap: &VisionSnapshot, quiet: bool, lit: &[String], f: impl FnOnce(&mut State)) -> (String, String, bool) {
-        let mut s = State { dry: false, conn: ConnState::Connected, side_mode: false, paused: false, quiet, lit_off: lit, snap };
+        let mut s = State { dry: false, conn: ConnState::Connected, side_mode: false, paused: false, quiet, lit_off: lit, skipped: &[], snap };
         f(&mut s);
         why(&s)
     }
@@ -424,6 +482,56 @@ mod tests {
         snap = fighting();
         snap.decision.as_mut().unwrap().node_target = false;
         assert_eq!(say(&snap, true, &six, |_| {}).0, "等待目標");
+    }
+
+    #[test]
+    fn says_why_a_skill_did_not_go_off() {
+        let mut snap = fighting();
+        snap.cast.last_bad = Some((2, Instant::now()));
+        assert_eq!(say(&snap, false, &[], |_| {}), ("放不出來".into(), "轉過去面向敵人".into(), true));
+        snap.cast.last_bad = Some((6, Instant::now()));
+        assert_eq!(say(&snap, false, &[], |_| {}).0, "正在送按鍵", "能量不夠不用說");
+        let skip = ["剔骨".to_owned()];
+        let s = State { dry: false, conn: ConnState::Connected, side_mode: false, paused: false, quiet: false, lit_off: &[], skipped: &skip, snap: &snap };
+        assert!(why(&s).1.contains("「剔骨」"));
+    }
+
+    #[test]
+    fn a_button_for_what_can_be_fixed() {
+        let mut snap = fighting();
+        let act = |snap: &VisionSnapshot, f: fn(&mut State)| {
+            let mut s = State { dry: false, conn: ConnState::Connected, side_mode: false, paused: false, quiet: true, lit_off: &[], skipped: &[], snap };
+            f(&mut s);
+            remedy(&s).map(|r| r.2)
+        };
+        assert_eq!(act(&snap, |_| {}), None);
+        assert_eq!(act(&snap, |s| s.conn = ConnState::Idle), Some(Act::Connect));
+        assert_eq!(act(&snap, |s| s.side_mode = true), Some(Act::GameMode));
+        snap.safety.foreground_guard_enabled = true;
+        snap.safety.foreground_ok = false;
+        assert_eq!(act(&snap, |_| {}), Some(Act::Wow));
+        assert_eq!(act(&snap, |s| s.paused = true), None);
+    }
+
+    #[test]
+    fn results_go_into_the_fight() {
+        let t = Instant::now();
+        let mut f = FightWatch::default();
+        f.combat(true, t);
+        for i in 0..20 {
+            f.key("Skill_3", "3", t + Duration::from_millis(i * 300));
+            f.key("Skill_1", "1", t + Duration::from_millis(i * 300 + 100));
+        }
+        let mut v = CastView { live: true, good: 9, slots: ["Skill_1".to_owned()].into(), ..Default::default() };
+        v.bad[1] = 4;
+        f.cast(&v);
+        f.cast(&v);
+        v.bad[1] = 7;
+        f.cast(&v);
+        v.bad[1] = 2; // 循環重新開始
+        f.cast(&v);
+        f.finish();
+        assert_eq!((f.log.list[0].bad.clone(), f.log.list[0].mute.clone()), (vec![(1, 9)], vec!["3 號技能".to_owned()]));
     }
 
     #[test]

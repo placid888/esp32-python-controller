@@ -458,8 +458,8 @@ impl ControllerApp {
         if self.panel_fishing() {
             return Some("正在釣魚，請先停止釣魚".to_owned());
         }
-        if self.transport.output_mode() == OutputMode::DryRun || !self.transport.is_open() {
-            return Some("請先按「連線」，才會真的打木樁".to_owned());
+        if let Some(said) = self.go_first(Act::Dummy(what)) {
+            return said;
         }
         if !self.panel_confirm(Act::Dummy(what)) {
             return None;
@@ -542,15 +542,17 @@ impl ControllerApp {
 
     pub(super) fn dummy_page(&self) -> (ReportTop, Vec<Cell>) {
         let fishing = self.panel_fishing();
-        let ready = self.transport.is_open() && self.transport.output_mode() != OutputMode::DryRun && !fishing;
+        let ready = self.ready();
         let begin = |col, label: &str, tip: &str, what| {
             let act = Act::Dummy(what);
-            if !ready {
-                cell(col, 3, label, if fishing { "要先停止釣魚" } else { "要先按「連線」" }, Look::Off, act)
+            if fishing {
+                cell(col, 3, label, "要先停止釣魚", Look::Off, act)
+            } else if self.s31_panel.go.waiting(act) {
+                cell(col, 3, "正在準備…", "好了就會開始，按一下取消", Look::Ask, act)
             } else if self.s31_panel.asked(act) {
                 cell(col, 3, "再按一次開始", "會自動打你選的木樁", Look::Ask, act)
             } else {
-                cell(col, 3, label, tip, Look::Plain, act)
+                cell(col, 3, label, if ready.ok() { tip } else { "會先自動連線，要按兩次" }, Look::Plain, act)
             }
         };
         (self.s31_panel.dummy.top(Instant::now()), buttons(&self.s31_panel.dummy, begin))
