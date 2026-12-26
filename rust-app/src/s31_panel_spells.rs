@@ -7,6 +7,11 @@ use std::collections::BTreeMap;
 /// 一頁放幾個；最下面一排留給下一頁與返回
 const EACH: usize = 9;
 
+/// 要翻頁時少放一個，留一格給「招式冷卻」
+fn each(n: usize) -> usize {
+    if n > EACH { EACH - 1 } else { EACH }
+}
+
 /// 名單頁、單一技能頁上面那一塊、單一技能頁的按鈕。`at`：（名單看到第幾頁, 選了第幾格）
 fn pages(all: &BTreeMap<u8, Skill>, at: (usize, u8)) -> (Vec<Cell>, report::ReportTop, Vec<Cell>) {
     let back = || cell(2, 3, "返回", "", Look::Plain, Act::Back);
@@ -19,12 +24,13 @@ fn pages(all: &BTreeMap<u8, Skill>, at: (usize, u8)) -> (Vec<Cell>, report::Repo
         ];
         return (list, report::ReportTop { head: "還沒有說明".into(), ..Default::default() }, vec![back()]);
     }
-    let n = all.len().div_ceil(EACH);
+    let each = each(all.len());
+    let n = all.len().div_ceil(each);
     let page = at.0 % n;
     let mut list: Vec<Cell> = all
         .iter()
-        .skip(page * EACH)
-        .take(EACH)
+        .skip(page * each)
+        .take(each)
         .enumerate()
         .map(|(i, (slot, s))| {
             let more = s.cooldown().or_else(|| (!s.cost.is_empty()).then(|| s.cost.clone())).map_or(String::new(), |c| format!("　{c}"));
@@ -51,14 +57,22 @@ fn pages(all: &BTreeMap<u8, Skill>, at: (usize, u8)) -> (Vec<Cell>, report::Repo
 
 impl ControllerApp {
     /// 技能說明用誰的：現在的設定檔有就用它，不然用遊戲裡最後送來的
-    fn spells_of(&self) -> BTreeMap<u8, Skill> {
+    pub(super) fn spells_of(&self) -> (String, BTreeMap<u8, Skill>) {
         let b = &self.quest_guide.skills;
         let s = b.of(&self.selected_profile);
-        if s.is_empty() { b.of(&b.who()) } else { s }
+        if s.is_empty() {
+            let who = b.who();
+            let s = b.of(&who);
+            (who, s)
+        } else {
+            (self.selected_profile.clone(), s)
+        }
     }
 
     pub(super) fn spell_pages(&self) -> (Vec<Cell>, report::ReportTop, Vec<Cell>) {
-        let mut out = pages(&self.spells_of(), self.s31_panel.spells);
+        let mut out = pages(&self.spells_of().1, self.s31_panel.spells);
+        let (col, row) = if out.0.iter().any(|c| (c.col, c.row) == (1, 3)) { (2, 2) } else { (1, 3) };
+        out.0.push(cell(col, row, "招式冷卻", "哪些好了、要等多久", Look::Plain, Act::Tab(COOL)));
         out.0.push(self.spec_entry(0, 3));
         out
     }

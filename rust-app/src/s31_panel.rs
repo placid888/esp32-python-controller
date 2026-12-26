@@ -83,7 +83,9 @@ const CATCH: usize = FISH + 1;
 /// 戰鬥日記、要小心的怪；都和戰後報告長得一樣
 const BOOK: usize = CATCH + 1;
 const FOES: usize = BOOK + 1;
-const PAGES: usize = FOES + 1;
+/// 招式冷卻
+const COOL: usize = FOES + 1;
+const PAGES: usize = COOL + 1;
 
 fn bare(page: usize) -> bool {
     matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES)
@@ -307,7 +309,11 @@ fn cells(v: &View, page: usize) -> Vec<Cell> {
 fn go(path: &mut Vec<usize>, a: Act) {
     match a {
         Act::Tab(t) if matches!(t, FIGHT | FISH) || TABS.iter().any(|x| x.1 == t) => *path = vec![t],
-        Act::Tab(t) => path.push(t),
+        // 已經在下面的就回到那一頁，不要越疊越多
+        Act::Tab(t) => match path.iter().position(|p| *p == t) {
+            Some(i) => path.truncate(i + 1),
+            None => path.push(t),
+        },
         Act::DungeonTier(_) => path.push(DUNGEON_IN),
         // 上一個／下一個：同一頁換內容
         Act::Spell(_) if path.last() != Some(&SPELL) => path.push(SPELL),
@@ -461,6 +467,9 @@ pub struct S31Panel {
     /// 戰鬥日記、要小心的怪看到第幾頁
     book_at: usize,
     foes_at: usize,
+    /// 招式冷卻看到第幾頁
+    cool_at: usize,
+    cool: cool::Cool,
     book: crate::fight_book::Book,
     /// 技能說明：名單看到第幾頁、選了第幾格
     spells: (usize, u8),
@@ -489,7 +498,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, cool: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
     }
 
     /// 手機上的控制台從這裡問
@@ -754,6 +763,7 @@ impl ControllerApp {
                 self.snapshot_locate(true);
                 self.snapshot_layout();
                 self.snapshot_spells();
+                self.snapshot_cool();
                 self.loot.snapshot();
                 self.tick_spec();
                 if let Some(s) = self.quest_guide.reminders.status() {
@@ -775,7 +785,7 @@ impl ControllerApp {
                 let fight = self.fight_samples().into_iter().next().map_or(v.fight.clone(), |s| s.1);
                 phone::demo(&View { fight, ..v.clone() }, &self.loot_phone_payload());
                 for (name, top) in self.fight_samples() {
-                    let _ = std::fs::write(dir.join(format!("panel_fight_{name}.jpg")), draw(&View { fight: top, ..v.clone() }, FIGHT, FIGHT).unwrap_or_default());
+                    let _ = std::fs::write(dir.join(format!("panel_fight_{name}.jpg")), draw(&View { fight: top, line: self.cool_now().0, warn: false, ..v.clone() }, FIGHT, FIGHT).unwrap_or_default());
                 }
                 for (name, top, cells) in dummy::samples() {
                     let mut v = View { dummy: top, ..View::default() };
@@ -789,6 +799,7 @@ impl ControllerApp {
         self.tick_fight_watch();
         self.fight.log.fill(&self.s31_panel.feed);
         self.tick_book();
+        self.tick_cool();
         self.tick_names();
         self.tick_dummy();
         let (phone, phone_check) = self.s31_panel.phone.watching();
@@ -1078,6 +1089,7 @@ impl ControllerApp {
         (pages[SPELLS], pages[SPELL]) = (list, page);
         let (death, page) = self.death_page(save);
         pages[DEATH] = page;
+        pages[COOL] = self.cool_page();
         let book = self.book_pages();
         (pages[BOOK], pages[FOES]) = (book.days.1, book.foes.1);
         let s = self.spec_pages();
@@ -1135,6 +1147,9 @@ mod catch;
 
 #[path = "s31_panel_book.rs"]
 mod book;
+
+#[path = "s31_panel_cool.rs"]
+mod cool;
 
 #[path = "s31_panel_spec.rs"]
 mod spec;

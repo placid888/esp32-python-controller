@@ -2,7 +2,7 @@
 //!
 //! 遊戲只在脫戰後才給傷害數字，所以傷害只有上一場的。
 
-use super::{cell, Act, Cell, Look, CHECK, REPORT};
+use super::{cell, Act, Cell, Look, CHECK, COOL, REPORT};
 use crate::cast_report::{reason_text, CastView};
 use crate::config::ColorNode;
 use crate::s31_hits::Hit;
@@ -448,7 +448,13 @@ impl ControllerApp {
             skipped: &skipped,
             snap: &snap,
         };
-        let (head, line, warn) = why(&state);
+        let (head, mut line, warn) = why(&state);
+        let (cool, ready) = self.cool_now();
+        // 一切正常、沒話要說時，那一行拿來寫冷卻
+        if line.is_empty() && !warn {
+            line = cool;
+        }
+        let busy = snap.decision.as_ref().is_some_and(|d| d.node_combat);
         let aoe = self.vision.is_aoe_active();
         let secs = f.start.zip(f.last).map_or(0, |(a, b)| b.saturating_duration_since(a).as_secs());
         let info = vec![
@@ -465,6 +471,9 @@ impl ControllerApp {
             Some(cell(2, 1, "再按一次同步", "會停一下循環，好了再開", Look::Ask, Act::Reapply))
         } else if need {
             Some(cell(2, 1, "等級同步", "有新技能，要按兩次", Look::Ask, Act::Reapply))
+        } else if let Some(n) = ready.filter(|_| busy && !self.s31_panel.dummy.running()) {
+            // 打的時候還沒有報告可看，換成冷卻
+            Some(cell(2, 1, "招式冷卻", if n > 0 { format!("{n} 招好了") } else { "看還要等多久".to_owned() }, Look::Plain, Act::Tab(COOL)))
         } else {
             let test = self.s31_panel.dummy.running();
             let (label, tip) = match f.damage {

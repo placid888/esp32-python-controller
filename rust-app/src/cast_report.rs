@@ -3,7 +3,7 @@
 //!
 //! 和其他色塊在同一張擷取畫面裡一起讀，不另外截圖。沒有這一排（舊插件、被擋住）時一切照舊。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 /// 相對身分色塊 y
@@ -60,6 +60,8 @@ pub struct CastView {
     pub good: u32,
     /// 放成功過的技能格
     pub slots: BTreeSet<String>,
+    /// 各技能格最近一次放成功是什麼時候
+    pub done: BTreeMap<String, Instant>,
     /// 各原因累計幾次；第 0 個不用
     pub bad: [u32; REASONS + 1],
     /// 剛剛沒放出來的原因，之後有放成功就清掉
@@ -91,6 +93,7 @@ impl CastReader {
                         let last = if g > 1 { vec![b, a] } else { vec![a] };
                         let last: Vec<_> = last.into_iter().filter_map(node).collect();
                         self.view.slots.extend(last.iter().cloned());
+                        self.view.done.extend(last.iter().map(|n| (n.clone(), now)));
                         out.extend(last.into_iter().map(CastEvent::Good));
                     }
                     if f > 0 {
@@ -131,6 +134,7 @@ mod tests {
         let ev = r.read(&cells, t);
         assert_eq!(ev, [CastEvent::Good("Skill_2".into()), CastEvent::Good("Skill_S1".into()), CastEvent::Bad(Some("Skill_3".into()), 1)]);
         assert!(r.read(&cells, t).is_empty());
+        assert_eq!(r.view.done, BTreeMap::from([("Skill_2".into(), t), ("Skill_S1".into(), t)]));
         assert_eq!((r.view.good, r.view.bad[1], r.view.last_bad), (2, 1, Some((1, t))));
     }
 

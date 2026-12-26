@@ -49,7 +49,7 @@ pub fn key_of(slot: u8) -> String {
 }
 
 /// 第幾格 → 設定檔裡的名稱（Skill_3、Skill_S1）
-fn node_of(slot: u8) -> String {
+pub(crate) fn node_of(slot: u8) -> String {
     format!("Skill_{}", key_of(slot).replace("Shift+", "S"))
 }
 
