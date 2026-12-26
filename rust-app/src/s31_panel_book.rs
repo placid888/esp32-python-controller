@@ -108,7 +108,7 @@ impl ControllerApp {
     }
 
     pub(super) fn book_pages(&self) -> Pages {
-        let who = self.quest_guide.reminders.status().map(|s| s.name).unwrap_or_default();
+        let who = self.record_name();
         let (days, foes) = (self.s31_panel.book.days(&who), self.s31_panel.book.foes(&who));
         let back = || cell(2, 3, "返回", "", Look::Plain, Act::Back);
         let death = |col| cell(col, 3, "倒下原因", "最近一次是怎麼倒下的", Look::Plain, Act::Tab(DEATH));

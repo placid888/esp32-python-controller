@@ -29,7 +29,7 @@ const ITEMS: [Item; 18] = [
     it("dummy", DUMMY, "木樁測試", "找傷害最高的順序"),
     it("spells", SPELLS, "技能說明", "每一招在做什麼"),
     it("specs", SPECS, "專精與天賦", "差在哪、先點哪些"),
-    it("order", ORDER, "施放順序", "先放哪一招"),
+    it("today", TODAY, "今天的成果", "升多少、賺多少"),
     it("progress", PROGRESS, "練等進度", "還要多久升級"),
     it("remind", REMIND, "角色提醒", "裝備、背包、升級"),
     it("dungeon", DUNGEON, "副本攻略", "每隻首領怎麼打"),

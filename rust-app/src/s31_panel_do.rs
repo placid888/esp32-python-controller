@@ -118,6 +118,7 @@ impl ControllerApp {
             }
             Act::Flag(id) => self.panel_flag(id),
             Act::Next("voice") => self.voice_test(),
+            Act::Next("today") => self.today_say(),
             Act::Next(id) => self.panel_next(id),
             Act::SetKey(i, k) => self.panel_set_key(i, k),
             Act::Slot(i) => self.panel_slot(i),

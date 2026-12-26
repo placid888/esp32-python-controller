@@ -71,6 +71,7 @@ pub(super) fn icon_of(b: &Cell) -> Option<char> {
             COOL => '\u{E916}',
             VOICE => '\u{E7F5}',
             INDEX => '\u{E8FD}',
+            TODAY => STAR,
             FISH => BAG,
             CATCH => '\u{E8FD}',
             DUNGEON | DUNGEON_IN => '\u{E825}',

@@ -6,7 +6,7 @@ use crate::progress::{Day, Pace};
 /// 一次列幾天
 const DAYS: usize = 3;
 
-fn span(secs: f64) -> String {
+pub(super) fn span(secs: f64) -> String {
     match (secs / 60.0).round() as u64 {
         0 => "不到 1 分鐘".to_owned(),
         m if m < 60 => format!("{m} 分鐘"),
@@ -16,7 +16,7 @@ fn span(secs: f64) -> String {
 }
 
 /// 940 → 1005：「升 1 級」；同一級就說拿了多少經驗
-fn gained(from: i64, to: i64) -> String {
+pub(super) fn gained(from: i64, to: i64) -> String {
     match (to / 100 - from / 100, to - from) {
         (n @ 1.., _) => format!("升了 {n} 級"),
         (_, n @ 1..) => format!("經驗 +{n}%"),
@@ -24,7 +24,7 @@ fn gained(from: i64, to: i64) -> String {
     }
 }
 
-fn earned(m: Option<i64>) -> Option<(String, String)> {
+pub(super) fn earned(m: Option<i64>) -> Option<(String, String)> {
     let m = m?;
     let coins = home::money(m.unsigned_abs());
     Some(match m {
@@ -73,7 +73,7 @@ fn page(who: Option<(i64, Option<u32>)>, pace: Option<Pace>, today: Option<Day>,
         None => info(2, 0, "還在估算".into(), "打怪幾分鐘就知道".into()),
     });
     let d = today.unwrap_or_default();
-    out.push(info(0, 1, gained(d.from, d.to), format!("今天玩了 {}", span(d.secs))));
+    out.push(today::entry(0, 1, gained(d.from, d.to)));
     out.push(cell(1, 1, "戰鬥日記", if d.fights == 0 { "每天有沒有變強".to_owned() } else { format!("今天打了 {} 場", d.fights) }, Look::Plain, Act::Tab(BOOK)));
     out.push(match earned(d.money()) {
         Some((a, b)) => info(2, 1, a, b).icon(paint::COIN, Tone::Calm),

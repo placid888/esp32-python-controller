@@ -89,7 +89,9 @@ const COOL: usize = FOES + 1;
 const VOICE: usize = COOL + 1;
 /// 功能目錄
 const INDEX: usize = VOICE + 1;
-const PAGES: usize = INDEX + 1;
+/// 今天的成果
+const TODAY: usize = INDEX + 1;
+const PAGES: usize = TODAY + 1;
 
 fn bare(page: usize) -> bool {
     matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES)
@@ -1104,6 +1106,7 @@ impl ControllerApp {
         pages[DEATH] = page;
         pages[COOL] = self.cool_page();
         pages[VOICE] = self.voice_page();
+        pages[TODAY] = self.today_page();
         let book = self.book_pages();
         (pages[BOOK], pages[FOES]) = (book.days.1, book.foes.1);
         let s = self.spec_pages();
@@ -1166,6 +1169,9 @@ mod book;
 
 #[path = "s31_panel_cool.rs"]
 mod cool;
+
+#[path = "s31_panel_today.rs"]
+mod today;
 
 #[path = "s31_panel_voice.rs"]
 mod voice;

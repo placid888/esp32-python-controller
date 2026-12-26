@@ -80,10 +80,15 @@ impl ControllerApp {
 
     /// 試聽：關著也會說，但釣魚時一樣不出聲
     pub(super) fn voice_test(&mut self) -> String {
+        self.speak("語音提醒會像這樣說話")
+    }
+
+    /// 使用者自己按的
+    pub(super) fn speak(&mut self, text: &str) -> String {
         if self.panel_fishing() {
             return "正在釣魚，不能出聲，免得被當成上鉤".to_owned();
         }
-        self.s31_panel.voice.out.say("語音提醒會像這樣說話", self.s31_auto.voice_vol);
+        self.s31_panel.voice.out.say(text, self.s31_auto.voice_vol);
         "正在說話；聽不到就看電腦的喇叭和音量".to_owned()
     }
 

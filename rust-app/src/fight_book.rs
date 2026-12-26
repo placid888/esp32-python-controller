@@ -209,6 +209,12 @@ impl Book {
         v
     }
 
+    /// 最近一次有紀錄的角色；還沒有就是空的
+    pub fn latest(&self) -> String {
+        // 同一天有好幾個角色時，後來才加進來的在後面
+        self.all.days.iter().max_by(|a, b| a.date.cmp(&b.date)).map(|d| d.name.clone()).unwrap_or_default()
+    }
+
     /// 打倒過這個角色的，次數多的、最近的在前
     pub fn foes(&self, name: &str) -> Vec<&Foe> {
         let mut v: Vec<_> = self.all.foes.iter().filter(|f| f.name == name).collect();
@@ -265,6 +271,7 @@ mod tests {
         assert_eq!(d.hit, Some(hit(59)));
         assert_eq!((m.times, b.foes("測試角色")[0].who.as_str()), (1, "測試狼"));
         assert!(b.days("別人").is_empty());
+        assert_eq!((b.latest().as_str(), Book::default().latest().as_str()), ("測試角色", ""));
     }
 
     #[test]
