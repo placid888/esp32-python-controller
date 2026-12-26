@@ -155,6 +155,9 @@ impl PhonePanel {
             self.ctx.request_repaint();
         }
         let page = page_json(v, &seat.path, lost);
+        if let (Ok(mut s), Some(t)) = (self.shared.lock(), seat.path.last()) {
+            s.shown.insert(*t);
+        }
         let mut h = std::collections::hash_map::DefaultHasher::new();
         page.to_string().hash(&mut h);
         let h = format!("{:x}", h.finish());

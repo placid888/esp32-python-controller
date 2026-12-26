@@ -84,6 +84,10 @@ impl ControllerApp {
                 self.s31_panel.foes_at += 1;
                 return None;
             }
+            Act::Next("index") => {
+                self.s31_panel.index_at += 1;
+                return None;
+            }
             Act::Next("cool") => {
                 self.s31_panel.cool_at += 1;
                 return None;

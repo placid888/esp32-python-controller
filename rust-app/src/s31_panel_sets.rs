@@ -517,11 +517,7 @@ impl ControllerApp {
             go(1, 1, "遊戲介面", "重抓座標、等級同步", LAYOUT),
             go(2, 1, "一鍵檢查", "不能打的時候按這裡", CHECK),
             cell(0, 2, "照遊戲換角色", "讀遊戲裡現在是誰", if fight { Look::Off } else { Look::Plain }, Act::CharSync),
-            if self.s31_panel.asked(Act::Reapply) {
-                cell(1, 2, "再按一次同步", if fight { "會停一下循環，好了再開" } else { "會先自動備份" }, Look::Ask, Act::Reapply)
-            } else {
-                cell(1, 2, "等級同步", "新技能放進循環", Look::Plain, Act::Reapply)
-            },
+            index::entry(&self.s31_seen, 1, 2),
             go(2, 2, "技能說明", "技能、專精、天賦", SPELLS),
             self.remind_entry(),
             go(1, 3, "副本攻略", "每隻首領怎麼打", DUNGEON),

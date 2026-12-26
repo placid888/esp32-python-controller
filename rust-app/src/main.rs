@@ -520,6 +520,7 @@ struct ControllerApp {
     s31_auto: s31_auto::Auto,
     /// S31 快捷頁上的項目
     s31_quick: Vec<String>,
+    s31_seen: Vec<String>,
     s31_code: String,
     quest_guide: quest_guide::QuestGuide,
     quest_find: ui::settings::QuestFind,
@@ -831,6 +832,7 @@ impl ControllerApp {
             s31_boss: ui_prefs.s31_boss,
             s31_auto: ui_prefs.s31_auto.normalized(),
             s31_quick: s31_panel::quick::clean(&ui_prefs.s31_quick),
+            s31_seen: s31_panel::index::clean(&ui_prefs.s31_seen),
             s31_code: ui_prefs.s31_code.clone(),
             quest_guide,
             quest_find: Default::default(),
@@ -2304,6 +2306,7 @@ impl ControllerApp {
             s31_boss: self.s31_boss,
             s31_auto: self.s31_auto,
             s31_quick: self.s31_quick.clone(),
+            s31_seen: self.s31_seen.clone(),
             s31_code: self.s31_code.clone(),
             s31_mouse: self.mouse_edge.id().to_owned(),
         };

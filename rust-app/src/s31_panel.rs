@@ -87,7 +87,9 @@ const FOES: usize = BOOK + 1;
 const COOL: usize = FOES + 1;
 /// 語音提醒
 const VOICE: usize = COOL + 1;
-const PAGES: usize = VOICE + 1;
+/// 功能目錄
+const INDEX: usize = VOICE + 1;
+const PAGES: usize = INDEX + 1;
 
 fn bare(page: usize) -> bool {
     matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES)
@@ -443,6 +445,8 @@ struct Shared {
     checking: bool,
     /// 抓不到色塊，要跳出警告
     lost: bool,
+    /// 最近給人看過哪些頁
+    shown: std::collections::HashSet<usize>,
 }
 
 pub struct S31Panel {
@@ -471,6 +475,7 @@ pub struct S31Panel {
     foes_at: usize,
     /// 招式冷卻看到第幾頁
     cool_at: usize,
+    index_at: usize,
     cool: cool::Cool,
     voice: voice::Voice,
     book: crate::fight_book::Book,
@@ -501,7 +506,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, cool: Default::default(), voice: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, index_at: 0, cool: Default::default(), voice: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
     }
 
     /// 手機上的控制台從這裡問
@@ -734,6 +739,9 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
         version = version % 9999 + 1;
         if post_to(&host, &code, &format!("/guide/panel?v={version}"), &jpg).is_ok() {
             posted = Some(Instant::now());
+            if let Ok(mut s) = shared.lock() {
+                s.shown.insert(tab);
+            }
             sent.push((version, path.clone(), view));
             if sent.len() > 4 {
                 sent.remove(0);
@@ -804,6 +812,7 @@ impl ControllerApp {
         self.tick_book();
         self.tick_cool();
         self.tick_voice();
+        self.tick_seen();
         self.tick_names();
         self.tick_dummy();
         let (phone, phone_check) = self.s31_panel.phone.watching();
@@ -1102,6 +1111,8 @@ impl ControllerApp {
         (pages[SPECS], pages[SPEC], pages[TALENTS]) = (s.list, s.one.1, s.talents.1);
         dungeon::fill(crate::boss_data::index(), self.s31_panel.dungeon, self.s31_boss, &mut pages);
         quick::fill(&self.s31_quick, self.s31_panel.asked(Act::QuickReset), &mut pages);
+        // 快捷頁要複製的是原本那一格，所以目錄最後才放
+        pages[INDEX] = self.index_page();
         View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, death, spec, talents, fish: caught.fish.0, catch: caught.list.0, book: book.days.0, foes: book.foes.0, remind, keys }
     }
 }
@@ -1183,6 +1194,9 @@ mod dummy;
 
 #[path = "s31_panel_quick.rs"]
 pub(crate) mod quick;
+
+#[path = "s31_panel_index.rs"]
+pub(crate) mod index;
 
 #[path = "s31_panel_fight.rs"]
 mod fight;

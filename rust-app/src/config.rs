@@ -1563,6 +1563,8 @@ pub struct RustUiPrefs {
     pub s31_auto: crate::s31_auto::Auto,
     /// S31 控制台「快捷」頁上的項目，照順序
     pub s31_quick: Vec<String>,
+    /// 功能目錄裡看過的項目
+    pub s31_seen: Vec<String>,
     /// S31 主頁上的 6 位數配對碼
     pub s31_code: String,
     /// 滑鼠從螢幕哪一邊移到 S31：off／left／right／top／bottom
@@ -1614,6 +1616,7 @@ impl Default for RustUiPrefs {
             s31_boss: true,
             s31_auto: Default::default(),
             s31_quick: crate::s31_panel::quick::default_ids(),
+            s31_seen: Vec::new(),
             s31_code: String::new(),
             s31_mouse: "right".to_owned(),
         }
@@ -1685,6 +1688,7 @@ impl RustUiPrefs {
             s31_boss: self.s31_boss,
             s31_auto: self.s31_auto.normalized(),
             s31_quick: crate::s31_panel::quick::clean(&self.s31_quick),
+            s31_seen: crate::s31_panel::index::clean(&self.s31_seen),
             s31_mouse: crate::mouse_bridge::Edge::from_id(&self.s31_mouse).id().to_owned(),
             s31_code: self.s31_code.chars().filter(char::is_ascii_digit).take(6).collect(),
         }
@@ -1808,6 +1812,7 @@ mod tests {
             s31_boss: false,
             s31_auto: crate::s31_auto::Auto { fight: false, home_wait: 60, bag_at: 99, ..Default::default() },
             s31_quick: vec!["fish".to_owned(), "nope".to_owned(), "aoe".to_owned()],
+            s31_seen: vec!["voice".to_owned(), "nope".to_owned()],
             s31_code: "123456".to_owned(),
             s31_mouse: "top".to_owned(),
         };
@@ -1852,6 +1857,7 @@ mod tests {
         assert!(!loaded.s31_boss);
         assert_eq!(loaded.s31_auto, crate::s31_auto::Auto { fight: false, home_wait: 60, ..Default::default() });
         assert_eq!(loaded.s31_quick, ["fish", "aoe"]);
+        assert_eq!(loaded.s31_seen, ["voice"]);
         assert_eq!(loaded.s31_code, "123456");
         assert_eq!(loaded.s31_mouse, "top");
         assert_eq!(loaded.cyd_phones.len(), 1);
