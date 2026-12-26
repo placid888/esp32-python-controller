@@ -22,6 +22,7 @@ mod board;
 mod boss_data;
 mod side_screen;
 mod s31_auto;
+mod s31_hits;
 mod side_turn;
 #[cfg(windows)]
 mod side_usb;
@@ -1666,6 +1667,7 @@ impl ControllerApp {
     }
 
     fn toggle_combat_loop(&mut self) {
+        self.level_stay_stopped();
         if self.vision.is_combat_running() {
             self.vision.stop();
             self.finish_combat_recording();
@@ -1960,6 +1962,7 @@ impl ControllerApp {
     }
 
     fn stop_all(&mut self) {
+        self.level_stay_stopped();
         self.stop_vision_monitor();
         self.finish_combat_recording();
         self.vision.set_aoe_active(false);

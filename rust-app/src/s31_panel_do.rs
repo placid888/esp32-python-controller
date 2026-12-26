@@ -152,11 +152,7 @@ impl ControllerApp {
                 if !self.panel_confirm(a) {
                     return None;
                 }
-                if self.vision.is_combat_running() {
-                    self.toggle_combat_loop();
-                }
-                self.cl_apply();
-                plain(self.cl_status())
+                self.level_begin()
             }
             Act::Combat => {
                 if !self.vision.is_combat_running() {

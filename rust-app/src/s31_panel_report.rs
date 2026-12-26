@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::damage_strip::DamageSummary;
+use crate::s31_hits::Hit;
 use std::collections::VecDeque;
 
 /// 留幾場
@@ -248,6 +249,8 @@ pub(super) struct ReportTop {
     pub line: String,
     /// （名稱, 長條占最長那條的千分之幾, 右邊的字）
     pub rows: Vec<(String, i32, String)>,
+    /// 每一列是哪一種技能；空的＝都不標
+    pub hits: Vec<Hit>,
     pub tips: Vec<String>,
 }
 
@@ -257,7 +260,7 @@ fn top(f: &Fight, i: usize, usual: Option<f64>, save: bool) -> ReportTop {
     let keys: u32 = f.presses.iter().map(|p| p.1).sum();
     let times = |name: &str| f.presses.iter().find(|p| crate::class_logic::base_name(&p.0) == name).map_or(String::new(), |p| format!("　按 {} 次", p.1));
     let part = |v: u64, max: u64| (v * 1000 / max.max(1)) as i32;
-    let (line, rows) = match &f.hurt {
+    let (line, rows): (_, Vec<(String, i32, String)>) = match &f.hurt {
         Some(h) => {
             let max = h.spells.first().map_or(1, |s| s.1);
             let rows = h.spells.iter().take(ROWS).map(|(n, a)| (n.clone(), part(*a, max), format!("{}　{:.0}%{}", big(*a), *a as f64 * 100.0 / h.total as f64, times(n))));
@@ -269,7 +272,8 @@ fn top(f: &Fight, i: usize, usual: Option<f64>, save: bool) -> ReportTop {
             (format!("遊戲沒給傷害數字，只列按了幾次；共 {keys} 次"), rows.collect())
         }
     };
-    ReportTop { head: format!("{when}　{}:{:02}", s / 60, s % 60), line, rows, tips: tips(f, usual, save) }
+    let hits = rows.iter().map(|r| Hit::of(&r.0)).collect();
+    ReportTop { head: format!("{when}　{}:{:02}", s / 60, s % 60), line, rows, hits, tips: tips(f, usual, save) }
 }
 
 /// 打完自己跳出報告，過一會兒或又開打就回戰鬥畫面
@@ -366,6 +370,7 @@ mod tests {
         assert_eq!(r.head, "上一場　0:35");
         assert_eq!(r.line, "總傷害 352　每秒 10　按了 5 次");
         assert_eq!(r.rows[0], ("普通攻擊".into(), 1000, "162　46%".into()));
+        assert_eq!(r.hits, [Hit::Plain, Hit::Plain, Hit::Finish]);
         assert_eq!(r.rows[1], ("邪惡攻擊".into(), 993, "161　46%　按 4 次".into()));
         assert!(r.tips[0].contains("1 次") && r.tips[0].contains("7 秒"), "{:?}", r.tips);
     }

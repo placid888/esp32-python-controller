@@ -117,9 +117,9 @@ impl ControllerApp {
         let keys: Vec<String> = s.learned.iter().filter_map(|l| self.cl_key_of(l).map(|k| format!("「{l}」放 {} 鍵", slot_key(&k)))).collect();
         let keys = keys.join("、");
         if self.cl_need().is_some() || (!keys.is_empty() && self.cl_behind()) {
-            let tip = if keys.is_empty() { "按這裡重新套用循環（要按兩次）".to_owned() } else { format!("{keys}；按這裡重新套用循環（要按兩次）") };
+            let tip = if keys.is_empty() { "按這裡放進循環（要按兩次）".to_owned() } else { format!("{keys}；按這裡放進循環（要按兩次）") };
             return if self.s31_panel.asked(Act::Reapply) {
-                let tip = if self.vision.is_combat_running() { "會先停止戰鬥循環，再備份、寫進設定檔" } else { "會先自動備份，再寫進設定檔" };
+                let tip = if self.vision.is_combat_running() { "會停一下戰鬥循環，放好新技能再自動開" } else { "會先自動備份，再讓遊戲重新載入一次" };
                 cell(0, row, "再按一次套用", tip, Look::Ask, Act::Reapply).wide(3)
             } else {
                 cell(0, row, n.head.clone(), tip, Look::Plain, Act::Reapply).wide(3)

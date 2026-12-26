@@ -5,6 +5,7 @@
 use super::{cell, Act, Cell, Look, CHECK, REPORT};
 use crate::cast_report::{reason_text, CastView};
 use crate::config::ColorNode;
+use crate::s31_hits::Hit;
 use crate::safety_guards::{HeartbeatState, IdentityState};
 use crate::transport::OutputMode;
 use crate::vision::{self, VisionSnapshot};
@@ -24,6 +25,8 @@ const LIT: u8 = 3;
 const MUTE: u32 = 15;
 /// 沒放出來的原因留在畫面上多久
 const SAY_BAD: Duration = Duration::from_millis(2500);
+/// 按下終結技後整塊亮多久；畫面最快 0.45 秒換一張，太短會看不到
+const FLASH: Duration = Duration::from_millis(1000);
 
 #[derive(Default)]
 pub struct FightWatch {
@@ -67,6 +70,14 @@ impl FightWatch {
 
     pub(crate) fn died(&mut self) {
         self.log.died();
+    }
+
+    /// 剛按的技能：（名稱, 種類, 要不要亮起來）
+    fn latest(&self, now: Instant) -> Option<(String, Hit, bool)> {
+        let k = self.sent.back()?;
+        let name = self.label(&k.0);
+        let hit = Hit::of(&name);
+        Some((name, hit, hit == Hit::Finish && now.saturating_duration_since(k.2) < FLASH))
     }
 
     fn touch(&mut self, at: Instant) {
@@ -154,10 +165,14 @@ pub(super) struct FightTop {
     /// 正在送按鍵
     pub good: bool,
     pub skill: String,
+    /// 剛按的是哪一種技能
+    pub hit: Hit,
+    /// 終結技剛按下去，整塊亮起來
+    pub flash: bool,
     /// 還沒按過
     pub quiet: bool,
     /// 之前按的技能名稱，新的在前
-    pub recent: Vec<String>,
+    pub recent: Vec<(String, Hit)>,
     /// （說明, 數值）
     pub info: Vec<(String, String)>,
 }
@@ -403,6 +418,14 @@ impl ControllerApp {
         });
     }
 
+    /// 截圖用：終結技剛按下去、亮完、大招三種樣子
+    pub(super) fn fight_samples(&self) -> [(&'static str, FightTop); 3] {
+        [("flash", "剔骨", true), ("finish", "剔骨", false), ("big", "伏擊", false)].map(|(id, name, flash)| {
+            let recent = ["邪惡攻擊", "剔骨", "伏擊", "邪惡攻擊"].map(|n| (n.to_owned(), Hit::of(n))).into();
+            (id, FightTop { head: "正在送按鍵".to_owned(), good: true, skill: name.to_owned(), hit: Hit::of(name), flash, recent, quiet: false, ..self.fight_page().0 })
+        })
+    }
+
     /// 戰鬥畫面：上面的資料、那一行說明、下面的按鈕
     pub(super) fn fight_page(&self) -> (FightTop, (String, bool), Vec<Cell>) {
         let f = &self.fight;
@@ -436,9 +459,9 @@ impl ControllerApp {
             let k: Vec<_> = lit.iter().map(|n| f.label(n)).collect();
             Some(cell(2, 1, format!("打開{}", k.join("、")), "會存進設定檔，馬上生效", Look::Ask, Act::OpenLit))
         } else if need && self.s31_panel.asked(Act::Reapply) {
-            Some(cell(2, 1, "再按一次套用", "會先停止戰鬥循環", Look::Ask, Act::Reapply))
+            Some(cell(2, 1, "再按一次同步", "會停一下循環，好了再開", Look::Ask, Act::Reapply))
         } else if need {
-            Some(cell(2, 1, "重新套用循環", "等級或專精變了，要按兩次", Look::Ask, Act::Reapply))
+            Some(cell(2, 1, "等級同步", "有新技能，要按兩次", Look::Ask, Act::Reapply))
         } else {
             let test = self.s31_panel.dummy.running();
             let (label, tip) = match f.damage {
@@ -467,12 +490,15 @@ impl ControllerApp {
             cell(2, 3, "控制台", "其他設定", Look::Plain, Act::Tab(0)),
         ];
         cells.extend(fix);
+        let (skill, hit, flash) = f.latest(Instant::now()).unwrap_or(("還沒有按".to_owned(), Hit::Plain, false));
         let top = FightTop {
             good: !warn && !f.quiet(),
             head,
-            skill: f.sent.back().map_or("還沒有按".to_owned(), |k| f.label(&k.0)),
+            skill,
+            hit,
+            flash,
             quiet: f.sent.is_empty(),
-            recent: f.sent.iter().rev().skip(1).map(|k| f.label(&k.0)).collect(),
+            recent: f.sent.iter().rev().skip(1).map(|k| f.label(&k.0)).map(|n| (n.clone(), Hit::of(&n))).collect(),
             info,
         };
         (top, (line, warn), cells)
@@ -566,6 +592,19 @@ mod tests {
         f.cast(&v);
         f.finish();
         assert_eq!((f.log.list[0].bad.clone(), f.log.list[0].mute.clone()), (vec![(1, 9)], vec!["3 號技能".to_owned()]));
+    }
+
+    #[test]
+    fn a_finisher_lights_up_for_a_moment() {
+        let t = Instant::now();
+        let mut f = FightWatch::default();
+        assert_eq!(f.latest(t), None);
+        f.names = [("Skill_3", "剔骨"), ("Skill_6", "邪惡攻擊")].map(|(k, n)| (k.to_owned(), n.to_owned())).into();
+        f.key("Skill_6", "6", t);
+        assert_eq!(f.latest(t), Some(("邪惡攻擊".into(), Hit::Plain, false)));
+        f.key("Skill_3", "3", t);
+        assert_eq!(f.latest(t + FLASH / 2), Some(("剔骨".into(), Hit::Finish, true)));
+        assert_eq!(f.latest(t + FLASH), Some(("剔骨".into(), Hit::Finish, false)), "亮完退回有顏色的字");
     }
 
     #[test]

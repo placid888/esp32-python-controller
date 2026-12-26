@@ -514,13 +514,13 @@ impl ControllerApp {
             go(1, 0, "小隊補師", "血線、方式、補誰", PARTY),
             go(2, 0, "拾取與加工", "拾取、剝皮、批量加工", LIFE),
             go(0, 1, "掛機自動停止", "定時、遇到狀況就停", AWAY),
-            go(1, 1, "遊戲介面", "重新抓座標、標準介面", LAYOUT),
+            go(1, 1, "遊戲介面", "重抓座標、等級同步", LAYOUT),
             go(2, 1, "一鍵檢查", "不能打的時候按這裡", CHECK),
             cell(0, 2, "照遊戲換角色", "讀遊戲裡現在是誰", if fight { Look::Off } else { Look::Plain }, Act::CharSync),
             if self.s31_panel.asked(Act::Reapply) {
-                cell(1, 2, "再按一次套用", if fight { "會先停止戰鬥循環" } else { "會先自動備份" }, Look::Ask, Act::Reapply)
+                cell(1, 2, "再按一次同步", if fight { "會停一下循環，好了再開" } else { "會先自動備份" }, Look::Ask, Act::Reapply)
             } else {
-                cell(1, 2, "重新套用循環", "技能格照職業重新設定", Look::Plain, Act::Reapply)
+                cell(1, 2, "等級同步", "新技能放進循環", Look::Plain, Act::Reapply)
             },
             go(2, 2, "技能說明", "每個技能做什麼", SPELLS),
             self.remind_entry(),

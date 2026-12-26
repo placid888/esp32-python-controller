@@ -38,7 +38,7 @@ fn pages(all: &BTreeMap<u8, Skill>, at: (usize, u8)) -> (Vec<Cell>, report::Repo
 
     let Some((slot, s)) = all.get_key_value(&at.1).or_else(|| all.iter().next()) else { return (list, Default::default(), vec![back()]) };
     let text = if s.text.is_empty() { "遊戲沒有給這個技能的說明".to_owned() } else { s.text.clone() };
-    let top = report::ReportTop { head: s.name.clone(), line: s.line(*slot), rows: Vec::new(), tips: vec![text] };
+    let top = report::ReportTop { head: s.name.clone(), line: s.line(*slot), tips: vec![text], ..Default::default() };
     let mut one = vec![back()];
     // 往後找，到底就從頭；往前也是
     let turn = |col, label: &str, to: Option<(&u8, &Skill)>| to.map(|(n, s)| cell(col, 3, format!("{label}：{}", s.name), format!("{} 鍵", key_of(*n)), Look::Plain, Act::Spell(*n)));

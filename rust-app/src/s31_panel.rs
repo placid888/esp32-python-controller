@@ -413,6 +413,7 @@ pub struct S31Panel {
     go: go::Go,
     check: check::Checker,
     fixer: fix::Fixer,
+    level: level::LevelSync,
     phone: PhonePanel,
 }
 
@@ -426,7 +427,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), phone }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), phone }
     }
 
     /// 手機上的控制台從這裡問
@@ -687,6 +688,9 @@ impl ControllerApp {
                 }
                 self.snapshot_locate(false);
                 phone::demo(&v);
+                for (name, top) in self.fight_samples() {
+                    let _ = std::fs::write(dir.join(format!("panel_fight_{name}.jpg")), draw(&View { fight: top, ..v.clone() }, FIGHT, FIGHT).unwrap_or_default());
+                }
                 for (name, top, cells) in dummy::samples() {
                     let mut v = View { dummy: top, ..View::default() };
                     v.pages[DUMMY] = cells;
@@ -708,6 +712,7 @@ impl ControllerApp {
             did = true;
         }
         did |= self.tick_go();
+        did |= self.tick_level();
         let checking = phone_check || self.s31_panel.shared.lock().is_ok_and(|s| s.open && s.checking);
         did |= self.tick_check(checking || self.s31_panel.fixer.on());
         did |= self.tick_fix();
@@ -799,7 +804,7 @@ impl ControllerApp {
                 (m, bad)
             }
             None if fight => why,
-            None if need.is_some() => (format!("{}，請重新套用循環", need.unwrap_or_default()), true),
+            None if need.is_some() => (format!("{}，按「等級同步」放進循環", need.unwrap_or_default()), true),
             None => {
                 let who = if self.selected_profile.is_empty() { "沒有角色設定檔" } else { &self.selected_profile };
                 let conn = match self.conn_state {
@@ -847,8 +852,8 @@ impl ControllerApp {
             scene(2, "dummy", "打木樁"),
             link(0, 2),
             match (fight, self.vision.is_paused()) {
-                (false, _) if self.s31_panel.asked(Act::Reapply) => cell(1, 2, "再按一次套用", "會寫進設定檔，先自動備份", Look::Ask, Act::Reapply),
-                (false, _) if need.is_some() => cell(1, 2, "重新套用循環", "等級或專精變了，要按兩次", Look::Plain, Act::Reapply),
+                (false, _) if self.s31_panel.asked(Act::Reapply) => cell(1, 2, "再按一次同步", "會寫進設定檔，先自動備份", Look::Ask, Act::Reapply),
+                (false, _) if need.is_some() => cell(1, 2, "等級同步", "有新技能，要按兩次", Look::Plain, Act::Reapply),
                 (false, _) => cell(1, 2, "重新抓座標", "技能不放、心跳斷掉時按", if self.locate.searching() { Look::Off } else { Look::Plain }, Act::Locate),
                 (true, false) => cell(1, 2, "暫停送鍵", "循環照跑，先不按", Look::Plain, Act::Pause),
                 (true, true) => cell(1, 2, "繼續送鍵", "暫停中", Look::Ask, Act::Pause),
@@ -976,6 +981,7 @@ impl ControllerApp {
         let (lost, page) = self.lost_page();
         pages[LOST] = page;
         pages[LAYOUT] = self.layout_info(layout::page);
+        pages[LAYOUT].extend(self.level_cells());
         pages[LAYOUT].push(switch(0, 3, "開主控台就連線", self.auto_udp, Act::AutoUdp));
         pages[PROGRESS] = self.progress_page();
         (pages[AUTO_SHOW], pages[AUTO_NOTE]) = self.auto_pages();
@@ -1009,6 +1015,9 @@ mod lost;
 
 #[path = "s31_panel_std.rs"]
 mod layout;
+
+#[path = "s31_panel_level.rs"]
+mod level;
 
 #[path = "s31_panel_go.rs"]
 mod go;

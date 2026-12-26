@@ -1,4 +1,5 @@
 use super::*;
+use crate::s31_hits::Hit;
 use serde_json::json;
 
 pub(super) fn sample() -> View {
@@ -33,7 +34,7 @@ fn fight_cells() -> Vec<Cell> {
 
 fn fight_top() -> fight::FightTop {
     let info = vec![("本場時間".into(), "1:23".into()), ("本場按鍵".into(), "45 次".into())];
-    fight::FightTop { head: "正在送按鍵".into(), good: true, skill: "邪惡攻擊".into(), quiet: false, recent: ["邪惡攻擊", "剔骨", "偷襲", "邪惡攻擊"].map(String::from).into(), info }
+    fight::FightTop { head: "正在送按鍵".into(), good: true, skill: "邪惡攻擊".into(), hit: Hit::Plain, flash: false, quiet: false, recent: ["邪惡攻擊", "剔骨", "伏擊", "邪惡攻擊"].map(|n| (n.to_owned(), Hit::of(n))).into(), info }
 }
 
 #[test]

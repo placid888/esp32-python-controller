@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::quest_guide::render::{Canvas, Face};
+use crate::s31_hits::Hit;
 
 const BG: u32 = 0x000B_0D10;
 /// 按鈕
@@ -19,6 +20,9 @@ const DIM: u32 = 0x007C_8696;
 const BLUE: u32 = 0x004F_B3FF;
 const GREEN: u32 = 0x0058_D68D;
 const YELLOW: u32 = 0x00FF_C848;
+/// 大招與終結技；旁邊一定有圖示或字，不只靠顏色
+const BIG: u32 = 0x00C9_A2FF;
+const FINISH: u32 = 0x00FF_9A3D;
 const RED: u32 = 0x00B9_1C1C;
 /// 開著的開關、正在跑的動作
 const ON_SOFT: u32 = 0x0017_2B22;
@@ -35,6 +39,8 @@ pub(super) const BELL: char = '\u{EA8F}';
 pub(super) const UP: char = '\u{E74A}';
 /// 金錢：畫一個金幣，不是字
 pub(super) const COIN: char = '\0';
+const BIG_HIT: char = '\u{E735}';
+const BOLT: char = '\u{E945}';
 const INFO: char = '\u{E946}';
 const WARN: char = '\u{E7BA}';
 const NEXT: char = '\u{E76C}';
@@ -200,26 +206,53 @@ fn button(c: &mut Canvas, b: &Cell) {
     }
 }
 
+/// 技能種類的圖示與顏色
+fn mark(hit: Hit) -> Option<(char, u32)> {
+    match hit {
+        Hit::Plain => None,
+        Hit::Big => Some((BIG_HIT, BIG)),
+        Hit::Finish => Some((BOLT, FINISH)),
+    }
+}
+
 fn fight(c: &mut Canvas, f: &fight::FightTop, warn: bool) {
     let (g, color) = if f.good { (PLAY, GREEN) } else if warn { (WARN, YELLOW) } else { ('\u{E916}', SUB) };
     glyph(c, 40, 26, 42, g, color);
     say(c, 98, 14, 48, Face::Bold, 690, &f.head, if f.good { GREEN } else if warn { YELLOW } else { TEXT });
     // 左邊兩欄兩列：剛按的技能，下面是之前按的鍵
     frame(c, (40, 152, 623, 208));
-    say(c, 62, 164, 23, Face::Bold, 400, "剛按的技能", SUB);
-    say(c, 62, 194, 52, Face::Bold, 580, &f.skill, if f.recent.is_empty() && f.quiet { SUB } else { TEXT });
+    if f.flash {
+        c.round(48, 160, 607, 106, 10, FINISH);
+    }
+    let w = say(c, 62, 164, 23, Face::Bold, 400, "剛按的技能", if f.flash { BG } else { SUB });
+    match mark(f.hit) {
+        Some((g, color)) => {
+            let color = if f.flash { BG } else { color };
+            say(c, 62 + w + 18, 164, 23, Face::Bold, 200, f.hit.word(), color);
+            glyph(c, 62, 206, 44, g, color);
+            say(c, 118, 194, 52, Face::Bold, 524, &f.skill, color);
+        }
+        None => {
+            say(c, 62, 194, 52, Face::Bold, 580, &f.skill, if f.recent.is_empty() && f.quiet { SUB } else { TEXT });
+        }
+    }
     if !f.recent.is_empty() {
         say(c, 62, 272, 23, Face::Bold, 400, "再之前", SUB);
         let mut x = 62;
-        for (i, name) in f.recent.iter().enumerate() {
+        for (i, (name, hit)) in f.recent.iter().enumerate() {
             c.font(27);
-            let w = c.width(name) + 28;
+            let mark = mark(*hit);
+            let pad = if mark.is_some() { 32 } else { 0 };
+            let w = c.width(name) + 28 + pad;
             if x + w > 645 {
                 break;
             }
             c.round(x, 304, w, 44, 10, CARD);
             // 越久以前的越淡
-            say(c, x + 14, 308, 27, Face::Bold, w, name, if i < 2 { TEXT } else { SUB });
+            if let Some((g, color)) = mark {
+                glyph(c, x + 12, 314, 24, g, color);
+            }
+            say(c, x + 14 + pad, 308, 27, Face::Bold, w, name, mark.map_or(if i < 2 { TEXT } else { SUB }, |m| m.1));
             x += w + 10;
         }
     }
@@ -234,8 +267,12 @@ fn report(c: &mut Canvas, r: &report::ReportTop) {
     say(c, 40, 14, 48, Face::Bold, 740, &r.head, TEXT);
     for (i, (name, part, value)) in r.rows.iter().enumerate() {
         let y = 156 + i as i32 * 56;
-        say(c, 40, y, 30, Face::Bold, 250, name, TEXT);
-        meter(c, 306, y + 14, 320, 16, *part, BLUE);
+        let mark = mark(r.hits.get(i).copied().unwrap_or_default());
+        let w = say(c, 40, y, 30, Face::Bold, if mark.is_some() { 214 } else { 250 }, name, TEXT);
+        if let Some((g, color)) = mark {
+            glyph(c, 40 + w + 10, y + 7, 26, g, color);
+        }
+        meter(c, 306, y + 14, 320, 16, *part, mark.map_or(BLUE, |m| m.1));
         say(c, 650, y + 4, 25, Face::Bold, 334, value, TEXT);
     }
     for (i, t) in r.tips.iter().enumerate() {

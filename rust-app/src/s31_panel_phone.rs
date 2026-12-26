@@ -204,7 +204,7 @@ fn page_json(v: &View, path: &[usize], lost: bool) -> Value {
             p["head"] = v.fight.head.clone().into();
             p["good"] = v.fight.good.into();
             p["skill"] = v.fight.skill.clone().into();
-            p["recent"] = json!(v.fight.recent);
+            p["recent"] = json!(v.fight.recent.iter().map(|r| &r.0).collect::<Vec<_>>());
             p["info"] = json!(v.fight.info);
         }
         SPELL => {

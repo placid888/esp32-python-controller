@@ -352,7 +352,7 @@ impl DummyTest {
                 "4. 大約打 4 到 6 輪；中間不要自己按技能，也不要換裝備",
                 "測試時不會改設定檔；有比較好的順序，才問你要不要套用",
             ];
-            return ReportTop { head: "木樁測試".to_owned(), line: "輪流用幾種技能順序打木樁，找出傷害最高的".to_owned(), rows: Vec::new(), tips: tips.map(str::to_owned).to_vec() };
+            return ReportTop { head: "木樁測試".to_owned(), line: "輪流用幾種技能順序打木樁，找出傷害最高的".to_owned(), tips: tips.map(str::to_owned).to_vec(), ..Default::default() };
         }
         let max = self.orders.iter().filter_map(Order::avg).fold(1.0, f64::max);
         let rows = self
@@ -365,7 +365,7 @@ impl DummyTest {
             .collect();
         let done: usize = self.orders.iter().map(|o| o.runs.len()).sum();
         if self.stage == Stage::Done {
-            return ReportTop { head: self.end.0.clone(), line: format!("共打了 {done} 輪，戰鬥循環已停止"), rows, tips: self.end.1.clone() };
+            return ReportTop { head: self.end.0.clone(), line: format!("共打了 {done} 輪，戰鬥循環已停止"), rows, tips: self.end.1.clone(), ..Default::default() };
         }
         let nth = done + 1;
         // 第一輪打完才知道一共幾輪
@@ -385,7 +385,7 @@ impl DummyTest {
             (None, None) => (format!("點木樁，開始第 {nth} 輪"), if nth == 1 { "點了就會自動開打".to_owned() } else { "點回同一個木樁".to_owned() }),
         };
         let tip = if self.note.is_empty() || self.live.is_some() { tip } else { self.note.clone() };
-        ReportTop { head, line: format!("這一輪用{}{left}", quoted(&o.name)), rows, tips: vec![tip, format!("順序：{}", o.text)] }
+        ReportTop { head, line: format!("這一輪用{}{left}", quoted(&o.name)), rows, tips: vec![tip, format!("順序：{}", o.text)], ..Default::default() }
     }
 }
 

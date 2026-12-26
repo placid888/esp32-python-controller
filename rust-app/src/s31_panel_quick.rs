@@ -33,7 +33,7 @@ const ITEMS: [Item; 86] = [
     it(0, "dummy", "打木樁", Act::Scene("dummy")),
     it(0, "profile", "選角色設定檔", Act::Tab(PROFILES)),
     it(0, "report", "戰後報告", Act::Tab(REPORT)),
-    it(0, "reapply", "重新套用循環", Act::Reapply),
+    it(0, "reapply", "等級同步", Act::Reapply),
     it(1, "s1", "1 號技能", Act::Slot(0)),
     it(1, "s2", "2 號技能", Act::Slot(1)),
     it(1, "s3", "3 號技能", Act::Slot(2)),

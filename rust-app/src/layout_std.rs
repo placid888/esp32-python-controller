@@ -26,6 +26,10 @@ pub enum What {
     Reload,
     /// 把 1～0 對回快捷列第 1～10 格
     Keys,
+    /// 重新載入並直接套用主控台剛寫好的循環
+    Level,
+    /// 同上，但遊戲裡是舊插件：跳出確認視窗，要使用者按
+    LevelAsk,
 }
 
 impl What {
@@ -37,6 +41,8 @@ impl What {
             Self::Restore => "ctrl+shift+f7",
             Self::Reload => "ctrl+shift+f6",
             Self::Keys => "ctrl+shift+f5",
+            Self::Level => "ctrl+shift+f4",
+            Self::LevelAsk => crate::game_reload::RELOAD_PROMPT_KEY,
         }
     }
 
@@ -47,7 +53,13 @@ impl What {
             Self::Restore => "已換回這個角色原本的介面",
             Self::Reload => "遊戲介面已重新載入",
             Self::Keys => "已把 1 到 0 對回快捷列第 1 到 10 格",
+            Self::Level | Self::LevelAsk => "等級同步好了，新技能放進循環了",
         }
+    }
+
+    /// 送出按鍵後等多久；要使用者按確認的等久一點
+    fn react(self) -> Duration {
+        if self == Self::LevelAsk { Duration::from_secs(60) } else { REACT }
     }
 }
 
@@ -142,8 +154,11 @@ impl Job {
         let Some(reloaded) = self.reloaded else {
             if n.saved {
                 self.reloaded = Some(n.at);
-            } else if past(sent) >= REACT {
-                return Step::Fail("沒辦法重新載入：遊戲沒有反應。人物要在遊戲裡、沒在戰鬥；插件更新後要完全重開魔獸");
+            } else if past(sent) >= self.what.react() {
+                return Step::Fail(match self.what {
+                    What::LevelAsk => "循環寫好了，遊戲還沒重新載入；在遊戲裡輸入 /reload 就會套用",
+                    _ => "沒辦法重新載入：遊戲沒有反應。人物要在遊戲裡、沒在戰鬥；插件更新後要完全重開魔獸",
+                });
             }
             return Step::Wait;
         };
@@ -175,6 +190,8 @@ pub(crate) struct LayoutStd {
     saved: Saved,
     file: Option<SystemTime>,
     looked: Option<Instant>,
+    /// 等級同步要看的：上一個成功了沒、說了什麼
+    pub result: Option<(bool, String)>,
 }
 
 impl LayoutStd {
@@ -246,7 +263,9 @@ impl ControllerApp {
         let Some((job, _)) = &mut self.layout_std.job else { return };
         let what = job.what;
         let mut end = None;
-        match job.step(&n) {
+        let step = job.step(&n);
+        let ok = matches!(step, Step::Done(_));
+        match step {
             Step::Wait => {}
             Step::Find => self.locate_quietly(),
             Step::Send(key) => {
@@ -262,6 +281,7 @@ impl ControllerApp {
         }
         if let Some(m) = end {
             self.layout_std.job = None;
+            self.layout_std.result = Some((ok, m.clone()));
             self.locate.calm();
             self.push_log(format!("[介面] {m}（{what:?}）。"));
             self.panel_say(m);
@@ -292,6 +312,17 @@ mod tests {
         }
         fn at(&self, s: f32) -> Option<Instant> {
             Some(self.0 + Duration::from_secs_f32(s))
+        }
+    }
+
+    #[test]
+    fn an_old_addon_gives_the_user_time_to_agree() {
+        let t = T(Instant::now());
+        for (w, key, early) in [(What::Level, "ctrl+shift+f4", false), (What::LevelAsk, "ctrl+shift+f11", true)] {
+            let mut j = Job::new(w, t.0);
+            assert_eq!(j.step(&t.now(0.0)), Step::Send(key));
+            assert_eq!(j.step(&t.now(30.0)) == Step::Wait, early);
+            assert!(matches!(j.step(&t.now(61.0)), Step::Fail(_)));
         }
     }
 

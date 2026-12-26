@@ -190,6 +190,11 @@ impl ControllerApp {
         self.cl.need.as_deref()
     }
 
+    /// 現在的等級是從遊戲畫面上讀到的，不是猜的
+    pub(crate) fn cl_level_is_live(&self) -> bool {
+        self.cl.game_level.as_ref().is_some_and(|(n, lv)| *n == self.selected_profile && *lv == self.cl.level)
+    }
+
     /// 上次套用循環之後又升過級
     pub(crate) fn cl_behind(&self) -> bool {
         self.cl.applied.is_some_and(|a| a < self.cl.level)
@@ -206,10 +211,11 @@ impl ControllerApp {
         &self.cl.status
     }
 
-    pub(crate) fn cl_apply(&mut self) {
+    /// 回傳有沒有寫進遊戲插件
+    pub(crate) fn cl_apply(&mut self) -> bool {
         if self.vision.is_running() {
             self.cl.status = "請先停止視覺監控，再套用職業循環與 /eab 色塊同步。".into();
-            return;
+            return false;
         }
         // 套用前先看遊戲裡現在是幾級、有沒有專精
         if let Some(snap) = self.read_live_character() {
@@ -220,7 +226,7 @@ impl ControllerApp {
             (self.active_profile_summary(), self.loaded_config.source_path.clone(), self.cl_python_dir())
         else {
             self.cl.status = "找不到 python/config.json。".into();
-            return;
+            return false;
         };
         // 套用前重新讀自訂技能書與 /eab 巨集庫（遊戲或專案插件可能剛更新）
         let ctx = class_logic::Ctx::load(Some(&dir));
@@ -236,6 +242,7 @@ impl ControllerApp {
             &self.cl.version.clone(),
         );
         self.cl.ctx = Some(ctx);
+        let wrote = res.as_ref().is_ok_and(|r| r.pending_path.is_some());
         let msg = match res {
             Err(e) => format!("套用失敗：{e}"),
             Ok(r) => {
@@ -286,6 +293,7 @@ impl ControllerApp {
         self.push_log(format!("[職業循環] {msg}"));
         self.cl.status = msg;
         self.cl_refresh(true);
+        wrote
     }
 
     pub(crate) fn render_class_logic_card(&mut self, ui: &mut egui::Ui) {

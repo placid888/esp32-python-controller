@@ -35,6 +35,7 @@ fn button(i: &Info, (col, row): (i32, i32), w: What, label: &str, tip: &str, off
             What::Restore => "再按一次還原",
             What::Reload => "再按一次載入",
             What::Keys => "再按一次修正",
+            What::Level | What::LevelAsk => "再按一次同步",
         };
         cell(col, row, sure, "遊戲會重新載入一次", Look::Ask, act)
     } else {
@@ -49,7 +50,7 @@ pub(super) fn page(i: &Info) -> Vec<Cell> {
         (None, _) => Err("還沒有標準，先在排好的角色按「存成標準」"),
         (_, false) => Err("標準是舊版插件存的，要先重存一次"),
         _ if own => Err("這個角色就是標準"),
-        (Some(n), true) => Ok(format!("換成和「{n}」一樣的排列")),
+        (Some(n), true) => Ok(format!("快捷列、頭像、聊天換成和「{n}」一樣")),
     };
     // 不知道是誰就讓他按，遊戲裡的插件會再看一次
     let undo = i.who.map_or(!s.before.is_empty(), |w| s.before.iter().any(|b| b == w));
@@ -58,15 +59,13 @@ pub(super) fn page(i: &Info) -> Vec<Cell> {
         if i.searching {
             cell(0, 0, "正在找色塊…", "約兩秒", Look::Off, Act::Locate)
         } else {
-            cell(0, 0, "重新抓座標", "技能不放、心跳斷掉時按這裡", Look::Plain, Act::Locate)
-        }
-        .wide(2),
+            cell(0, 0, "重新抓座標", "技能不放、心跳斷掉時按", Look::Plain, Act::Locate)
+        },
         button(i, (2, 0), What::Reload, "重新載入介面", "抓不到再用，要按兩次", None),
         button(i, (0, 1), What::Apply, "套用標準介面", apply.as_deref().unwrap_or_default(), i.locked.or(apply.as_ref().err().copied())).wide(2),
         button(i, (2, 1), What::Restore, "換回原本介面", "這個角色套用前的樣子", i.locked.or((!undo).then_some("這個角色沒有套用過"))),
         button(i, (0, 2), What::Standard, "存成標準介面", &who, i.locked).wide(2),
         cell(2, 2, "一鍵檢查", "看還有什麼問題", Look::Plain, Act::Tab(CHECK)),
-        cell(1, 3, "會一起換的", "快捷列、頭像、聊天等", Look::Plain, Act::Back).still(),
         cell(2, 3, "返回", "", Look::Plain, Act::Back),
     ]
 }
