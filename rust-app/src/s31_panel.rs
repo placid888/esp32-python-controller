@@ -10,6 +10,7 @@
 
 use crate::game_status::Reminders;
 use crate::quest_guide::post_to;
+use crate::s31_more::Theme;
 use crate::transport::OutputMode;
 use crate::{ConnState, ControllerApp};
 use eframe::egui;
@@ -91,10 +92,23 @@ const VOICE: usize = COOL + 1;
 const INDEX: usize = VOICE + 1;
 /// 今天的成果
 const TODAY: usize = INDEX + 1;
-const PAGES: usize = TODAY + 1;
+/// 新手教學：一課、全部課程、自己按按看
+const LEARN: usize = TODAY + 1;
+const LESSONS: usize = LEARN + 1;
+const DRILL: usize = LESSONS + 1;
+/// 每週回顧
+const WEEK: usize = DRILL + 1;
+/// 今日目標、改目標
+const GOALS: usize = WEEK + 1;
+const GOAL_SET: usize = GOALS + 1;
+/// 設定備份
+const BACKUP: usize = GOAL_SET + 1;
+/// 畫面風格
+const STYLE: usize = BACKUP + 1;
+const PAGES: usize = STYLE + 1;
 
 fn bare(page: usize) -> bool {
-    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES)
+    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES | LEARN | DRILL)
 }
 
 /// 從這裡開始是選按鍵的頁：PICK＋第幾個按鍵
@@ -189,6 +203,12 @@ pub enum Act {
     Spell(u8),
     /// 看第幾個專精
     Spec(u8),
+    /// 新手教學：看第幾課
+    Lesson(u16),
+    /// 還原哪一份備份
+    Restore(u64),
+    /// 畫面風格，見 `s31_more`
+    Look(&'static str),
     /// 天賦清單翻到第幾頁
     Talents(u8),
     /// 進副本要不要自己顯示首領攻略
@@ -324,6 +344,7 @@ fn go(path: &mut Vec<usize>, a: Act) {
         // 上一個／下一個：同一頁換內容
         Act::Spell(_) if path.last() != Some(&SPELL) => path.push(SPELL),
         Act::Spec(_) if path.last() != Some(&SPEC) => path.push(SPEC),
+        Act::Lesson(_) => go(path, Act::Tab(LEARN)),
         // 選好按鍵或角色就回上一頁
         Act::Back | Act::SetKey(..) | Act::Profile(_) | Act::Dummy("close") if path.len() > 1 => {
             path.pop();
@@ -356,6 +377,11 @@ pub struct View {
     catch: catch::CatchTop,
     book: report::ReportTop,
     foes: report::ReportTop,
+    /// 新手教學的一課，`tips` 是整段說明
+    learn: report::ReportTop,
+    drill: fight::FightTop,
+    drill_line: String,
+    style: look::Style,
     /// 角色提醒頁上面那一行
     remind: String,
     /// 各個可以改的按鍵現在是什麼，順序同 `sets::KEYS`
@@ -368,7 +394,7 @@ fn blank() -> [Vec<Cell>; PAGES] {
 
 impl Default for View {
     fn default() -> Self {
-        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), fish: Default::default(), catch: Default::default(), book: Default::default(), foes: Default::default(), remind: String::new(), keys: Vec::new() }
+        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), fish: Default::default(), catch: Default::default(), book: Default::default(), foes: Default::default(), learn: Default::default(), drill: Default::default(), drill_line: String::new(), style: Default::default(), remind: String::new(), keys: Vec::new() }
     }
 }
 
@@ -390,9 +416,11 @@ fn same_page(a: &View, b: &View, tab: usize) -> bool {
         CATCH => a.catch == b.catch,
         BOOK => a.book == b.book,
         FOES => a.foes == b.foes,
+        LEARN => a.learn == b.learn,
+        DRILL => a.drill == b.drill && a.drill_line == b.drill_line,
         _ => true,
     };
-    top && a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab)
+    top && a.style == b.style && a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab)
 }
 
 /// S31 對 `panel` 的回答
@@ -478,6 +506,16 @@ pub struct S31Panel {
     /// 招式冷卻看到第幾頁
     cool_at: usize,
     index_at: usize,
+    /// 新手教學：看哪一課（代號）、名單看到第幾頁
+    lesson: Option<String>,
+    lessons_at: usize,
+    drill: learn::Drill,
+    /// 每週回顧看到第幾週前、備份看到第幾頁
+    week_at: usize,
+    backups_at: usize,
+    told: goals::Told,
+    backups: backup::Backups,
+    bright: look::Bright,
     cool: cool::Cool,
     voice: voice::Voice,
     book: crate::fight_book::Book,
@@ -508,7 +546,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, index_at: 0, cool: Default::default(), voice: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, index_at: 0, lesson: None, lessons_at: 0, drill: Default::default(), week_at: 0, backups_at: 0, told: Default::default(), backups: Default::default(), bright: Default::default(), cool: Default::default(), voice: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
     }
 
     /// 手機上的控制台從這裡問
@@ -627,8 +665,8 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
         let Some((_, sock)) = &link else { continue };
         // 選了開打不換戰鬥畫面，就當作沒有在顯示；手動打開控制台也停在原本那一頁
         if show.step(running.is_some(), linger, Instant::now()) && want {
-            // 從木樁測試開始的就留在那一頁
-            if path.last() != Some(&DUMMY) {
+            // 從木樁測試、自己按按看開始的就留在那一頁
+            if !matches!(path.last(), Some(&(DUMMY | DRILL))) {
                 path = live_path();
             }
             gap = regrab(told, open, Instant::now());
@@ -733,7 +771,7 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
             }
         }
         let same = sent.last().is_some_and(|(n, p, v)| *n == a.have && *p == path && same_page(v, &view, tab));
-        let soon = tab == FIGHT && posted.is_some_and(|t| t.elapsed() < FIGHT_EVERY);
+        let soon = matches!(tab, FIGHT | DRILL) && posted.is_some_and(|t| t.elapsed() < FIGHT_EVERY);
         if same || soon || Instant::now() < retry {
             continue;
         }
@@ -782,7 +820,11 @@ impl ControllerApp {
                 if let Some(s) = self.quest_guide.reminders.status() {
                     self.quest_guide.reminders.progress.sample(&s.name);
                     self.s31_panel.book.sample(&s.name);
+                    self.s31_panel.book.until(&crate::progress::today());
                 }
+                self.snapshot_backups();
+                self.s31_more.goals = crate::s31_more::Goals { level: 1, fights: 50, minutes: 120, fish: 20, gold: 1 };
+                self.s31_more.learned = ["target", "health", "one"].map(str::to_owned).into();
                 let v = self.panel_view();
                 for i in (0..PAGES).chain([PICK]) {
                     // 同一個位置放了兩個按鈕，點下去會按到看不見的那個
@@ -795,6 +837,13 @@ impl ControllerApp {
                     let _ = std::fs::write(dir.join(format!("panel_{i}.jpg")), draw(&v, if (QUICK..DUNGEON).contains(&i) { QUICK } else { i.min(MENU) }, i).unwrap_or_default());
                 }
                 self.snapshot_locate(false);
+                // 其他配色與大字
+                for (name, theme, big) in [("contrast", Theme::Contrast, false), ("warm", Theme::Warm, false), ("light", Theme::Light, false), ("big", Theme::Dark, true)] {
+                    let v = View { style: look::Style { big, theme }, ..v.clone() };
+                    for i in 0..PAGES {
+                        let _ = std::fs::write(dir.join(format!("panel_{name}_{i}.jpg")), draw(&v, if (QUICK..DUNGEON).contains(&i) { QUICK } else { i.min(MENU) }, i).unwrap_or_default());
+                    }
+                }
                 let fight = self.fight_samples().into_iter().next().map_or(v.fight.clone(), |s| s.1);
                 phone::demo(&View { fight, ..v.clone() }, &self.loot_phone_payload());
                 for (name, top) in self.fight_samples() {
@@ -814,6 +863,10 @@ impl ControllerApp {
         self.tick_book();
         self.tick_cool();
         self.tick_voice();
+        self.tick_drill();
+        self.tick_goals();
+        self.tick_backups();
+        self.tick_look();
         self.tick_seen();
         self.tick_names();
         self.tick_dummy();
@@ -1107,6 +1160,14 @@ impl ControllerApp {
         pages[COOL] = self.cool_page();
         pages[VOICE] = self.voice_page();
         pages[TODAY] = self.today_page();
+        let ((learn, page), list) = self.learn_pages();
+        (pages[LEARN], pages[LESSONS]) = (page, list);
+        let (drill, drill_line, page) = if crate::ui_snapshot::snapshot_dir().is_some() { self.drill_sample() } else { self.drill_page(&combat) };
+        pages[DRILL] = page;
+        pages[WEEK] = self.week_page();
+        (pages[GOALS], pages[GOAL_SET]) = self.goal_pages();
+        pages[BACKUP] = self.backup_page();
+        pages[STYLE] = self.look_page();
         let book = self.book_pages();
         (pages[BOOK], pages[FOES]) = (book.days.1, book.foes.1);
         let s = self.spec_pages();
@@ -1116,7 +1177,7 @@ impl ControllerApp {
         quick::fill(&self.s31_quick, self.s31_panel.asked(Act::QuickReset), &mut pages);
         // 快捷頁要複製的是原本那一格，所以目錄最後才放
         pages[INDEX] = self.index_page();
-        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, death, spec, talents, fish: caught.fish.0, catch: caught.list.0, book: book.days.0, foes: book.foes.0, remind, keys }
+        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, death, spec, talents, fish: caught.fish.0, catch: caught.list.0, book: book.days.0, foes: book.foes.0, learn, drill, drill_line, style: self.style(), remind, keys }
     }
 }
 
@@ -1172,6 +1233,21 @@ mod cool;
 
 #[path = "s31_panel_today.rs"]
 mod today;
+
+#[path = "s31_panel_learn.rs"]
+mod learn;
+
+#[path = "s31_panel_week.rs"]
+mod week;
+
+#[path = "s31_panel_goals.rs"]
+mod goals;
+
+#[path = "s31_panel_backup.rs"]
+mod backup;
+
+#[path = "s31_panel_look.rs"]
+mod look;
 
 #[path = "s31_panel_voice.rs"]
 mod voice;

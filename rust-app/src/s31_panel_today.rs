@@ -24,6 +24,11 @@ impl Today<'_> {
         self.fights.map_or(0, |f| f.fights).max(self.day.as_ref().map_or(0, |d| d.fights))
     }
 
+    /// 今天釣到幾個；還沒收到今天的狀態時，先用這次開主控台後的
+    fn fished(&self) -> u32 {
+        self.day.as_ref().map(|d| d.fish).filter(|n| *n > 0).unwrap_or(self.fish.0)
+    }
+
     fn empty(&self) -> bool {
         self.day.is_none() && self.fights.is_none() && self.fish.0 == 0
     }
@@ -49,8 +54,8 @@ impl Today<'_> {
         if let Some((m, _)) = self.day.as_ref().and_then(|d| d.money().filter(|m| *m != 0)).and_then(|m| earned(Some(m))) {
             out.push(m);
         }
-        if self.fish.0 > 0 {
-            out.push(format!("釣到{}個東西", self.fish.0));
+        if self.fished() > 0 {
+            out.push(format!("釣到{}個東西", self.fished()));
         }
         out.join("，")
     }
@@ -96,7 +101,9 @@ impl Today<'_> {
             n => cell(0, 2, format!("倒下 {n} 次"), "看要小心哪些怪", Look::Plain, Act::Tab(FOES)),
         });
         out.push(match self.fish {
+            (0, _) if self.fished() > 0 => info(1, 2, format!("釣到 {} 個", self.fished()), "今天"),
             (0, _) => info(1, 2, "還沒釣到東西".into(), "這次開主控台後"),
+            (n, _) if self.fished() != n => cell(1, 2, format!("釣到 {} 個", self.fished()), format!("今天的；這次 {n} 個"), Look::Plain, Act::Tab(CATCH)),
             (n, k) => cell(1, 2, format!("釣到 {n} 個"), format!("這次的，共 {k} 種"), Look::Plain, Act::Tab(CATCH)),
         });
         out
@@ -123,13 +130,15 @@ impl ControllerApp {
     }
 
     pub(super) fn today_page(&self) -> Vec<Cell> {
-        self.today().page()
+        let mut out = self.today().page();
+        out.push(self.goal_entry(2, 2));
+        out
     }
 
     /// 自己按的，語音提醒關著也會說
     pub(super) fn today_say(&mut self) -> String {
         let text = self.today().speech();
-        self.speak(&text)
+        self.read_out(&text)
     }
 }
 

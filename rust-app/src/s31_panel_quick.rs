@@ -7,7 +7,7 @@ use super::*;
 
 /// 最多幾格；最後一格留給「挑選項目」
 pub(crate) const MAX: usize = 11;
-pub(super) const GROUPS: [&str; 9] = ["戰鬥", "技能", "防護", "群怪", "釣魚", "畫面", "攻略與顯示", "其他", "角色"];
+pub(super) const GROUPS: [&str; 10] = ["戰鬥", "技能", "防護", "群怪", "釣魚", "畫面", "攻略與顯示", "其他", "角色", "教學與目標"];
 
 struct Item {
     /// 存在偏好裡的代號，不要改
@@ -22,7 +22,7 @@ const fn it(group: usize, id: &'static str, name: &'static str, act: Act) -> Ite
 }
 
 /// 每一類最多 11 個，才放得進一頁
-const ITEMS: [Item; 94] = [
+const ITEMS: [Item; 102] = [
     it(0, "fight", "戰鬥循環", Act::Combat),
     it(0, "aoe", "單體／群怪", Act::Aoe),
     it(0, "pause", "暫停送鍵", Act::Pause),
@@ -106,6 +106,14 @@ const ITEMS: [Item; 94] = [
     it(8, "index", "功能目錄", Act::Tab(INDEX)),
     it(8, "voice", "語音提醒", Act::Auto("voice")),
     it(8, "foes", "要小心的怪", Act::Tab(FOES)),
+    it(9, "learn", "新手教學", Act::Tab(LEARN)),
+    it(9, "drill", "自己按按看", Act::Tab(DRILL)),
+    it(9, "goals", "今日目標", Act::Tab(GOALS)),
+    it(9, "week", "每週回顧", Act::Tab(WEEK)),
+    it(9, "backup", "設定備份", Act::Tab(BACKUP)),
+    it(9, "backup_now", "馬上備份", Act::Next("backup")),
+    it(9, "style", "畫面風格", Act::Tab(STYLE)),
+    it(9, "night", "晚上自動調暗", Act::Look("night")),
     it(7, "check", "一鍵檢查", Act::Tab(CHECK)),
     it(7, "dummy_test", "木樁測試", Act::Tab(DUMMY)),
     it(7, "loot", "戰後自動拾取", Act::Flag("loot")),
@@ -189,9 +197,8 @@ pub(super) fn fill(ids: &[String], reset: bool, pages: &mut [Vec<Cell>; PAGES]) 
     edit.push(if reset {
         cell(1, 3, "再按一次恢復", "會換掉你挑的項目", Look::Ask, Act::QuickReset)
     } else {
-        cell(1, 3, "恢復預設", "要按兩次", Look::Plain, Act::QuickReset)
+        cell(1, 3, "恢復預設", format!("已選 {} / {MAX} 個", ids.len()), Look::Plain, Act::QuickReset)
     });
-    edit.push(cell(0, 3, format!("已選 {} / {MAX} 個", ids.len()), "換位置：先拿掉再加入", Look::Plain, Act::Back).still());
     edit.push(back());
     pages[QUICK_EDIT] = edit;
     quick.push(cell(2, 3, "挑選項目", format!("已選 {} / {MAX}", ids.len()), Look::Plain, Act::Tab(QUICK_EDIT)));

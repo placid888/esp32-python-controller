@@ -222,6 +222,16 @@ impl Book {
         v
     }
 
+    /// 截圖用：把日期往後搬，最後一天是今天
+    pub fn until(&mut self, today: &str) {
+        use crate::progress::{date_of, day_no};
+        let last = self.all.days.iter().filter_map(|d| day_no(&d.date)).max();
+        let Some(by) = day_no(today).zip(last).map(|(a, b)| a - b) else { return };
+        for d in &mut self.all.days {
+            d.date = day_no(&d.date).map_or(String::new(), |n| date_of(n + by));
+        }
+    }
+
     /// 截圖用：自己編的
     pub fn sample(&mut self, name: &str) {
         let day = |date: &str, level, fights, dps: u64, falls, hit: u64| {

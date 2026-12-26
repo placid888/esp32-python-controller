@@ -74,7 +74,7 @@ fn page(who: Option<(i64, Option<u32>)>, pace: Option<Pace>, today: Option<Day>,
     });
     let d = today.unwrap_or_default();
     out.push(today::entry(0, 1, gained(d.from, d.to)));
-    out.push(cell(1, 1, "戰鬥日記", if d.fights == 0 { "每天有沒有變強".to_owned() } else { format!("今天打了 {} 場", d.fights) }, Look::Plain, Act::Tab(BOOK)));
+    out.push(week::entry(1, 1));
     out.push(match earned(d.money()) {
         Some((a, b)) => info(2, 1, a, b).icon(paint::COIN, Tone::Calm),
         None => info(2, 1, "－".into(), "金錢：插件太舊，讀不到".into()),

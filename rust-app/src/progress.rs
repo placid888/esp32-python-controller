@@ -18,7 +18,7 @@ const WINDOW: f64 = 45.0 * 60.0;
 /// 至少玩這麼久（秒）、拿到這麼多經驗（%）才估，不然不準
 const LEAST: (f64, i64) = (300.0, 2);
 /// 最多留幾筆
-const KEEP: usize = 60;
+const KEEP: usize = 400;
 const SAVE_EVERY: Duration = Duration::from_secs(60);
 
 /// 一個角色一天的記錄
@@ -35,6 +35,8 @@ pub struct Day {
     pub money_from: Option<i64>,
     pub money_to: Option<i64>,
     pub fights: u32,
+    /// 釣到幾個
+    pub fish: u32,
 }
 
 impl Day {
@@ -63,6 +65,8 @@ struct Inner {
     run: VecDeque<(f64, i64)>,
     played: f64,
     saved: Option<Instant>,
+    /// 還不知道是誰的時候釣到的
+    fish: u32,
 }
 
 impl Inner {
@@ -100,6 +104,7 @@ impl Inner {
             }
         };
         d.secs += gone;
+        d.fish += std::mem::take(&mut self.fish);
         d.to = points;
         if money.is_some() {
             d.money_from = d.money_from.or(money);
@@ -139,6 +144,30 @@ pub fn today() -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
+/// 2026-01-02 → 從 1970 年起第幾天
+pub fn day_no(date: &str) -> Option<i64> {
+    let n: Vec<i64> = date.split('-').map(|v| v.parse().ok()).collect::<Option<_>>()?;
+    let &[y, m, d] = n.as_slice() else { return None };
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return None;
+    }
+    // 三月當作一年的開頭，閏日就在最後
+    let (y, m) = if m > 2 { (y, m - 3) } else { (y - 1, m + 9) };
+    Some(y * 365 + y.div_euclid(4) - y.div_euclid(100) + y.div_euclid(400) + (153 * m + 2) / 5 + d - 1 - 719_468)
+}
+
+/// 第幾天 → 2026-01-02
+pub fn date_of(no: i64) -> String {
+    let z = no + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    format!("{:04}-{m:02}-{:02}", yoe + era * 400 + i64::from(m <= 2), doy - (153 * mp + 2) / 5 + 1)
+}
+
 /// 收色塊的執行緒與畫面迴圈共用
 #[derive(Clone, Default)]
 pub struct Progress(Arc<Mutex<Inner>>);
@@ -171,6 +200,19 @@ impl Progress {
         }
     }
 
+    /// 又釣到幾個；還沒收到角色狀態就先留著
+    pub fn fished(&self, n: u32) {
+        if let Ok(mut i) = self.0.lock() {
+            i.fish += n;
+            let (date, name) = (today(), i.name.clone());
+            let n = i.fish;
+            if let Some(d) = i.days.iter_mut().find(|d| d.date == date && d.name == name) {
+                d.fish += n;
+                i.fish = 0;
+            }
+        }
+    }
+
     pub fn pace(&self) -> Option<Pace> {
         self.0.lock().ok()?.pace()
     }
@@ -187,10 +229,12 @@ impl Progress {
     /// 截圖用
     pub fn sample(&self, name: &str) {
         let Ok(mut i) = self.0.lock() else { return };
-        let day = |date: String, from, to, secs, money, fights| Day { date, name: name.to_owned(), from, to, secs, money_from: Some(0), money_to: Some(money), fights };
+        let day = |date: String, from, to, secs, money, fights| Day { date, name: name.to_owned(), from, to, secs, money_from: Some(0), money_to: Some(money), fights, fish: 26 };
+        let ago = |n| date_of(day_no(&today()).unwrap_or(0) - n);
         i.days = vec![
-            day("2026-01-02".into(), 120, 610, 6200.0, 24_300, 96),
-            day("2026-01-03".into(), 610, 780, 2900.0, -4_100, 31),
+            day(ago(9), 100, 120, 1500.0, 900, 12),
+            day(ago(3), 120, 610, 6200.0, 24_300, 96),
+            day(ago(1), 610, 780, 2900.0, -4_100, 31),
             day(today(), 780, 945, 4100.0, 18_250, 58),
         ];
         (i.name, i.xp, i.played) = (name.to_owned(), Some(45), 1800.0);
@@ -252,6 +296,24 @@ mod tests {
     }
 
     #[test]
+    fn days_can_be_counted() {
+        assert_eq!([day_no("1970-01-01"), day_no("2026-12-27"), day_no("壞的"), day_no("2026-13-01")], [Some(0), Some(20_814), None, None]);
+        for n in (-1000..40_000).step_by(37) {
+            assert_eq!(day_no(&date_of(n)), Some(n));
+        }
+        assert_eq!((date_of(day_no("2028-02-28").unwrap() + 1), date_of(day_no("2027-01-01").unwrap() - 1)), ("2028-02-29".into(), "2026-12-31".into()));
+    }
+
+    #[test]
+    fn fish_wait_for_a_name() {
+        let p = Progress::default();
+        p.fished(2);
+        p.take(&at(9, 40, 0));
+        p.fished(3);
+        assert_eq!(p.days("測試角色").0.unwrap().fish, 5);
+    }
+
+    #[test]
     fn keeps_a_record_per_character_and_day() {
         let t = Instant::now();
         let mut p = Inner::default();
@@ -265,7 +327,7 @@ mod tests {
         assert_eq!((d.from, d.to, d.secs, d.money()), (940, 1005, 120.0, Some(400)), "換角色那段不算");
         assert_eq!(p.days.len(), 3);
         assert_eq!((p.days[2].from, p.days[2].secs), (1009, 60.0));
-        for i in 0..80 {
+        for i in 0..KEEP as u64 + 20 {
             p.take(&at(10, 9, 0), secs(300 + i), &format!("2027-{i}"));
         }
         assert_eq!(p.days.len(), KEEP);

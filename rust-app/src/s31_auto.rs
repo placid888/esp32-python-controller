@@ -47,11 +47,12 @@ pub struct Auto {
     pub say_cool: bool,
     pub say_trouble: bool,
     pub say_record: bool,
+    pub say_goal: bool,
 }
 
 impl Default for Auto {
     fn default() -> Self {
-        Self { fight: true, fish: true, sync: true, next: true, report_min: 20, report_stay: 20, home_wait: 20, note_stay: 45, level: true, better: true, wear: true, bag: true, wear_at: 20, bag_at: 2, voice: false, voice_vol: 75, say_note: true, say_cool: true, say_trouble: true, say_record: true }
+        Self { fight: true, fish: true, sync: true, next: true, report_min: 20, report_stay: 20, home_wait: 20, note_stay: 45, level: true, better: true, wear: true, bag: true, wear_at: 20, bag_at: 2, voice: false, voice_vol: 75, say_note: true, say_cool: true, say_trouble: true, say_record: true, say_goal: true }
     }
 }
 
@@ -113,6 +114,7 @@ impl Auto {
             "say_cool" => &mut self.say_cool,
             "say_trouble" => &mut self.say_trouble,
             "say_record" => &mut self.say_record,
+            "say_goal" => &mut self.say_goal,
             _ => return None,
         })
     }
@@ -160,6 +162,7 @@ impl Auto {
             "say_cool" => format!("說出大招好了{}", on(self.say_cool)),
             "say_trouble" => format!("說出狀況{}", on(self.say_trouble)),
             "say_record" => format!("說出新紀錄{}", on(self.say_record)),
+            "say_goal" => format!("說出目標達成{}", on(self.say_goal)),
             _ => String::new(),
         }
     }
@@ -175,7 +178,7 @@ mod tests {
 
     #[test]
     fn every_press_changes_something_and_comes_back() {
-        for id in ["fight", "fish", "sync", "next", "report_min", "report_stay", "home_wait", "note_stay", "level", "better", "wear", "bag", "wear_at", "bag_at", "voice", "voice_vol", "say_note", "say_cool", "say_trouble", "say_record"] {
+        for id in ["fight", "fish", "sync", "next", "report_min", "report_stay", "home_wait", "note_stay", "level", "better", "wear", "bag", "wear_at", "bag_at", "voice", "voice_vol", "say_note", "say_cool", "say_trouble", "say_record", "say_goal"] {
             let mut a = Auto::default();
             let mut n = 0;
             loop {

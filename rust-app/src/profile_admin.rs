@@ -206,7 +206,7 @@ pub fn list_restorable_backups(dirs: &[PathBuf]) -> Vec<PathBuf> {
     files.into_iter().map(|(_, p)| p).collect()
 }
 
-fn write_config_atomically(config: &Path, body: &[u8], expected_hash: &str) -> Result<(), String> {
+pub(crate) fn write_config_atomically(config: &Path, body: &[u8], expected_hash: &str) -> Result<(), String> {
     let parent = config.parent().ok_or("無效的設定檔路徑")?;
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)

@@ -48,6 +48,8 @@ pub struct LootState {
     strip_blank: bool,
     /// 累計拾取次數
     pub picked: u32,
+    /// 還沒算進今天的
+    pub fresh: u32,
     last_log_poll: Option<Instant>,
     last_strip_poll: Option<Instant>,
     pub latest_item: String,
@@ -98,6 +100,7 @@ impl LootState {
         self.recent.truncate(RECENT);
         self.latest_item = format!("{name} x{qty}");
         self.picked = self.picked.wrapping_add(1);
+        self.fresh += qty;
     }
 
     /// 每一種：（名稱, 幾個, 百分之幾, 品質），多的在前

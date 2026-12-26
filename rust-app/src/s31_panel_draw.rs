@@ -6,6 +6,7 @@
 use super::*;
 use crate::quest_guide::render::{Canvas, Face};
 use crate::s31_hits::Hit;
+use crate::s31_more::Theme;
 
 const BG: u32 = 0x000B_0D10;
 /// 按鈕
@@ -25,12 +26,35 @@ const BIG: u32 = 0x00C9_A2FF;
 const FINISH: u32 = 0x00FF_9A3D;
 /// 物品品質：遊戲的顏色調亮一點，深色底才看得清楚
 const QUALITY: [u32; 6] = [0x009D_9D9D, TEXT, 0x0058_E05A, 0x005C_AEFF, 0x00C7_8DFF, 0x00FF_9A3D];
+/// 深綠底上的綠；底色固定，所以換配色也不變
+const ON_MARK: u32 = 0x0059_D68E;
+/// 黃底上的小字
+const ASK_SUB: u32 = 0x002B_2410;
 const RED: u32 = 0x00B9_1C1C;
 /// 開著的開關、正在跑的動作
 const ON_SOFT: u32 = 0x0017_2B22;
 const ON_DEEP: u32 = 0x001C_4F35;
 const WHITE: u32 = 0x00FF_FFFF;
 const R: i32 = 14;
+
+/// 其他配色：（深色的顏色, 換成）。對比有測試看著，改了要能過
+fn swap(t: Theme) -> &'static [(u32, u32)] {
+    match t {
+        Theme::Dark => &[],
+        Theme::Contrast => &[
+            (BG, 0), (CARD, 0x2A_323E), (KEY, 0x14_181E), (TEXT, 0xFF_FFFF), (SUB, 0xD5_DCE6), (DIM, 0xA0_A9B6), (BLUE, 0x7C_C8FF), (GREEN, 0x74_EBA6), (YELLOW, 0xFF_D75E),
+            (BIG, 0xD9_BEFF), (FINISH, 0xFF_AE61), (QUALITY[0], 0xC4_C4C4), (QUALITY[2], 0x7B_F07D), (QUALITY[3], 0x8A_C6FF), (QUALITY[4], 0xD9_B0FF),
+        ],
+        Theme::Warm => &[
+            (BG, 0x12_100D), (CARD, 0x2E_2822), (KEY, 0x1C_1814), (RAISED, 0x46_3D33), (TEXT, 0xF5_EBDD), (SUB, 0xBF_B09C), (DIM, 0x93_8471), (BLUE, 0xE0_B184), (GREEN, 0xA9_C77A),
+            (QUALITY[3], 0x8F_B4D9), (ON_SOFT, 0x27_2B18),
+        ],
+        Theme::Light => &[
+            (BG, 0xF4_F6F9), (CARD, 0xDD_E3EB), (KEY, 0xE9_EDF2), (RAISED, 0xC3_CCD8), (TEXT, 0x10_151B), (SUB, 0x46_5160), (DIM, 0x68_7384), (BLUE, 0x0A_5AA6), (GREEN, 0x11_6337), (YELLOW, 0x7A_5000),
+            (BIG, 0x62_31AC), (FINISH, 0x9E_4200), (QUALITY[0], 0x5C_636D), (QUALITY[2], 0x14_6B16), (QUALITY[3], 0x0A_5AA6), (QUALITY[4], 0x7A_2FB5), (ON_SOFT, 0xD3_EBDC), (ASK_SUB, 0xFF_F3D6),
+        ],
+    }
+}
 
 pub(super) const STAR: char = '\u{E734}';
 pub(super) const WRENCH: char = '\u{E90F}';
@@ -72,6 +96,12 @@ pub(super) fn icon_of(b: &Cell) -> Option<char> {
             VOICE => '\u{E7F5}',
             INDEX => '\u{E8FD}',
             TODAY => STAR,
+            LEARN | LESSONS => '\u{E7BE}',
+            DRILL => '\u{E765}',
+            WEEK => '\u{E787}',
+            GOALS | GOAL_SET => FLAG,
+            BACKUP => '\u{E74E}',
+            STYLE => '\u{E790}',
             FISH => BAG,
             CATCH => '\u{E8FD}',
             DUNGEON | DUNGEON_IN => '\u{E825}',
@@ -114,6 +144,12 @@ pub(super) fn icon_of(b: &Cell) -> Option<char> {
         Act::FixAll => WRENCH,
         Act::Wow | Act::GameMode => '\u{E7FC}',
         Act::Hush => '\u{E711}',
+        Act::Next("lesson_say" | "week_say" | "today") => '\u{E7F5}',
+        Act::Next("lesson_ok") => '\u{E73E}',
+        Act::Next("backup") => '\u{E74E}',
+        Act::Next("goal_auto") => STAR,
+        Act::Restore(_) => '\u{E7A7}',
+        Act::Look("theme") => '\u{E790}',
         _ => return None,
     })
 }
@@ -128,9 +164,22 @@ fn glyph(c: &mut Canvas, x: i32, y: i32, px: i32, g: char, color: u32) {
     c.text(x, y, &g.to_string(), color);
 }
 
+/// 選好字級，回傳要往上移多少。「字大一點」時放得下才放大，放不下就照原本的，不多截掉字
+fn size(c: &mut Canvas, px: i32, face: Face, max: i32, s: &str) -> i32 {
+    if c.big {
+        let more = px * 118 / 100;
+        c.face(more, face);
+        if c.width(s) <= max {
+            return (more - px) * 2 / 3;
+        }
+    }
+    c.face(px, face);
+    0
+}
+
 /// 寫一行，太長就截短；回傳寫到多寬
 fn say(c: &mut Canvas, x: i32, y: i32, px: i32, face: Face, max: i32, s: &str, color: u32) -> i32 {
-    c.face(px, face);
+    let y = y - size(c, px, face, max, s);
     let s = c.cut(s, max);
     c.text(x, y, &s, color);
     c.width(&s)
@@ -138,7 +187,7 @@ fn say(c: &mut Canvas, x: i32, y: i32, px: i32, face: Face, max: i32, s: &str, c
 
 /// 置中寫在 `x`～`x+w`
 fn mid(c: &mut Canvas, x: i32, y: i32, w: i32, px: i32, face: Face, s: &str, color: u32) {
-    c.face(px, face);
+    let y = y - size(c, px, face, w, s);
     let s = c.cut(s, w);
     c.text(x + (w - c.width(&s)) / 2, y, &s, color);
 }
@@ -162,8 +211,8 @@ fn button(c: &mut Canvas, b: &Cell) {
     let (bg, fg, sub, mark) = match b.look {
         Look::Plain => (CARD, TEXT, SUB, BLUE),
         Look::On if toggle.is_some() => (ON_SOFT, TEXT, GREEN, GREEN),
-        Look::On => (ON_DEEP, WHITE, 0x00B5_EBCB, GREEN),
-        Look::Ask => (YELLOW, BG, 0x002B_2410, BG),
+        Look::On => (ON_DEEP, WHITE, 0x00B5_EBCB, ON_MARK),
+        Look::Ask => (YELLOW, BG, ASK_SUB, BG),
         Look::Off => (KEY, DIM, DIM, DIM),
     };
     if b.act.is_none() {
@@ -173,11 +222,14 @@ fn button(c: &mut Canvas, b: &Cell) {
     }
     if let Some(Act::Step(..)) = b.act {
         for (bx, g) in [(x + 10, MINUS), (x + w - 74, PLUS)] {
-            c.round(bx, y + 10, 64, h - 20, 10, RAISED);
-            glyph(c, bx + 18, y + 35, 28, g, BLUE);
+            c.round(bx, y + 10, 64, h - 20, 10, if b.look == Look::Off { CARD } else { RAISED });
+            glyph(c, bx + 18, y + 35, 28, g, if b.look == Look::Off { DIM } else { BLUE });
         }
         mid(c, x + 80, y + 10, w - 160, 22, Face::Bold, &b.label, sub);
-        mid(c, x + 80, y + 40, w - 160, 34, Face::Bold, &b.value, fg);
+        // 「晚上 10 點」這種長的就小一點，不要截掉
+        c.font(34);
+        let (px, down) = if c.width(&b.value) > w - 160 { (28, 4) } else { (34, 0) };
+        mid(c, x + 80, y + 40 + down, w - 160, px, Face::Bold, &b.value, fg);
         return;
     }
     // 選按鍵的頁面：像鍵帽，字放中間
@@ -201,7 +253,7 @@ fn button(c: &mut Canvas, b: &Cell) {
         left += 40;
     }
     say(c, left, top, 31, Face::Bold, x + w - 16 - left, &b.label, fg);
-    let opens = matches!(b.act, Some(Act::Tab(_) | Act::DungeonTier(_) | Act::DungeonShow(_) | Act::ShowQuest(_) | Act::Spell(_) | Act::Spec(_)));
+    let opens = matches!(b.act, Some(Act::Tab(_) | Act::DungeonTier(_) | Act::DungeonShow(_) | Act::ShowQuest(_) | Act::Spell(_) | Act::Spec(_) | Act::Lesson(_)));
     let tail = if toggle.is_some() { 72 } else if opens { 30 } else { 0 };
     say(c, x + 20, if b.bar.is_some() { y + 51 } else { y + 55 }, 23, Face::Bold, w - 38 - tail, &b.value, sub);
     if let Some(on) = toggle {
@@ -234,7 +286,7 @@ fn fight(c: &mut Canvas, f: &fight::FightTop, warn: bool) {
     if f.flash {
         c.round(48, 160, 607, 106, 10, FINISH);
     }
-    let w = say(c, 62, 164, 23, Face::Bold, 400, "剛按的技能", if f.flash { BG } else { SUB });
+    let w = say(c, 62, 164, 23, Face::Bold, 400, &f.label, if f.flash { BG } else { SUB });
     match mark(f.hit) {
         Some((g, color)) => {
             let color = if f.flash { BG } else { color };
@@ -262,7 +314,7 @@ fn fight(c: &mut Canvas, f: &fight::FightTop, warn: bool) {
             if let Some((g, color)) = mark {
                 glyph(c, x + 12, 314, 24, g, color);
             }
-            say(c, x + 14 + pad, 308, 27, Face::Bold, w, name, mark.map_or(if i < 2 { TEXT } else { SUB }, |m| m.1));
+            say(c, x + 14 + pad, 308, 27, Face::Bold, w - 28 - pad, name, mark.map_or(if i < 2 { TEXT } else { SUB }, |m| m.1));
             x += w + 10;
         }
     }
@@ -293,7 +345,7 @@ fn fish(c: &mut Canvas, f: &catch::FishTop) {
                 break;
             }
             c.round(x, 304, w, 44, 10, CARD);
-            say(c, x + 14, 308, 27, Face::Bold, w, name, quality(*q));
+            say(c, x + 14, 308, 27, Face::Bold, w - 28, name, quality(*q));
             x += w + 10;
         }
     }
@@ -363,19 +415,22 @@ fn home(c: &mut Canvas, h: &home::HomeTop) {
     }
 }
 
-/// 名稱與整段說明；字太多就縮小，再放不下才截掉
-fn spell(c: &mut Canvas, r: &report::ReportTop) {
+/// 名稱與整段說明，`tall` 是說明能用的高度；字太多就縮小，再放不下才截掉
+fn spell(c: &mut Canvas, r: &report::ReportTop, tall: i32) {
     say(c, 40, 14, 48, Face::Bold, 740, &r.head, TEXT);
     let text = r.tips.join("\n");
-    for (px, step) in [(32, 46), (27, 39), (23, 33)] {
+    let sizes = [(38, 53), (32, 46), (27, 39), (23, 33)];
+    for (px, step) in sizes.into_iter().skip(usize::from(!c.big)) {
         c.face(px, Face::Bold);
         let lines = crate::quest_guide::render::wrap(&text, 944, |s| c.width(s));
-        let room = (320 / step) as usize;
+        let room = (tall / step) as usize;
         if lines.len() > room && px > 23 {
             continue;
         }
         for (i, l) in lines.iter().take(room).enumerate() {
-            c.text(40, 152 + i as i32 * step, l, TEXT);
+            // 後面還有就寫出來，不要看起來像講完了
+            let l = if i + 1 == room && lines.len() > room { c.cut(&format!("{l}……"), 944) } else { l.clone() };
+            c.text(40, 152 + i as i32 * step, &l, TEXT);
         }
         return;
     }
@@ -402,6 +457,10 @@ pub(super) fn line_of(v: &View, tab: usize) -> (String, bool) {
             DEATH => v.death.line.clone(),
             BOOK => v.book.line.clone(),
             INDEX if !v.warn => index::LINE.to_owned(),
+            QUICK_EDIT if !v.warn => "先選哪一類，再挑項目；要換位置就先拿掉再加入".to_owned(),
+            LEARN if !v.warn => v.learn.line.clone(),
+            LESSONS if !v.warn => "一次學一件；可以跳著學，也可以重看".to_owned(),
+            DRILL if !v.warn => v.drill_line.clone(),
             COOL if !v.warn => "照基本冷卻時間算；急速或天賦會讓它更快好".to_owned(),
             FOES => v.foes.line.clone(),
             SPEC => v.spec.line.clone(),
@@ -427,6 +486,7 @@ pub(super) fn line_of(v: &View, tab: usize) -> (String, bool) {
 /// `root`：上面亮哪個分頁
 pub(super) fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
     let mut c = Canvas::new()?;
+    (c.swap, c.big) = (swap(v.style.theme), v.style.big);
     c.fill(0, 0, 1024, 608, BG);
     match tab {
         FIGHT => fight(&mut c, &v.fight, v.warn),
@@ -434,8 +494,10 @@ pub(super) fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
         HOME => home(&mut c, &v.home),
         REPORT => report(&mut c, &v.report),
         DUMMY => report(&mut c, &v.dummy),
-        SPELL => spell(&mut c, &v.spell),
-        SPEC => spell(&mut c, &v.spec),
+        SPELL => spell(&mut c, &v.spell, 320),
+        SPEC => spell(&mut c, &v.spec, 320),
+        LEARN => spell(&mut c, &v.learn, 212),
+        DRILL => fight(&mut c, &v.drill, v.warn),
         DEATH => report(&mut c, &v.death),
         BOOK => report(&mut c, &v.book),
         FOES => report(&mut c, &v.foes),
@@ -461,4 +523,42 @@ pub(super) fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
         button(&mut c, b);
     }
     c.jpeg()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn light(c: u32) -> f64 {
+        let f = |s: u32| {
+            let v = f64::from(c >> s & 0xFF) / 255.0;
+            if v <= 0.03928 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * f(16) + 0.7152 * f(8) + 0.0722 * f(0)
+    }
+
+    #[test]
+    fn every_theme_can_be_read() {
+        let mut pairs = vec![(BLUE, CARD, 3.0), (BLUE, RAISED, 3.0), (DIM, KEY, 3.0), (TEXT, CARD, 4.5), (SUB, CARD, 4.5), (SUB, KEY, 4.5), (GREEN, ON_SOFT, 4.5), (TEXT, ON_SOFT, 4.5), (BG, BLUE, 4.5), (BG, YELLOW, 4.5), (ASK_SUB, YELLOW, 4.5), (BG, FINISH, 4.5)];
+        pairs.extend([TEXT, SUB, BLUE, GREEN, YELLOW, BIG, FINISH].map(|f| (f, BG, 4.5)));
+        pairs.extend([BIG, FINISH].iter().chain(&QUALITY).flat_map(|f| [(*f, BG, 4.5), (*f, CARD, 4.5)]));
+        for t in Theme::ALL {
+            let to = |c: u32| swap(t).iter().find(|s| s.0 == c).map_or(c, |s| s.1);
+            for (a, b, need) in &pairs {
+                let (x, y) = (light(to(*a)), light(to(*b)));
+                let r = (x.max(y) + 0.05) / (x.min(y) + 0.05);
+                assert!(r >= *need, "{t:?} {a:06x} 在 {b:06x} 上只有 {r:.2}");
+            }
+        }
+    }
+
+    #[test]
+    fn bigger_letters_never_cost_words() {
+        let mut c = Canvas::new().unwrap();
+        c.big = true;
+        c.font(31);
+        let tight = c.width("開始戰鬥循環") + 2;
+        assert_eq!(size(&mut c, 31, Face::Bold, tight, "開始戰鬥循環"), 0, "放不下就照原本的大小");
+        assert!(size(&mut c, 31, Face::Bold, 600, "開始戰鬥循環") > 0);
+    }
 }

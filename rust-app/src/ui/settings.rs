@@ -1749,6 +1749,48 @@ impl ControllerApp {
             self.render_restore_controls(ui);
             self.hardware_note(ui);
         });
+        self.render_full_backup(ui);
+    }
+
+    /// 完整備份：和 S31「設定備份」同一份清單；新電腦還沒連 S31 時從這裡還原
+    fn render_full_backup(&mut self, ui: &mut egui::Ui) {
+        section(ui, "完整備份（角色、介面、釣魚、自訂技能表）", |ui| {
+            ui.label(RichText::new("每天第一次打開主控台會自動存一份。換電腦：把檔案複製到新電腦的同一個資料夾，幾秒後就會出現在下面。").color(Palette::FG_MUTED));
+            ui.label(RichText::new("檔案裡有 S31 的配對碼，不要傳給別人。").color(Palette::FG_MUTED));
+            let mut said = None;
+            ui.horizontal_wrapped(|ui| {
+                if ui.button("馬上備份全部設定").clicked() {
+                    said = Some(self.backup_now());
+                }
+                if ui.button("開啟完整備份資料夾").clicked() {
+                    if let Some(dir) = self.full_backup_dir() {
+                        let _ = std::fs::create_dir_all(&dir);
+                        self.open_folder_in_explorer(&dir, "完整備份資料夾");
+                    }
+                }
+            });
+            let items: Vec<_> = self.full_backups().iter().take(8).cloned().collect();
+            if items.is_empty() {
+                ui.label(RichText::new("還沒有完整備份。").color(Palette::FG_MUTED));
+            }
+            for i in items {
+                ui.horizontal(|ui| {
+                    let ask = self.restore_asked(i.stamp);
+                    let text = if ask { RichText::new("確定還原？再按一次").color(Palette::GOLD) } else { RichText::new("還原") };
+                    if ui.button(text).clicked() {
+                        said = self.restore_press(i.stamp).or(said.take());
+                    }
+                    ui.label(format!("{}　{}", i.when(), i.kind.name()));
+                });
+            }
+            if let Some(m) = said {
+                self.push_log(format!("[設定備份] {m}"));
+                self.full_backup_hint = m;
+            }
+            if !self.full_backup_hint.is_empty() {
+                ui.label(RichText::new(&self.full_backup_hint).color(Palette::GOLD));
+            }
+        });
     }
 
     /// 還原備份（Python／Rust 共用格式＋Rust 自動備份），需按兩次確認

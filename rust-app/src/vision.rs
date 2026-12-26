@@ -133,6 +133,7 @@ impl FrameBuffer {
 
 /// 單一節點即時取樣結果
 #[derive(Debug, Clone)]
+#[cfg_attr(test, derive(Default))]
 #[allow(dead_code)]
 pub struct NodeLiveState {
     pub name: String,

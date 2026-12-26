@@ -18,7 +18,7 @@ pub(super) fn sample() -> View {
     pages[0] = p0;
     pages[FIGHT] = fight_cells();
     pages[GUARD_MORE] = vec![cell(0, 0, "低血保命：間隔", "1.5 秒", Look::Plain, Act::Step("lowhp_cd", 0))];
-    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), fish: Default::default(), catch: Default::default(), book: Default::default(), foes: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
+    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), keys: vec!["shift+1".into()], ..Default::default() }
 }
 
 fn fight_cells() -> Vec<Cell> {
@@ -34,7 +34,7 @@ fn fight_cells() -> Vec<Cell> {
 
 fn fight_top() -> fight::FightTop {
     let info = vec![("本場時間".into(), "1:23".into()), ("本場按鍵".into(), "45 次".into())];
-    fight::FightTop { head: "正在送按鍵".into(), good: true, skill: "邪惡攻擊".into(), hit: Hit::Plain, flash: false, quiet: false, recent: ["邪惡攻擊", "剔骨", "伏擊", "邪惡攻擊"].map(|n| (n.to_owned(), Hit::of(n))).into(), info }
+    fight::FightTop { head: "正在送按鍵".into(), good: true, label: "剛按的技能".into(), skill: "邪惡攻擊".into(), hit: Hit::Plain, flash: false, quiet: false, recent: ["邪惡攻擊", "剔骨", "伏擊", "邪惡攻擊"].map(|n| (n.to_owned(), Hit::of(n))).into(), info }
 }
 
 #[test]

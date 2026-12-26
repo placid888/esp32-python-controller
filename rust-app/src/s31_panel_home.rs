@@ -158,8 +158,9 @@ impl ControllerApp {
         out.push(match note.first() {
             Some(n) if note.len() > 1 => cell(0, 2, n.head.clone(), format!("還有 {} 則提醒，按這裡看", note.len() - 1), Look::Plain, Act::Tab(REMIND)).icon(paint::BELL, Tone::Warn),
             Some(n) => cell(0, 2, n.head.clone(), if n.tip.is_empty() { "按這裡看".to_owned() } else { n.tip.clone() }, Look::Plain, Act::Tab(REMIND)).icon(paint::BELL, Tone::Warn),
-            // 沒事要提醒時，這一格放練等進度
-            None => self.progress_entry(0, 2),
+            // 沒事要提醒時，這一格放今日目標；沒訂就放練等進度
+            None if self.s31_more.goals.none() => self.progress_entry(0, 2),
+            None => self.goal_entry(0, 2),
         }
         .wide(2));
         let n = self.fight.log.count;

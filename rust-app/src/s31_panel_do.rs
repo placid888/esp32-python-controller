@@ -112,8 +112,33 @@ impl ControllerApp {
                 self.s31_panel.remind_at += 1;
                 return None;
             }
+            Act::Next("lessons") => {
+                self.s31_panel.lessons_at += 1;
+                return None;
+            }
+            Act::Next("week") => {
+                self.s31_panel.week_at += 1;
+                return None;
+            }
+            Act::Next("backups") => {
+                self.s31_panel.backups_at += 1;
+                return None;
+            }
+            Act::Lesson(n) => {
+                self.lesson_pick(usize::from(n));
+                return None;
+            }
+            Act::Next(id @ ("lesson_say" | "lesson_back" | "lesson_next" | "lesson_ok")) => return self.lesson_do(id),
+            Act::Next("week_say") => self.week_say(),
+            Act::Next("goal_auto") => self.goal_auto(),
+            Act::Next("goal_none") => self.goal_none(),
+            Act::Next("backup") => self.backup_now(),
+            Act::Restore(stamp) => return self.restore_press(stamp),
+            Act::Look(id) => self.look_press(id),
             Act::Step(id, dir) => {
-                self.panel_step(id, dir);
+                if !self.more_step(id, dir > 0) {
+                    self.panel_step(id, dir);
+                }
                 return None;
             }
             Act::Flag(id) => self.panel_flag(id),

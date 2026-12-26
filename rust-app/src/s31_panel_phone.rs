@@ -60,7 +60,7 @@ impl Follow {
         }
         let (want, _) = wants(self.main, &s.set);
         // 從木樁測試開始的就留在那一頁
-        if self.show.step(s.main.is_some(), BLIP, now) && want && path.last() != Some(&DUMMY) {
+        if self.show.step(s.main.is_some(), BLIP, now) && want && !matches!(path.last(), Some(&(DUMMY | DRILL))) {
             *path = vec![self.main];
         }
         // 打完回總覽；釣完留著，看得到釣了什麼
@@ -225,7 +225,7 @@ fn cell_json(b: &Cell) -> Value {
         Some(Act::Step(..)) => "step",
         Some(Act::ShowQuest(_)) => "quest",
         Some(Act::Guide) => "guide",
-        Some(Act::Tab(_) | Act::DungeonTier(_) | Act::Spell(_) | Act::Spec(_)) => "open",
+        Some(Act::Tab(_) | Act::DungeonTier(_) | Act::Spell(_) | Act::Spec(_) | Act::Lesson(_)) => "open",
         Some(Act::Back) => "back",
         Some(Act::Seen) => "back",
         Some(_) => "do",
@@ -286,15 +286,17 @@ fn page_json(v: &View, path: &[usize], lost: bool) -> Value {
             p["xp"] = json!(v.home.xp);
             p["stats"] = v.home.stats.iter().map(|(g, s, w)| json!([*g as u32, s, w])).collect::<Vec<_>>().into();
         }
-        FIGHT => {
-            p["head"] = v.fight.head.clone().into();
-            p["good"] = v.fight.good.into();
-            p["skill"] = v.fight.skill.clone().into();
-            p["recent"] = json!(v.fight.recent.iter().map(|r| &r.0).collect::<Vec<_>>());
+        FIGHT | DRILL => {
+            let f = if tab == DRILL { &v.drill } else { &v.fight };
+            p["head"] = f.head.clone().into();
+            p["good"] = f.good.into();
+            p["lab"] = f.label.clone().into();
+            p["skill"] = f.skill.clone().into();
+            p["recent"] = json!(f.recent.iter().map(|r| &r.0).collect::<Vec<_>>());
             // 種類另外放，舊的手機 App 看不懂就不理它
-            p["hit"] = v.fight.hit.code().into();
-            p["hits"] = json!(v.fight.recent.iter().map(|r| r.1.code()).collect::<Vec<_>>());
-            p["info"] = json!(v.fight.info);
+            p["hit"] = f.hit.code().into();
+            p["hits"] = json!(f.recent.iter().map(|r| r.1.code()).collect::<Vec<_>>());
+            p["info"] = json!(f.info);
         }
         FISH => {
             let f = &v.fish;
@@ -315,8 +317,12 @@ fn page_json(v: &View, path: &[usize], lost: bool) -> Value {
             p["qr"] = json!(l.rows.iter().map(|r| quality(r.3)).collect::<Vec<_>>());
             p["tips"] = json!([l.tip]);
         }
-        SPELL | SPEC => {
-            let r = if tab == SPEC { &v.spec } else { &v.spell };
+        SPELL | SPEC | LEARN => {
+            let r = match tab {
+                SPEC => &v.spec,
+                LEARN => &v.learn,
+                _ => &v.spell,
+            };
             p["head"] = r.head.clone().into();
             p["text"] = r.tips.join("\n").into();
         }

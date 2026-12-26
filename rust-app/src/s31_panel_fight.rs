@@ -164,6 +164,8 @@ pub(super) struct FightTop {
     pub head: String,
     /// 正在送按鍵
     pub good: bool,
+    /// 大字上面那一行，例如「剛按的技能」
+    pub label: String,
     pub skill: String,
     /// 剛按的是哪一種技能
     pub hit: Hit,
@@ -506,6 +508,7 @@ impl ControllerApp {
         let top = FightTop {
             good: !warn && !f.quiet(),
             head,
+            label: "剛按的技能".to_owned(),
             skill,
             hit,
             flash,

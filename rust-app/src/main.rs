@@ -23,6 +23,8 @@ mod boss_data;
 mod side_screen;
 mod s31_auto;
 mod s31_hits;
+mod s31_more;
+mod full_backup;
 mod side_turn;
 #[cfg(windows)]
 mod side_usb;
@@ -521,6 +523,11 @@ struct ControllerApp {
     /// S31 快捷頁上的項目
     s31_quick: Vec<String>,
     s31_seen: Vec<String>,
+    s31_more: s31_more::More,
+    /// 剛還原過備份：重開之前不要把舊的設定寫回去
+    restored: bool,
+    /// 設定頁「完整備份」下面那一句
+    full_backup_hint: String,
     s31_code: String,
     quest_guide: quest_guide::QuestGuide,
     quest_find: ui::settings::QuestFind,
@@ -833,6 +840,9 @@ impl ControllerApp {
             s31_auto: ui_prefs.s31_auto.normalized(),
             s31_quick: s31_panel::quick::clean(&ui_prefs.s31_quick),
             s31_seen: s31_panel::index::clean(&ui_prefs.s31_seen),
+            s31_more: ui_prefs.s31_more.normalized(),
+            restored: false,
+            full_backup_hint: String::new(),
             s31_code: ui_prefs.s31_code.clone(),
             quest_guide,
             quest_find: Default::default(),
@@ -2058,7 +2068,8 @@ impl ControllerApp {
     pub(crate) fn save_and_push_fishing_config(&mut self, also_push: bool) {
         let norm = self.fishing_cfg.normalized();
         self.fishing_cfg = norm.clone();
-        let save_msg = match save_fishing_ui_config(&norm) {
+        let saved = if self.restored { Err("剛還原過備份，重開主控台後才能改".to_owned()) } else { save_fishing_ui_config(&norm).map_err(|e| e.to_string()) };
+        let save_msg = match saved {
             Ok(_) => "已儲存至 uac_fishing_ui_config.json".to_owned(),
             Err(e) => format!("存檔失敗：{}", e),
         };
@@ -2260,7 +2271,7 @@ impl ControllerApp {
 
     /// 將目前個人介面偏好設定同步寫入 `python/rust_ui_prefs.json`（失敗時寫入系統日誌，不靜默吞錯）
     pub(crate) fn save_ui_prefs(&mut self) {
-        if ui_snapshot::snapshot_dir().is_some() {
+        if ui_snapshot::snapshot_dir().is_some() || self.restored {
             return;
         }
         let prefs = config::RustUiPrefs {
@@ -2307,6 +2318,7 @@ impl ControllerApp {
             s31_auto: self.s31_auto,
             s31_quick: self.s31_quick.clone(),
             s31_seen: self.s31_seen.clone(),
+            s31_more: self.s31_more.clone(),
             s31_code: self.s31_code.clone(),
             s31_mouse: self.mouse_edge.id().to_owned(),
         };

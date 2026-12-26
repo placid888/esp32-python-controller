@@ -16,6 +16,8 @@ pub(crate) enum Say {
     Cool,
     Trouble,
     Record,
+    /// 目標達成、學會一招
+    Goal,
 }
 
 fn allowed(a: &Auto, what: Say, fishing: bool) -> bool {
@@ -24,6 +26,7 @@ fn allowed(a: &Auto, what: Say, fishing: bool) -> bool {
         Say::Cool => a.say_cool,
         Say::Trouble => a.say_trouble,
         Say::Record => a.say_record,
+        Say::Goal => a.say_goal,
     };
     // 出狀況時釣魚已經停了，或正要停
     a.voice && on && (!fishing || what == Say::Trouble)
@@ -65,7 +68,8 @@ fn page(a: &Auto) -> Vec<Cell> {
         kind(1, 1, "大招好了", a.say_cool, "say_cool"),
         kind(2, 1, "出狀況", a.say_trouble, "say_trouble"),
         kind(0, 2, "打出新紀錄", a.say_record, "say_record"),
-        cell(1, 2, "釣魚時不會說話", "免得被當成上鉤的聲音", Look::Plain, Act::Seen).wide(2).still(),
+        kind(1, 2, "目標達成", a.say_goal, "say_goal"),
+        cell(2, 2, "釣魚時不會說話", "免得被當成上鉤", Look::Plain, Act::Seen).still(),
         cell(0, 3, "提醒細部", "哪些事要提醒", Look::Plain, Act::Tab(AUTO_NOTE)),
         cell(2, 3, "返回", "", Look::Plain, Act::Back),
     ]
@@ -80,15 +84,15 @@ impl ControllerApp {
 
     /// 試聽：關著也會說，但釣魚時一樣不出聲
     pub(super) fn voice_test(&mut self) -> String {
-        self.speak("語音提醒會像這樣說話")
+        self.read_out("語音提醒會像這樣說話")
     }
 
-    /// 使用者自己按的
-    pub(super) fn speak(&mut self, text: &str) -> String {
+    /// 使用者自己按的，唸一整段
+    pub(super) fn read_out(&mut self, text: &str) -> String {
         if self.panel_fishing() {
             return "正在釣魚，不能出聲，免得被當成上鉤".to_owned();
         }
-        self.s31_panel.voice.out.say(text, self.s31_auto.voice_vol);
+        self.s31_panel.voice.out.read(text, self.s31_auto.voice_vol);
         "正在說話；聽不到就看電腦的喇叭和音量".to_owned()
     }
 
@@ -131,7 +135,7 @@ mod tests {
         let d = Auto::default();
         assert!(!allowed(&d, Say::Trouble, false), "預設關著");
         let on = Auto { voice: true, ..d };
-        assert!([Say::Note, Say::Cool, Say::Trouble, Say::Record].iter().all(|s| allowed(&on, *s, false)));
+        assert!([Say::Note, Say::Cool, Say::Trouble, Say::Record, Say::Goal].iter().all(|s| allowed(&on, *s, false)));
         assert!(!allowed(&on, Say::Note, true) && !allowed(&on, Say::Cool, true), "釣魚時不出聲");
         assert!(allowed(&on, Say::Trouble, true), "停下來的原因還是要說");
         assert!(!allowed(&Auto { say_cool: false, ..on }, Say::Cool, false));
@@ -152,7 +156,7 @@ mod tests {
     #[test]
     fn details_need_the_main_switch() {
         let off = page(&Auto::default());
-        assert_eq!(off.iter().filter(|c| c.look == Look::Off).count(), 4);
+        assert_eq!(off.iter().filter(|c| c.look == Look::Off).count(), 5);
         assert!(page(&Auto { voice: true, ..Auto::default() }).iter().all(|c| c.look != Look::Off));
     }
 }

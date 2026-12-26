@@ -1244,6 +1244,10 @@ pub(crate) mod render {
         old_font: HGDIOBJ,
         bits: *mut u32,
         fonts: Vec<((i32, Face), HFONT)>,
+        /// 換配色：（原本的顏色, 換成）
+        pub(crate) swap: &'static [(u32, u32)],
+        /// 字大一點
+        pub(crate) big: bool,
     }
 
     impl Canvas {
@@ -1274,8 +1278,12 @@ pub(crate) mod render {
                 let old = SelectObject(dc, dib);
                 let old_font = GetCurrentObject(dc, OBJ_FONT);
                 let _ = SetBkMode(dc, TRANSPARENT);
-                Some(Self { dc, dib, old, old_font, bits: bits.cast(), fonts: Vec::new() })
+                Some(Self { dc, dib, old, old_font, bits: bits.cast(), fonts: Vec::new(), swap: &[], big: false })
             }
+        }
+
+        fn tint(&self, c: u32) -> u32 {
+            self.swap.iter().find(|s| s.0 == c).map_or(c, |s| s.1)
         }
 
         /// 之後的量寬與寫字都用這個字級
@@ -1326,6 +1334,7 @@ pub(crate) mod render {
 
         pub(crate) fn text(&self, x: i32, y: i32, s: &str, c: u32) {
             let w: Vec<u16> = s.encode_utf16().collect();
+            let c = self.tint(c);
             // GDI 的顏色順序是 0xBBGGRR
             let bgr = COLORREF((c & 0xFF) << 16 | (c & 0xFF00) | c >> 16);
             unsafe {
@@ -1336,6 +1345,7 @@ pub(crate) mod render {
         }
 
         pub(crate) fn fill(&mut self, x: i32, y: i32, w: i32, h: i32, c: u32) {
+            let c = self.tint(c);
             for j in y.max(0)..(y + h).min(JPEG_H as i32) {
                 for i in x.max(0)..(x + w).min(W as i32) {
                     // 座標已夾在 W×JPEG_H 之內
@@ -1347,6 +1357,7 @@ pub(crate) mod render {
         /// 圓角方塊，邊緣和底下的顏色混在一起；`r` 是高的一半就成了圓形或膠囊
         pub(crate) fn round(&mut self, x: i32, y: i32, w: i32, h: i32, r: i32, c: u32) {
             let r = r.min(w / 2).min(h / 2).max(0);
+            let c = self.tint(c);
             for j in y.max(0)..(y + h).min(JPEG_H as i32) {
                 for i in x.max(0)..(x + w).min(W as i32) {
                     // 離圓角中心多遠；座標以像素中心算
