@@ -1017,12 +1017,19 @@ pub(crate) mod render {
 
     // 0xRRGGBB，和 S31 自己的頁面同一組顏色
     const TEXT: u32 = 0x00EC_F0F5;
-    const SUB: u32 = 0x0096_A0AE;
+    const SUB: u32 = 0x00A3_ADBB;
     const BLUE: u32 = 0x004F_B3FF;
     const GREEN: u32 = 0x0058_D68D;
     const YELLOW: u32 = 0x00FF_C848;
     const BG: u32 = 0x000B_0D10;
     const LINE: u32 = 0x0028_2E38;
+    /// 可以點的方塊，和控制台的按鈕同色
+    const CARD: u32 = 0x0023_2932;
+    const KEY: u32 = 0x0015_191F;
+    const DONE: char = '\u{E930}';
+    const FLAG: char = '\u{E7C1}';
+    const PIN: char = '\u{E707}';
+    const NEXT: char = '\u{E76C}';
 
     #[derive(Clone, Copy, PartialEq)]
     enum Mark {
@@ -1039,14 +1046,39 @@ pub(crate) mod render {
         gap: i32,
         mark: Mark,
         head: bool,
+        icon: Option<char>,
     }
 
     fn para(text: impl Into<String>, px: i32, color: u32, gap: i32) -> Para {
-        Para { text: text.into(), px, color, gap, mark: Mark::None, head: false }
+        Para { text: text.into(), px, color, gap, mark: Mark::None, head: false, icon: None }
     }
 
     fn head(text: &str) -> Para {
-        Para { head: true, ..para(text, 26, BLUE, 18) }
+        Para { head: true, icon: head_icon(text), ..para(text, 26, BLUE, 18) }
+    }
+
+    /// 地點：前面放一個圖釘
+    fn spot(text: impl Into<String>, px: i32, color: u32, gap: i32) -> Para {
+        Para { icon: Some(PIN), ..para(text, px, color, gap) }
+    }
+
+    /// 小標題配的圖示；沒列到的就只有字
+    fn head_icon(text: &str) -> Option<char> {
+        Some(match text {
+            "要做什麼" => '\u{E73A}',
+            "去哪裡" | "去哪裡接" | "地區" => PIN,
+            "要用的物品" => '\u{E7B8}',
+            "攻略步驟" | "怎麼打" => '\u{E736}',
+            "任務線" => '\u{E71B}',
+            "交完之後" => '\u{E72A}',
+            "注意事項" => '\u{E7BA}',
+            "任務說明" | "劇情" => '\u{E8A5}',
+            "先記住這個" => '\u{E734}',
+            "大家都要注意" => '\u{E716}',
+            "技能說明" => '\u{E945}',
+            t if t.ends_with("要注意") => '\u{E77B}',
+            _ => return None,
+        })
     }
 
     fn content(q: &Quest, guide: Option<&Guide>, ups: &[Up]) -> Vec<Para> {
@@ -1055,7 +1087,7 @@ pub(crate) mod render {
             v.push(para(&q.tags, 26, SUB, 4));
         }
         if q.ready {
-            v.push(para("目標都完成了，回去交任務", 38, GREEN, 18));
+            v.push(Para { icon: Some(DONE), ..para("目標都完成了，回去交任務", 38, GREEN, 18) });
         }
         if !q.objectives.is_empty() {
             v.push(head("要做什麼"));
@@ -1073,7 +1105,7 @@ pub(crate) mod render {
                 v.push(head("去哪裡接"));
                 v.push(para(&s.text, 36, TEXT, 6));
                 if !s.place.is_empty() {
-                    v.push(para(&s.place, 32, YELLOW, 4));
+                    v.push(spot(&s.place, 32, YELLOW, 4));
                 }
             }
         }
@@ -1103,7 +1135,7 @@ pub(crate) mod render {
                 // 座標要和步驟在同一頁
                 v.push(Para { head: !s.place.is_empty(), ..para(format!("{}. {}", i + 1, s.text), 32, TEXT, 10) });
                 if !s.place.is_empty() {
-                    v.push(para(&s.place, 28, YELLOW, 2));
+                    v.push(spot(&s.place, 28, YELLOW, 2));
                 }
                 v.extend(s.more.iter().map(|t| para(t, 28, SUB, 2)));
             }
@@ -1328,15 +1360,20 @@ pub(crate) mod render {
             }
         }
 
+        fn icon(&mut self, x: i32, y: i32, px: i32, g: char, color: u32) {
+            self.face(px, Face::Icon);
+            self.text(x, y, &g.to_string(), color);
+        }
+
         fn mark(&mut self, m: Mark, x: i32, y: i32) {
             match m {
                 Mark::None => {}
                 Mark::Todo => {
-                    self.fill(x, y, 30, 30, YELLOW);
-                    self.fill(x + 3, y + 3, 24, 24, BG);
+                    self.round(x, y, 30, 30, 15, YELLOW);
+                    self.round(x + 3, y + 3, 24, 24, 12, BG);
                 }
                 Mark::Done => {
-                    self.fill(x, y, 30, 30, GREEN);
+                    self.round(x, y, 30, 30, 15, GREEN);
                     // 打勾：兩段斜線
                     for i in 0..7 {
                         self.fill(x + 6 + i, y + 13 + i, 3, 4, BG);
@@ -1410,6 +1447,7 @@ pub(crate) mod render {
         px: i32,
         color: u32,
         mark: Mark,
+        icon: Option<char>,
     }
 
     fn line_h(px: i32) -> i32 {
@@ -1422,7 +1460,11 @@ pub(crate) mod render {
         let (mut page, mut y) = (0, TOP);
         for (k, p) in all.iter().enumerate() {
             c.font(p.px);
-            let x = if p.mark == Mark::None { LEFT } else { LEFT + 50 };
+            let x = match (p.mark, p.icon) {
+                (Mark::None, None) => LEFT,
+                (Mark::None, _) => LEFT + p.px * 14 / 10,
+                _ => LEFT + 50,
+            };
             let h = line_h(p.px);
             // 小標題不要孤單留在頁尾；後面接的也是標題（步驟＋座標）就一路算到內容
             let more = all[k..].iter().take_while(|p| p.head).count();
@@ -1433,7 +1475,7 @@ pub(crate) mod render {
                     page += 1;
                     y = TOP;
                 }
-                lines.push(Line { page, x, y, text, px: p.px, color: p.color, mark: if i == 0 { p.mark } else { Mark::None } });
+                lines.push(Line { page, x, y, text, px: p.px, color: p.color, mark: if i == 0 { p.mark } else { Mark::None }, icon: p.icon.filter(|_| i == 0) });
                 y += h;
             }
         }
@@ -1475,8 +1517,10 @@ pub(crate) mod render {
         String::new()
     }
 
-    /// 清單的一列：名稱、中間的地區、右邊的狀態
+    /// 清單的一列：圖示、名稱、中間的地區、右邊的狀態、進度（千分之幾）
     struct Item {
+        icon: (char, u32),
+        bar: Option<i32>,
         title: String,
         zone: String,
         state: String,
@@ -1492,17 +1536,23 @@ pub(crate) mod render {
             } else {
                 (String::new(), SUB)
             };
-            Item { title: r.title.clone(), zone: r.zone.clone(), state, color }
+            let icon = match (r.id == super::TO_BOSSES, r.ready) {
+                (true, _) => ('\u{E825}', BLUE),
+                (_, true) => (DONE, GREEN),
+                _ => (FLAG, BLUE),
+            };
+            let bar = (!r.ready && r.total > 0).then(|| (r.done * 1000 / r.total) as i32);
+            Item { icon, bar, title: r.title.clone(), zone: r.zone.clone(), state, color }
         };
         let hint = if rows.is_empty() { String::new() } else { format!("共 {} 個，點一下看要做什麼", rows.iter().filter(|r| r.id != super::TO_BOSSES).count()) };
         draw_list("任務清單", &hint, &rows.iter().map(item).collect::<Vec<_>>())
     }
 
     pub(super) fn boss_list(place: &Place, killed: &std::collections::HashSet<u32>, quests: bool) -> Vec<Vec<u8>> {
-        let item = |title: &str, state: &str| Item { title: title.to_owned(), zone: String::new(), state: state.to_owned(), color: GREEN };
+        let item = |title: &str, state: &str| Item { icon: if state == "打過了" { (DONE, GREEN) } else { ('\u{F272}', BLUE) }, bar: None, title: title.to_owned(), zone: String::new(), state: state.to_owned(), color: GREEN };
         let mut rows: Vec<Item> = place.bosses.iter().map(|b| item(&b.1, if killed.contains(&b.0) { "打過了" } else { "" })).collect();
         if quests {
-            rows.push(Item { color: SUB, ..item("回任務清單", "任務") });
+            rows.push(Item { icon: ('\u{E72B}', BLUE), color: SUB, ..item("回任務清單", "任務") });
         }
         draw_list(&place.name, &format!("{} 隻首領，點一下看怎麼打", place.bosses.len()), &rows)
     }
@@ -1519,7 +1569,6 @@ pub(crate) mod render {
             let x = LEFT + c.width(&title) + 24;
             c.font(26);
             c.text(x, 36, hint, SUB);
-            c.fill(LEFT, ROW_Y - 2, W as i32 - LEFT * 2, 2, LINE);
             if rows.is_empty() {
                 c.font(34);
                 for (i, s) in ["還沒有任務資料", "請開著魔獸並登入角色，任務會自己傳過來", "插件要是最新版；戰鬥中會先暫停"].into_iter().enumerate() {
@@ -1528,15 +1577,26 @@ pub(crate) mod render {
             }
             for (i, r) in rows.iter().skip(n * ROWS).take(ROWS).enumerate() {
                 let y = ROW_Y + i as i32 * ROW_H;
+                let up = if r.bar.is_some() { 3 } else { 0 };
+                c.round(LEFT, y, W as i32 - LEFT * 2, ROW_H - 8, 14, CARD);
+                c.icon(LEFT + 18, y + 17 - up, 28, r.icon.0, r.icon.1);
+                c.icon(W as i32 - LEFT - 36, y + 21, 20, NEXT, SUB);
                 // 右邊：進度靠右對齊，左邊一點是地區
                 c.font(26);
-                c.text(W as i32 - LEFT - c.width(&r.state), y + 18, &r.state, r.color);
-                let zone = cut(&c, &r.zone, 200);
-                c.text(650, y + 18, &zone, SUB);
-                c.font(34);
-                let title = cut(&c, &r.title, if r.zone.is_empty() { 820 } else { 650 } - LEFT - 24);
-                c.text(LEFT, y + 12, &title, TEXT);
-                c.fill(LEFT, y + ROW_H - 2, W as i32 - LEFT * 2, 2, LINE);
+                c.text(W as i32 - LEFT - 50 - c.width(&r.state), y + 13 - up, &r.state, r.color);
+                let zone = cut(&c, &r.zone, 180);
+                c.text(630, y + 13 - up, &zone, SUB);
+                c.font(33);
+                let x = LEFT + 60;
+                let title = cut(&c, &r.title, if r.zone.is_empty() { 800 } else { 630 } - x - 24);
+                c.text(x, y + 8 - up, &title, TEXT);
+                if let Some(p) = r.bar {
+                    let w = W as i32 - LEFT * 2 - 36;
+                    c.round(LEFT + 18, y + ROW_H - 17, w, 5, 2, KEY);
+                    if p > 0 {
+                        c.round(LEFT + 18, y + ROW_H - 17, (w * p.min(1000) / 1000).max(5), 5, 2, BLUE);
+                    }
+                }
             }
             if total > 1 {
                 c.font(26);
@@ -1564,19 +1624,31 @@ pub(crate) mod render {
         c.font(26);
         let s = cut(&c, &format!("交掉了：{done}"), W as i32 - LEFT - x);
         c.text(x, 36, &s, GREEN);
-        c.fill(LEFT, ROW_Y - 2, full, 2, LINE);
         for (i, u) in ups.iter().take(UP_MAX).enumerate() {
             let y = ROW_Y + i as i32 * ROW_H * 2;
+            c.round(LEFT, y, full, ROW_H * 2 - 10, 14, CARD);
+            if u.id == 0 {
+                // 沒有資料，點了不會有反應：只畫外框
+                c.round(LEFT + 2, y + 2, full - 4, ROW_H * 2 - 14, 12, BG);
+            } else {
+                c.icon(W as i32 - LEFT - 36, y + 56, 20, NEXT, SUB);
+            }
+            // 沒有第二行就放中間
+            let y = if u.from.is_empty() { y + 30 } else { y };
             c.font(26);
             let w = c.width(&u.note);
-            c.text(W as i32 - LEFT - w, y + 26, &u.note, if u.next { BLUE } else { SUB });
+            c.text(W as i32 - LEFT - 52 - w, y + 22, &u.note, if u.next { BLUE } else { SUB });
+            c.icon(LEFT + 20, y + 20, 34, FLAG, if u.next { BLUE } else { SUB });
             c.font(38);
-            let title = cut(&c, &u.title, full - w - 24);
-            c.text(LEFT, y + 16, &title, TEXT);
+            let title = cut(&c, &u.title, full - w - 150);
+            c.text(LEFT + 68, y + 11, &title, TEXT);
+            let color = if u.next { YELLOW } else { SUB };
+            if !u.from.is_empty() {
+                c.icon(LEFT + 24, y + 80, 26, if u.from.starts_with("要先完成") { '\u{E71B}' } else { PIN }, color);
+            }
             c.font(28);
-            let from = cut(&c, &u.from, full);
-            c.text(LEFT, y + 80, &from, if u.next { YELLOW } else { SUB });
-            c.fill(LEFT, y + ROW_H * 2 - 2, full, 2, LINE);
+            let from = cut(&c, &u.from, full - 130);
+            c.text(LEFT + 68, y + 74, &from, color);
         }
         c.jpeg().into_iter().collect()
     }
@@ -1667,6 +1739,9 @@ pub(crate) mod render {
                 c.font(l.px);
                 c.text(l.x, l.y, &l.text, l.color);
                 c.mark(l.mark, LEFT, l.y + (line_h(l.px) - 30) / 2);
+                if let Some(g) = l.icon {
+                    c.icon(LEFT, l.y + (line_h(l.px) - l.px) / 2 + 1, l.px, g, l.color);
+                }
             }
             c.fill(LEFT, H - 46, 440, 2, LINE);
             c.font(24);
@@ -1878,6 +1953,7 @@ mod tests {
         assert_eq!(render::after_rows(&l), [101, 101, 105, 105, 102, 102]);
         for l in [l, upcoming(&line, &[], &dir)] {
             let p = render::after("野狼", &l);
+            dump(&format!("after{}", l.len()), &p);
             assert!(p.len() == 1 && p[0].starts_with(&[0xFF, 0xD8]) && p[0].len() < 250_000);
         }
         std::fs::remove_dir_all(&dir).unwrap();
@@ -1908,6 +1984,7 @@ mod tests {
     fn list_pages_fit_the_board() {
         for (n, pages) in [(0, 1), (6, 1), (7, 2), (35, 6), (60, 6)] {
             let p = render::list(&rows(n));
+            dump(&format!("list{n}"), &p);
             assert_eq!(p.len(), pages, "{n} 個任務");
             assert!(p.iter().map(|j| j.len() + 4).sum::<usize>() < 1024 * 1024);
         }
@@ -2133,15 +2210,26 @@ mod tests {
         }
     }
 
+    /// 要看圖時設 S31_DUMP=資料夾
+    fn dump(name: &str, pages: &[Vec<u8>]) {
+        if let Some(d) = std::env::var_os("S31_DUMP") {
+            for (i, j) in pages.iter().enumerate() {
+                std::fs::write(std::path::Path::new(&d).join(format!("guide_{name}_{i}.jpg")), j).unwrap();
+            }
+        }
+    }
+
     #[test]
     fn renders_pages_that_fit_the_board() {
         let p = render::pages(&Quest::parse(&sample(1)).unwrap(), None, &[]);
+        dump("quest", &p);
         assert!((2..=MAX_PAGES).contains(&p.len()), "{} 頁", p.len());
         assert!(p.iter().all(|j| j.starts_with(&[0xFF, 0xD8]) && j.len() < 250_000));
         // 攻略再長也不能超過板子收得下的頁數
         let step = quest_data::Step { text: "Meet Thrall in Silithus.".into(), place: "希利蘇斯　座標 41.7, 45.0".into(), more: vec!["注意：路上有很多怪。".into()] };
         let g = quest_data::Guide { start: None, steps: vec![step], tips: vec!["很長的注意事項。".repeat(40); 30], english: true, old: true, source: "WoW-Pro".into() };
         let long = render::pages(&Quest::parse(&sample(1)).unwrap(), Some(&g), &[]);
+        dump("long", &long);
         assert_eq!(long.len(), MAX_PAGES);
         assert!(long.iter().map(|j| j.len() + 4).sum::<usize>() < 1024 * 1024);
     }
@@ -2156,6 +2244,8 @@ mod tests {
     fn boss_pages_fit_and_put_my_role_first() {
         let index = boss_data::tests::sample();
         let inst = index.get(1).unwrap();
+        dump("boss", &render::boss(&boss_sample(2), inst, Some(boss_data::Role::Dps), None));
+        dump("bosses", &render::boss_list(&index.place(1).unwrap(), &[10].into(), true));
         assert!((1..=4).contains(&render::boss(&boss_sample(2), inst, None, None).len()));
         assert_eq!(render::boss(&boss_sample(60), inst, None, None).len(), MAX_PAGES);
         assert_eq!(render::boss(&boss_data::Boss::default(), inst, None, None).len(), 1);
