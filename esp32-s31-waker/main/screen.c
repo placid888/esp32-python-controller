@@ -240,6 +240,8 @@ static volatile bool s_touch_seen;       // 上次主迴圈之後有按過（很
 static volatile uint32_t s_tap;           // 有按鈕的頁面按下的位置：bit0~11 X、12~23 Y、24~27 頁面、28~29 滑動（1 往右＝上一頁、2 往左＝下一頁）、31 有效
 static volatile uint32_t s_press;        // 手指目前的位置（同上的 X、Y、有效），畫按下的樣子用
 static void ui_wake(void);
+#define FLOW_S 5                         // 連續這麼多秒，平均每秒有 FLOW_FPS 格新畫面，就當作在看影片
+#define FLOW_FPS 5
 #define HANDLE_MS 4000                   // 副屏上碰一下，選單圓鈕出現這麼久
 #define MENU_MS 12000                    // 選單沒人碰就自己收起來
 static volatile uint32_t s_handle_at;    // 最近一次碰副屏的時間（ms），0＝還沒碰過
@@ -700,6 +702,9 @@ static void ui_task(void *arg)
     fish_view_t fish = { 0 };
     bool settings = false, phone_hide = false, had_phone = false, off_after = false;
     bool updating = false, guide_top = false;
+    int64_t flow_at = 0;                    // 每 FLOW_S 秒數一次電腦送來幾格，看是不是在播影片
+    uint32_t flow_seq = 0;
+    bool flowing = false;
     bool panel_top = false;                  // 從副屏選單打開的控制台：蓋在電腦畫面上，離開就回去看
     uint32_t pc_look = 0;                    // 副屏上選單與圓鈕目前的樣子
     bool panel_open = false, fighting = false, fight_page = false;   // fight_page：戰鬥畫面自己跳出來的，停止後要自己收掉
@@ -917,7 +922,15 @@ static void ui_task(void *arg)
         was_game = game;
         actions = act;
         if (show_phone && pc_screen_seq() != pc_seq) last_input = now;
-        if (t || (pc && !pc_screen_idle())) last_input = now;
+        // 沒人動鍵盤滑鼠，但畫面一直在動（看影片）也要保持亮著。主控台只在畫面有變時才送，
+        // 時鐘跳秒、游標閃爍一秒只有一兩格，不會算進來，靜止畫面照樣進螢幕保護
+        if (now - flow_at >= FLOW_S * 1000000LL) {
+            uint32_t n = pc_screen_seq();
+            flowing = pc && n - flow_seq >= FLOW_S * FLOW_FPS;
+            flow_seq = n;
+            flow_at = now;
+        }
+        if (t || (pc && (!pc_screen_idle() || flowing))) last_input = now;
 
         // 決定模式：只由「多久沒操作」算出來，指令則是把時間撥到對應的位置
         if (req == SCREEN_STATUS) last_input = now;
