@@ -207,6 +207,7 @@ object Protocol {
 
     private fun loot(o: JSONObject): LootStats {
         val l = o.optJSONArray("l") ?: JSONArray()
+        val r = o.optJSONArray("r") ?: JSONArray()
         return LootStats(
             source = o.optString("src"),
             total = o.optLong("n"),
@@ -214,7 +215,11 @@ object Protocol {
             latest = o.optString("last"),
             items = (0 until l.length()).mapNotNull { i ->
                 val a = l.optJSONArray(i) ?: return@mapNotNull null
-                a.optString(0) to a.optInt(1)
+                LootKind(a.optString(0), a.optInt(1), Quality.at(o.optJSONArray("q"), i))
+            },
+            recent = (0 until r.length()).mapNotNull { i ->
+                val a = r.optJSONArray(i) ?: return@mapNotNull null
+                LootItem(a.optString(0), Quality.at(a, 1), a.optString(2))
             },
         )
     }

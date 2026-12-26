@@ -71,10 +71,19 @@ const SPELL: usize = SPELLS + 1;
 const AUTO_SHOW: usize = SPELL + 1;
 /// 哪些事要提醒、多久
 const AUTO_NOTE: usize = AUTO_SHOW + 1;
-const PAGES: usize = AUTO_NOTE + 1;
+/// 倒下原因；和戰後報告長得一樣
+const DEATH: usize = AUTO_NOTE + 1;
+/// 專精與天賦：名單、單一專精、天賦先點哪些
+const SPECS: usize = DEATH + 1;
+const SPEC: usize = SPECS + 1;
+const TALENTS: usize = SPEC + 1;
+/// 釣魚畫面：沒有分頁列；釣到的清單
+const FISH: usize = TALENTS + 1;
+const CATCH: usize = FISH + 1;
+const PAGES: usize = CATCH + 1;
 
 fn bare(page: usize) -> bool {
-    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL)
+    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH)
 }
 
 /// 從這裡開始是選按鍵的頁：PICK＋第幾個按鍵
@@ -145,6 +154,9 @@ pub enum Act {
     Alert(u8),
     /// 看過提醒了
     Seen,
+    /// 釣到的清單：下一頁、清空
+    CatchMore,
+    CatchClear,
     /// 要不要自己跳出提醒
     Remind,
     /// 自動顯示的細部，見 `s31_auto`
@@ -163,6 +175,10 @@ pub enum Act {
     DungeonShow(u16),
     /// 看第幾格技能的說明
     Spell(u8),
+    /// 看第幾個專精
+    Spec(u8),
+    /// 天賦清單翻到第幾頁
+    Talents(u8),
     /// 進副本要不要自己顯示首領攻略
     BossAuto,
     /// 把魔獸叫到最前面
@@ -286,11 +302,12 @@ fn cells(v: &View, page: usize) -> Vec<Cell> {
 /// 換頁：上面的分頁與戰鬥畫面從頭開始，其他的疊上去，之後能回來
 fn go(path: &mut Vec<usize>, a: Act) {
     match a {
-        Act::Tab(t) if t == FIGHT || TABS.iter().any(|x| x.1 == t) => *path = vec![t],
+        Act::Tab(t) if matches!(t, FIGHT | FISH) || TABS.iter().any(|x| x.1 == t) => *path = vec![t],
         Act::Tab(t) => path.push(t),
         Act::DungeonTier(_) => path.push(DUNGEON_IN),
         // 上一個／下一個：同一頁換內容
         Act::Spell(_) if path.last() != Some(&SPELL) => path.push(SPELL),
+        Act::Spec(_) if path.last() != Some(&SPEC) => path.push(SPEC),
         // 選好按鍵或角色就回上一頁
         Act::Back | Act::SetKey(..) | Act::Profile(_) | Act::Dummy("close") if path.len() > 1 => {
             path.pop();
@@ -315,6 +332,12 @@ pub struct View {
     lost: lost::LostTop,
     /// 單一技能頁：`tips` 是整段說明
     spell: report::ReportTop,
+    death: report::ReportTop,
+    /// 單一專精頁，`tips` 是整段說明；天賦清單上面那一行
+    spec: report::ReportTop,
+    talents: String,
+    fish: catch::FishTop,
+    catch: catch::CatchTop,
     /// 角色提醒頁上面那一行
     remind: String,
     /// 各個可以改的按鍵現在是什麼，順序同 `sets::KEYS`
@@ -327,13 +350,29 @@ fn blank() -> [Vec<Cell>; PAGES] {
 
 impl Default for View {
     fn default() -> Self {
-        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), remind: String::new(), keys: Vec::new() }
+        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), fish: Default::default(), catch: Default::default(), remind: String::new(), keys: Vec::new() }
     }
 }
 
 /// 這一頁畫出來會不會一樣
 fn same_page(a: &View, b: &View, tab: usize) -> bool {
-    a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab) && (tab != FIGHT || a.fight == b.fight) && (tab != REMIND || a.remind == b.remind) && (tab != REPORT || a.report == b.report) && (tab != DUMMY || a.dummy == b.dummy) && (tab != HOME || a.home == b.home) && (tab != CHECK || a.check == b.check) && (tab != LOST || a.lost == b.lost) && (tab != SPELL || a.spell == b.spell)
+    let top = match tab {
+        FIGHT => a.fight == b.fight,
+        REMIND => a.remind == b.remind,
+        REPORT => a.report == b.report,
+        DUMMY => a.dummy == b.dummy,
+        HOME => a.home == b.home,
+        CHECK => a.check == b.check,
+        LOST => a.lost == b.lost,
+        SPELL => a.spell == b.spell,
+        DEATH => a.death == b.death,
+        SPEC => a.spec == b.spec,
+        TALENTS => a.talents == b.talents,
+        FISH => a.fish == b.fish,
+        CATCH => a.catch == b.catch,
+        _ => true,
+    };
+    top && a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab)
 }
 
 /// S31 對 `panel` 的回答
@@ -373,6 +412,10 @@ struct Shared {
     open: bool,
     /// 正在打怪
     fighting: bool,
+    /// 戰鬥循環在跑；正在釣魚；要跳出的提醒累計幾次
+    live: bool,
+    fishing: bool,
+    pops: u64,
     /// 有幾場值得自己跳出報告
     worth: u64,
     /// 可以顯示總覽：開關打開、沒在釣魚
@@ -405,6 +448,8 @@ pub struct S31Panel {
     dungeon: (usize, usize, usize),
     /// 練等進度：前幾天看到第幾頁
     days_at: usize,
+    /// 釣到的清單看到第幾頁
+    catch_at: usize,
     /// 技能說明：名單看到第幾頁、選了第幾格
     spells: (usize, u8),
     /// 技能名稱是照哪一版、哪個角色填的
@@ -414,6 +459,9 @@ pub struct S31Panel {
     check: check::Checker,
     fixer: fix::Fixer,
     level: level::LevelSync,
+    spec: spec::Guide,
+    /// 遊戲的戰鬥紀錄檔
+    feed: crate::combat_feed::Feed,
     phone: PhonePanel,
 }
 
@@ -423,11 +471,13 @@ impl S31Panel {
         let shared = Arc::new(Mutex::new(Shared::default()));
         let (tx, acts) = mpsc::channel();
         let phone = PhonePanel::new(shared.clone(), tx.clone(), ctx.clone(), title.clone());
+        let mut feed = crate::combat_feed::Feed::default();
         if crate::ui_snapshot::snapshot_dir().is_none() {
+            feed = crate::combat_feed::Feed::start();
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), phone }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
     }
 
     /// 手機上的控制台從這裡問
@@ -469,7 +519,10 @@ fn regrab(told: bool, open: bool, now: Instant) -> Option<Instant> {
     (told && !open).then(|| now + Duration::from_millis(600))
 }
 
-/// 要不要請 S31 顯示戰鬥畫面
+/// 改設定時戰鬥循環會重啟一下，停不到這麼久不算停
+const BLIP: Duration = Duration::from_millis(800);
+
+/// 要不要請 S31 顯示戰鬥畫面（或釣魚畫面）
 #[derive(Default)]
 struct FightShow {
     on: bool,
@@ -477,21 +530,33 @@ struct FightShow {
 }
 
 impl FightShow {
-    /// 回傳戰鬥循環是不是剛開始。改設定時會重啟一下，停不到 0.8 秒不算停
-    fn step(&mut self, live: bool, now: Instant) -> bool {
+    /// 回傳是不是剛開始。`linger`：停了之後再顯示多久
+    fn step(&mut self, live: bool, linger: Duration, now: Instant) -> bool {
         if live {
             self.off_at = None;
             return !std::mem::replace(&mut self.on, true);
         }
-        if self.on && now.duration_since(*self.off_at.get_or_insert(now)) > Duration::from_millis(800) {
+        if self.on && now.duration_since(*self.off_at.get_or_insert(now)) > linger {
             self.on = false;
         }
         false
     }
 }
 
+/// 正在跑的是哪個畫面
+fn main_page(live: bool, fishing: bool) -> Option<usize> {
+    if live { Some(FIGHT) } else { fishing.then_some(FISH) }
+}
+
+/// 要不要自己換成這個畫面、停了之後再留多久；釣完多留一會兒，看得到最後釣到什麼
+fn wants(main: usize, set: &crate::s31_auto::Auto) -> (bool, Duration) {
+    if main == FISH { (set.fish, set.report_stay()) } else { (set.fight, BLIP) }
+}
+
 fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &str, live: &AtomicBool, reminders: &Reminders) {
     let mut show = FightShow::default();
+    // 現在輪到戰鬥畫面還是釣魚畫面
+    let mut main = FIGHT;
     let mut pop = remind::Pop::default();
     let mut auto = report::AutoReport::default();
     let mut lost_pop = lost::Pop::default();
@@ -513,8 +578,13 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
     let mut buf = [0u8; 512];
     loop {
         std::thread::sleep(Duration::from_millis(if open { 60 } else { 250 }));
-        let Ok((host, code, fighting, worth, home_on, dummy, lost, set)) = shared.lock().map(|s| (s.host.clone(), s.code.clone(), s.fighting, s.worth, s.home, s.dummy, s.lost, s.auto)) else { return };
-        let live_path = || if dummy { vec![FIGHT, DUMMY] } else { vec![FIGHT] };
+        let Ok((host, code, fighting, worth, home_on, dummy, lost, set, fishing)) = shared.lock().map(|s| (s.host.clone(), s.code.clone(), s.fighting, s.worth, s.home, s.dummy, s.lost, s.auto, s.fishing)) else { return };
+        let running = main_page(live.load(Ordering::SeqCst), fishing);
+        if running.is_some_and(|m| m != main) {
+            (main, show) = (running.unwrap_or(FIGHT), FightShow::default());
+        }
+        let (want, linger) = wants(main, &set);
+        let live_path = || if main == FIGHT && dummy { vec![FIGHT, DUMMY] } else { vec![main] };
         if host.is_empty() || code.len() != 6 {
             open = false;
             continue;
@@ -525,15 +595,15 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
         }
         let Some((_, sock)) = &link else { continue };
         // 選了開打不換戰鬥畫面，就當作沒有在顯示；手動打開控制台也停在原本那一頁
-        if show.step(live.load(Ordering::SeqCst), Instant::now()) && set.fight {
+        if show.step(running.is_some(), linger, Instant::now()) && want {
             // 從木樁測試開始的就留在那一頁
             if path.last() != Some(&DUMMY) {
                 path = live_path();
             }
             gap = regrab(told, open, Instant::now());
         }
-        let on = show.on && set.fight;
-        let now = remind::Now { at: Instant::now(), pops: reminders.pops(), open, live: on, fighting, quiet: reminders.guide_quiet(), stay: set.note_stay() };
+        let on = show.on && want;
+        let now = remind::Now { at: Instant::now(), pops: reminders.pops(), open, live: on.then_some(main), fighting, quiet: reminders.guide_quiet(), stay: set.note_stay() };
         hold |= pop.step(&now, &mut path);
         // 停在主頁多久、總覽是被攻略蓋住還是按了離開，都要問 S31
         let every = Duration::from_secs(if home.up() { 1 } else { 5 });
@@ -555,7 +625,7 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
         }
         let tab = path[path.len() - 1];
         // 停止時如果正在看控制台其他頁，就留著，等人自己離開
-        hold = open && (on || (lost && set.fight) || (hold && tab != FIGHT));
+        hold = open && (on || (lost && want) || (hold && !matches!(tab, FIGHT | FISH)));
         if !show.on && tab == FIGHT && show.off_at.is_some_and(|t| t.elapsed() > Duration::from_millis(1600)) {
             path = vec![0];
         }
@@ -574,7 +644,7 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
             }
             if on {
                 path = live_path();
-            } else if path[0] == FIGHT || (path[0] == REMIND && !pop.up()) || (path[0] == HOME && !home.up()) {
+            } else if matches!(path[0], FIGHT | FISH) || (path[0] == REMIND && !pop.up()) || (path[0] == HOME && !home.up()) {
                 path = vec![0];
             } else {
                 path.truncate(1);
@@ -599,8 +669,8 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
                     guide = true;
                     reminders.reading_guide();
                 }
-                Some(Act::Seen) if pop.up() => pop.close(on, &mut path),
-                Some(Act::Seen) if path.len() < 2 => path = vec![if on { FIGHT } else { 0 }],
+                Some(Act::Seen) if pop.up() => pop.close(on.then_some(main), &mut path),
+                Some(Act::Seen) if path.len() < 2 => path = vec![if on { main } else { 0 }],
                 Some(Act::Seen) => go(&mut path, Act::Back),
                 Some(act) => {
                     if matches!(act, Act::ShowQuest(_) | Act::DungeonShow(_)) {
@@ -672,6 +742,8 @@ impl ControllerApp {
                 self.snapshot_locate(true);
                 self.snapshot_layout();
                 self.snapshot_spells();
+                self.loot.snapshot();
+                self.tick_spec();
                 if let Some(s) = self.quest_guide.reminders.status() {
                     self.quest_guide.reminders.progress.sample(&s.name);
                 }
@@ -687,7 +759,8 @@ impl ControllerApp {
                     let _ = std::fs::write(dir.join(format!("panel_{i}.jpg")), draw(&v, if (QUICK..DUNGEON).contains(&i) { QUICK } else { i.min(MENU) }, i).unwrap_or_default());
                 }
                 self.snapshot_locate(false);
-                phone::demo(&v);
+                let fight = self.fight_samples().into_iter().next().map_or(v.fight.clone(), |s| s.1);
+                phone::demo(&View { fight, ..v.clone() }, &self.loot_phone_payload());
                 for (name, top) in self.fight_samples() {
                     let _ = std::fs::write(dir.join(format!("panel_fight_{name}.jpg")), draw(&View { fight: top, ..v.clone() }, FIGHT, FIGHT).unwrap_or_default());
                 }
@@ -701,6 +774,7 @@ impl ControllerApp {
         }
         self.fight.log.long = self.s31_auto.report_min();
         self.tick_fight_watch();
+        self.fight.log.fill(&self.s31_panel.feed);
         self.tick_names();
         self.tick_dummy();
         let (phone, phone_check) = self.s31_panel.phone.watching();
@@ -727,7 +801,8 @@ impl ControllerApp {
             did = true;
         }
         let fighting = self.vision.is_combat_running() && self.vision.snapshot().decision.is_some_and(|d| d.node_combat);
-        let home = self.s31_home && !self.panel_fishing();
+        let fishing = self.panel_fishing();
+        let home = self.s31_home && !fishing;
         // 換了一場就從最新的看起
         let worth = if self.s31_report { self.fight.log.worth } else { 0 };
         let old = std::mem::replace(&mut self.s31_panel.report_of, self.fight.log.count);
@@ -739,6 +814,8 @@ impl ControllerApp {
             Ok(mut s) => {
                 s.at = Some(Instant::now());
                 s.fighting = fighting;
+                (s.live, s.fishing) = (self.vision.is_combat_running(), fishing);
+                s.pops = self.quest_guide.reminders.pops();
                 s.worth = worth;
                 s.home = home;
                 s.auto = self.s31_auto;
@@ -754,6 +831,7 @@ impl ControllerApp {
         if open {
             self.cl_refresh(false);
             self.load_slots();
+            self.tick_spec();
             let v = self.panel_view();
             self.s31_panel.built = Some(Instant::now());
             if phone {
@@ -774,7 +852,7 @@ impl ControllerApp {
         }
     }
 
-    fn panel_fishing(&self) -> bool {
+    pub(crate) fn panel_fishing(&self) -> bool {
         let s = self.s31_probe.state();
         self.fishing_telemetry.armed || (s.alive() && s.fish)
     }
@@ -868,7 +946,6 @@ impl ControllerApp {
         ];
 
         // 釣魚
-        let t = &self.fishing_telemetry;
         let cfg = &self.fishing_cfg;
         let fish = if fishing {
             cell(0, 0, "停止釣魚", "釣魚中，按一下就停", Look::On, Act::Fish)
@@ -877,18 +954,15 @@ impl ControllerApp {
         } else {
             go::start_cell((0, 0), "開始釣魚", "角色要先站好、面向水面", ready, self.s31_panel.go.waiting(Act::Fish), self.s31_panel.asked(Act::Fish), Act::Fish)
         };
-        let info = |col, label: String, value: &str| cell(col, 1, label, value, Look::Plain, Act::Seen).still();
-        let count = |n: u32| if open { n.to_string() } else { "－".to_owned() };
-        let rate = t.success_rate_pct().filter(|_| open).map_or("－".to_owned(), |r| format!("{r:.0}%"));
+        let caught = self.catch_pages(&fish, fishing, told.clone().map(|m| (m, warn)));
         let p1 = vec![
             fish.wide(2),
             link(2, 0),
-            info(0, count(t.casts), "甩竿次數"),
-            info(1, count(t.catches), "上鉤次數"),
-            info(2, rate, if open { "成功率" } else { "成功率（連線後才有）" }),
+            caught.entry,
+            self.fish_reset_cell(2, 1),
             switch(0, 2, "釣魚自動切喇叭", cfg.boot_auto_audio, Act::FishAudio),
             switch(1, 2, "釣魚自動切音效", cfg.sync_game_sound, Act::FishGameSound),
-            cell(2, 2, "次數歸零", "", if open { Look::Plain } else { Look::Off }, Act::FishReset),
+            switch(2, 2, "開釣換釣魚畫面", self.s31_auto.fish, Act::Auto("fish")),
             if board.speaker {
                 cell(0, 3, "電腦聲音：S31", "按一下切回電腦喇叭", Look::On, Act::Speaker).wide(2)
             } else {
@@ -963,6 +1037,7 @@ impl ControllerApp {
         p4.push(cell(2, 3, "返回", if names.len() > PROFILE_MAX { "其餘的請在電腦上選" } else { "" }, Look::Plain, Act::Back));
         let mut pages = blank();
         (pages[0], pages[FISHING], pages[GUARDS], pages[SCREEN], pages[PROFILES], pages[FIGHT]) = (p0, p1, p2, p3, p4, p5);
+        (pages[FISH], pages[CATCH]) = (caught.fish.1, caught.list.1);
         let keys = self.panel_keys(sum.as_ref());
         self.more_pages(sum.as_ref(), &keys, &mut pages);
         pages[REMIND] = page;
@@ -987,9 +1062,14 @@ impl ControllerApp {
         (pages[AUTO_SHOW], pages[AUTO_NOTE]) = self.auto_pages();
         let (list, spell, page) = self.spell_pages();
         (pages[SPELLS], pages[SPELL]) = (list, page);
+        let (death, page) = self.death_page(save);
+        pages[DEATH] = page;
+        let s = self.spec_pages();
+        let (spec, talents) = (s.one.0, s.talents.0);
+        (pages[SPECS], pages[SPEC], pages[TALENTS]) = (s.list, s.one.1, s.talents.1);
         dungeon::fill(crate::boss_data::index(), self.s31_panel.dungeon, self.s31_boss, &mut pages);
         quick::fill(&self.s31_quick, self.s31_panel.asked(Act::QuickReset), &mut pages);
-        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, remind, keys }
+        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, death, spec, talents, fish: caught.fish.0, catch: caught.list.0, remind, keys }
     }
 }
 
@@ -1030,6 +1110,15 @@ mod remind;
 
 #[path = "s31_panel_report.rs"]
 mod report;
+
+#[path = "s31_panel_death.rs"]
+mod death;
+
+#[path = "s31_panel_catch.rs"]
+mod catch;
+
+#[path = "s31_panel_spec.rs"]
+mod spec;
 
 #[path = "s31_panel_auto.rs"]
 mod auto;

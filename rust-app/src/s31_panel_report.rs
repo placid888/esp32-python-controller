@@ -3,6 +3,7 @@
 //! 只記在記憶體，主控台關掉就沒有；完整紀錄仍在電腦的「戰鬥報告」。傷害來自遊戲脫戰後的結算，讀不到就只列按了幾次。
 
 use super::*;
+use crate::combat_feed::{self, Best, Death, Feed};
 use crate::damage_strip::DamageSummary;
 use crate::s31_hits::Hit;
 use std::collections::VecDeque;
@@ -14,6 +15,10 @@ const SHORT: Duration = Duration::from_secs(3);
 /// 戰鬥中這麼久沒按技能算一次停頓
 const PAUSE: f64 = 3.0;
 const ROWS: usize = 4;
+/// 遊戲約三分鐘寫一次戰鬥紀錄；打完這麼久還沒有，就不再說「等一下」
+const WAIT: f64 = 420.0;
+/// 倒下的紀錄可能比離開戰鬥晚一點
+const LATE: f64 = 6.0;
 /// 普通攻擊的技能編號
 const MELEE: u32 = 6603;
 
@@ -84,6 +89,20 @@ pub(super) struct Fight {
     pub bad: Vec<(u8, u32)>,
     /// 按了很多次、一次都沒放出來的技能
     pub mute: Vec<String>,
+    /// 從什麼時候打到什麼時候，和戰鬥紀錄同一種時間
+    pub span: (f64, f64),
+    /// 以下來自遊戲的戰鬥紀錄，會晚幾分鐘才有
+    pub best: Option<Best>,
+    pub fate: Option<Death>,
+    /// 紀錄已經讀到這一場之後，不會再有新的
+    pub known: bool,
+}
+
+impl Fight {
+    /// 遊戲還沒把這一場寫進紀錄
+    pub fn waiting(&self, feed: &Feed) -> bool {
+        !self.known && feed.alive() && combat_feed::now() - self.span.1 < WAIT
+    }
 }
 
 /// 打過的每一場，新的在前
@@ -100,11 +119,14 @@ pub(super) struct FightLog {
     pub worth: u64,
     /// 打這麼久才值得自己跳出報告
     pub long: Duration,
+    /// 上次補資料時：（紀錄的版本, 打了幾場）
+    filled: (u64, u32),
 }
 
 impl FightLog {
     pub fn begin(&mut self, at: Instant) {
-        self.now = Some(Fight::default());
+        let from = combat_feed::now() - at.elapsed().as_secs_f64();
+        self.now = Some(Fight { span: (from, from), ..Fight::default() });
         (self.started, self.last_key) = (Some(at), None);
     }
 
@@ -176,6 +198,7 @@ impl FightLog {
     pub fn close(&mut self, last: Option<Instant>) {
         let (Some(mut f), Some(a), Some(b)) = (self.now.take(), self.started, last) else { return };
         f.time = b.saturating_duration_since(a);
+        f.span.1 = (combat_feed::now() - b.elapsed().as_secs_f64()).max(f.span.0);
         if f.time < SHORT && f.hurt.is_none() || f.presses.is_empty() && f.hurt.is_none() {
             return;
         }
@@ -184,6 +207,21 @@ impl FightLog {
         self.worth += u64::from(f.time >= self.long || f.died);
         self.list.push_front(f);
         self.list.truncate(KEEP);
+    }
+
+    /// 遊戲寫出新的戰鬥紀錄了，或剛打完一場：補上最痛的一下和倒下的原因
+    pub fn fill(&mut self, feed: &Feed) {
+        let now = (feed.rev(), self.count);
+        if std::mem::replace(&mut self.filled, now) == now {
+            return;
+        }
+        for f in self.list.iter_mut().filter(|f| !f.known) {
+            let (from, to) = (f.span.0 - 2.0, f.span.1);
+            f.best = feed.best(from, to + 2.0).or(f.best.take());
+            f.fate = feed.death(from, to + LATE).or(f.fate.take());
+            f.died |= f.fate.is_some();
+            f.known = feed.covers(to + LATE);
+        }
     }
 
     /// 除了第 `i` 場，其他場合起來的每秒傷害；場數太少就不比
@@ -197,7 +235,10 @@ impl FightLog {
 /// 一兩句提醒，要緊的在前。`usual` 是平常的每秒傷害，`save` 是低血保命有沒有開
 fn tips(f: &Fight, usual: Option<f64>, save: bool) -> Vec<String> {
     let mut out = Vec::new();
-    if f.died {
+    if let Some(d) = &f.fate {
+        out.push(format!("這一場倒下了：{}", death::how(d)));
+        out.extend(death::advice(d).into_iter().next());
+    } else if f.died {
         out.push(if save { "這一場倒下了：少拉一點怪，血太低先跑開".to_owned() } else { "這一場倒下了：「防護」頁的「低血保命」沒有開".to_owned() });
     }
     if !f.lit.is_empty() {
@@ -252,9 +293,19 @@ pub(super) struct ReportTop {
     /// 每一列是哪一種技能；空的＝都不標
     pub hits: Vec<Hit>,
     pub tips: Vec<String>,
+    /// 右上角：最痛的一下
+    pub best: Option<(String, Hit)>,
 }
 
-fn top(f: &Fight, i: usize, usual: Option<f64>, save: bool) -> ReportTop {
+/// 「剔骨 59　暴擊」；`wait`＝遊戲還沒寫出來
+fn hardest(f: &Fight, wait: bool) -> Option<(String, Hit)> {
+    match &f.best {
+        Some(b) => Some((format!("{}{} {}{}", if b.pet { "寵物 " } else { "" }, b.spell, big(b.amount), if b.crit { "　暴擊" } else { "" }), Hit::of(&b.spell))),
+        None => wait.then(|| ("等遊戲寫出紀錄…".to_owned(), Hit::Plain)),
+    }
+}
+
+fn top(f: &Fight, i: usize, usual: Option<f64>, save: bool, wait: bool) -> ReportTop {
     let s = f.time.as_secs();
     let when = if i == 0 { "上一場".to_owned() } else { format!("前 {} 場", i + 1) };
     let keys: u32 = f.presses.iter().map(|p| p.1).sum();
@@ -273,7 +324,7 @@ fn top(f: &Fight, i: usize, usual: Option<f64>, save: bool) -> ReportTop {
         }
     };
     let hits = rows.iter().map(|r| Hit::of(&r.0)).collect();
-    ReportTop { head: format!("{when}　{}:{:02}", s / 60, s % 60), line, rows, hits, tips: tips(f, usual, save) }
+    ReportTop { head: format!("{when}　{}:{:02}", s / 60, s % 60), line, rows, hits, tips: tips(f, usual, save), best: hardest(f, wait) }
 }
 
 /// 打完自己跳出報告，過一會兒或又開打就回戰鬥畫面
@@ -284,6 +335,10 @@ pub(super) struct AutoReport {
 }
 
 impl AutoReport {
+    pub fn since(worth: u64) -> Self {
+        Self { seen: worth, up: None }
+    }
+
     pub fn step(&mut self, worth: u64, open: bool, fighting: bool, now: Instant, stay: Duration, path: &mut Vec<usize>) {
         if let Some(t) = self.up {
             if *path != [FIGHT, REPORT] {
@@ -309,7 +364,7 @@ impl ControllerApp {
     /// 截圖用的兩場，看得到報告頁的排版
     pub(super) fn snapshot_fight(&mut self) {
         let hurt = Hurt { total: 35_210, secs: 35.0, skill: 19_000, spells: vec![("普通攻擊".into(), 16_210), ("邪惡攻擊".into(), 13_100), ("剔骨".into(), 5_900)] };
-        let f = Fight { time: Duration::from_secs(35), presses: vec![("邪惡攻擊".into(), 14), ("剔骨".into(), 3)], idle: (2, 6.2), hurt: Some(hurt), died: true, bad: vec![(1, 9), (2, 3)], ..Default::default() };
+        let f = Fight { time: Duration::from_secs(35), presses: vec![("邪惡攻擊".into(), 14), ("剔骨".into(), 3)], idle: (2, 6.2), hurt: Some(hurt), died: true, bad: vec![(1, 9), (2, 3)], best: Some(Best { spell: "剔骨".into(), amount: 2_950, crit: true, pet: false }), fate: Some(death::sample()), known: true, ..Default::default() };
         self.fight.log.list = [f.clone(), Fight { hurt: None, ..f }].into();
         self.fight.log.count = 2;
     }
@@ -317,27 +372,34 @@ impl ControllerApp {
     pub(super) fn report_page(&self, live: bool, save: bool) -> (ReportTop, Vec<Cell>) {
         let log = &self.fight.log;
         let mut cells = vec![cell(2, 3, "返回", "", Look::Plain, Act::Seen)];
+        let n = log.list.len();
+        let i = self.s31_panel.report_at % n.max(1);
+        let feed = &self.s31_panel.feed;
+        // 倒下了：說得出原因、或等一下就有
+        let fell = log.list.get(i).filter(|f| f.fate.is_some() || f.died && f.waiting(feed));
         if live {
             cells.push(cell(0, 3, "停止戰鬥循環", "按一下就停", Look::On, Act::Combat));
+        } else if let Some(f) = fell {
+            cells.push(death::entry(0, f.fate.as_ref()));
         } else {
             cells.push(cell(0, 3, "木樁測試", "找出傷害最高的順序", Look::Plain, Act::Tab(DUMMY)));
         }
-        let n = log.list.len();
         if n == 0 {
             let tips = vec!["戰鬥循環在跑時，打完一隻怪就會記一筆".to_owned()];
             return (ReportTop { head: "還沒有打過".to_owned(), tips, ..Default::default() }, cells);
         }
-        let i = self.s31_panel.report_at % n;
         // 還沒修的才給按鈕；修好了就換回翻頁
         let off: Vec<&(String, String)> = log.list[i].lit.iter().filter(|l| self.fight.is_off(&l.0)).collect();
         if i == 0 && !off.is_empty() {
             cells.push(cell(1, 3, format!("打開{}", off.iter().map(|l| format!("「{}」", l.1)).collect::<String>()), "會存進設定檔，馬上生效", Look::Ask, Act::OpenLit));
-        } else if i == 0 && log.list[i].died && !save && self.active_profile_summary().is_some_and(|s| !s.reflex_guard.lowhp_key.is_empty()) {
+        } else if let Some(f) = fell.filter(|_| live && i == 0) {
+            cells.push(death::entry(1, f.fate.as_ref()));
+        } else if i == 0 && log.list[i].died && fell.is_none() && !save && self.active_profile_summary().is_some_and(|s| !s.reflex_guard.lowhp_key.is_empty()) {
             cells.push(cell(1, 3, "打開低血保命", "血太低時自動按保命技能", Look::Ask, Act::Guard("lowhp", true)));
         } else if n > 1 {
             cells.push(cell(1, 3, if i + 1 < n { "再前一場" } else { "回到最新" }, format!("第 {} 場，這次共 {} 場", log.count as usize - i, log.count), Look::Plain, Act::Next("report")));
         }
-        (top(&log.list[i], i, log.usual(i), save), cells)
+        (top(&log.list[i], i, log.usual(i), save, log.list[i].waiting(feed)), cells)
     }
 }
 
@@ -366,7 +428,7 @@ mod tests {
         assert!(g.list.is_empty());
         g.close(Some(at(35)));
         assert_eq!((g.count, g.worth, g.list.len()), (1, 1, 1));
-        let r = top(&g.list[0], 0, None, true);
+        let r = top(&g.list[0], 0, None, true, false);
         assert_eq!(r.head, "上一場　0:35");
         assert_eq!(r.line, "總傷害 352　每秒 10　按了 5 次");
         assert_eq!(r.rows[0], ("普通攻擊".into(), 1000, "162　46%".into()));
@@ -414,6 +476,24 @@ mod tests {
         let dead = Fight { died: true, ..f(60, 10.0) };
         assert!(tips(&dead, None, false)[0].contains("低血保命"));
         assert_eq!((big(352), big(1_234_567)), ("352".into(), "123.5 萬".into()));
+    }
+
+    #[test]
+    fn the_combat_log_comes_late() {
+        let (text, t) = combat_feed::tests::story();
+        let f = Fight { span: (t + 1.0, t + 4.0), presses: vec![("剔骨".into(), 1)], ..Default::default() };
+        let mut g = FightLog { list: [f.clone(), Fight { span: (t - 90.0, t - 60.0), ..f }].into(), count: 2, ..Default::default() };
+        g.fill(&Feed::default());
+        assert!(!g.list[0].known);
+        assert_eq!(top(&g.list[0], 0, None, true, true).best, Some(("等遊戲寫出紀錄…".into(), Hit::Plain)));
+        let feed = Feed::of(&text);
+        g.fill(&feed);
+        let r = top(&g.list[0], 0, None, true, false);
+        assert_eq!(r.best, Some(("剔骨 59　暴擊".into(), Hit::Finish)));
+        assert!(r.tips[0].contains("被「測試狼」的「撕咬」打死"), "{:?}", r.tips);
+        assert!(g.list[0].died && !g.list[0].known, "紀錄只到倒下那一刻，後面可能還有");
+        assert!(g.list[1].known && g.list[1].best.is_none() && !g.list[1].died, "別場的不要算進來");
+        assert_eq!(top(&g.list[1], 1, None, true, false).best, None);
     }
 
     #[test]

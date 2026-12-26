@@ -58,7 +58,9 @@ impl ControllerApp {
     }
 
     pub(super) fn spell_pages(&self) -> (Vec<Cell>, report::ReportTop, Vec<Cell>) {
-        pages(&self.spells_of(), self.s31_panel.spells)
+        let mut out = pages(&self.spells_of(), self.s31_panel.spells);
+        out.0.push(self.spec_entry(0, 3));
+        out
     }
 
     /// 截圖用：自己編的技能

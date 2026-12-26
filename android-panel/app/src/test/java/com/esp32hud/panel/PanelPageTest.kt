@@ -47,5 +47,31 @@ class PanelPageTest {
         assertEquals("剔骨", n.now)
         assertEquals("疾跑", n.bySlot["S2"])
         assertEquals(2, n.history.size)
+        assertEquals("舊版主控台沒有送種類", Hit.PLAIN, n.hit)
+    }
+
+    @Test
+    fun readsTheFishingPage() {
+        val f = apply("""{"cmd":"panel","h":"a","page":47,"lab":"剛釣到　20:42","skill":"測試珍珠","qs":[2],"recent":["破靴子","寶箱"],"qr":[0,-1],"c":[]}""").panel!!
+        assertEquals("剛釣到　20:42" to Quality.UNCOMMON, f.label to f.quality)
+        assertEquals(listOf(Quality.POOR, null), f.recent.map { it.quality })
+        val l = apply("""{"cmd":"panel","h":"b","page":48,"rows":[["鮭魚",1000,"9 個"]],"qr":[1],"c":[]}""").panel!!
+        assertEquals(Quality.COMMON, l.rows[0].quality)
+        val asked = JSONObject(PanelPage.follow(PanelPage.openTab(4)))
+        assertTrue(asked.getBoolean("f") && asked.getInt("tab") == 4)
+    }
+
+    @Test
+    fun marksBigHits() {
+        val n = apply("""{"cmd":"names","now":"剔骨","nh":2,"h":["伏擊","邪惡攻擊","剔骨"],"hh":[1,0,2],"m":{}}""").names!!
+        assertEquals(Hit.FINISH, n.hit)
+        assertEquals(listOf(Hit.BIG, Hit.PLAIN, Hit.FINISH), n.history.map { it.second })
+        val f = apply("""{"cmd":"panel","h":"a","page":7,"skill":"剔骨","hit":2,"recent":["伏擊","腳踢"],"hits":[1,0],"c":[]}""").panel!!
+        assertEquals(Hit.FINISH to listOf(PanelPast("伏擊", Hit.BIG), PanelPast("腳踢")), f.hit to f.recent)
+        assertEquals("剛按的技能" to null, f.label to f.quality)
+        val r = apply("""{"cmd":"panel","h":"b","page":19,"best":"剔骨 59　暴擊","hit":2,"rows":[["剔骨",1000,"59"],["甲",10,"1"]],"hits":[2],"c":[]}""").panel!!
+        assertEquals("剔骨 59　暴擊", r.best)
+        assertEquals(listOf(Hit.FINISH, Hit.PLAIN), r.rows.map { it.hit })
+        assertEquals("看不懂的代號當普通的", Hit.PLAIN, Hit.of(9))
     }
 }

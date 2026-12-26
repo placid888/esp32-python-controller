@@ -18,8 +18,8 @@ pub(super) struct Now {
     pub pops: u64,
     /// 控制台在 S31 上打開著
     pub open: bool,
-    /// 戰鬥循環在跑，而且 S31 顯示著戰鬥畫面
-    pub live: bool,
+    /// 正在跑的是哪個畫面（戰鬥或釣魚），而且 S31 顯示著它
+    pub live: Option<usize>,
     /// 正在打怪
     pub fighting: bool,
     /// 最近沒有在看攻略
@@ -42,16 +42,21 @@ pub(super) struct Pop {
 }
 
 impl Pop {
+    /// 之前的提醒都當作看過了
+    pub fn since(pops: u64) -> Self {
+        Self { seen: pops, ..Self::default() }
+    }
+
     /// 正在請 S31 顯示提醒
     pub fn up(&self) -> bool {
         self.up.is_some()
     }
 
     /// 按了「知道了」，或時間到
-    pub fn close(&mut self, live: bool, path: &mut Vec<usize>) {
+    pub fn close(&mut self, live: Option<usize>, path: &mut Vec<usize>) {
         self.up = None;
-        if live {
-            *path = vec![FIGHT];
+        if let Some(p) = live {
+            *path = vec![p];
         } else if self.home {
             *path = vec![HOME];
         }
@@ -89,8 +94,8 @@ impl Pop {
             return false;
         }
         // 戰鬥畫面開著就換一下；沒開控制台就請 S31 打開；正在改設定時不打擾
-        let swap = now.open && (*path == [FIGHT] || *path == [HOME]);
-        if swap || (path[0] != HOME && !now.open && !now.live && now.quiet) {
+        let swap = now.open && (*path == [FIGHT] || *path == [FISH] || *path == [HOME]);
+        if swap || (path[0] != HOME && !now.open && now.live.is_none() && now.quiet) {
             self.home = *path == [HOME];
             *path = vec![REMIND];
             (self.up, self.shown, self.retry) = (Some(now.at), swap, None);
@@ -152,6 +157,8 @@ impl ControllerApp {
             let row = i as i32;
             out.push(match n.kind {
                 Kind::LevelUp => self.level_cell(&s, n, row),
+                Kind::Spec => cell(0, row, n.head.clone(), "看看各專精差在哪、新手選哪個", Look::Plain, Act::Tab(SPECS)).wide(3).icon(paint::STAR, Tone::Good),
+                Kind::Talent => cell(0, row, n.head.clone(), "按這裡看先點哪些；在遊戲裡按 N 打開天賦視窗", Look::Plain, Act::Tab(if s.no_spec { SPECS } else { TALENTS })).wide(3).icon(paint::STAR, Tone::Calm),
                 k => {
                     let (icon, tone) = match k {
                         Kind::Wear => (paint::WRENCH, Tone::Warn),
@@ -199,7 +206,7 @@ mod tests {
     impl Run {
         fn new() -> Self {
             let t = Instant::now();
-            Run { t, pop: Pop::default(), path: vec![0], now: Now { at: t, pops: 0, open: false, live: false, fighting: false, quiet: true, stay: Duration::from_secs(45) } }
+            Run { t, pop: Pop::default(), path: vec![0], now: Now { at: t, pops: 0, open: false, live: None, fighting: false, quiet: true, stay: Duration::from_secs(45) } }
         }
 
         fn at(&mut self, secs: u64, change: impl FnOnce(&mut Now)) -> (bool, Vec<usize>) {
@@ -231,7 +238,7 @@ mod tests {
         let mut r = Run::new();
         // 打怪中不跳，打完換一下戰鬥畫面，再開打就換回去
         r.path = vec![FIGHT];
-        assert!(!r.at(1, |n| (n.pops, n.open, n.live, n.fighting) = (1, true, true, true)).0);
+        assert!(!r.at(1, |n| (n.pops, n.open, n.live, n.fighting) = (1, true, Some(FIGHT), true)).0);
         assert_eq!(r.at(9, |n| n.fighting = false), (true, vec![REMIND]));
         assert_eq!(r.at(12, |n| n.fighting = true), (false, vec![FIGHT]));
         // 正在改設定、正在看攻略都不打擾

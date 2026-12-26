@@ -1,5 +1,6 @@
 package com.esp32hud.panel
 
+import androidx.compose.ui.graphics.Color
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -30,7 +31,41 @@ data class PanelCell(
 }
 
 data class PanelStat(val icon: Int, val text: String, val warn: Boolean)
-data class PanelRow(val name: String, val part: Float, val text: String)
+data class PanelRow(val name: String, val part: Float, val text: String, val hit: Hit = Hit.PLAIN, val quality: Quality? = null) {
+    val ink get() = quality?.ink
+}
+
+/** 之前按過的技能，或之前釣到的東西 */
+data class PanelPast(val name: String, val hit: Hit = Hit.PLAIN, val quality: Quality? = null) {
+    val ink get() = quality?.ink
+}
+
+/** 物品品質；顏色是遊戲裡的，調亮一點深色底才看得清楚 */
+enum class Quality(val word: String, val ink: Color) {
+    POOR("粗糙", Color(0xFF9D9D9D)),
+    COMMON("普通", Color(0xFFE8ECF2)),
+    UNCOMMON("優秀", Color(0xFF58E05A)),
+    RARE("精良", Color(0xFF5CAEFF)),
+    EPIC("史詩", Color(0xFFC78DFF)),
+    LEGENDARY("傳說", Color(0xFFFF9A3D));
+
+    companion object {
+        /** 第 [i] 個是哪一種；-1 或舊版主控台沒有送就不知道 */
+        fun at(a: JSONArray?, i: Int): Quality? = entries.getOrNull(a?.optInt(i, -1) ?: -1)
+    }
+}
+
+/** 技能種類，和 S31 上標的一樣；舊版主控台沒有送就都當普通的 */
+enum class Hit(val word: String) {
+    PLAIN(""), BIG("大招"), FINISH("終結技");
+
+    companion object {
+        fun of(code: Int): Hit = entries.getOrElse(code) { PLAIN }
+
+        /** 第 [i] 個是哪一種 */
+        fun at(a: JSONArray?, i: Int): Hit = of(a?.optInt(i) ?: 0)
+    }
+}
 
 /** 主控台送來的一頁（`panel`） */
 data class PanelPage(
@@ -49,13 +84,23 @@ data class PanelPage(
     val xp: Int? = null,
     val stats: List<PanelStat> = emptyList(),
     val skill: String = "",
-    val recent: List<String> = emptyList(),
+    /** 剛按的技能、或戰後報告最痛的一下是哪一種 */
+    val hit: Hit = Hit.PLAIN,
+    val recent: List<PanelPast> = emptyList(),
     val info: List<Pair<String, String>> = emptyList(),
     val rows: List<PanelRow> = emptyList(),
     val tips: List<String> = emptyList(),
     /** 整段說明（技能說明頁） */
     val text: String = "",
+    /** 戰後報告：最痛的一下 */
+    val best: String = "",
+    /** [skill] 上面那一行小字 */
+    val label: String = "剛按的技能",
+    /** 釣魚畫面：剛釣到的那一件 */
+    val quality: Quality? = null,
 ) {
+    val ink get() = quality?.ink
+
     companion object {
         private fun <T> list(a: JSONArray?, f: (JSONArray, Int) -> T?): List<T> =
             if (a == null) emptyList() else (0 until a.length()).mapNotNull { f(a, it) }
@@ -77,13 +122,17 @@ data class PanelPage(
                 a.optJSONArray(i)?.let { PanelStat(it.optInt(0), it.optString(1), it.optBoolean(2)) }
             },
             skill = o.optString("skill"),
-            recent = list(o.optJSONArray("recent")) { a, i -> a.optString(i) },
+            hit = Hit.of(o.optInt("hit")),
+            recent = list(o.optJSONArray("recent")) { a, i -> PanelPast(a.optString(i), Hit.at(o.optJSONArray("hits"), i), Quality.at(o.optJSONArray("qr"), i)) },
             info = list(o.optJSONArray("info")) { a, i -> a.optJSONArray(i)?.let { it.optString(0) to it.optString(1) } },
             rows = list(o.optJSONArray("rows")) { a, i ->
-                a.optJSONArray(i)?.let { PanelRow(it.optString(0), it.optInt(1) / 1000f, it.optString(2)) }
+                a.optJSONArray(i)?.let { PanelRow(it.optString(0), it.optInt(1) / 1000f, it.optString(2), Hit.at(o.optJSONArray("hits"), i), Quality.at(o.optJSONArray("qr"), i)) }
             },
             tips = list(o.optJSONArray("tips")) { a, i -> a.optString(i).takeIf(String::isNotBlank) },
             text = o.optString("text"),
+            best = o.optString("best"),
+            label = o.optString("lab", "剛按的技能"),
+            quality = Quality.at(o.optJSONArray("qs"), 0),
         )
 
         private fun cell(o: JSONObject): PanelCell? {
@@ -122,6 +171,9 @@ data class PanelPage(
         fun back(): String = JSONObject().put("back", true).toString()
         fun poll(hash: String): String = JSONObject().put("h", hash).toString()
 
+        /** 請主控台照「自動顯示」的設定幫這支手機換頁；每一則都要帶 */
+        fun follow(arg: String): String = JSONObject(arg).put("f", true).toString()
+
         /**
          * 每一格佔幾欄：S31 上佔兩欄以上的、直拿時的任務，手機上自己一整列；
          * 它前面那格如果沒排滿，就撐到右邊，不留空洞
@@ -144,15 +196,16 @@ data class PanelPage(
 }
 
 /** 技能名稱（`names`）：剛按的、之前按的（舊的在前）、每一格叫什麼 */
-data class SkillNames(val now: String, val history: List<String>, val bySlot: Map<String, String>) {
+data class SkillNames(val now: String, val history: List<Pair<String, Hit>>, val bySlot: Map<String, String>, val hit: Hit = Hit.PLAIN) {
     companion object {
         fun parse(o: JSONObject): SkillNames {
             val h = o.optJSONArray("h")
             val m = o.optJSONObject("m")
             return SkillNames(
                 now = o.optString("now"),
-                history = if (h == null) emptyList() else (0 until h.length()).map { h.optString(it) },
+                history = if (h == null) emptyList() else (0 until h.length()).map { h.optString(it) to Hit.at(o.optJSONArray("hh"), it) },
                 bySlot = m?.keys()?.asSequence()?.associateWith { m.optString(it) } ?: emptyMap(),
+                hit = Hit.of(o.optInt("nh")),
             )
         }
     }

@@ -114,7 +114,7 @@ impl ControllerApp {
         self.cl_refresh(true);
     }
 
-    fn cl_python_dir(&self) -> Option<PathBuf> {
+    pub(crate) fn cl_python_dir(&self) -> Option<PathBuf> {
         self.loaded_config.source_path.as_ref().and_then(|p| p.parent().map(|d| d.to_path_buf()))
     }
 

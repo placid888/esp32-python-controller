@@ -23,6 +23,8 @@ const YELLOW: u32 = 0x00FF_C848;
 /// 大招與終結技；旁邊一定有圖示或字，不只靠顏色
 const BIG: u32 = 0x00C9_A2FF;
 const FINISH: u32 = 0x00FF_9A3D;
+/// 物品品質：遊戲的顏色調亮一點，深色底才看得清楚
+const QUALITY: [u32; 6] = [0x009D_9D9D, TEXT, 0x0058_E05A, 0x005C_AEFF, 0x00C7_8DFF, 0x00FF_9A3D];
 const RED: u32 = 0x00B9_1C1C;
 /// 開著的開關、正在跑的動作
 const ON_SOFT: u32 = 0x0017_2B22;
@@ -63,7 +65,10 @@ pub(super) fn icon_of(b: &Cell) -> Option<char> {
             CHECK => '\u{E95E}',
             LAYOUT => '\u{E8A9}',
             PROGRESS => UP,
-            SPELLS => '\u{E736}',
+            SPELLS | SPECS | TALENTS => '\u{E736}',
+            DEATH => WARN,
+            FISH => BAG,
+            CATCH => '\u{E8FD}',
             DUNGEON | DUNGEON_IN => '\u{E825}',
             PROFILES => '\u{E77B}',
             ORDER => '\u{E8CB}',
@@ -75,7 +80,7 @@ pub(super) fn icon_of(b: &Cell) -> Option<char> {
             AWAY => '\u{E708}',
             QUICK_EDIT => '\u{E70F}',
             KEY_LIST => '\u{E765}',
-            // 挑選項目的八個分類，名稱就夠清楚
+            // 挑選項目的各個分類，名稱就夠清楚
             QUICK_SET..DUNGEON => return None,
             p if p >= PICK => '\u{E765}',
             _ => '\u{E713}',
@@ -97,7 +102,7 @@ pub(super) fn icon_of(b: &Cell) -> Option<char> {
         Act::DungeonTier(_) => '\u{E825}',
         Act::OpenLit | Act::Guard(..) => '\u{E73E}',
         Act::Reapply | Act::Locate | Act::AddonSync | Act::Layout(What::Reload) => '\u{E72C}',
-        Act::Layout(What::Restore) | Act::QuickReset | Act::AoeClear => '\u{E7A7}',
+        Act::Layout(What::Restore) | Act::QuickReset | Act::AoeClear | Act::CatchClear | Act::FishReset => '\u{E7A7}',
         Act::Layout(What::Keys) => '\u{E765}',
         Act::Layout(What::Standard) | Act::Dummy("apply") => '\u{E74E}',
         Act::Layout(_) => '\u{E8C8}',
@@ -191,7 +196,7 @@ fn button(c: &mut Canvas, b: &Cell) {
         left += 40;
     }
     say(c, left, top, 31, Face::Bold, x + w - 16 - left, &b.label, fg);
-    let opens = matches!(b.act, Some(Act::Tab(_) | Act::DungeonTier(_) | Act::DungeonShow(_) | Act::ShowQuest(_) | Act::Spell(_)));
+    let opens = matches!(b.act, Some(Act::Tab(_) | Act::DungeonTier(_) | Act::DungeonShow(_) | Act::ShowQuest(_) | Act::Spell(_) | Act::Spec(_)));
     let tail = if toggle.is_some() { 72 } else if opens { 30 } else { 0 };
     say(c, x + 20, if b.bar.is_some() { y + 51 } else { y + 55 }, 23, Face::Bold, w - 38 - tail, &b.value, sub);
     if let Some(on) = toggle {
@@ -256,7 +261,57 @@ fn fight(c: &mut Canvas, f: &fight::FightTop, warn: bool) {
             x += w + 10;
         }
     }
-    for (i, (label, value)) in f.info.iter().enumerate() {
+    numbers(c, &f.info);
+}
+
+fn quality(q: Option<u8>) -> u32 {
+    q.and_then(|q| QUALITY.get(usize::from(q)).copied()).unwrap_or(TEXT)
+}
+
+fn fish(c: &mut Canvas, f: &catch::FishTop) {
+    let (g, color) = if f.good { (PLAY, GREEN) } else { (STOP, SUB) };
+    glyph(c, 40, 26, 42, g, color);
+    say(c, 98, 14, 48, Face::Bold, 690, &f.head, if f.good { GREEN } else { TEXT });
+    frame(c, (40, 152, 623, 208));
+    say(c, 62, 164, 23, Face::Bold, 580, &f.label(), SUB);
+    match &f.item {
+        Some((name, q, _)) => say(c, 62, 194, 52, Face::Bold, 580, name, quality(*q)),
+        None => say(c, 62, 194, 52, Face::Bold, 580, "還沒有釣到", SUB),
+    };
+    if !f.recent.is_empty() {
+        say(c, 62, 272, 23, Face::Bold, 400, "再之前", SUB);
+        let mut x = 62;
+        for (name, q) in &f.recent {
+            c.font(27);
+            let w = c.width(name) + 28;
+            if x + w > 645 {
+                break;
+            }
+            c.round(x, 304, w, 44, 10, CARD);
+            say(c, x + 14, 308, 27, Face::Bold, w, name, quality(*q));
+            x += w + 10;
+        }
+    }
+    numbers(c, &f.info);
+}
+
+fn caught(c: &mut Canvas, l: &catch::CatchTop) {
+    say(c, 40, 14, 48, Face::Bold, 740, &l.head, TEXT);
+    for (i, (name, part, value, q)) in l.rows.iter().enumerate() {
+        let y = 150 + i as i32 * 56;
+        say(c, 40, y, 30, Face::Bold, 330, name, quality(*q));
+        meter(c, 390, y + 14, 270, 16, *part, BLUE);
+        say(c, 684, y + 4, 25, Face::Bold, 300, value, TEXT);
+    }
+    if !l.tip.is_empty() {
+        glyph(c, 40, 437, 26, INFO, YELLOW);
+        say(c, 78, 431, 27, Face::Bold, 906, &l.tip, TEXT);
+    }
+}
+
+/// 右上角兩個數字
+fn numbers(c: &mut Canvas, info: &[(String, String)]) {
+    for (i, (label, value)) in info.iter().enumerate() {
         let x = 684 + i as i32 * 156;
         say(c, x, 164, 23, Face::Bold, 146, label, SUB);
         say(c, x, 192, 40, Face::Bold, 146, value, TEXT);
@@ -264,7 +319,16 @@ fn fight(c: &mut Canvas, f: &fight::FightTop, warn: bool) {
 }
 
 fn report(c: &mut Canvas, r: &report::ReportTop) {
-    say(c, 40, 14, 48, Face::Bold, 740, &r.head, TEXT);
+    say(c, 40, 14, 48, Face::Bold, if r.best.is_some() { 380 } else { 740 }, &r.head, TEXT);
+    if let Some((s, hit)) = &r.best {
+        say(c, 440, 14, 23, Face::Bold, 350, "最痛的一下", SUB);
+        let mark = mark(*hit);
+        if let Some((g, color)) = mark {
+            glyph(c, 440, 50, 28, g, color);
+        }
+        let x = if mark.is_some() { 476 } else { 440 };
+        say(c, x, 42, 32, Face::Bold, 795 - x, s, mark.map_or(TEXT, |m| m.1));
+    }
     for (i, (name, part, value)) in r.rows.iter().enumerate() {
         let y = 156 + i as i32 * 56;
         let mark = mark(r.hits.get(i).copied().unwrap_or_default());
@@ -330,6 +394,12 @@ pub(super) fn line_of(v: &View, tab: usize) -> (String, bool) {
             REPORT => v.report.line.clone(),
             DUMMY if !v.warn => v.dummy.line.clone(),
             SPELL => v.spell.line.clone(),
+            DEATH => v.death.line.clone(),
+            SPEC => v.spec.line.clone(),
+            SPECS => "先看懂差在哪，再到遊戲裡選；選好後按「等級同步」".to_owned(),
+            TALENTS => v.talents.clone(),
+            FISH => v.fish.line.clone(),
+            CATCH => v.catch.line.clone(),
             HOME if !v.home.stats.is_empty() => String::new(),
             HOME => v.home.line.clone(),
             CHECK => v.check.0.clone(),
@@ -337,8 +407,12 @@ pub(super) fn line_of(v: &View, tab: usize) -> (String, bool) {
             _ => v.line.clone(),
         },
     };
-    let warn = if tab == CHECK { v.check.1 } else { v.warn };
-    (line, warn && !matches!(tab, REPORT | HOME | LOST | SPELL) && (tab != REMIND || v.remind == v.line))
+    let warn = match tab {
+        CHECK => v.check.1,
+        FISH => v.fish.warn,
+        _ => v.warn,
+    };
+    (line, warn && !matches!(tab, REPORT | HOME | LOST | SPELL | DEATH | SPEC | SPECS | TALENTS | CATCH) && (tab != REMIND || v.remind == v.line))
 }
 
 /// `root`：上面亮哪個分頁
@@ -352,6 +426,10 @@ pub(super) fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
         REPORT => report(&mut c, &v.report),
         DUMMY => report(&mut c, &v.dummy),
         SPELL => spell(&mut c, &v.spell),
+        SPEC => spell(&mut c, &v.spec),
+        DEATH => report(&mut c, &v.death),
+        FISH => fish(&mut c, &v.fish),
+        CATCH => caught(&mut c, &v.catch),
         _ => {}
     }
     for (i, (t, page)) in TABS.iter().enumerate().filter(|_| !bare(tab)) {

@@ -362,8 +362,12 @@ class ProtocolTest {
         val l = r.state.loot
         assertNotNull(l)
         assertEquals(7L, l!!.total)
-        assertEquals("鮭魚" to 5, l.items[0])
+        assertEquals(LootKind("鮭魚", 5), l.items[0])
         assertEquals("chat", l.source)
+        assertTrue("舊版主控台沒有送最近釣到的", l.recent.isEmpty())
+        val n = apply(PanelState(), """{"cmd":"loot","src":"strip","n":3,"kinds":2,"l":[["鮭魚",2],["珍珠",1]],"q":[1,2],"r":[["珍珠",2,"20:42"],["鮭魚 ×2",-1,"20:41"]]}""").state.loot!!
+        assertEquals(Quality.UNCOMMON, n.items[1].quality)
+        assertEquals(listOf(LootItem("珍珠", Quality.UNCOMMON, "20:42"), LootItem("鮭魚 ×2", null, "20:41")), n.recent)
     }
 
     @Test

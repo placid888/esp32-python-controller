@@ -301,7 +301,10 @@ impl ControllerApp {
     pub(crate) fn skill_names(&self, now: &str) -> serde_json::Value {
         let f = &self.fight;
         let slots: serde_json::Map<_, _> = f.game.keys().chain(f.names.keys()).map(|k| (crate::cyd_panel::cyd_skill_label(k), f.label(k).into())).collect();
-        serde_json::json!({ "cmd": "names", "now": if now.starts_with("Skill_") { f.label(now) } else { super::plain(now) }, "h": f.sent.iter().map(|k| f.label(&k.0)).collect::<Vec<_>>(), "m": slots })
+        let now = if now.starts_with("Skill_") { f.label(now) } else { super::plain(now) };
+        let sent: Vec<String> = f.sent.iter().map(|k| f.label(&k.0)).collect();
+        // `nh`、`hh`：各是大招還是終結技；舊的手機 App 看不懂就不理它
+        serde_json::json!({ "cmd": "names", "nh": Hit::of(&now).code(), "hh": sent.iter().map(|n| Hit::of(n).code()).collect::<Vec<_>>(), "now": now, "h": sent, "m": slots })
     }
 
     /// 設定檔改過就重讀技能名稱與關掉的技能格

@@ -74,7 +74,7 @@ fn page(who: Option<(i64, Option<u32>)>, pace: Option<Pace>, today: Option<Day>,
     });
     let d = today.unwrap_or_default();
     out.push(info(0, 1, gained(d.from, d.to), "今天的進展".into()));
-    out.push(info(1, 1, span(d.secs), "今天玩了多久".into()));
+    out.push(info(1, 1, span(d.secs), if d.fights == 0 { "今天玩了多久".into() } else { format!("今天玩的，打了 {} 場", d.fights) }));
     out.push(match earned(d.money()) {
         Some((a, b)) => info(2, 1, a, b).icon(paint::COIN, Tone::Calm),
         None => info(2, 1, "－".into(), "金錢：插件太舊，讀不到".into()),
@@ -87,7 +87,6 @@ fn page(who: Option<(i64, Option<u32>)>, pace: Option<Pace>, today: Option<Day>,
     if before.is_empty() {
         out.push(info(0, 2, "之前的日子還沒有記錄".into(), "開著主控台玩就會自動記下來，只存在這台電腦".into()).wide(3));
     }
-    out.push(cell(0, 3, "戰後報告", if d.fights == 0 { "今天還沒有打過".to_owned() } else { format!("今天打了 {} 場", d.fights) }, Look::Plain, Act::Tab(REPORT)));
     out.push(if pages > 1 {
         cell(1, 3, "更早的日子", format!("第 {} / {pages} 頁", at + 1), Look::Plain, Act::Next("days"))
     } else {
@@ -101,7 +100,9 @@ impl ControllerApp {
         let r = &self.quest_guide.reminders;
         let s = r.status();
         let (today, before) = r.progress.days(s.as_ref().map_or("", |s| &s.name));
-        page(s.map(|s| (s.level, s.xp)), r.progress.pace(), today, &before, self.s31_panel.days_at)
+        let mut out = page(s.map(|s| (s.level, s.xp)), r.progress.pace(), today, &before, self.s31_panel.days_at);
+        out.push(self.spec_entry(0, 3));
+        out
     }
 
     /// 別頁上的入口
@@ -132,7 +133,7 @@ mod tests {
     fn every_state_has_a_way_back() {
         let day = |i: i64| Day { date: format!("2026-01-0{i}"), from: 100 * i, to: 100 * i + 50, ..Default::default() };
         let many: Vec<Day> = (1..8).map(day).collect();
-        for (who, before, cells) in [(None, &[][..], 2), (Some((9, Some(40))), &[][..], 9), (Some((80, None)), &many[..], 11)] {
+        for (who, before, cells) in [(None, &[][..], 2), (Some((9, Some(40))), &[][..], 8), (Some((80, None)), &many[..], 10)] {
             let p = page(who, None, who.map(|_| day(9)), before, 0);
             assert_eq!(p.len(), cells);
             assert!(p.iter().any(|c| c.act == Some(Act::Back)));

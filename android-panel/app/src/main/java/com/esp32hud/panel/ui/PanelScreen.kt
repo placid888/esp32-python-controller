@@ -29,8 +29,10 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,18 +56,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.esp32hud.panel.Hit
 import com.esp32hud.panel.PanelCell
 import com.esp32hud.panel.PanelPage
+import com.esp32hud.panel.PanelPast
 import com.esp32hud.panel.PanelRepository
 import kotlinx.coroutines.delay
 
@@ -84,19 +91,62 @@ fun PanelScreen(now: Long) {
     var waited by remember { mutableStateOf(false) }
     var quests by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableLongStateOf(0L) }
+    // 橫向全螢幕，版面和 S31 一樣
+    var wall by rememberSaveable { mutableStateOf(false) }
+    val prefs by PanelRepository.prefs.collectAsStateWithLifecycle()
+    val stop by PanelRepository.stop.collectAsStateWithLifecycle()
+    val ask = { arg: String -> if (PanelRepository.prefs.value.panelFollow) PanelPage.follow(arg) else arg }
 
-    LaunchedEffect(alive, kick) {
+    LaunchedEffect(alive, kick, prefs.panelFollow) {
         var n = 0
         while (alive) {
-            PanelRepository.quietRemote("panel", PanelPage.poll(PanelRepository.state.value.panel?.hash.orEmpty()))
+            PanelRepository.quietRemote("panel", ask(PanelPage.poll(PanelRepository.state.value.panel?.hash.orEmpty())))
             delay(if (n < 6) 150 else 400)
             if (++n > 12) waited = true
         }
     }
     val send = { arg: String ->
-        PanelRepository.remote("panel", arg)
+        PanelRepository.remote("panel", ask(arg))
         kick++
         Unit
+    }
+
+    val tap = { c: PanelCell, step: Int ->
+        when (c.kind) {
+            "quest" -> reading = c.quest
+            "guide" -> quests = true
+            else -> send(PanelPage.tap(c, step))
+        }
+    }
+
+    if (wall && page != null) {
+        LandscapeDialog(onClose = { wall = false }) {
+            if (reading != 0L || quests) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    if (reading != 0L) {
+                        QuestReader(reading, alive, showing = reading == state.quests?.now, canShow = alive, onOpen = { reading = it }, onBack = { reading = 0L })
+                    } else {
+                        BackHandler { quests = false }
+                        Column(Modifier.fillMaxSize()) {
+                            BackRow("任務攻略") { quests = false }
+                            QuestTab(now)
+                        }
+                    }
+                }
+            } else {
+                BackHandler(enabled = page.deep) { send(PanelPage.back()) }
+                WallScreen(
+                    page,
+                    enabled = alive,
+                    stop = stop,
+                    onTab = { send(PanelPage.openTab(it)) },
+                    onTap = tap,
+                    onStop = { PanelRepository.emergencyStop() },
+                    onLeave = { wall = false },
+                )
+            }
+        }
+        return
     }
 
     if (reading != 0L) {
@@ -160,16 +210,10 @@ fun PanelScreen(now: Long) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    PageTop(page, onLost = { send(PanelPage.openTab(page.lostPage)) }, onBack = { send(PanelPage.back()) })
+                    PageTop(page, onLost = { send(PanelPage.openTab(page.lostPage)) }, onBack = { send(PanelPage.back()) }, onWall = { wall = true })
                 }
                 itemsIndexed(cells, span = { i, _ -> GridItemSpan(spans[i].coerceAtMost(maxLineSpan)) }) { i, c ->
-                    PanelTile(c, full = spans[i] >= columns, enabled = alive && c.tappable) { step ->
-                        when (c.kind) {
-                            "quest" -> reading = c.quest
-                            "guide" -> quests = true
-                            else -> send(PanelPage.tap(c, step))
-                        }
-                    }
+                    PanelTile(c, full = spans[i] >= columns, enabled = alive && c.tappable) { step -> tap(c, step) }
                 }
             }
         }
@@ -186,7 +230,7 @@ private fun BackRow(title: String, onBack: () -> Unit) {
 
 /** 頁面最上面：警告、標題、一行說明，和這一頁自己的內容 */
 @Composable
-private fun PageTop(p: PanelPage, onLost: () -> Unit, onBack: () -> Unit) {
+private fun PageTop(p: PanelPage, onLost: () -> Unit, onBack: () -> Unit, onWall: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (p.lostPage != 0) {
             Surface(onClick = onLost, color = Color(0xFFB91C1C), contentColor = Color.White, shape = RoundedCornerShape(14.dp)) {
@@ -225,17 +269,30 @@ private fun PageTop(p: PanelPage, onLost: () -> Unit, onBack: () -> Unit) {
                     )
                 }
             }
+            if (!p.deep) {
+                FilledTonalButton(onClick = onWall, contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.Fullscreen, contentDescription = null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("橫向")
+                }
+            }
         }
         if (p.stats.isNotEmpty()) Stats(p)
         if (p.skill.isNotBlank()) Fight(p)
+        if (p.best.isNotBlank()) {
+            Column {
+                Text("最痛的一下", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SkillName(p.best, p.hit, MaterialTheme.typography.titleLarge)
+            }
+        }
         p.rows.forEach { r ->
             Column {
                 Row {
-                    Text(r.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    SkillName(r.name, r.hit, MaterialTheme.typography.titleSmall, Modifier.weight(1f), r.ink ?: MaterialTheme.colorScheme.onSurface)
                     Text(r.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(4.dp))
-                Meter(r.part, Flag.Blue)
+                Meter(r.part, hitColor(r.hit) ?: Flag.Blue)
             }
         }
         if (p.text.isNotBlank()) {
@@ -272,8 +329,11 @@ private fun Stats(p: PanelPage) {
 private fun Fight(p: PanelPage) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("剛按的技能", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(p.skill, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row {
+                Text(p.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HitWord(p.hit)
+            }
+            SkillName(p.skill, p.hit, MaterialTheme.typography.headlineMedium, tint = p.ink)
             if (p.recent.isNotEmpty()) SkillChips(p.recent, Modifier.padding(top = 10.dp))
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                 p.info.forEach { (k, v) ->
@@ -287,24 +347,68 @@ private fun Fight(p: PanelPage) {
     }
 }
 
+/** 大招紫色、終結技橘色，和 S31 一樣；普通的沒有顏色 */
+fun hitColor(hit: Hit): Color? = when (hit) {
+    Hit.PLAIN -> null
+    Hit.BIG -> Color(0xFFC9A2FF)
+    Hit.FINISH -> Color(0xFFFF9A3D)
+}
+
+/** 圖示的形狀也不同，不只靠顏色 */
+@Composable
+private fun HitIcon(hit: Hit, color: Color, size: Dp) {
+    Icon(if (hit == Hit.BIG) Icons.Filled.Star else Icons.Outlined.Bolt, contentDescription = hit.word, Modifier.size(size), tint = color)
+}
+
+/** 標題旁邊的「大招」「終結技」 */
+@Composable
+fun HitWord(hit: Hit) {
+    val color = hitColor(hit) ?: return
+    Text(hit.word, style = MaterialTheme.typography.labelMedium, color = color, modifier = Modifier.padding(start = 10.dp))
+}
+
+/** 技能名稱；[tint] 是名稱本身的顏色，沒指定就跟著種類 */
+@Composable
+fun SkillName(name: String, hit: Hit, style: TextStyle, modifier: Modifier = Modifier, tint: Color? = null) {
+    val color = hitColor(hit)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        val icon = with(LocalDensity.current) { (style.fontSize * 0.95f).toDp() }
+        if (color != null && tint == null) {
+            HitIcon(hit, color, icon)
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(name, style = style, color = tint ?: color ?: MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (color != null && tint != null) {
+            Spacer(Modifier.width(6.dp))
+            HitIcon(hit, color, icon)
+        }
+    }
+}
+
 /** 之前按過的技能，新的在前；放不下就換行，最多兩行 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SkillChips(names: List<String>, modifier: Modifier = Modifier) {
+fun SkillChips(names: List<PanelPast>, modifier: Modifier = Modifier) {
     FlowRow(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         maxLines = 2,
     ) {
-        names.forEachIndexed { i, n ->
+        names.forEachIndexed { i, (n, hit, quality) ->
             Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(8.dp)) {
-                Text(
-                    n,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (i < 2) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                )
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val color = hitColor(hit)
+                    if (color != null) {
+                        HitIcon(hit, color, 16.dp)
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(
+                        n,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = quality?.ink ?: color ?: if (i < 2) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -317,14 +421,7 @@ private val OffText = Color(0xFF7C8696)
 @Composable
 private fun PanelTile(c: PanelCell, full: Boolean, enabled: Boolean, onTap: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val (bg, fg, sub) = when {
-        c.kind == "still" -> Triple(Color.Transparent, colors.onSurface, colors.onSurfaceVariant)
-        c.look == PanelCell.Look.OFF -> Triple(colors.surfaceContainerLow, OffText, OffText)
-        c.look == PanelCell.Look.ASK -> Triple(Flag.Yellow, Flag.on(Flag.Yellow), Flag.on(Flag.Yellow))
-        c.on == true -> Triple(OnSoft, colors.onSurface, Flag.Green)
-        c.look == PanelCell.Look.ON -> Triple(OnDeep, Color.White, Color(0xFFB5EBCB))
-        else -> Triple(colors.surfaceContainerHigh, colors.onSurface, colors.onSurfaceVariant)
-    }
+    val (bg, fg, sub) = tileColors(c)
     val shape = RoundedCornerShape(14.dp)
     if (c.kind == "step") {
         StepTile(c, enabled, bg, shape, onTap)
@@ -342,6 +439,30 @@ private fun PanelTile(c: PanelCell, full: Boolean, enabled: Boolean, onTap: (Int
         }
     }
     Surface(onClick = { onTap(0) }, enabled = enabled, color = bg, shape = shape, modifier = toggle, content = body)
+}
+
+/** 底色、名稱、說明 */
+@Composable
+internal fun tileColors(c: PanelCell): Triple<Color, Color, Color> {
+    val colors = MaterialTheme.colorScheme
+    return when {
+        c.kind == "still" -> Triple(Color.Transparent, colors.onSurface, colors.onSurfaceVariant)
+        c.look == PanelCell.Look.OFF -> Triple(colors.surfaceContainerLow, OffText, OffText)
+        c.look == PanelCell.Look.ASK -> Triple(Flag.Yellow, Flag.on(Flag.Yellow), Flag.on(Flag.Yellow))
+        c.on == true -> Triple(OnSoft, colors.onSurface, Flag.Green)
+        c.look == PanelCell.Look.ON -> Triple(OnDeep, Color.White, Color(0xFFB5EBCB))
+        else -> Triple(colors.surfaceContainerHigh, colors.onSurface, colors.onSurfaceVariant)
+    }
+}
+
+/** 圖示的顏色 */
+@Composable
+internal fun tileMark(c: PanelCell, fg: Color): Color = when {
+    c.look == PanelCell.Look.ON -> Flag.Green
+    c.look != PanelCell.Look.PLAIN -> fg
+    c.tone == PanelCell.Tone.GOOD -> Flag.Green
+    c.tone == PanelCell.Tone.WARN -> Flag.Yellow
+    else -> MaterialTheme.colorScheme.primary
 }
 
 @Composable
@@ -365,14 +486,7 @@ private fun TileBody(c: PanelCell, full: Boolean, fg: Color, sub: Color) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             panelIcon(c.icon).takeIf { c.on == null }?.let {
-                val tint = when {
-                    c.look == PanelCell.Look.ON -> Flag.Green
-                    c.look != PanelCell.Look.PLAIN -> fg
-                    c.tone == PanelCell.Tone.GOOD -> Flag.Green
-                    c.tone == PanelCell.Tone.WARN -> Flag.Yellow
-                    else -> MaterialTheme.colorScheme.primary
-                }
-                Icon(it, contentDescription = null, Modifier.size(22.dp), tint = tint)
+                Icon(it, contentDescription = null, Modifier.size(22.dp), tint = tileMark(c, fg))
                 Spacer(Modifier.width(8.dp))
             }
             Text(c.label, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -434,8 +548,9 @@ private fun StepTile(c: PanelCell, enabled: Boolean, bg: Color, shape: RoundedCo
 }
 
 /** 主控台用 Windows 的圖示字碼，手機換成 Material 的同義圖示 */
-private fun panelIcon(code: Int): ImageVector? = when (code) {
+internal fun panelIcon(code: Int): ImageVector? = when (code) {
     0xE734 -> Icons.Outlined.StarBorder
+    0xE7BA -> Icons.Outlined.WarningAmber
     0xE90F -> Icons.Outlined.Build
     0xE7B8 -> Icons.Outlined.Inventory2
     0xE930 -> Icons.Outlined.CheckCircle

@@ -119,8 +119,15 @@ data class LootStats(
     val total: Long = 0,
     val kinds: Int = 0,
     val latest: String = "",
-    val items: List<Pair<String, Int>> = emptyList(),
+    val items: List<LootKind> = emptyList(),
+    /** 最近釣到的，新的在前；舊版主控台沒有送 */
+    val recent: List<LootItem> = emptyList(),
 )
+
+data class LootKind(val name: String, val count: Int, val quality: Quality? = null)
+
+/** [name] 已經寫好數量；[at] 是幾點幾分 */
+data class LootItem(val name: String, val quality: Quality?, val at: String)
 
 /** 主控台戰鬥紀錄檔（fight_*.jsonl）的單場分析 */
 data class FightKey(val key: String, val skill: String, val count: Int, val pct: Double)

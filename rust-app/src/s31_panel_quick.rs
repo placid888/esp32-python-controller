@@ -7,7 +7,7 @@ use super::*;
 
 /// 最多幾格；最後一格留給「挑選項目」
 pub(crate) const MAX: usize = 11;
-pub(super) const GROUPS: [&str; 8] = ["戰鬥", "技能", "防護", "群怪", "釣魚", "畫面", "攻略與提醒", "其他"];
+pub(super) const GROUPS: [&str; 9] = ["戰鬥", "技能", "防護", "群怪", "釣魚", "畫面", "攻略與顯示", "其他", "角色"];
 
 struct Item {
     /// 存在偏好裡的代號，不要改
@@ -22,7 +22,7 @@ const fn it(group: usize, id: &'static str, name: &'static str, act: Act) -> Ite
 }
 
 /// 每一類最多 11 個，才放得進一頁
-const ITEMS: [Item; 86] = [
+const ITEMS: [Item; 89] = [
     it(0, "fight", "戰鬥循環", Act::Combat),
     it(0, "aoe", "單體／群怪", Act::Aoe),
     it(0, "pause", "暫停送鍵", Act::Pause),
@@ -67,6 +67,7 @@ const ITEMS: [Item; 86] = [
     it(3, "aoe_out", "多久換回單體", Act::Step("aoe_out", 0)),
     it(3, "aoe_list", "群怪名單", Act::Tab(AOE_LIST)),
     it(4, "fish", "釣魚", Act::Fish),
+    it(4, "caught", "釣到的東西", Act::Tab(FISH)),
     it(4, "speaker", "電腦聲音從哪播", Act::Speaker),
     it(4, "fish_audio", "釣魚自動切喇叭", Act::FishAudio),
     it(4, "fish_sound", "釣魚自動切音效", Act::FishGameSound),
@@ -88,16 +89,18 @@ const ITEMS: [Item; 86] = [
     it(5, "layout", "遊戲介面", Act::Tab(LAYOUT)),
     it(5, "reload", "重新載入介面", Act::Layout(crate::layout_std::What::Reload)),
     it(6, "guide", "任務攻略", Act::Guide),
-    it(6, "remind", "角色提醒", Act::Tab(REMIND)),
+    it(8, "remind", "角色提醒", Act::Tab(REMIND)),
     it(6, "quest_on", "點任務顯示攻略", Act::Quest),
-    it(6, "remind_on", "自動跳出提醒", Act::Remind),
+    it(8, "remind_on", "自動跳出提醒", Act::Remind),
     it(6, "report_on", "打完顯示報告", Act::Report),
     it(6, "home_on", "沒事顯示總覽", Act::Home),
     it(6, "fight_on", "開打顯示戰鬥畫面", Act::Auto("fight")),
     it(6, "bosses", "副本攻略", Act::Tab(DUNGEON)),
     it(6, "boss_on", "進副本自動顯示", Act::BossAuto),
-    it(6, "progress", "練等進度", Act::Tab(PROGRESS)),
-    it(6, "spells", "技能說明", Act::Tab(SPELLS)),
+    it(8, "progress", "練等進度", Act::Tab(PROGRESS)),
+    it(8, "spells", "技能說明", Act::Tab(SPELLS)),
+    it(8, "specs", "專精與天賦", Act::Tab(SPECS)),
+    it(8, "death", "倒下原因", Act::Tab(DEATH)),
     it(7, "check", "一鍵檢查", Act::Tab(CHECK)),
     it(7, "dummy_test", "木樁測試", Act::Tab(DUMMY)),
     it(7, "loot", "戰後自動拾取", Act::Flag("loot")),
@@ -178,11 +181,11 @@ pub(super) fn fill(ids: &[String], reset: bool, pages: &mut [Vec<Cell>; PAGES]) 
         pages[QUICK_SET + g] = list;
     }
     edit.push(if reset {
-        cell(2, 2, "再按一次恢復", "會換掉你挑的項目", Look::Ask, Act::QuickReset)
+        cell(1, 3, "再按一次恢復", "會換掉你挑的項目", Look::Ask, Act::QuickReset)
     } else {
-        cell(2, 2, "恢復預設", "要按兩次", Look::Plain, Act::QuickReset)
+        cell(1, 3, "恢復預設", "要按兩次", Look::Plain, Act::QuickReset)
     });
-    edit.push(cell(0, 3, format!("已選 {} 個，最多 {MAX} 個", ids.len()), "順序照挑的先後；要換位置，先拿掉再加入", Look::Plain, Act::Back).wide(2).still());
+    edit.push(cell(0, 3, format!("已選 {} / {MAX} 個", ids.len()), "換位置：先拿掉再加入", Look::Plain, Act::Back).still());
     edit.push(back());
     pages[QUICK_EDIT] = edit;
     quick.push(cell(2, 3, "挑選項目", format!("已選 {} / {MAX}", ids.len()), Look::Plain, Act::Tab(QUICK_EDIT)));

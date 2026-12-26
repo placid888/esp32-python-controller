@@ -18,7 +18,7 @@ pub(super) fn sample() -> View {
     pages[0] = p0;
     pages[FIGHT] = fight_cells();
     pages[GUARD_MORE] = vec![cell(0, 0, "低血保命：間隔", "1.5 秒", Look::Plain, Act::Step("lowhp_cd", 0))];
-    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
+    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), fish: Default::default(), catch: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
 }
 
 fn fight_cells() -> Vec<Cell> {
@@ -54,14 +54,21 @@ fn a_restart_does_not_leave_the_fight_page() {
     let t = Instant::now();
     let at = |ms| t + Duration::from_millis(ms);
     let mut s = FightShow::default();
-    assert!(!s.step(false, t));
-    assert!(s.step(true, at(100)));
-    assert!(!s.step(false, at(200)) && s.on);
-    assert!(!s.step(true, at(600)) && s.on, "換設定重啟，不算新的一輪");
-    s.step(false, at(1000));
-    s.step(false, at(1900));
+    assert!(!s.step(false, BLIP, t));
+    assert!(s.step(true, BLIP, at(100)));
+    assert!(!s.step(false, BLIP, at(200)) && s.on);
+    assert!(!s.step(true, BLIP, at(600)) && s.on, "換設定重啟，不算新的一輪");
+    s.step(false, BLIP, at(1000));
+    s.step(false, BLIP, at(1900));
     assert!(!s.on);
-    assert!(s.step(true, at(2000)));
+    assert!(s.step(true, BLIP, at(2000)));
+    // 釣完多留一會兒
+    let stay = Duration::from_secs(20);
+    s.step(false, stay, at(3000));
+    s.step(false, stay, at(22_000));
+    assert!(s.on);
+    s.step(false, stay, at(23_100));
+    assert!(!s.on);
 }
 
 #[test]
@@ -381,4 +388,62 @@ fn panel_live() {
     live.store(false, Ordering::SeqCst);
     run(2500);
     assert!(!feed(), "停止後要回主頁");
+}
+
+/// 開釣自己換成釣魚畫面，收竿後留一會兒再收掉；接著開打要換成戰鬥畫面
+#[test]
+#[ignore = "會用 127.0.0.23 的 80 與 8888 埠"]
+fn fishing_takes_the_screen() {
+    const IP: &str = "127.0.0.23";
+    let board = fake_board(IP);
+    let mut view = sample();
+    view.pages[FISH] = vec![cell(0, 3, "次數歸零", "", Look::Plain, Act::FishReset)];
+    let auto = crate::s31_auto::Auto { report_stay: 3, ..Default::default() };
+    let shared = Arc::new(Mutex::new(Shared { host: IP.into(), code: "123456".into(), auto, ..Default::default() }));
+    let (tx, rx) = mpsc::channel();
+    let live = Arc::new(AtomicBool::new(false));
+    let (s, l) = (Arc::clone(&shared), Arc::clone(&live));
+    std::thread::spawn(move || serve(&s, &tx, &|| {}, "沒有這個視窗", &l, &Reminders::default()));
+    let s = Arc::clone(&shared);
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_millis(50));
+        let mut s = s.lock().unwrap();
+        s.at = Some(Instant::now());
+        s.view = s.open.then(|| view.clone());
+    });
+    let wait = |ms| std::thread::sleep(Duration::from_millis(ms));
+    let open = || board.lock().unwrap().open;
+    let tap = |x, y| {
+        let mut b = board.lock().unwrap();
+        (b.n, b.at) = (b.n + 1, (x, y));
+        drop(b);
+        wait(900);
+        rx.try_recv().ok()
+    };
+    wait(800);
+    shared.lock().unwrap().fishing = true;
+    wait(1500);
+    assert!(open(), "開釣要自己打開");
+    assert_eq!(tap(100, 520), Some(Act::FishReset), "在釣魚畫面");
+    shared.lock().unwrap().fishing = false;
+    wait(1500);
+    assert!(open(), "收竿後留一會兒");
+    wait(3000);
+    assert!(!open(), "之後自己收掉");
+    shared.lock().unwrap().fishing = true;
+    wait(1500);
+    shared.lock().unwrap().fishing = false;
+    wait(500);
+    live.store(true, Ordering::SeqCst);
+    wait(1500);
+    assert!(open());
+    assert_eq!(tap(300, 420), Some(Act::Combat), "換成戰鬥畫面");
+    live.store(false, Ordering::SeqCst);
+    wait(2000);
+    assert!(!open());
+    // 關掉開關就不跳
+    shared.lock().unwrap().auto.fish = false;
+    shared.lock().unwrap().fishing = true;
+    wait(1500);
+    assert!(!open());
 }

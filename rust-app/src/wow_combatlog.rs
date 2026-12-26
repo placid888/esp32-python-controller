@@ -121,7 +121,7 @@ fn parse_timestamp_sec(prefix: &str) -> Option<f64> {
 }
 
 /// 支援雙引號欄位的輕量 CSV 切割器（魔獸技能名與角色名常含逗號與引號）
-fn split_csv_fields(line: &str) -> Vec<String> {
+pub(crate) fn split_csv_fields(line: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let mut in_quotes = false;
@@ -191,7 +191,7 @@ pub fn analyze_combatlog_text(text: &str) -> WowCombatLogSummary {
             "SPELL_DAMAGE" | "SPELL_PERIODIC_DAMAGE" | "RANGE_DAMAGE" if is_src_player => {
                 // 標準格式：spellName 在 index 10；先進日誌含 16 個前綴欄位，傷害數值位在尾端倒數區間
                 let spell_name = fields.get(10).cloned().unwrap_or_else(|| "技能".to_owned());
-                if let Some((dmg, crit)) = extract_damage_and_crit(&fields, 12) {
+                if let Some((dmg, crit)) = damage_of(&fields, 12) {
                     events.push(ParsedEvent {
                         ts,
                         source_name: src_name,
@@ -208,7 +208,7 @@ pub fn analyze_combatlog_text(text: &str) -> WowCombatLogSummary {
                 }
             }
             "SWING_DAMAGE" if is_src_player => {
-                if let Some((dmg, crit)) = extract_damage_and_crit(&fields, 9) {
+                if let Some((dmg, crit)) = damage_of(&fields, 9) {
                     events.push(ParsedEvent {
                         ts,
                         source_name: src_name,
@@ -408,30 +408,17 @@ pub fn analyze_combatlog_text(text: &str) -> WowCombatLogSummary {
     }
 }
 
-/// 同時相容基本與進階 CombatLog（含 16 欄單位快照）：從尾端倒數定位 `(amount, critical)`
-fn extract_damage_and_crit(fields: &[String], min_idx: usize) -> Option<(f64, bool)> {
-    // 魔獸 DAMAGE 結尾固定為：amount, overkill, school, resisted, blocked, absorbed, critical, glancing, crushing, isOffHand
-    // 因此 amount 約在 len - 10，critical 約在 len - 4
-    if fields.len() >= min_idx + 10 {
-        let amt_idx = fields.len() - 10;
-        let crit_idx = fields.len() - 4;
-        if let Ok(dmg) = fields[amt_idx].parse::<f64>() {
-            if dmg >= 0.0 {
-                let crit = fields[crit_idx] == "1";
-                return Some((dmg, crit));
-            }
-        }
-    }
-    // 簡易備援：從 min_idx 往後找第一個正整數傷害值
-    for f in fields.iter().skip(min_idx) {
-        if let Ok(dmg) = f.parse::<f64>() {
-            if dmg > 0.0 {
-                let crit = fields.iter().skip(min_idx).any(|x| x == "1");
-                return Some((dmg, crit));
-            }
-        }
-    }
-    None
+/// 傷害與是不是暴擊。`start` 是傷害欄位開始的地方（普通攻擊 9、技能 12）
+///
+/// 開了進階紀錄時，那裡會先接 19 欄角色狀態，再來才是 `傷害, 減免前, 溢出, 屬性, 抵抗, 格擋, 吸收, 暴擊, …`；
+/// 舊格式沒有「減免前」那一欄。
+pub(crate) fn damage_of(fields: &[String], start: usize) -> Option<(f64, bool)> {
+    let unit = |s: &String| s.contains('-') && s.parse::<f64>().is_err() || s.len() == 16 && s.bytes().all(|b| b == b'0');
+    let more = fields.get(start).is_some_and(unit);
+    let at = if more { start + 19 } else { start };
+    let amount = fields.get(at)?.parse::<f64>().ok().filter(|v| *v >= 0.0)?;
+    let is = |i: usize| fields.get(at + i).is_some_and(|x| x == "1");
+    Some((amount, is(7) || !more && is(6)))
 }
 
 fn short_num(v: f64) -> String {
@@ -487,5 +474,18 @@ mod tests {
         assert!((rep.crit_pct - 50.0).abs() < 0.1);
         assert_eq!(rep.interrupts_done, 1);
         assert_eq!(rep.top_spells[0].0, "擊殺命令");
+    }
+
+    #[test]
+    fn reads_the_advanced_layout() {
+        let info = |g: &str| format!("{g},0000000000000000,50,100,{}", vec!["0"; 15].join(","));
+        let who = r#"Player-1-AAA,"測試角色",0x511,0x0,Creature-0-2,"木樁",0x10a48,0x0"#;
+        let text = format!(
+            "12/25/2026 10:00:00.0000  SPELL_DAMAGE,{who},99,\"剔骨\",0x1,{},59,84,-1,1,0,0,0,1,nil,nil,ST\n12/25/2026 10:00:02.0000  SWING_DAMAGE,{who},{},6,7,-1,1,0,0,0,nil,nil,nil\n",
+            info("Creature-0-2"),
+            info("Player-1-AAA"),
+        );
+        let r = analyze_combatlog_text(&text);
+        assert_eq!((r.total_damage, r.total_hits, r.crit_hits), (65.0, 2, 1));
     }
 }

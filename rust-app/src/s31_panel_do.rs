@@ -84,6 +84,14 @@ impl ControllerApp {
                 self.s31_panel.spells.1 = n;
                 return None;
             }
+            Act::Spec(n) => {
+                self.spec_pick(n);
+                return None;
+            }
+            Act::Talents(n) => {
+                self.s31_panel.spec.page = Some(usize::from(n));
+                return None;
+            }
             Act::Next("remind") => {
                 self.s31_panel.remind_at += 1;
                 return None;
@@ -281,6 +289,18 @@ impl ControllerApp {
                 self.fishing_cfg.sync_game_sound ^= true;
                 self.save_and_push_fishing_config(false);
                 format!("釣魚自動切遊戲音效{}", onoff(self.fishing_cfg.sync_game_sound))
+            }
+            Act::CatchMore => {
+                self.s31_panel.catch_at += 1;
+                return None;
+            }
+            Act::CatchClear => {
+                if !self.panel_confirm(a) {
+                    return None;
+                }
+                self.clear_loot();
+                self.s31_panel.catch_at = 0;
+                "釣到的清單已清空，重新算起".to_owned()
             }
             Act::FishReset => {
                 let _ = self.transport.send_command(&crate::cmd_fish_reset_stats(), "S31 釣魚歸零");

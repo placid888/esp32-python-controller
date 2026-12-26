@@ -522,7 +522,7 @@ impl ControllerApp {
             } else {
                 cell(1, 2, "等級同步", "新技能放進循環", Look::Plain, Act::Reapply)
             },
-            go(2, 2, "技能說明", "每個技能做什麼", SPELLS),
+            go(2, 2, "技能說明", "技能、專精、天賦", SPELLS),
             self.remind_entry(),
             go(1, 3, "副本攻略", "每隻首領怎麼打", DUNGEON),
             cell(2, 3, "全部停止", "全部停下，並中斷連線", Look::Plain, Act::StopAll),

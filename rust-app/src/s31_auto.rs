@@ -18,6 +18,8 @@ const BAG_AT: [u16; 4] = [0, 2, 5, 10];
 pub struct Auto {
     /// 戰鬥循環開始時換成戰鬥畫面
     pub fight: bool,
+    /// 開始釣魚時換成釣魚畫面
+    pub fish: bool,
     /// 升級學到新技能後自己把它放進循環
     pub sync: bool,
     /// 交任務後列出接下來做什麼
@@ -41,7 +43,7 @@ pub struct Auto {
 
 impl Default for Auto {
     fn default() -> Self {
-        Self { fight: true, sync: true, next: true, report_min: 20, report_stay: 20, home_wait: 20, note_stay: 45, level: true, better: true, wear: true, bag: true, wear_at: 20, bag_at: 2 }
+        Self { fight: true, fish: true, sync: true, next: true, report_min: 20, report_stay: 20, home_wait: 20, note_stay: 45, level: true, better: true, wear: true, bag: true, wear_at: 20, bag_at: 2 }
     }
 }
 
@@ -90,6 +92,7 @@ impl Auto {
     fn flag(&mut self, id: &str) -> Option<&mut bool> {
         Some(match id {
             "fight" => &mut self.fight,
+            "fish" => &mut self.fish,
             "next" => &mut self.next,
             "sync" => &mut self.sync,
             "level" => &mut self.level,
@@ -124,6 +127,7 @@ impl Auto {
         let on = |v: bool| if v { "已打開" } else { "已關閉" };
         match id {
             "fight" => format!("開打顯示戰鬥畫面{}", on(self.fight)),
+            "fish" => format!("開釣顯示釣魚畫面{}", on(self.fish)),
             "next" => format!("交任務後列出接下來{}", on(self.next)),
             "sync" => format!("升級自動同步{}", on(self.sync)),
             "level" => format!("升級與天賦提醒{}", on(self.level)),
@@ -151,7 +155,7 @@ mod tests {
 
     #[test]
     fn every_press_changes_something_and_comes_back() {
-        for id in ["fight", "sync", "next", "report_min", "report_stay", "home_wait", "note_stay", "level", "better", "wear", "bag", "wear_at", "bag_at"] {
+        for id in ["fight", "fish", "sync", "next", "report_min", "report_stay", "home_wait", "note_stay", "level", "better", "wear", "bag", "wear_at", "bag_at"] {
             let mut a = Auto::default();
             let mut n = 0;
             loop {

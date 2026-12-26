@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.esp32hud.panel.LiveState
+import com.esp32hud.panel.Hit
+import com.esp32hud.panel.PanelPast
 import com.esp32hud.panel.PanelRepository
 import com.esp32hud.panel.PanelState
 import com.esp32hud.panel.Tile
@@ -98,7 +100,8 @@ private fun KeyPanel(state: PanelState) {
     val names = state.names
     // 舊版主控台沒有送名稱，就用它給的技能格與按鍵
     val now = (names?.now ?: live.skill).ifBlank { "還沒有按" }
-    val past = (names?.history ?: live.keyHistory).dropLast(1).asReversed()
+    val hit = names?.hit ?: Hit.PLAIN
+    val past = (names?.history?.map { PanelPast(it.first, it.second) } ?: live.keyHistory.map { PanelPast(it) }).dropLast(1).asReversed()
     val paused = live.running && live.paused
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -107,22 +110,18 @@ private fun KeyPanel(state: PanelState) {
                     if (paused) "已暫停送鍵" else if (live.running) "正在放" else "上次放的",
                     style = MaterialTheme.typography.labelLarge,
                     color = if (paused) Flag.Yellow else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
                 )
+                HitWord(hit)
+                Spacer(Modifier.weight(1f))
                 Text(
                     "每分鐘 ${live.apm} 下",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                now,
-                style = MaterialTheme.typography.displaySmall,
-                color = if (live.running) Flag.Yellow else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(vertical = 6.dp),
-            )
+            // 大招與終結技才上色；普通技能用白字，橘色和紫色才跳得出來
+            val plain = if (live.running) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            SkillName(now, hit, MaterialTheme.typography.displaySmall, Modifier.padding(vertical = 6.dp), plain.takeIf { hit == Hit.PLAIN })
             if (past.isNotEmpty()) SkillChips(past)
         }
     }

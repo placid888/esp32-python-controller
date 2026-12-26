@@ -4,12 +4,40 @@ use crate::loot_tracker::{self as lt, ChatLogTailer, LootTally};
 use crate::theme::{card_frame, Palette};
 use crate::{ControllerApp, Page};
 use eframe::egui::{self, RichText};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+/// 最近釣到的留幾件
+const RECENT: usize = 30;
+/// 收竿後再看這麼久，最後一件才不會漏掉
+const TAIL: Duration = Duration::from_secs(20);
+
+/// 釣到的一件
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Caught {
+    pub name: String,
+    pub qty: u32,
+    /// 0 粗糙～5 傳說；從聊天紀錄來的不知道
+    pub quality: Option<u8>,
+    /// 幾點幾分
+    pub at: String,
+}
+
+impl Caught {
+    /// 「黑口魚 ×2」
+    pub fn text(&self) -> String {
+        if self.qty > 1 { format!("{} ×{}", self.name, self.qty) } else { self.name.clone() }
+    }
+}
+
 #[derive(Default)]
 pub struct LootState {
+    /// 新的在前
+    pub(crate) recent: VecDeque<Caught>,
+    quality: BTreeMap<String, u8>,
+    /// 最近一次在看的時間
+    looked: Option<Instant>,
     tailer: Option<ChatLogTailer>,
     path_text: String,
     tally: LootTally,
@@ -40,9 +68,9 @@ fn loot_timestamp() -> String {
     format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}")
 }
 
-/// 顯示用統計：有聊天紀錄用聊天紀錄，否則用插件色塊累計
+/// 顯示用統計：聊天紀錄晚幾分鐘才寫，色塊可能漏掉同時撿的，哪邊多就用哪邊
 fn shown_rows(tally: &LootTally, strip: &BTreeMap<String, u32>) -> Vec<(String, u32, f64)> {
-    if tally.total > 0 {
+    if tally.total > 0 && tally.total >= strip.values().sum() {
         return tally.sorted();
     }
     let mut t = LootTally::default();
@@ -50,6 +78,49 @@ fn shown_rows(tally: &LootTally, strip: &BTreeMap<String, u32>) -> Vec<(String, 
         t.add(n, *c);
     }
     t.sorted()
+}
+
+impl LootState {
+    /// 隔了一段沒看：中間撿的不是釣到的，從現在重新看起
+    fn rejoin(&mut self) {
+        (self.strip_seq, self.strip_blank) = (None, false);
+        if let Some(t) = &mut self.tailer {
+            t.since = Some(lt::stamp_now());
+        }
+    }
+
+    fn caught(&mut self, name: &str, qty: u32, quality: Option<u8>) {
+        if let Some(q) = quality {
+            self.quality.insert(name.to_owned(), q);
+        }
+        let [_, _, h, m, _] = lt::stamp_now();
+        self.recent.push_front(Caught { name: name.to_owned(), qty, quality, at: format!("{h:02}:{m:02}") });
+        self.recent.truncate(RECENT);
+        self.latest_item = format!("{name} x{qty}");
+        self.picked = self.picked.wrapping_add(1);
+    }
+
+    /// 每一種：（名稱, 幾個, 百分之幾, 品質），多的在前
+    pub(crate) fn kinds(&self) -> Vec<(String, u32, f64, Option<u8>)> {
+        shown_rows(&self.tally, &self.strip_counts)
+            .into_iter()
+            .map(|(n, c, p)| {
+                let q = self.quality.get(&n).copied();
+                (n, c, p, q)
+            })
+            .collect()
+    }
+
+    /// 截圖用
+    pub(crate) fn snapshot(&mut self) {
+        for (name, qty, q, n) in [("測試鮭魚", 1, 1, 9), ("測試破靴子", 1, 0, 3), ("測試珍珠", 1, 2, 2), ("測試寶箱", 1, 3, 1), ("測試鯛魚", 2, 1, 4), ("測試海藻", 1, 1, 2), ("測試鮭魚", 1, 1, 1)] {
+            for _ in 0..n {
+                *self.strip_counts.entry(name.to_owned()).or_insert(0) += qty;
+                self.caught(name, qty, Some(q));
+            }
+        }
+        self.caught("測試珍珠", 1, Some(2));
+    }
 }
 
 impl ControllerApp {
@@ -73,9 +144,22 @@ impl ControllerApp {
         }
     }
 
-    /// 在自動釣魚頁或 ESP32 釣魚啟動時輪詢（色塊 0.3 秒、聊天紀錄 0.8 秒，與 Python 相同）
+    /// 在自動釣魚頁或釣魚啟動時（S31 自己開始的也算）輪詢（色塊 0.3 秒、聊天紀錄 0.8 秒，與 Python 相同）。
+    /// 戰鬥循環在跑時撿的是怪身上的，不算
     pub(crate) fn poll_loot(&mut self) {
-        if self.active_page != Page::Fishing && !self.fishing_telemetry.armed {
+        let now = Instant::now();
+        if self.vision.is_combat_running() {
+            self.loot.looked = None;
+            return;
+        }
+        let gone = self.loot.looked.is_none_or(|t| now.duration_since(t) > TAIL);
+        if self.active_page == Page::Fishing || self.panel_fishing() {
+            if gone {
+                self.loot_tailer();
+                self.loot.rejoin();
+            }
+            self.loot.looked = Some(now);
+        } else if gone {
             return;
         }
         if due(&mut self.loot.last_strip_poll, Duration::from_millis(300)) {
@@ -111,10 +195,8 @@ impl ControllerApp {
             *c += qty;
             *c
         };
-        self.loot.latest_item = format!("{} x{qty}", loot.name);
-        self.loot.picked = self.loot.picked.wrapping_add(1);
-        // 有聊天紀錄時由聊天紀錄寫 CSV，避免同一件記兩次
-        if self.loot.tally.total == 0 {
+        self.loot.caught(&loot.name, qty, Some(loot.quality));
+        {
             let all: u32 = self.loot.strip_counts.values().sum();
             let row = (loot_timestamp(), loot.name.clone(), qty, total, all);
             if let Err(e) = lt::append_loot_csv(&self.loot_csv_path(), &[row]) {
@@ -139,36 +221,48 @@ impl ControllerApp {
             rows.push((ts.clone(), name.clone(), *qty, c, self.loot.tally.total));
             logs.push(format!("🎣 拾取：{name} x{qty} (累計 {c})"));
         }
+        // 看得到色塊時由色塊寫 CSV，避免同一件記兩次
+        if self.loot.strip_seen {
+            return;
+        }
         if let Err(e) = lt::append_loot_csv(&self.loot_csv_path(), &rows) {
             self.loot.status = format!("拾取 CSV 寫入失敗：{e}");
         }
         for l in logs {
             self.push_log(l);
         }
-        // 有插件即時色塊時以色塊為準（聊天紀錄寫入較慢，避免蓋掉新資料）
-        if !self.loot.strip_seen {
-            if let Some((name, qty)) = items.last() {
-                self.loot.latest_item = format!("{name} x{qty}");
-                self.loot.picked = self.loot.picked.wrapping_add(1);
-                let total = self.loot.tally.counts.get(name).copied().unwrap_or(0);
-                self.send_lcd_quiet(&lt::loot_command(name, *qty, None, total));
-                self.send_lcd_quiet(&lt::loot_big_command(name, *qty, None));
-            }
+        for (name, qty) in &items {
+            self.loot.caught(name, *qty, None);
+        }
+        if let Some((name, qty)) = items.last() {
+            let total = self.loot.tally.counts.get(name).copied().unwrap_or(0);
+            self.send_lcd_quiet(&lt::loot_command(name, *qty, None, total));
+            self.send_lcd_quiet(&lt::loot_big_command(name, *qty, None));
         }
     }
 
     /// 手機專屬：拾取統計（有聊天紀錄用聊天紀錄，否則用插件色塊累計）
     pub(crate) fn loot_phone_payload(&self) -> serde_json::Value {
-        let src = if self.loot.tally.total > 0 { "chat" } else { "strip" };
-        let rows: Vec<(String, u32)> =
-            shown_rows(&self.loot.tally, &self.loot.strip_counts).into_iter().map(|(n, c, _)| (n, c)).collect();
-        lt::cmd_phone_loot(src, &rows, &self.loot.latest_item)
+        let src = if self.loot.strip_seen { "strip" } else { "chat" };
+        let kinds = self.loot.kinds();
+        let rows: Vec<(String, u32)> = kinds.iter().map(|k| (k.0.clone(), k.1)).collect();
+        let mut v = lt::cmd_phone_loot(src, &rows, &self.loot.latest_item);
+        // 品質；-1＝不知道。舊的手機 App 看不懂就不理它
+        let code = |q: Option<u8>| q.map_or(-1, i32::from);
+        v["q"] = kinds.iter().take(40).map(|k| code(k.3)).collect::<Vec<_>>().into();
+        v["r"] = self.loot.recent.iter().map(|c| serde_json::json!([c.text(), code(c.quality), c.at])).collect::<Vec<_>>().into();
+        v
     }
 
     pub(crate) fn clear_loot(&mut self) {
         self.loot.tally.clear();
         self.loot.strip_counts.clear();
         self.loot.latest_item.clear();
+        self.loot.recent.clear();
+        // 清空前釣到的可能晚點才寫進聊天紀錄
+        if let Some(t) = &mut self.loot.tailer {
+            t.since = Some(lt::stamp_now());
+        }
         self.send_lcd_quiet(&lt::loot_command("", 1, None, 0));
     }
 
@@ -235,5 +329,35 @@ impl ControllerApp {
                 ui.label(RichText::new(&self.loot.status).size(11.5).color(Palette::FG_MUTED));
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn late_chat_lines_never_shrink_the_list() {
+        let mut l = LootState::default();
+        for _ in 0..3 {
+            *l.strip_counts.entry("黑口魚".into()).or_insert(0) += 1;
+            l.caught("黑口魚", 1, Some(1));
+        }
+        l.tally.add("黑口魚", 1);
+        assert_eq!(l.kinds(), [("黑口魚".to_owned(), 3, 100.0, Some(1))], "聊天紀錄才寫到一半");
+        l.tally.add("黑口魚", 2);
+        l.tally.add("鐵鑰匙", 1);
+        assert_eq!(l.kinds().len(), 2, "聊天紀錄追上了，連同時撿的都有");
+        assert_eq!((l.recent.len(), l.picked), (3, 3));
+        l.caught("鯛魚", 2, None);
+        assert_eq!(l.recent[0].text(), "鯛魚 ×2");
+    }
+
+    #[test]
+    fn things_from_before_are_not_a_catch() {
+        let mut l = LootState { strip_seq: Some(4), strip_blank: true, tailer: Some(ChatLogTailer::new("沒有這個檔".into())), ..Default::default() };
+        l.rejoin();
+        assert_eq!((l.strip_seq, l.strip_blank), (None, false), "畫面上那一件是舊的");
+        assert!(l.tailer.unwrap().since.is_some());
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.esp32hud.panel.LootStats
 import com.esp32hud.panel.PanelRepository
+import com.esp32hud.panel.Quality
 import kotlinx.coroutines.delay
 
 @Composable
@@ -98,6 +99,8 @@ fun FishScreen(now: Long) {
             }
         }
 
+        LastCatch(state.loot)
+
         Spacer(Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             TowerRow("本輪", if (runMs > 0) mmss(runMs) else "—", MaterialTheme.colorScheme.onSurface)
@@ -133,9 +136,15 @@ fun FishScreen(now: Long) {
 
         LootStatsSection(now, state.loot)
 
-        SectionTitle("最近拾取（${state.fishLoot.size}）")
-        if (state.fishLoot.isEmpty()) {
-            EmptyNote("上鉤後撿到的物品會依序列在這裡，最多保留 30 筆。")
+        // 主控台會送最近釣到的；舊版沒有，就用手機自己記的
+        val recent = state.loot?.recent.orEmpty()
+        SectionTitle("最近釣到（${recent.size.coerceAtLeast(state.fishLoot.size)}）")
+        if (recent.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                recent.forEach { LootRow(it.name, listOfNotNull(it.quality?.takeIf { q -> q != Quality.COMMON }?.word, it.at).joinToString("　"), it.quality) }
+            }
+        } else if (state.fishLoot.isEmpty()) {
+            EmptyNote("釣到的物品會依序列在這裡，最多保留 30 筆。")
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 state.fishLoot.forEach { TowerRow("", it, MaterialTheme.colorScheme.onSurface) }
@@ -192,6 +201,40 @@ internal fun FishToggleButton(now: Long, modifier: Modifier = Modifier) {
     }
 }
 
+/** 剛釣到什麼：一眼看得到的大字 */
+@Composable
+private fun LastCatch(loot: LootStats?) {
+    val last = loot?.recent?.firstOrNull() ?: return
+    Spacer(Modifier.height(8.dp))
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(
+                listOfNotNull("剛釣到", last.at, last.quality?.word).joinToString("　"),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(last.name, style = MaterialTheme.typography.headlineMedium, color = last.quality?.ink ?: MaterialTheme.colorScheme.onSurface)
+            Text(
+                "這次共 ${loot.total} 個、${loot.kinds} 種",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** 物品一列：名稱用品質的顏色，品質也寫成字 */
+@Composable
+private fun LootRow(name: String, text: String, quality: Quality?) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, style = MaterialTheme.typography.titleMedium, color = quality?.ink ?: MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp))
+        }
+    }
+}
+
 /** 主控台的拾取統計：依數量排序，可清空 */
 @Composable
 private fun LootStatsSection(now: Long, loot: LootStats?) {
@@ -203,8 +246,8 @@ private fun LootStatsSection(now: Long, loot: LootStats?) {
     SectionTitle("拾取統計（共 ${loot.total} 件 · ${loot.kinds} 種）")
     Text(
         when (loot.source) {
-            "chat" -> "來源：遊戲聊天紀錄（需在遊戲輸入 /chatlog）"
-            "strip" -> "來源：插件即時色塊（本次開啟主控台後累計）"
+            "chat" -> "來源：遊戲聊天紀錄，會晚幾分鐘"
+            "strip" -> "開著主控台到現在釣到的"
             else -> "等待主控台資料"
         },
         style = MaterialTheme.typography.labelMedium,
@@ -212,12 +255,12 @@ private fun LootStatsSection(now: Long, loot: LootStats?) {
         modifier = Modifier.padding(bottom = 4.dp),
     )
     if (loot.items.isEmpty()) {
-        EmptyNote("還沒有拾取。釣魚時在主控台釣魚頁或開釣後會自動累計。")
+        EmptyNote("還沒有釣到。開始釣魚後會自動累計。")
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            loot.items.forEach { (name, n) ->
+            loot.items.forEach { (name, n, quality) ->
                 val pct = if (loot.total > 0) n * 100.0 / loot.total else 0.0
-                TowerRow(name, "$n（${"%.0f".format(pct)}%）", MaterialTheme.colorScheme.onSurface)
+                LootRow(name, "$n 個　${"%.0f".format(pct)}%", quality)
             }
         }
     }

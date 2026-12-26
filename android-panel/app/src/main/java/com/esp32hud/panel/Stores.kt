@@ -13,6 +13,8 @@ data class Prefs(
     val keepScreenOn: Boolean = true,
     val voice: Boolean = true,
     val vibrate: Boolean = true,
+    /** 控制台和 S31 一樣自己換頁 */
+    val panelFollow: Boolean = true,
     /** 使用者自選的資訊格代碼（依序）；空白代表沿用主控台為 CYD 選的 */
     val tileIds: List<String> = emptyList(),
     /** 音效總開關與音量（0~100） */
@@ -68,6 +70,7 @@ class PrefsStore(context: Context) {
             keepScreenOn = sp.getBoolean("keep_on", true),
             voice = sp.getBoolean("voice", true),
             vibrate = sp.getBoolean("vibrate", true),
+            panelFollow = sp.getBoolean("panel_follow", true),
             tileIds = (sp.getString("tiles", "") ?: "").split(',').filter { it.isNotBlank() },
             sfx = sp.getBoolean("sfx", true),
             sfxVolume = sp.getInt("sfx_vol", 80),
@@ -99,6 +102,7 @@ class PrefsStore(context: Context) {
             putBoolean("keep_on", p.keepScreenOn)
             putBoolean("voice", p.voice)
             putBoolean("vibrate", p.vibrate)
+            putBoolean("panel_follow", p.panelFollow)
             putString("tiles", p.tileIds.joinToString(","))
             putBoolean("sfx", p.sfx)
             putInt("sfx_vol", p.sfxVolume)

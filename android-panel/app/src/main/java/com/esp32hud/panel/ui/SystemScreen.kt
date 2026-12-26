@@ -166,6 +166,9 @@ private fun ConnectionTab(now: Long) {
         PrefSwitch("震動提醒", "手機放口袋也感覺得到", prefs.vibrate) { v ->
             PanelRepository.updatePrefs { it.copy(vibrate = v) }
         }
+        PrefSwitch("控制台自己換頁", "開打、釣魚、打完、有提醒時，和 S31 一樣換到那一頁", prefs.panelFollow) { v ->
+            PanelRepository.updatePrefs { it.copy(panelFollow = v) }
+        }
         PrefSwitch("螢幕常亮", "開著 App 時不自動關螢幕", prefs.keepScreenOn) { v ->
             PanelRepository.updatePrefs { it.copy(keepScreenOn = v) }
         }

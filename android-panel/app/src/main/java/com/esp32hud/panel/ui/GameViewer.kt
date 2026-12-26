@@ -59,21 +59,9 @@ internal fun clampPan(pan: Float, zoom: Float, extent: Float): Float {
     return pan.coerceIn(-max, max)
 }
 
-/**
- * 橫向全螢幕看遊戲畫面：雙指縮放、單指拖曳、點一下選位置（與小畫面相同的回呼）。
- * 開啟時鎖橫向並隱藏系統列，關閉後還原。
- */
+/** 橫向全螢幕：開啟時鎖橫向並隱藏系統列，關閉後還原 */
 @Composable
-internal fun GameViewerDialog(
-    frame: ViewFrame?,
-    marks: List<Mark>,
-    status: String,
-    onTap: (Int, Int) -> Unit,
-    onClose: () -> Unit,
-    actions: (@Composable () -> Unit)? = null,
-    /** 顯示「搖桿」切換：開啟後畫面上疊十字鍵、類比搖桿與自訂按鍵，直接操作魔獸 */
-    gamepad: Boolean = false,
-) {
+internal fun LandscapeDialog(onClose: () -> Unit, content: @Composable () -> Unit) {
     val activity = LocalContext.current.findActivity()
     DisposableEffect(activity) {
         val before = activity?.requestedOrientation
@@ -98,6 +86,26 @@ internal fun GameViewerDialog(
             }
             onDispose { }
         }
+        content()
+    }
+}
+
+/**
+ * 橫向全螢幕看遊戲畫面：雙指縮放、單指拖曳、點一下選位置（與小畫面相同的回呼）。
+ * 開啟時鎖橫向並隱藏系統列，關閉後還原。
+ */
+@Composable
+internal fun GameViewerDialog(
+    frame: ViewFrame?,
+    marks: List<Mark>,
+    status: String,
+    onTap: (Int, Int) -> Unit,
+    onClose: () -> Unit,
+    actions: (@Composable () -> Unit)? = null,
+    /** 顯示「搖桿」切換：開啟後畫面上疊十字鍵、類比搖桿與自訂按鍵，直接操作魔獸 */
+    gamepad: Boolean = false,
+) {
+    LandscapeDialog(onClose) {
         var padOn by remember { mutableStateOf(false) }
         var editing by remember { mutableStateOf(false) }
         var zoom by remember { mutableFloatStateOf(1f) }

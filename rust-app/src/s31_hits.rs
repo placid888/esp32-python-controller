@@ -46,6 +46,15 @@ impl Hit {
         }
     }
 
+    /// 送給手機的代號
+    pub fn code(self) -> u8 {
+        match self {
+            Self::Plain => 0,
+            Self::Big => 1,
+            Self::Finish => 2,
+        }
+    }
+
     /// 顏色以外也要看得出來
     pub fn word(self) -> &'static str {
         match self {

@@ -9,6 +9,30 @@ use std::path::{Path, PathBuf};
 
 pub const LOOT_MAGIC: u8 = 0x4C;
 pub const LOOT_Y_OFFSET: i32 = 10;
+/// 遊戲裡的品質名稱，順序同顏色
+const QUALITY_WORDS: [&str; 6] = ["粗糙", "普通", "優秀", "精良", "史詩", "傳說"];
+
+pub fn quality_word(q: u8) -> &'static str {
+    QUALITY_WORDS.get(usize::from(q)).copied().unwrap_or("")
+}
+
+/// 月、日、時、分、秒；聊天紀錄沒有年份
+pub type Stamp = [i64; 5];
+
+pub fn stamp_now() -> Stamp {
+    let (_, mo, d, h, mi, s) = crate::class_logic::local_now();
+    [mo, d, h, mi, s]
+}
+
+/// 聊天紀錄每行開頭的「12/26 20:38:24.123」
+fn line_stamp(line: &str) -> Option<Stamp> {
+    let mut w = line.trim_start_matches('\u{feff}').split_whitespace();
+    let (md, hms) = (w.next()?, w.next()?);
+    let mut n = md.split('/').chain(hms.split('.').next()?.split(':')).map(|x| x.parse().ok());
+    let s = [n.next()??, n.next()??, n.next()??, n.next()??, n.next()??];
+    n.next().is_none().then_some(s)
+}
+
 const QUALITY_COLORS: [&str; 6] = ["#9D9D9D", "#FFFFFF", "#1EFF00", "#0070DD", "#A335EE", "#FF8000"];
 
 const ZH_PREFIXES: [&str; 5] = ["你獲得了戰利品", "你拾取了物品", "你得到了戰利品", "你獲得了物品", "你获得了物品"];
@@ -105,11 +129,13 @@ pub fn parse_loot_line(line: &str) -> Option<(String, u32)> {
 pub struct ChatLogTailer {
     pub path: PathBuf,
     offset: Option<u64>,
+    /// 比這個早的不算；遊戲寫檔會晚幾分鐘，光跳過已寫的還不夠
+    pub since: Option<Stamp>,
 }
 
 impl ChatLogTailer {
     pub fn new(path: PathBuf) -> Self {
-        Self { path, offset: None }
+        Self { path, offset: None, since: None }
     }
 
     pub fn set_path(&mut self, path: PathBuf) {
@@ -155,7 +181,8 @@ impl ChatLogTailer {
             return Vec::new();
         }
         self.offset = Some(off + buf.len() as u64);
-        String::from_utf8_lossy(&buf).lines().filter_map(parse_loot_line).collect()
+        let fresh = |l: &&str| self.since.zip(line_stamp(l)).is_none_or(|(a, b)| b >= a);
+        String::from_utf8_lossy(&buf).lines().filter(fresh).filter_map(parse_loot_line).collect()
     }
 }
 
@@ -375,6 +402,11 @@ mod tests {
         std::fs::write(&p, "你拾取了物品：重來\n").unwrap();
         assert_eq!(t.poll_new_loot(), vec![("重來".to_owned(), 1)]);
         assert_eq!(t.read_all_loot().len(), 1);
+        // 釣魚之前打怪撿的，晚寫進來也不算
+        t.since = Some([12, 26, 20, 38, 0]);
+        let late = "12/26 20:37:59.900  你拾取了物品：狼皮\n12/26 20:38:00.000  你拾取了物品：黑口魚x2\n";
+        std::fs::OpenOptions::new().append(true).open(&p).unwrap().write_all(late.as_bytes()).unwrap();
+        assert_eq!(t.poll_new_loot(), vec![("黑口魚".to_owned(), 2)]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
