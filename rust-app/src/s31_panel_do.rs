@@ -179,6 +179,37 @@ impl ControllerApp {
                 self.wow_to_front(true);
                 return None;
             }
+            Act::Tell(i) => return self.check_tell(i),
+            Act::Locate => self.locate_now(),
+            Act::Layout(w) => {
+                if let Some(m) = self.layout_refuse(w, self.panel_fishing()) {
+                    return Some(m.to_owned());
+                }
+                if let Some(said) = self.go_first(a) {
+                    return said;
+                }
+                if !self.panel_confirm(a) {
+                    return None;
+                }
+                self.wow_to_front(false);
+                self.layout_begin(w)
+            }
+            Act::Hush => {
+                self.locate_hush();
+                return None;
+            }
+            Act::AddonSync => {
+                if !self.panel_confirm(a) {
+                    return None;
+                }
+                self.sync_addon_now();
+                // 原本的訊息會列出每個檔案，S31 上放不下
+                match &self.version_hint {
+                    h if h.contains("重開魔獸") => "插件已更新，請完全關掉魔獸再開".to_owned(),
+                    h if h.contains("/reload") => "插件已更新，在遊戲裡輸入 /reload 就生效".to_owned(),
+                    h => plain(h),
+                }
+            }
             Act::GameMode => {
                 self.send_game_mode();
                 return None;

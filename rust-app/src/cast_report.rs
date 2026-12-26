@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 /// 相對身分色塊 y
 pub const CAST_Y_OFFSET: i32 = 50;
-const MAGIC: u8 = 0x43; // 'C'
+pub const MAGIC: u8 = 0x43; // 'C'
 /// 一次多出這麼多，當作插件重新載入、次數重算
 const JUMP: u8 = 40;
 /// 這麼久沒讀到就當作沒有

@@ -354,16 +354,21 @@ function NS.IdentityStripOverlaps()
     return nil
 end
 
+-- 身分色塊和跟著它的每一排照現在的畫面比例重排
+function NS.RelayoutStrips()
+    NS.RefreshIdentityStrip(true)
+    if lootStrip then lootLayout() end
+    for _, name in ipairs({ "DamageStripLayout", "AlertStripLayout", "QuestStripLayout", "CastStripLayout" }) do
+        if NS[name] then NS[name]() end
+    end
+    placeHandle()
+end
+
 function NS.SetIdentityStripPos(x, y)
     local cfg = identityCfg()
     cfg.x = math.max(0, math.min(3840, math.floor(x + 0.5)))
     cfg.y = math.max(0, math.min(2160, math.floor(y + 0.5)))
-    NS.RefreshIdentityStrip(true)
-    if lootStrip then lootLayout() end
-    if NS.DamageStripLayout then NS.DamageStripLayout() end
-    if NS.AlertStripLayout then NS.AlertStripLayout() end
-    if NS.QuestStripLayout then NS.QuestStripLayout() end
-    placeHandle()
+    NS.RelayoutStrips()
 end
 
 function NS.SetIdentityStripUnlocked(unlocked)

@@ -5,7 +5,7 @@
 --      3. ESP32AssistBlocks 採點色塊與快捷欄綠燈條座標
 -- 支援「基準角色（如烏躂躂）一鍵存檔」＋「新角色首次登入自動套用」＋「/eab 手動一鍵整理」。
 
-local _, NS = ...
+local ADDON_NAME, NS = ...
 
 local DEFAULT_LAYOUT_NAME = "Wudada Standard"
 local DEFAULT_DOMINOS_PROFILE = "Hunter Clean"
@@ -50,6 +50,44 @@ function NS.EnsureLayoutSyncDB()
     return st
 end
 
+-- 全部版面。遊戲給的清單不含內建版面，編號卻有算進去，所以內建的要先補在前面。
+-- 回傳（清單, 內建的有幾個）；讀不到回傳 nil
+local function editLayouts()
+    if not (C_EditMode and C_EditMode.GetLayouts and EditModePresetLayoutManager) then return nil end
+    local ok, info = pcall(C_EditMode.GetLayouts)
+    if not ok or type(info) ~= "table" or type(info.layouts) ~= "table" then return nil end
+    local okP, all = pcall(function() return EditModePresetLayoutManager:GetCopyOfPresetLayouts() end)
+    if not okP or type(all) ~= "table" then return nil end
+    local builtin = #all
+    for _, l in ipairs(info.layouts) do all[#all + 1] = l end
+    info.layouts = all
+    return info, builtin
+end
+
+-- 這個角色啟用了哪些插件；連自己都讀不到就是遊戲給的不能信，回傳 nil
+local function enabledAddons()
+    local A = C_AddOns
+    if not (A and A.GetNumAddOns and A.GetAddOnInfo and A.GetAddOnEnableState) then return nil end
+    local me, out = UnitName("player"), {}
+    for i = 1, A.GetNumAddOns() do
+        local ok, name = pcall(A.GetAddOnInfo, i)
+        local okS, on = pcall(A.GetAddOnEnableState, name, me)
+        if ok and okS and type(name) == "string" and (tonumber(on) or 0) > 0 then
+            out[name] = true
+        end
+    end
+    return out[ADDON_NAME] and out or nil
+end
+
+-- 用角色名稱分設定檔、會影響版面的插件：全域變數名稱
+local PROFILE_DBS = { "MiliUI_UnitFrames_DB", "XIVBarDB", "EditModeExpandedADB" }
+
+local function profileOf(dbName)
+    local db = _G[dbName]
+    local p = type(db) == "table" and type(db.profileKeys) == "table" and db.profileKeys[getCharKey()]
+    return type(p) == "string" and p or nil
+end
+
 -- 從目前角色（例如烏躂躂）擷取 EditMode、Dominos 與採點色塊，存為全帳號標準範本
 function NS.CaptureStandardLayout(dbClass, defaultBlocks)
     if InCombatLockdown and InCombatLockdown() then
@@ -59,20 +97,20 @@ function NS.CaptureStandardLayout(dbClass, defaultBlocks)
 
     local st = NS.EnsureLayoutSyncDB()
     local summary = {}
+    st.sourceChar = getCharKey()
 
-    -- 1. 擷取暴雪 Edit Mode 目前啟用版面的匯出字串
-    if C_EditMode and C_EditMode.GetLayouts and C_EditMode.ConvertLayoutInfoToString then
-        local okLayouts, layoutsInfo = pcall(C_EditMode.GetLayouts)
-        if okLayouts and type(layoutsInfo) == "table" and type(layoutsInfo.layouts) == "table" then
-            local activeIdx = layoutsInfo.activeLayout
-            local activeInfo = activeIdx and layoutsInfo.layouts[activeIdx]
-            if activeInfo then
-                local okStr, exportStr = pcall(C_EditMode.ConvertLayoutInfoToString, activeInfo)
-                if okStr and type(exportStr) == "string" and exportStr ~= "" then
-                    st.editModeString = exportStr
-                    st.sourceChar = getCharKey()
-                    table.insert(summary, "編輯模式(" .. (activeInfo.layoutName or "目前版面") .. ")")
-                end
+    -- 1. 暴雪編輯模式目前用的版面；內建的（現代、經典）記編號，自己排的記匯出字串
+    local info, builtin = editLayouts()
+    local active = info and info.layouts[info.activeLayout]
+    if active then
+        if info.activeLayout <= builtin then
+            st.editModePreset, st.editModeString = info.activeLayout, nil
+            table.insert(summary, "編輯模式(內建：" .. (active.layoutName or info.activeLayout) .. ")")
+        else
+            local okStr, exportStr = pcall(C_EditMode.ConvertLayoutInfoToString, active)
+            if okStr and type(exportStr) == "string" and exportStr ~= "" then
+                st.editModeString, st.editModePreset = exportStr, nil
+                table.insert(summary, "編輯模式(" .. (active.layoutName or "目前版面") .. ")")
             end
         end
     end
@@ -133,69 +171,65 @@ function NS.CaptureStandardLayout(dbClass, defaultBlocks)
         }
     end
 
-    -- 基準角色本身視為已套用，避免自己重登被覆蓋
+    st.addons = enabledAddons()
+    st.format = 2   -- 編輯模式編號正確的版本；主控台看到舊的會請人重存
+    if profileOf("EditModeExpandedADB") then st.emeProfile = profileOf("EditModeExpandedADB") end
+
+    -- 已經在用的角色不會自己被換掉，要在那個角色上按「套用標準介面」
     st.appliedChars[getCharKey()] = true
 
     print("|cff38bdf8ESP32AssistBlocks:|r 已將 [" .. getCharKey() .. "] 存為全帳號標準介面：" .. table.concat(summary, "、"))
     return true
 end
 
--- 套用暴雪 Edit Mode 版面（優先匯入 standardLayout.editModeString；若尚未存檔則尋找帳號既有版面）
+-- 套用暴雪編輯模式版面：內建的直接切換；自己排的匯入成帳號共用版面再切換
 local function applyEditModeLayout(st)
-    if not (C_EditMode and C_EditMode.GetLayouts and C_EditMode.SetActiveLayout) then
-        return false, "不支援 C_EditMode"
+    local info, builtin = editLayouts()
+    if not (info and C_EditMode.SetActiveLayout) then return false, "無法讀取編輯模式版面" end
+
+    local function use(idx, name)
+        if info.activeLayout ~= idx and not pcall(C_EditMode.SetActiveLayout, idx) then return false, "編輯模式切換失敗" end
+        return true, "編輯模式(" .. (name or "") .. ")"
     end
 
-    local okLayouts, layoutsInfo = pcall(C_EditMode.GetLayouts)
-    if not okLayouts or type(layoutsInfo) ~= "table" or type(layoutsInfo.layouts) ~= "table" then
-        return false, "無法讀取編輯模式版面"
+    local preset = tonumber(st.editModePreset)
+    if preset and preset <= builtin then
+        return use(preset, info.layouts[preset].layoutName)
     end
 
     local targetName = st.editModeLayoutName or DEFAULT_LAYOUT_NAME
     local accountType = Enum and Enum.EditModeLayoutType and Enum.EditModeLayoutType.Account or 1
-
-    -- 若已有從基準角色擷取的匯出字串，轉換並覆寫/新增至帳號共用版面後切換
     if type(st.editModeString) == "string" and st.editModeString ~= "" and C_EditMode.ConvertStringToLayoutInfo and C_EditMode.SaveLayouts then
-        local okConv, importedInfo = pcall(C_EditMode.ConvertStringToLayoutInfo, st.editModeString)
-        if okConv and type(importedInfo) == "table" then
-            importedInfo.layoutName = targetName
-            importedInfo.layoutType = accountType
-
-            local targetIdx = nil
-            for idx, info in ipairs(layoutsInfo.layouts) do
-                if info.layoutName == targetName and info.layoutType == accountType then
-                    targetIdx = idx
-                    break
+        local okConv, new = pcall(C_EditMode.ConvertStringToLayoutInfo, st.editModeString)
+        if okConv and type(new) == "table" then
+            new.layoutName, new.layoutType = targetName, accountType
+            local idx, last = nil, builtin
+            for i, l in ipairs(info.layouts) do
+                if i > builtin and l.layoutType == accountType then
+                    last = i
+                    if l.layoutName == targetName then idx = i end
                 end
             end
-
-            if targetIdx then
-                layoutsInfo.layouts[targetIdx] = importedInfo
+            if idx then
+                info.layouts[idx] = new
             else
-                table.insert(layoutsInfo.layouts, importedInfo)
-                targetIdx = #layoutsInfo.layouts
+                -- 帳號共用的排在角色專用的前面
+                idx = last + 1
+                table.insert(info.layouts, idx, new)
             end
-
-            local okSave = pcall(C_EditMode.SaveLayouts, layoutsInfo)
-            if okSave then
-                local okSet = pcall(C_EditMode.SetActiveLayout, targetIdx)
-                if okSet then
-                    return true, "編輯模式(" .. targetName .. ")"
-                end
+            info.activeLayout = idx
+            if pcall(C_EditMode.SaveLayouts, info) and pcall(C_EditMode.SetActiveLayout, idx) then
+                return true, "編輯模式(" .. targetName .. ")"
             end
+            return false, "編輯模式存檔失敗"
         end
     end
 
-    -- 備援：若尚未從基準角色存檔，嘗試切換到現有帳號共用版面（如 Universal Clean / Hunter Clean）
-    for idx, info in ipairs(layoutsInfo.layouts) do
-        if info.layoutName == targetName or info.layoutName == "Universal Clean" or info.layoutName == "Hunter Clean" then
-            local okSet = pcall(C_EditMode.SetActiveLayout, idx)
-            if okSet then
-                return true, "編輯模式(" .. (info.layoutName or "") .. ")"
-            end
+    for idx, l in ipairs(info.layouts) do
+        if idx > builtin and (l.layoutName == targetName or l.layoutName == "Universal Clean" or l.layoutName == "Hunter Clean") then
+            return use(idx, l.layoutName)
         end
     end
-
     return false, "未找到標準編輯模式版面"
 end
 
@@ -305,6 +339,85 @@ local function applyXivProfile(st)
     return true, "資訊條(" .. targetProf .. ")"
 end
 
+-- 補開標準角色有開、這個角色沒開的插件；只開不關。回傳補開的名稱
+local function enableMissing(st)
+    local mine = enabledAddons()
+    local added = {}
+    if not mine or type(st.addons) ~= "table" or not C_AddOns.EnableAddOn then return added end
+    for name in pairs(st.addons) do
+        if not mine[name] and pcall(C_AddOns.EnableAddOn, name, UnitName("player")) then
+            added[#added + 1] = name
+        end
+    end
+    if #added > 0 and C_AddOns.SaveAddOns then pcall(C_AddOns.SaveAddOns) end
+    return added
+end
+
+-- 套用之前先記下這個角色原本的樣子，之後才能還原。已經有的不蓋掉
+local function remember(st, dbClass)
+    st.before = type(st.before) == "table" and st.before or {}
+    local key = getCharKey()
+    if st.before[key] then return st.before[key] end
+    local b = { profiles = {}, blocks = {}, added = {}, chatty = CHATTYNATOR_CURRENT_PROFILE }
+    local info, builtin = editLayouts()
+    local active = info and info.layouts[info.activeLayout]
+    if active then
+        if info.activeLayout <= builtin then b.preset = info.activeLayout else b.layoutName, b.layoutType = active.layoutName, active.layoutType end
+    end
+    if Dominos and Dominos.db and Dominos.db.GetCurrentProfile then
+        local ok, p = pcall(function() return Dominos.db:GetCurrentProfile() end)
+        if ok then b.dominos = p end
+    end
+    for _, n in ipairs(PROFILE_DBS) do b.profiles[n] = profileOf(n) end
+    if dbClass and type(dbClass.blocks) == "table" then
+        b.class, b.blockSize = select(2, UnitClass("player")), dbClass.blockSize
+        for k, v in pairs(dbClass.blocks) do b.blocks[k] = { x = v.x, y = v.y } end
+    end
+    st.before[key] = b
+    return b
+end
+
+-- 還原這個角色套用標準介面之前的樣子；要重新載入才會全部生效
+function NS.RestoreLayout(dbClass)
+    local st = NS.EnsureLayoutSyncDB()
+    local key = getCharKey()
+    local b = type(st.before) == "table" and st.before[key]
+    if not b then
+        print("|cffffcc00ESP32AssistBlocks:|r 這個角色沒有套用過標準介面，不用還原。")
+        return false
+    end
+    if InCombatLockdown and InCombatLockdown() then return false end
+    local info = editLayouts()
+    if info then
+        local idx = b.preset
+        for i, l in ipairs(info.layouts) do
+            if b.layoutName and l.layoutName == b.layoutName and l.layoutType == b.layoutType then idx = i end
+        end
+        if idx then pcall(C_EditMode.SetActiveLayout, idx) end
+    end
+    if b.dominos and Dominos and Dominos.db and Dominos.db.SetProfile then
+        pcall(function() Dominos.db:SetProfile(b.dominos) end)
+    end
+    for n, p in pairs(b.profiles) do
+        if type(_G[n]) == "table" and type(_G[n].profileKeys) == "table" then _G[n].profileKeys[key] = p end
+    end
+    if b.chatty then CHATTYNATOR_CURRENT_PROFILE = b.chatty end
+    if dbClass and type(dbClass.blocks) == "table" and b.class == select(2, UnitClass("player")) then
+        dbClass.blockSize = b.blockSize
+        for k, v in pairs(b.blocks) do
+            if dbClass.blocks[k] then dbClass.blocks[k].x, dbClass.blocks[k].y = v.x, v.y end
+        end
+    end
+    for _, n in ipairs(b.added) do
+        if n ~= ADDON_NAME then pcall(C_AddOns.DisableAddOn, n, UnitName("player")) end
+    end
+    if #b.added > 0 and C_AddOns.SaveAddOns then pcall(C_AddOns.SaveAddOns) end
+    st.before[key] = nil
+    st.appliedChars[key] = true   -- 還原了就不要下次登入又自動套用
+    if st.again then st.again[key] = nil end
+    return true
+end
+
 -- 一鍵整理目前角色介面（Edit Mode + Dominos + 米利頭像 + 資訊條 + 採點色塊）
 function NS.ApplyStandardLayout(dbClass, defaultBlocks, applyBlockGeometry, refreshUIFields, isAuto)
     if InCombatLockdown and InCombatLockdown() then
@@ -317,6 +430,21 @@ function NS.ApplyStandardLayout(dbClass, defaultBlocks, applyBlockGeometry, refr
     local st = NS.EnsureLayoutSyncDB()
     local doneList = {}
     local warnList = {}
+    local key = getCharKey()
+    local before = key ~= st.sourceChar and remember(st, dbClass) or nil
+
+    -- 少開的插件要重新載入才會出現，所以重新載入後還要再套用一次。新角色自動套用時不動插件清單
+    st.again = type(st.again) == "table" and st.again or {}
+    local second = st.again[key]
+    st.again[key] = nil
+    local added = (second or isAuto) and {} or enableMissing(st)
+    if #added > 0 then
+        for _, n in ipairs(added) do
+            if before then before.added[#before.added + 1] = n end
+        end
+        table.insert(doneList, "補開 " .. #added .. " 個插件")
+        st.again[key] = true
+    end
 
     local okEm, msgEm = applyEditModeLayout(st)
     if okEm then table.insert(doneList, msgEm) else table.insert(warnList, msgEm) end
@@ -330,7 +458,14 @@ function NS.ApplyStandardLayout(dbClass, defaultBlocks, applyBlockGeometry, refr
     local okChat, msgChat, needsReloadChat = applyChattynatorProfile(st)
     if okChat then table.insert(doneList, msgChat) elseif msgChat then table.insert(warnList, msgChat) end
 
-    local needsReload = needsReloadMuf or needsReloadChat
+    local needsReload = needsReloadMuf or needsReloadChat or #added > 0
+
+    local eme = _G.EditModeExpandedADB
+    if st.emeProfile and type(eme) == "table" and type(eme.profileKeys) == "table" and type(eme.profiles) == "table"
+        and eme.profiles[st.emeProfile] and eme.profileKeys[key] ~= st.emeProfile then
+        eme.profileKeys[key] = st.emeProfile
+        needsReload = true
+    end
 
     local okXiv, msgXiv = applyXivProfile(st)
     if okXiv and msgXiv then table.insert(doneList, msgXiv) end
@@ -340,14 +475,17 @@ function NS.ApplyStandardLayout(dbClass, defaultBlocks, applyBlockGeometry, refr
     end
 
     if refreshUIFields then refreshUIFields() end
-    st.appliedChars[getCharKey()] = true
+    st.appliedChars[key] = (#added == 0) or nil
 
     local prefix = isAuto and "新角色首次登入自動整理介面" or "一鍵介面整理完成"
     if #doneList > 0 then
         print("|cff38bdf8ESP32AssistBlocks:|r " .. prefix .. "：" .. table.concat(doneList, "、"))
     end
     if needsReload then
-        print("|cff34d399ESP32AssistBlocks 提醒:|r 米利頭像(血條)設定檔已切換為 [" .. (st.mufProfile or DEFAULT_MUF_PROFILE) .. "]，請輸入 /reload 讓頭像位置立刻對齊！")
+        if isAuto and NS.RequestReloadForPython then
+            NS.RequestReloadForPython("已換成標準介面（" .. (st.sourceChar or "") .. "）。\n\n重新載入後才會全部就位，要現在重新載入嗎？")
+        end
+        print("|cff34d399ESP32AssistBlocks 提醒:|r 重新載入（/reload）後才會全部就位。")
     end
     if #warnList > 0 then
         print("|cffffcc00ESP32AssistBlocks 提示:|r " .. table.concat(warnList, "；"))
@@ -358,17 +496,54 @@ end
 -- 首次登入自動套用檢查（每個角色僅自動執行一次）
 function NS.TryAutoApplyOnLogin(dbClass, defaultBlocks, applyBlockGeometry, refreshUIFields)
     local st = NS.EnsureLayoutSyncDB()
-    if not st.autoApplyOnNewChar then return end
-    if st.appliedChars[getCharKey()] then return end
+    local function wanted()
+        local key = getCharKey()
+        if type(st.again) == "table" and st.again[key] then return true end   -- 補開插件後的第二次
+        return st.autoApplyOnNewChar and not st.appliedChars[key]
+    end
+    if not wanted() then return end
 
     C_Timer.After(1.5, function()
-        if st.appliedChars[getCharKey()] then return end
+        if not wanted() then return end
         if InCombatLockdown and InCombatLockdown() then
             print("|cffffcc00ESP32AssistBlocks:|r 新角色首次登入偵測到處於戰鬥中，請脫戰後輸入 /eab sync 或於 /eab 介面整理按下套用。")
             return
         end
         NS.ApplyStandardLayout(dbClass, defaultBlocks, applyBlockGeometry, refreshUIFields, true)
     end)
+end
+
+-- ===== 主控台（S31）用的按鍵：確認已經在 S31 上按過兩次，這裡直接做，做完重新載入（順便把結果寫進存檔讓主控台看到） =====
+-- 必須與主控台 layout_std.rs 的按鍵一致；避開釣魚的 F10、F12 與重載提示的 F11。
+NS.LAYOUT_KEYS = { apply = "CTRL-SHIFT-F9", standard = "CTRL-SHIFT-F8", restore = "CTRL-SHIFT-F7", reload = "CTRL-SHIFT-F6" }
+
+function NS.BindLayoutKeys(getDbClass, defaultBlocks, applyBlockGeometry, refreshUIFields)
+    if NS.LayoutKeysBound or not SetOverrideBindingClick then return end
+    if InCombatLockdown and InCombatLockdown() then return end   -- 戰鬥中不能改綁定，脫戰再綁
+    local doit = {
+        apply = function() return NS.ApplyStandardLayout(getDbClass(), defaultBlocks, applyBlockGeometry, refreshUIFields, false) end,
+        standard = function() return NS.CaptureStandardLayout(getDbClass(), defaultBlocks) end,
+        restore = function() return NS.RestoreLayout(getDbClass()) end,
+        reload = function() return true end,
+    }
+    for what, key in pairs(NS.LAYOUT_KEYS) do
+        local b = CreateFrame("Button", "EAB_LayoutKey_" .. what, UIParent)
+        b:Hide()
+        b:SetScript("OnClick", function()
+            if InCombatLockdown and InCombatLockdown() then
+                print("|cffff5555ESP32AssistBlocks:|r 戰鬥中不能動介面，請脫戰後再按一次。")
+                return
+            end
+            if doit[what]() and ReloadUI then
+                -- 主控台從存檔看這個，知道做完了、要不要再來一次
+                local st, me = NS.EnsureLayoutSyncDB(), getCharKey()
+                st.last = { what = what, char = me, more = type(st.again) == "table" and st.again[me] or false }
+                ReloadUI()
+            end
+        end)
+        pcall(SetOverrideBindingClick, b, true, key, b:GetName())
+    end
+    NS.LayoutKeysBound = true
 end
 
 -- 建立 /eab 第 4 分頁：「介面整理」管理面板
@@ -400,7 +575,8 @@ function NS.BuildLayoutSyncPanel(parent, getDbClass, defaultBlocks, applyBlockGe
     local function updateStatusText()
         local cur = NS.EnsureLayoutSyncDB()
         local src = cur.sourceChar or "預設基準（烏躂躂 / Hunter Clean）"
-        local hasEm = (type(cur.editModeString) == "string" and cur.editModeString ~= "") and "已保存" or "沿用帳號既有"
+        local hasEm = (type(cur.editModeString) == "string" and cur.editModeString ~= "") and "已保存"
+            or cur.editModePreset and "遊戲內建版面" or "沿用帳號既有"
         local applied = cur.appliedChars[getCharKey()] and "是" or "否"
         statusText:SetText(string.format(
             "基準來源：%s\nEditMode 版面：%s（狀態：%s）\nDominos 快捷列：%s  ｜  米利頭像 (MiliUI)：%s\n目前角色（%s）是否已套用過：%s",

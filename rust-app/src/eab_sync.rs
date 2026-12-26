@@ -365,6 +365,42 @@ pub fn strip_pos_from_lua(raw: &str) -> Option<(i32, i32)> {
     Some((t.get("x")?.as_i32()?, t.get("y")?.as_i32()?))
 }
 
+/// 插件色塊的座標：（原廠位置, 現在存的位置）
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Layout {
+    pub strip: Option<(i32, i32)>,
+    pub beat: Option<(i32, i32)>,
+    pub blocks: Vec<((i32, i32), (i32, i32))>,
+}
+
+/// 插件的狀態色塊，順序同 `ESP32AssistBlocks.lua` 的 DEFAULT_BLOCKS；原廠都在 y=166，每 28 像素一個
+const STATUS_BLOCKS: [&str; 13] =
+    ["combat", "mark", "target", "proc1", "interrupt", "proc2", "boss", "cd1", "lowhp", "resource", "execute", "selfbuff", "snare"];
+
+/// 讀出某個職業的色塊座標；存檔裡沒寫的用原廠位置
+pub fn layout_from_lua(raw: &str, class_id: &str) -> Layout {
+    let db = parse_saved_variables_lua(raw).unwrap_or_default();
+    let class = db.get("classes").and_then(|c| c.as_table()).and_then(|c| c.get(class_id_to_wow(class_id))).and_then(|c| c.as_table());
+    let blocks = class.and_then(|c| c.get("blocks")).and_then(|b| b.as_table());
+    let xy = |k: &str| {
+        let b = blocks?.get(k)?.as_table()?;
+        Some((b.get("x")?.as_i32()?, b.get("y")?.as_i32()?))
+    };
+    let bar = db.get("actionBar").and_then(|b| b.as_table());
+    let n = |k: &str, or: i32| bar.and_then(|b| b.get(k)).and_then(|v| v.as_i32()).unwrap_or(or);
+    let (x, y, step, low) = (n("startX", 24), n("y", 194), n("stepX", 28), n("row2OffsetY", 26));
+    let mut out: Vec<_> = STATUS_BLOCKS.iter().enumerate().map(|(i, k)| ((24 + 28 * i as i32, 166), xy(k).unwrap_or((24 + 28 * i as i32, 166)))).collect();
+    out.extend((0..10).map(|i| ((24 + 28 * i, 194), (x + step * i, y))));
+    out.extend((0..10).map(|i| ((24 + 28 * i, 220), (x + step * i, y + low))));
+    Layout { strip: strip_pos_from_lua(raw), beat: Some(xy("heartbeat").unwrap_or((392, 166))), blocks: out }
+}
+
+/// 從這台電腦上插件的存檔讀；沒有存檔就全部用原廠位置
+pub fn saved_layout(class_id: &str) -> Layout {
+    let raw = find_saved_variables().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
+    layout_from_lua(&String::from_utf8_lossy(&raw), class_id)
+}
+
 /// 目前插件色塊的位置；在遊戲內拖動並 /reload 後幾秒內跟上。讀不到回傳 None（沿用設定檔的座標）
 pub fn live_strip_pos() -> Option<(i32, i32)> {
     use std::sync::Mutex;
@@ -521,6 +557,17 @@ pub fn load_default_eab_summary(class_id: &str) -> EabSyncSummary {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn layout_reads_dragged_blocks() {
+        let lua = "ESP32AssistBlocksDB = {\n[\"classes\"] = {\n[\"ROGUE\"] = {\n[\"blocks\"] = {\n[\"target\"] = {\n[\"x\"] = 300,\n[\"y\"] = 40,\n},\n[\"heartbeat\"] = {\n[\"y\"] = 56,\n[\"x\"] = 800,\n},\n},\n},\n},\n[\"actionBar\"] = {\n[\"stepX\"] = 30,\n[\"y\"] = 200,\n},\n}\n";
+        let l = layout_from_lua(lua, "rogue");
+        assert_eq!((l.beat, l.blocks[2], l.blocks[0]), (Some((800, 56)), ((80, 166), (300, 40)), ((24, 166), (24, 166))));
+        assert_eq!((l.blocks[14], l.blocks[23]), (((52, 194), (54, 200)), ((24, 220), (24, 226))));
+        let none = layout_from_lua("", "mage");
+        assert_eq!((none.strip, none.beat), (None, Some((392, 166))));
+        assert!(none.blocks.iter().all(|(a, b)| a == b));
+    }
 
     #[test]
     fn strip_pos_reads_addon_position() {

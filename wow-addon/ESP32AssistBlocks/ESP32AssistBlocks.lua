@@ -1422,10 +1422,35 @@ local function buildUI()
     return f
 end
 
+-- 畫面大小或介面縮放變了（換螢幕、關掉螢幕只剩副屏、視窗化），UI 座標和實體像素的比例就不同，
+-- 全部色塊都要重排，不然主控台會到舊的位置去找而抓不到。事件有時會漏，所以每秒對一次。
+local function screenKey()
+    local sw, sh = GetPhysicalScreenSize()
+    return string.format("%d,%d,%.2f,%.2f", sw or 0, sh or 0, UIParent:GetWidth() or 0, UIParent:GetHeight() or 0)
+end
+
+function NS.RelayoutAll()
+    if dbClass then
+        for _, def in ipairs(DEFAULT_BLOCKS) do applyBlockGeometry(def.key) end
+    end
+    if NS.ApplyActionBarGeometry then NS.ApplyActionBarGeometry() end
+    if NS.RelayoutStrips then NS.RelayoutStrips() end
+end
+
+local laidOut = nil
+function NS.WatchScreen()
+    if not dbClass then return end
+    local now = screenKey()
+    if laidOut and laidOut ~= now then NS.RelayoutAll() end
+    laidOut = now
+end
+if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(1, NS.WatchScreen) end
+
 -- 事件處理
 local mainEv = CreateFrame("Frame")
 mainEv:RegisterEvent("ADDON_LOADED")
 mainEv:RegisterEvent("PLAYER_ENTERING_WORLD")
+mainEv:RegisterEvent("PLAYER_REGEN_ENABLED")
 mainEv:RegisterEvent("PLAYER_TARGET_CHANGED")
 mainEv:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW")
 mainEv:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE")
@@ -1436,7 +1461,14 @@ mainEv:SetScript("OnEvent", function(_, event, arg1, arg2)
         if NS.EnsureLayoutSyncDB then NS.EnsureLayoutSyncDB() end
         createBlocks()
         if NS.InitActionBar then NS.InitActionBar() end
+        -- 不讓遊戲自己記住、還原拖過的位置（會和這裡存的打架）
+        for _, f in pairs(blockFrames) do
+            if f.SetDontSavePosition then f:SetDontSavePosition(true) end
+        end
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if NS.BindLayoutKeys then NS.BindLayoutKeys(function() return dbClass end, DEFAULT_BLOCKS, applyBlockGeometry, refreshUIFields) end
     elseif event == "PLAYER_ENTERING_WORLD" then
+        if NS.BindLayoutKeys then NS.BindLayoutKeys(function() return dbClass end, DEFAULT_BLOCKS, applyBlockGeometry, refreshUIFields) end
         glowingSpells = {}
         targetCasting = false
         targetUninterruptible = false

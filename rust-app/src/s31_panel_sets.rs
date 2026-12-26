@@ -512,8 +512,8 @@ impl ControllerApp {
             go(1, 0, "小隊補師", "血線、方式、補誰", PARTY),
             go(2, 0, "拾取與加工", "拾取、剝皮、批量加工", LIFE),
             go(0, 1, "掛機自動停止", "定時、遇到狀況就停", AWAY),
-            go(1, 1, "改按鍵", "保命、斷法、補血…", KEY_LIST),
-            go(2, 1, "選角色設定檔", &self.selected_profile, PROFILES),
+            go(1, 1, "遊戲介面", "重新抓座標、標準介面", LAYOUT),
+            go(2, 1, "一鍵檢查", "不能打的時候按這裡", CHECK),
             cell(0, 2, "照遊戲換角色", "讀遊戲裡現在是誰", if fight { Look::Off } else { Look::Plain }, Act::CharSync),
             if self.s31_panel.asked(Act::Reapply) {
                 cell(1, 2, "再按一次套用", if fight { "會先停止戰鬥循環" } else { "會先自動備份" }, Look::Ask, Act::Reapply)

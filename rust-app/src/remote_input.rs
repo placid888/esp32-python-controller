@@ -380,6 +380,11 @@ pub fn wow_running() -> bool {
     platform::wow_window().is_some()
 }
 
+/// 魔獸是什麼時候開的
+pub fn wow_since() -> Option<std::time::SystemTime> {
+    platform::wow_since()
+}
+
 #[cfg(windows)]
 pub(crate) mod platform {
     use windows::core::PCWSTR;
@@ -427,6 +432,27 @@ pub(crate) mod platform {
             }
         }
         None
+    }
+
+    pub fn wow_since() -> Option<std::time::SystemTime> {
+        use windows::Win32::Foundation::{CloseHandle, FILETIME};
+        use windows::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+        /// 1601 到 1970 年，以 100 奈秒計
+        const EPOCH: u64 = 116_444_736_000_000_000;
+        let h = wow_window()?;
+        let mut t = [FILETIME::default(); 4];
+        unsafe {
+            let mut pid = 0;
+            GetWindowThreadProcessId(h, Some(&mut pid));
+            let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+            let [a, b, c, d] = &mut t;
+            let ok = GetProcessTimes(p, a, b, c, d);
+            let _ = CloseHandle(p);
+            ok.ok()?;
+        }
+        let n = (u64::from(t[0].dwHighDateTime) << 32 | u64::from(t[0].dwLowDateTime)).checked_sub(EPOCH)?;
+        Some(std::time::UNIX_EPOCH + std::time::Duration::from_nanos(n * 100))
     }
 
     /// 把魔獸切到最前面，回傳是否真的成為前景視窗。
@@ -502,6 +528,9 @@ pub(crate) mod platform {
     }
     pub fn virtual_desktop() -> (i32, i32, i32, i32) {
         (0, 0, 1920, 1080)
+    }
+    pub fn wow_since() -> Option<std::time::SystemTime> {
+        None
     }
     pub fn wow_window() -> Option<()> {
         None

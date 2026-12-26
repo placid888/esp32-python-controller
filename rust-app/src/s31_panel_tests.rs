@@ -17,7 +17,7 @@ fn sample() -> View {
     pages[0] = p0;
     pages[FIGHT] = fight_cells();
     pages[GUARD_MORE] = vec![cell(0, 0, "低血保命：間隔", "1.5 秒", Look::Plain, Act::Step("lowhp_cd", 0))];
-    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), dummy: Default::default(), home: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
+    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
 }
 
 fn fight_cells() -> Vec<Cell> {

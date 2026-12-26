@@ -56,10 +56,16 @@ const DUNGEON: usize = QUICK_SET + quick::GROUPS.len();
 const DUNGEON_IN: usize = DUNGEON + 1;
 /// 木樁測試；上面和戰後報告長得一樣
 const DUMMY: usize = DUNGEON_IN + 1;
-const PAGES: usize = DUMMY + 1;
+/// 一鍵檢查
+const CHECK: usize = DUMMY + 1;
+/// 抓不到色塊的警告
+const LOST: usize = CHECK + 1;
+/// 遊戲介面：重新抓座標、標準介面
+const LAYOUT: usize = LOST + 1;
+const PAGES: usize = LAYOUT + 1;
 
 fn bare(page: usize) -> bool {
-    matches!(page, FIGHT | REPORT | HOME | DUMMY)
+    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST)
 }
 
 /// 從這裡開始是選按鍵的頁：PICK＋第幾個按鍵
@@ -146,6 +152,16 @@ pub enum Act {
     Wow,
     /// S31 切到遊戲模式
     GameMode,
+    /// 把插件更新到遊戲資料夾
+    AddonSync,
+    /// 一鍵檢查：說明第幾項
+    Tell(u8),
+    /// 重新抓色塊座標並重新載入
+    Locate,
+    /// 遊戲介面：套用、存成標準、還原、重新載入
+    Layout(crate::layout_std::What),
+    /// 抓不到色塊，先不管
+    Hush,
     /// 木樁測試：start、stop、more、apply、close
     Dummy(&'static str),
 }
@@ -254,6 +270,9 @@ pub struct View {
     report: report::ReportTop,
     dummy: report::ReportTop,
     home: home::HomeTop,
+    /// 檢查頁上面那一行，要不要用黃字
+    check: (String, bool),
+    lost: lost::LostTop,
     /// 角色提醒頁上面那一行
     remind: String,
     /// 各個可以改的按鍵現在是什麼，順序同 `sets::KEYS`
@@ -266,13 +285,13 @@ fn blank() -> [Vec<Cell>; PAGES] {
 
 impl Default for View {
     fn default() -> Self {
-        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), remind: String::new(), keys: Vec::new() }
+        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), remind: String::new(), keys: Vec::new() }
     }
 }
 
 /// 這一頁畫出來會不會一樣
 fn same_page(a: &View, b: &View, tab: usize) -> bool {
-    a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab) && (tab != FIGHT || a.fight == b.fight) && (tab != REMIND || a.remind == b.remind) && (tab != REPORT || a.report == b.report) && (tab != DUMMY || a.dummy == b.dummy) && (tab != HOME || a.home == b.home)
+    a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab) && (tab != FIGHT || a.fight == b.fight) && (tab != REMIND || a.remind == b.remind) && (tab != REPORT || a.report == b.report) && (tab != DUMMY || a.dummy == b.dummy) && (tab != HOME || a.home == b.home) && (tab != CHECK || a.check == b.check) && (tab != LOST || a.lost == b.lost)
 }
 
 /// `root`：上面亮哪個分頁
@@ -311,6 +330,21 @@ fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
         c.font(34);
         let recent = c.cut(&f.recent, 306);
         c.text(678, 196, &recent, TEXT);
+    }
+    if tab == LOST {
+        const RED: u32 = 0x00B9_1C1C;
+        c.fill(0, 0, 1024, 146, RED);
+        c.font(56);
+        c.text(40, 14, "抓不到遊戲色塊", 0x00FF_FFFF);
+        c.font(44);
+        let what = c.cut(&v.lost.what, 944);
+        c.text(40, 172, &what, TEXT);
+        c.font(30);
+        let how = c.cut(&v.lost.how, 944);
+        c.text(40, 244, &how, TEXT);
+        c.font(26);
+        let more = c.cut(&v.lost.more, 944);
+        c.text(40, 302, &more, YELLOW);
     }
     if tab == HOME {
         c.font(48);
@@ -359,10 +393,13 @@ fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
         None if tab == REPORT => v.report.line.clone(),
         None if tab == DUMMY && !v.warn => v.dummy.line.clone(),
         None if tab == HOME => v.home.line.clone(),
+        None if tab == CHECK => v.check.0.clone(),
+        None if tab == LOST => "已停止送按鍵，免得亂按".to_owned(),
         None => v.line.clone(),
     };
     let line = c.cut(&line, 944);
-    c.text(40, 98, &line, if v.warn && !matches!(tab, REPORT | HOME) && (tab != REMIND || v.remind == v.line) { YELLOW } else { SUB });
+    let warn = if tab == CHECK { v.check.1 } else { v.warn };
+    c.text(40, 98, &line, if tab == LOST { 0x00FF_FFFF } else if warn && !matches!(tab, REPORT | HOME) && (tab != REMIND || v.remind == v.line) { YELLOW } else { SUB });
     for b in &cells(v, tab) {
         let (x, y, w, h) = b.rect();
         let (bg, fg, sub) = match b.look {
@@ -437,6 +474,10 @@ struct Shared {
     home: bool,
     /// 木樁測試中
     dummy: bool,
+    /// 正在看一鍵檢查那一頁
+    checking: bool,
+    /// 抓不到色塊，要跳出警告
+    lost: bool,
 }
 
 pub struct S31Panel {
@@ -458,6 +499,7 @@ pub struct S31Panel {
     dungeon: (usize, usize, usize),
     dummy: dummy::DummyTest,
     go: go::Go,
+    check: check::Checker,
 }
 
 impl S31Panel {
@@ -469,7 +511,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), dummy: Default::default(), go: Default::default() }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), dummy: Default::default(), go: Default::default(), check: Default::default() }
     }
 
     fn asked(&self, a: Act) -> bool {
@@ -531,6 +573,7 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
     let mut show = FightShow::default();
     let mut pop = remind::Pop::default();
     let mut auto = report::AutoReport::default();
+    let mut lost_pop = lost::Pop::default();
     let mut home = home::Home::default();
     let (mut screen, mut looked, mut wow) = (None::<String>, None::<Instant>, false);
     let mut hold = false;
@@ -549,7 +592,7 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
     let mut buf = [0u8; 512];
     loop {
         std::thread::sleep(Duration::from_millis(if open { 60 } else { 250 }));
-        let Ok((host, code, fighting, worth, home_on, dummy)) = shared.lock().map(|s| (s.host.clone(), s.code.clone(), s.fighting, s.worth, s.home, s.dummy)) else { return };
+        let Ok((host, code, fighting, worth, home_on, dummy, lost)) = shared.lock().map(|s| (s.host.clone(), s.code.clone(), s.fighting, s.worth, s.home, s.dummy, s.lost)) else { return };
         let live_path = || if dummy { vec![FIGHT, DUMMY] } else { vec![FIGHT] };
         if host.is_empty() || code.len() != 6 {
             open = false;
@@ -583,9 +626,13 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
         let at = home::Now { at: now.at, on: home_on && wow, open, live: show.on, pop: pop.up(), screen: screen.as_deref() };
         hold |= home.step(&at, &mut path);
         auto.step(worth, open, fighting, now.at, &mut path);
+        // 最要緊，蓋過其他的；S31 上正蓋著攻略也要讓它跳出來
+        if lost_pop.step(lost, &mut path) {
+            gap = regrab(told, open, Instant::now()).or(gap);
+        }
         let tab = path[path.len() - 1];
         // 停止時如果正在看控制台其他頁，就留著，等人自己離開
-        hold = open && (show.on || (hold && tab != FIGHT));
+        hold = open && (show.on || lost || (hold && tab != FIGHT));
         if !show.on && tab == FIGHT && show.off_at.is_some_and(|t| t.elapsed() > Duration::from_millis(1600)) {
             path = vec![0];
         }
@@ -606,6 +653,9 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
                 path = vec![0];
             } else {
                 path.truncate(1);
+            }
+            if lost {
+                path.push(LOST);
             }
             sent.clear();
             wake();
@@ -647,6 +697,11 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
         }
         let Some(view) = view else { continue };
         let tab = path[path.len() - 1];
+        if let Ok(mut s) = shared.lock() {
+            if std::mem::replace(&mut s.checking, tab == CHECK) != (tab == CHECK) {
+                wake();
+            }
+        }
         let same = sent.last().is_some_and(|(n, p, v)| *n == a.have && *p == path && same_page(v, &view, tab));
         let soon = tab == FIGHT && posted.is_some_and(|t| t.elapsed() < FIGHT_EVERY);
         if same || soon || Instant::now() < retry {
@@ -684,10 +739,14 @@ impl ControllerApp {
                 self.load_slots();
                 self.snapshot_status();
                 self.snapshot_fight();
+                self.snapshot_check();
+                self.snapshot_locate(true);
+                self.snapshot_layout();
                 let v = self.panel_view();
                 for i in (0..PAGES).chain([PICK]) {
                     let _ = std::fs::write(dir.join(format!("panel_{i}.jpg")), draw(&v, if (QUICK..DUNGEON).contains(&i) { QUICK } else { i.min(MENU) }, i).unwrap_or_default());
                 }
+                self.snapshot_locate(false);
                 for (name, top, cells) in dummy::samples() {
                     let mut v = View { dummy: top, ..View::default() };
                     v.pages[DUMMY] = cells;
@@ -698,12 +757,16 @@ impl ControllerApp {
         }
         self.tick_fight_watch();
         self.tick_dummy();
+        let watch = self.s31_panel.shared.lock().is_ok_and(|s| s.open);
+        self.tick_layout(watch);
         let mut did = false;
         while let Ok(a) = self.s31_panel.acts.try_recv() {
             self.panel_do(a);
             did = true;
         }
         did |= self.tick_go();
+        let checking = self.s31_panel.shared.lock().is_ok_and(|s| s.open && s.checking);
+        did |= self.tick_check(checking);
         if let Some(m) = self.panel_settle(false) {
             self.push_log(format!("[S31 控制台] {m}"));
             self.s31_panel.msg = Some((m, Instant::now()));
@@ -728,6 +791,7 @@ impl ControllerApp {
                 s.worth = worth;
                 s.home = home;
                 s.dummy = self.s31_panel.dummy.running();
+                s.lost = self.locate.alarm().is_some();
                 if s.host != self.s31_host || s.code != self.s31_code {
                     (s.host, s.code) = (self.s31_host.clone(), self.s31_code.clone());
                 }
@@ -769,6 +833,7 @@ impl ControllerApp {
         if let Some(m) = &said {
             remind = m.clone();
         }
+        let told = said.clone();
         let (line, warn) = match said {
             Some(m) => {
                 let bad = ["失敗", "錯誤", "無法", "請先", "沒有存檔", "找不到", "不能", "沒辦法", "沒有放"].iter().any(|w| m.contains(w));
@@ -825,7 +890,7 @@ impl ControllerApp {
             match (fight, self.vision.is_paused()) {
                 (false, _) if self.s31_panel.asked(Act::Reapply) => cell(1, 2, "再按一次套用", "會寫進設定檔，先自動備份", Look::Ask, Act::Reapply),
                 (false, _) if need.is_some() => cell(1, 2, "重新套用循環", "等級或專精變了，要按兩次", Look::Plain, Act::Reapply),
-                (false, _) => cell(1, 2, "暫停送鍵", "戰鬥循環沒在跑", Look::Off, Act::Pause),
+                (false, _) => cell(1, 2, "重新抓座標", "技能不放、心跳斷掉時按", if self.locate.searching() { Look::Off } else { Look::Plain }, Act::Locate),
                 (true, false) => cell(1, 2, "暫停送鍵", "循環照跑，先不按", Look::Plain, Act::Pause),
                 (true, true) => cell(1, 2, "繼續送鍵", "暫停中", Look::Ask, Act::Pause),
             },
@@ -940,14 +1005,31 @@ impl ControllerApp {
         pages[DUMMY] = page;
         let (home, page) = self.home_page(&combat);
         pages[HOME] = page;
+        let (mut check, page) = self.check_page(&combat);
+        pages[CHECK] = page;
+        if let Some(m) = told {
+            check = (m, warn);
+        }
+        let (lost, page) = self.lost_page();
+        pages[LOST] = page;
+        pages[LAYOUT] = self.layout_info(layout::page);
         dungeon::fill(crate::boss_data::index(), self.s31_panel.dungeon, self.s31_boss, &mut pages);
         quick::fill(&self.s31_quick, self.s31_panel.asked(Act::QuickReset), &mut pages);
-        View { line, warn, pages, fight: top, report, dummy, home, remind, keys }
+        View { line, warn, pages, fight: top, report, dummy, home, check, lost, remind, keys }
     }
 }
 
 #[path = "s31_panel_do.rs"]
 mod actions;
+
+#[path = "s31_panel_check.rs"]
+mod check;
+
+#[path = "s31_panel_lost.rs"]
+mod lost;
+
+#[path = "s31_panel_std.rs"]
+mod layout;
 
 #[path = "s31_panel_go.rs"]
 mod go;

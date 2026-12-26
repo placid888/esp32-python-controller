@@ -3,6 +3,51 @@
 use crate::*;
 
 impl ControllerApp {
+    /// 把插件更新到遊戲資料夾（先備份）；結果寫在 `version_hint`
+    pub(crate) fn sync_addon_now(&mut self) {
+        let Some(src) = find_project_addon_dir() else {
+            self.version_hint = "❌ 找不到專案 wow-addon/ESP32AssistBlocks 目錄。".to_owned();
+            return;
+        };
+        let Some(dst) = find_installed_addon_dir() else {
+            self.version_hint = "❌ 找不到魔獸 _retail_\\Interface\\AddOns\\ESP32AssistBlocks 目錄。".to_owned();
+            return;
+        };
+        let Some(bak) = backup_directory() else {
+            self.version_hint = "❌ 找不到備份目錄，為確保安全已中止覆蓋。".to_owned();
+            return;
+        };
+        match sync_addon_files(&src, &dst, &bak) {
+            Ok(res) => {
+                if res.updated_files.is_empty() {
+                    self.version_hint = "✅ 遊戲內插件已是最新版本，無需更新。".to_owned();
+                } else {
+                    let reload_tip = if res.needs_game_restart {
+                        "（含 .toc 或新檔，請重開魔獸）"
+                    } else {
+                        "（進遊戲 /reload 或按迷你列「⟳ 重載」即可生效）"
+                    };
+                    self.version_hint = format!(
+                        "✅ 已備份並同步 {} 個檔案：{}{}",
+                        res.updated_files.len(),
+                        res.updated_files.join(", "),
+                        reload_tip
+                    );
+                }
+                self.push_log(format!(
+                    "[插件同步] {}（目標：{}）",
+                    self.version_hint,
+                    res.target_dir.display()
+                ));
+                self.versions = collect_all_versions();
+            }
+            Err(err) => {
+                self.version_hint = format!("❌ 同步插件失敗：{}", err);
+                self.push_log(format!("[插件同步錯誤] {}", err));
+            }
+        }
+    }
+
     pub(crate) fn render_versions(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
             let refresh_btn = egui::Button::new(
@@ -26,47 +71,7 @@ impl ControllerApp {
                 )
                 .clicked()
             {
-                let Some(src) = find_project_addon_dir() else {
-                    self.version_hint = "❌ 找不到專案 wow-addon/ESP32AssistBlocks 目錄。".to_owned();
-                    return;
-                };
-                let Some(dst) = find_installed_addon_dir() else {
-                    self.version_hint = "❌ 找不到魔獸 _retail_\\Interface\\AddOns\\ESP32AssistBlocks 目錄。".to_owned();
-                    return;
-                };
-                let Some(bak) = backup_directory() else {
-                    self.version_hint = "❌ 找不到備份目錄，為確保安全已中止覆蓋。".to_owned();
-                    return;
-                };
-                match sync_addon_files(&src, &dst, &bak) {
-                    Ok(res) => {
-                        if res.updated_files.is_empty() {
-                            self.version_hint = "✅ 遊戲內插件已是最新版本，無需更新。".to_owned();
-                        } else {
-                            let reload_tip = if res.needs_game_restart {
-                                "（含 .toc 或新檔，請重開魔獸）"
-                            } else {
-                                "（進遊戲 /reload 或按迷你列「⟳ 重載」即可生效）"
-                            };
-                            self.version_hint = format!(
-                                "✅ 已備份並同步 {} 個檔案：{}{}",
-                                res.updated_files.len(),
-                                res.updated_files.join(", "),
-                                reload_tip
-                            );
-                        }
-                        self.push_log(format!(
-                            "[插件同步] {}（目標：{}）",
-                            self.version_hint,
-                            res.target_dir.display()
-                        ));
-                        self.versions = collect_all_versions();
-                    }
-                    Err(err) => {
-                        self.version_hint = format!("❌ 同步插件失敗：{}", err);
-                        self.push_log(format!("[插件同步錯誤] {}", err));
-                    }
-                }
+                self.sync_addon_now();
             }
             if !self.version_hint.is_empty() {
                 ui.label(RichText::new(&self.version_hint).color(Palette::GREEN));

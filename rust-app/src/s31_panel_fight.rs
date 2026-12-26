@@ -2,7 +2,7 @@
 //!
 //! 遊戲只在脫戰後才給傷害數字，所以傷害只有上一場的。
 
-use super::{cell, Act, Cell, Look, REPORT};
+use super::{cell, Act, Cell, Look, CHECK, REPORT};
 use crate::cast_report::{reason_text, CastView};
 use crate::config::ColorNode;
 use crate::safety_guards::{HeartbeatState, IdentityState};
@@ -189,7 +189,7 @@ pub(super) fn why(s: &State) -> (String, String, bool) {
         return say("沒有送按鍵", "魔獸不在最前面，點一下遊戲視窗就會繼續");
     }
     if matches!(g.heartbeat_state, HeartbeatState::Lost | HeartbeatState::Waiting) {
-        return say("沒有送按鍵", "看不到遊戲左上角的插件色塊，可能被擋住或正在讀取畫面");
+        return say("沒有送按鍵", "抓不到遊戲裡的插件色塊，正在自動重新找座標");
     }
     if g.identity_state == IdentityState::Mismatch {
         return (("沒有送按鍵").to_owned(), format!("遊戲裡的角色（{}）和設定檔不同，請先停止再換設定檔", g.identity_summary), true);
@@ -233,7 +233,14 @@ pub(super) fn remedy(s: &State) -> Option<(&'static str, &'static str, Act)> {
     if s.conn == ConnState::Connected && s.side_mode {
         return Some(("切到遊戲模式", "切過去就會繼續送按鍵", Act::GameMode));
     }
-    (g.foreground_guard_enabled && !g.foreground_ok).then_some(("叫出魔獸", "把遊戲切到最前面", Act::Wow))
+    if g.foreground_guard_enabled && !g.foreground_ok {
+        return Some(("叫出魔獸", "把遊戲切到最前面", Act::Wow));
+    }
+    if s.conn != ConnState::Waiting && matches!(g.heartbeat_state, HeartbeatState::Lost | HeartbeatState::Waiting) {
+        return Some(("重新抓座標", "找到後自動重新載入", Act::Locate));
+    }
+    let odd = s.conn == ConnState::Waiting || g.identity_state == IdentityState::Mismatch;
+    odd.then_some(("一鍵檢查", "看是哪裡有問題", Act::Tab(CHECK)))
 }
 
 /// 12345 → 12,345
@@ -304,6 +311,7 @@ impl ControllerApp {
         let snap = self.vision.snapshot();
         let ok = snap.decision.as_ref().is_some_and(|d| d.skill_gate);
         for (name, n) in self.fight.off.clone() {
+            let n = self.on_screen(n);
             let on = ok && vision::capture_row_rgb(n.x, n.y, 1).is_ok_and(|p| p.first().is_some_and(|c| vision::node_matches_pixel(*c, &n)));
             self.fight.see(&name, on);
         }
@@ -353,12 +361,19 @@ impl ControllerApp {
         self.cl_refresh(false);
         let need = self.cl_need().map(|n| format!("{n}，請重新套用職業循環"));
         let lit = if self.vision.is_combat_running() && self.fight.quiet() { self.fight.lit_off() } else { Vec::new() };
-        if need.is_none() && lit.is_empty() {
+        let lost = self.locate.alarm();
+        if need.is_none() && lit.is_empty() && lost.is_none() {
             return;
         }
         let gold = |s: String| RichText::new(s).size(13.0).strong().color(crate::theme::Palette::GOLD);
         ui.horizontal_wrapped(|ui| {
-            if !lit.is_empty() {
+            if let Some(m) = lost {
+                ui.label(RichText::new(format!("抓不到遊戲色塊，已停止送按鍵：{}", m.text().0)).size(14.0).strong().color(crate::theme::Palette::RED));
+                let b = egui::Button::new(RichText::new("重新抓座標").color(Color32::WHITE)).fill(crate::theme::Palette::ACCENT);
+                if ui.add_enabled(!self.locate.searching(), b).on_hover_text(m.text().1).clicked() {
+                    self.locate_now();
+                }
+            } else if !lit.is_empty() {
                 let names: Vec<_> = lit.iter().map(|n| self.fight.label(n)).collect();
                 ui.label(gold(format!("遊戲裡「{}」亮了，但設定檔沒開", names.join("」「"))));
                 if ui.button("打開").clicked() {
@@ -423,7 +438,9 @@ impl ControllerApp {
         };
         let mut cells = vec![
             cell(0, 2, "停止戰鬥循環", "按一下就停", Look::On, Act::Combat).wide(2),
-            if paused {
+            if !self.vision.is_combat_running() {
+                cell(2, 2, "暫停送鍵", "戰鬥循環沒在跑", Look::Off, Act::Pause)
+            } else if paused {
                 cell(2, 2, "繼續送鍵", "暫停中", Look::Ask, Act::Pause)
             } else {
                 cell(2, 2, "暫停送鍵", "循環照跑，先不按", Look::Plain, Act::Pause)
@@ -511,6 +528,10 @@ mod tests {
         snap.safety.foreground_ok = false;
         assert_eq!(act(&snap, |_| {}), Some(Act::Wow));
         assert_eq!(act(&snap, |s| s.paused = true), None);
+        snap = fighting();
+        snap.safety.heartbeat_state = HeartbeatState::Lost;
+        assert_eq!(act(&snap, |_| {}), Some(Act::Locate));
+        assert_eq!(act(&snap, |s| s.conn = ConnState::Waiting), Some(Act::Tab(CHECK)));
     }
 
     #[test]

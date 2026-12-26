@@ -51,6 +51,12 @@ fn is_syncable_addon_file(path: &Path) -> bool {
     low.ends_with(".lua") || low.ends_with(".toc") || low.ends_with(".xml")
 }
 
+/// 遊戲資料夾裡有幾個檔案和專案的不一樣（少的也算）
+pub fn outdated(source_dir: &Path, game_addon_dir: &Path) -> usize {
+    let files = std::fs::read_dir(source_dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| is_syncable_addon_file(p));
+    files.filter(|p| p.file_name().is_some_and(|n| std::fs::read(p).ok() != std::fs::read(game_addon_dir.join(n)).ok())).count()
+}
+
 /// 將 `source_dir` 中與 `game_addon_dir` 內容不同的插件檔安全同步過去（覆蓋前強制先備份）
 pub fn sync_addon_files(
     source_dir: &Path,

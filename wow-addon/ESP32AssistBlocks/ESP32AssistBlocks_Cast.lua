@@ -186,6 +186,8 @@ local handlers = {
     DISPLAY_SIZE_CHANGED = redraw,
 }
 
+NS.CastStripLayout = function() if strip then redraw() end end
+
 local ev = CreateFrame("Frame")
 for name in pairs(handlers) do
     if name:find("^UNIT_") then

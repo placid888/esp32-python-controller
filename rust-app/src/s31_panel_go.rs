@@ -155,7 +155,7 @@ impl ControllerApp {
         match self.s31_panel.go.step(r, Instant::now()) {
             Step::Wait => return false,
             // 等的時候已經在電腦上開始了：再按一次會變成停止
-            Step::Start(a) if self.vision.is_combat_running() || (a == Act::Fish && self.panel_fishing()) => {}
+            Step::Start(a) if (self.vision.is_combat_running() && !matches!(a, Act::Layout(_))) || (a == Act::Fish && self.panel_fishing()) => {}
             Step::Start(a) => {
                 // 前面已經按過兩次了
                 self.s31_panel.ask = Some((a, Instant::now()));

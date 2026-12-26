@@ -41,6 +41,9 @@ mod combat_recorder;
 mod combat_report;
 mod combat_tactics;
 mod damage_strip;
+mod strip_finder;
+mod locate;
+mod layout_std;
 mod config;
 mod cyd_panel;
 mod cast_report;
@@ -330,6 +333,9 @@ struct ControllerApp {
     loaded_config: LoadedConfig,
     /// 插件脫戰傷害結算色條（對齊 Python `_poll_damage_strip`，每秒讀一次）
     dmg_collector: damage_strip::DamageCollector,
+    /// 自動抓色塊座標
+    locate: locate::Locator,
+    layout_std: layout_std::LayoutStd,
     /// 跨場分析（combat_optimizer）
     opt_summary: Option<combat_optimizer::HistorySummary>,
     opt_text: String,
@@ -662,6 +668,8 @@ impl ControllerApp {
             selected_profile,
             profile_name_input: String::new(),
             dmg_collector: damage_strip::DamageCollector::new(),
+            locate: Default::default(),
+            layout_std: Default::default(),
             opt_summary: None,
             opt_text: String::new(),
             opt_category: "all".to_owned(),
@@ -1155,7 +1163,8 @@ impl ControllerApp {
             .and_then(|doc| doc.summarize_profile(&self.selected_profile))
             .map(|mut s| {
                 // 色塊位置以插件為準（身分、拾取、傷害、警示、任務五排共用），設定檔的座標只是後備
-                if let Some((x, y)) = crate::eab_sync::live_strip_pos() {
+                // 在畫面上真的找到過的最準
+                if let Some((x, y)) = self.locate.place().map(|p| p.strip).or_else(crate::eab_sync::live_strip_pos) {
                     s.identity_guard.x = x;
                     s.identity_guard.y = y;
                 }
@@ -1176,9 +1185,17 @@ impl ControllerApp {
                     .get(&name)
                     .cloned()
                     .unwrap_or(node);
-                (name, effective)
+                (name, self.on_screen(effective))
             })
             .collect()
+    }
+
+    /// 節點換成現在畫面上的位置
+    fn on_screen(&self, mut n: ColorNode) -> ColorNode {
+        if let Some(p) = self.locate.place().filter(|_| n.coordinate_mode == "desktop_absolute") {
+            (n.x, n.y) = p.at((n.x, n.y));
+        }
+        n
     }
 
     fn start_vision_monitor(&mut self) {
@@ -1598,6 +1615,9 @@ impl ControllerApp {
             profession_assist: sum.profession_assist,
             require_wow_foreground: self.require_wow_foreground,
         };
+        if let Some(p) = self.locate.place() {
+            p.apply(&mut cfg);
+        }
         self.dummy_config(&mut cfg);
         cfg
     }
@@ -1658,6 +1678,7 @@ impl ControllerApp {
         let diag_info = (sum.profile_name.clone(), sum.combat_mode.clone(), sum.skill_priority.clone());
         let combat_cfg = self.combat_config_from(sum);
         self.fight.begin();
+        self.locate.begin();
         // 新一輪戰鬥從「未暫停」開始
         self.vision.set_paused(false);
         let sink = self.transport.command_sink();
@@ -3324,6 +3345,7 @@ impl eframe::App for ControllerApp {
         self.tick_auto_mode();
         self.tick_quest_guide();
         self.tick_s31();
+        self.tick_locate();
         self.tick_s31_panel();
         if let Some((key, idx, total)) = self.prof_runner.poll_due(Instant::now()) {
             let payload = json!({ "action": "tap", "key": key });
@@ -3426,6 +3448,7 @@ impl eframe::App for ControllerApp {
 
         self.render_mini_hud_viewport(ctx);
         self.render_aoe_overlay(ctx);
+        self.render_locate_alarm(ctx);
         self.render_talent_window(ctx);
         self.render_spellbook_windows(ctx);
         self.render_bar_designer(ctx);

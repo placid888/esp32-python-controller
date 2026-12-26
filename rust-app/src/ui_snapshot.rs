@@ -29,6 +29,8 @@ enum Extra {
     Talents,
     BarDesigner,
     Guide,
+    /// 抓不到色塊的警告
+    Lost,
     /// 設定頁的分頁；false＝選 S3
     Settings(SettingsTab, bool),
 }
@@ -83,6 +85,7 @@ impl SnapshotRunner {
         steps.push(Step { name: "skills_talents".into(), page: Page::Skills, zoom: 1.0, scroll: 0.0, extra: Extra::Talents });
         steps.push(Step { name: "skills_bar_designer".into(), page: Page::Skills, zoom: 1.0, scroll: 0.0, extra: Extra::BarDesigner });
         steps.push(Step { name: "guide".into(), page: Page::Dashboard, zoom: 1.0, scroll: 0.0, extra: Extra::Guide });
+        steps.push(Step { name: "lost".into(), page: Page::Dashboard, zoom: 1.0, scroll: 0.0, extra: Extra::Lost });
         Self { steps, ..Default::default() }
     }
 
@@ -161,6 +164,7 @@ impl ControllerApp {
             match step.extra {
                 Extra::Talents => self.tg_open(),
                 Extra::BarDesigner => self.bd_open(),
+                Extra::Lost => self.snapshot_locate(true),
                 Extra::Settings(tab, s31) => {
                     self.settings_tab = tab;
                     self.board_s31 = s31;

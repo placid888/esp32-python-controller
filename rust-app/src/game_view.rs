@@ -328,6 +328,11 @@ fn encode_jpeg(rgb: &[u8], w: i32, h: i32, quality: u8) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// 魔獸視窗裡面那一塊（桌面座標）；縮到最小或沒開是 None
+pub fn wow_rect() -> Option<Rect> {
+    platform::wow_client_rect()
+}
+
 #[cfg(windows)]
 mod platform {
     use crate::vision::Rect;
