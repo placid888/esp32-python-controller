@@ -160,6 +160,9 @@ impl ControllerApp {
             }
             Act::Combat => {
                 if !self.vision.is_combat_running() {
+                    if crate::side_turn::standing() == Some(true) {
+                        return Some("畫面是直的，先關掉「副屏直立」再開始".to_owned());
+                    }
                     if self.panel_fishing() {
                         return Some("正在釣魚，請先停止釣魚".to_owned());
                     }
@@ -347,6 +350,34 @@ impl ControllerApp {
                 self.save_ui_prefs();
                 format!("S31 播電腦聲音{}", onoff(self.side_screen_sound))
             }
+            Act::Stand => {
+                let up = crate::side_turn::standing().is_none();
+                if up {
+                    if self.side_screen.is_none() {
+                        return Some("請先打開「電腦副屏」".to_owned());
+                    }
+                    if self.vision.is_combat_running() || self.panel_fishing() {
+                        return Some("請先停止戰鬥循環與釣魚".to_owned());
+                    }
+                    if crate::remote_input::wow_running() && !self.panel_confirm(a) {
+                        return None;
+                    }
+                }
+                crate::side_turn::turn(up);
+                if up { "正在轉成直立…" } else { "正在轉回橫的…" }.to_owned()
+            }
+            Act::StandSide => {
+                self.side_screen_right_down ^= true;
+                crate::side_turn::set_right_down(self.side_screen_right_down);
+                // 畫面沒變時不會重送，重新連線才會馬上換方向
+                if self.side_screen.is_some() && crate::side_turn::standing().is_some() {
+                    self.side_screen = None;
+                    self.set_side_screen(true);
+                } else {
+                    self.save_ui_prefs();
+                }
+                format!("立起來時 S31 {}朝下", if self.side_screen_right_down { "右邊" } else { "左邊" })
+            }
             Act::Quest => {
                 self.quest_guide_on ^= true;
                 self.quest_set_at = Instant::now();
@@ -390,6 +421,18 @@ impl ControllerApp {
         let sent = self.transport.is_open() && self.transport.send_command(&cmd, "S31 停止釣魚").is_ok();
         let direct = UdpSocket::bind("0.0.0.0:0").and_then(|s| s.send_to(cmd.to_string().as_bytes(), (self.s31_host.as_str(), 8888))).is_ok();
         if sent || direct { "已送出停止釣魚".to_owned() } else { "停止失敗，請按 S31 主頁的「全部放開」".to_owned() }
+    }
+
+    /// 轉完的結果；轉不動要說原因
+    pub(crate) fn poll_side_turn(&mut self) {
+        let Some(r) = crate::side_turn::take_done() else { return };
+        let said = match r {
+            Ok(true) => "副屏已轉成直立，把 S31 立起來看".to_owned(),
+            Ok(false) => "副屏已轉回橫的".to_owned(),
+            Err(e) => format!("轉不過去：{e}"),
+        };
+        self.push_log(format!("[S31 控制台] {said}"));
+        self.s31_panel.msg = Some((said, Instant::now()));
     }
 
     /// 開關電腦副屏（設定頁與 S31 控制台共用）

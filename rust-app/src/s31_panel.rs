@@ -67,7 +67,9 @@ const PROGRESS: usize = LAYOUT + 1;
 /// 技能說明：名單、單一技能
 const SPELLS: usize = PROGRESS + 1;
 const SPELL: usize = SPELLS + 1;
-const PAGES: usize = SPELL + 1;
+/// 哪些東西會自己跳出來
+const AUTO_SHOW: usize = SPELL + 1;
+const PAGES: usize = AUTO_SHOW + 1;
 
 fn bare(page: usize) -> bool {
     matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL)
@@ -107,6 +109,10 @@ pub enum Act {
     Link,
     Touch,
     Sound,
+    /// 副屏轉成直立／轉回橫的
+    Stand,
+    /// 立起來時哪一邊朝下
+    StandSide,
     Quest,
     AutoMode,
     /// 叫 S31 打開任務攻略
@@ -657,6 +663,13 @@ impl ControllerApp {
                 }
                 let v = self.panel_view();
                 for i in (0..PAGES).chain([PICK]) {
+                    // 同一個位置放了兩個按鈕，點下去會按到看不見的那個
+                    let page = cells(&v, i);
+                    let r: Vec<_> = page.iter().map(Cell::rect).collect();
+                    let hidden = r.iter().enumerate().any(|(n, a)| r[..n].iter().any(|b| a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3));
+                    if hidden {
+                        let _ = std::fs::write(dir.join(format!("overlap_{i}.txt")), format!("{page:?}"));
+                    }
                     let _ = std::fs::write(dir.join(format!("panel_{i}.jpg")), draw(&v, if (QUICK..DUNGEON).contains(&i) { QUICK } else { i.min(MENU) }, i).unwrap_or_default());
                 }
                 self.snapshot_locate(false);
@@ -909,9 +922,19 @@ impl ControllerApp {
             switch(0, 1, "點副屏操作電腦", self.side_screen_touch, Act::Touch),
             switch(1, 1, "S31 播電腦聲音", self.side_screen_sound, Act::Sound),
             switch(2, 1, "隨魔獸換模式", self.s31_auto_mode, Act::AutoMode),
-            switch(0, 2, "點任務顯示攻略", self.quest_guide_on, Act::Quest),
-            switch(0, 3, "打完顯示報告", self.s31_report, Act::Report),
-            switch(1, 3, "沒事顯示總覽", self.s31_home, Act::Home),
+            if self.s31_panel.asked(Act::Stand) {
+                cell(0, 2, "再按一次轉直", "遊戲畫面會跟著變形", Look::Ask, Act::Stand)
+            } else {
+                switch(0, 2, "副屏直立", crate::side_turn::standing().is_some(), Act::Stand)
+            },
+            cell(0, 3, "立起來時", if self.side_screen_right_down { "S31 右邊朝下" } else { "S31 左邊朝下" }, Look::Plain, Act::StandSide),
+            cell(1, 3, "自動顯示", "攻略、戰報、總覽", Look::Plain, Act::Tab(AUTO_SHOW)),
+        ];
+        let auto = vec![
+            switch(0, 0, "點任務顯示攻略", self.quest_guide_on, Act::Quest),
+            switch(1, 0, "打完顯示報告", self.s31_report, Act::Report),
+            switch(2, 0, "沒事顯示總覽", self.s31_home, Act::Home),
+            cell(2, 3, "返回", "", Look::Plain, Act::Back),
         ];
 
         let mut p4: Vec<Cell> = names
@@ -946,6 +969,7 @@ impl ControllerApp {
         pages[LAYOUT] = self.layout_info(layout::page);
         pages[LAYOUT].push(switch(0, 3, "開主控台就連線", self.auto_udp, Act::AutoUdp));
         pages[PROGRESS] = self.progress_page();
+        pages[AUTO_SHOW] = auto;
         let (list, spell, page) = self.spell_pages();
         (pages[SPELLS], pages[SPELL]) = (list, page);
         dungeon::fill(crate::boss_data::index(), self.s31_panel.dungeon, self.s31_boss, &mut pages);

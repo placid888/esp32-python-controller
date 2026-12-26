@@ -4,6 +4,7 @@
 //! - 傳輸：USB（side_usb.rs）或 TCP 8893，預設有 USB 就用 USB。JPEG，格式見板子的 pc_screen.h；只在畫面有變時送，最多兩格在路上，慢了就自動降格數
 //! - 電腦 5 分鐘沒人操作時通知板子可以進螢幕保護，避免固定畫面殘影
 
+use crate::side_turn;
 use crate::vision::Rect;
 use std::sync::atomic::{AtomicBool, AtomicI16, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
@@ -225,6 +226,14 @@ fn to_desktop(x: i32, y: i32, r: Rect) -> ((i32, i32), bool) {
 
 /// 選來源螢幕：非主螢幕且剛好 1024×600 → (它, 延伸)；否則主螢幕鏡像
 fn pick_source(monitors: &[(Rect, bool)]) -> Option<(Rect, bool)> {
+    // 延伸螢幕轉成直立時也是它
+    if let Some(m) = monitors.iter().find(|m| !m.1 && side_turn::is_upright(m.0)) {
+        return Some((m.0, true));
+    }
+    pick_flat(monitors)
+}
+
+fn pick_flat(monitors: &[(Rect, bool)]) -> Option<(Rect, bool)> {
     monitors
         .iter()
         .find(|(r, primary)| !primary && r.width == W && r.height == H)
@@ -952,7 +961,7 @@ mod worker {
                 b"S31T" => {
                     let (x, y, down) = parse_touch(v);
                     let rect = slot.rect.lock().ok().and_then(|r| *r);
-                    let spot = rect.map(|r| to_desktop(x, y, r));
+                    let spot = rect.map(|r| if side_turn::is_upright(r) { (side_turn::to_desktop(x, y, r), true) } else { to_desktop(x, y, r) });
                     let held = finger.at.is_some();
                     if down && !held {
                         pressed = unsafe { GetTickCount() };
@@ -1047,6 +1056,8 @@ mod worker {
                 let tune = opts.tune(usb);
                 let jpg = if (r.width, r.height) == (W, H) {
                     encode_fit(&pix, jpeg_encoder::ColorType::Bgra, tune)
+                } else if side_turn::is_upright(r) {
+                    side_turn::lay_down(&pix).and_then(|p| encode_fit(&p, jpeg_encoder::ColorType::Bgra, tune))
                 } else {
                     encode_fit(&fit_rgb(&pix, r.width, r.height), jpeg_encoder::ColorType::Rgb, tune)
                 }
@@ -1399,6 +1410,8 @@ mod tests {
         assert_eq!(pick_source(&[main, (r(1920, 1280, 720), false)]), Some((main.0, false)));
         assert_eq!(pick_source(&[main, (r(1920, W, H), false)]), Some((r(1920, W, H), true)));
         assert_eq!(pick_source(&[]), None);
+        // 延伸螢幕轉直
+        assert_eq!(pick_source(&[main, (r(1920, H, W), false)]), Some((r(1920, H, W), true)));
     }
 
     #[test]

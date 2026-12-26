@@ -1541,6 +1541,8 @@ pub struct RustUiPrefs {
     pub side_screen_volume: u8,
     /// S31 副屏傳輸：auto（USB 優先）、usb、wifi
     pub side_screen_link: String,
+    /// 副屏直立時 S31 的右邊朝下（false＝左邊朝下）
+    pub side_screen_right_down: bool,
     /// 按鍵、釣魚用 S31 七吋板（false＝主按鍵器 S3，IP 照設定檔）
     pub board_s31: bool,
     /// 上次找到的 S31 位址
@@ -1599,6 +1601,7 @@ impl Default for RustUiPrefs {
             side_screen_sound: false,
             side_screen_volume: 30,
             side_screen_link: "auto".to_owned(),
+            side_screen_right_down: false,
             board_s31: false,
             s31_host: String::new(),
             s31_auto_mode: true,
@@ -1668,6 +1671,7 @@ impl RustUiPrefs {
             side_screen_sound: self.side_screen_sound,
             side_screen_volume: self.side_screen_volume.clamp(5, 100),
             side_screen_link: crate::side_screen::LinkPref::from_id(&self.side_screen_link).id().to_owned(),
+            side_screen_right_down: self.side_screen_right_down,
             board_s31: self.board_s31,
             s31_host: self.s31_host.trim().chars().take(64).collect(),
             s31_auto_mode: self.s31_auto_mode,
@@ -1789,6 +1793,7 @@ mod tests {
             side_screen_sound: true,
             side_screen_volume: 55,
             side_screen_link: "wifi".to_owned(),
+            side_screen_right_down: true,
             board_s31: true,
             s31_host: "192.0.2.31".to_owned(),
             s31_auto_mode: false,
@@ -1831,6 +1836,7 @@ mod tests {
         assert!(loaded.side_screen_sound);
         assert_eq!(loaded.side_screen_volume, 55);
         assert_eq!(loaded.side_screen_link, "wifi");
+        assert!(loaded.side_screen_right_down);
         assert!(loaded.board_s31);
         assert_eq!(loaded.s31_host, "192.0.2.31");
         assert!(!loaded.s31_auto_mode);

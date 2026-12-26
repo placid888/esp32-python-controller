@@ -21,6 +21,7 @@ mod game_bindings;
 mod board;
 mod boss_data;
 mod side_screen;
+mod side_turn;
 #[cfg(windows)]
 mod side_usb;
 mod skill_calc;
@@ -500,6 +501,7 @@ struct ControllerApp {
     side_screen_sound: bool,
     side_screen_volume: u8,
     side_screen_link: side_screen::LinkPref,
+    side_screen_right_down: bool,
     board_s31: bool,
     s31_host: String,
     s31_auto_mode: bool,
@@ -808,6 +810,10 @@ impl ControllerApp {
             side_screen_sound: ui_prefs.side_screen_sound,
             side_screen_volume: ui_prefs.side_screen_volume,
             side_screen_link: side_screen::LinkPref::from_id(&ui_prefs.side_screen_link),
+            side_screen_right_down: {
+                side_turn::set_right_down(ui_prefs.side_screen_right_down);
+                ui_prefs.side_screen_right_down
+            },
             board_s31: ui_prefs.board_s31,
             s31_host: ui_prefs.s31_host.clone(),
             s31_auto_mode: ui_prefs.s31_auto_mode,
@@ -1667,6 +1673,10 @@ impl ControllerApp {
             self.push_log("[阻擋] 實機輸出模式請先按「初始化 UDP」連線後，再啟動戰鬥循環！");
             return;
         }
+        if side_turn::standing() == Some(true) {
+            self.push_log("[阻擋] 電腦畫面現在是直的，色塊位置對不上；請先在 S31「畫面與任務」把「副屏直立」關掉。");
+            return;
+        }
         let Some(sum) = self.active_profile_summary() else {
             self.push_log("[戰鬥錯誤] 尚未載入有效的角色設定檔。");
             return;
@@ -2273,6 +2283,7 @@ impl ControllerApp {
             side_screen_sound: self.side_screen_sound,
             side_screen_volume: self.side_screen_volume,
             side_screen_link: self.side_screen_link.id().to_owned(),
+            side_screen_right_down: self.side_screen_right_down,
             board_s31: self.board_s31,
             s31_host: self.s31_host.clone(),
             s31_auto_mode: self.s31_auto_mode,
@@ -3345,6 +3356,7 @@ impl eframe::App for ControllerApp {
             self.side_screen_link = link;
             self.save_ui_prefs();
         }
+        self.poll_side_turn();
         self.poll_and_sync_cyd_panel();
         if self.lan_discoverer.poll() {
             self.on_boards_scanned();
