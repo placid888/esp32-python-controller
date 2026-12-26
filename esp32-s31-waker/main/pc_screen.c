@@ -58,7 +58,6 @@ static SemaphoreHandle_t s_free;             // 幾塊 s_slice 可以用
 static SemaphoreHandle_t s_dma_done;
 static QueueHandle_t s_jobs;
 static async_memcpy_handle_t s_dma;
-static volatile bool s_put_ok;
 
 // 紅藍 ((v*249>>8) + 0~7)/8、綠 ((v*253>>8) + 0~3)/4：最大剛好 255，純黑純白不變
 typedef struct {
@@ -118,6 +117,33 @@ static bool IRAM_ATTR dma_done(async_memcpy_handle_t h, async_memcpy_event_t *e,
     return hp == pdTRUE;
 }
 
+// 搬上畫面的 DMA 偶爾會停在半路、再也不回報完成，之後每一格都會失敗（畫面停住或全黑）。
+// 遇到就丟掉那個通道換新的，換不到就改由處理器搬：慢一點，但畫面一定會動
+#define DMA_RENEW 2                      // 舊通道收不回來，最多換這麼多次
+static bool dma_open(void)
+{
+    async_memcpy_config_t ac = ASYNC_MEMCPY_DEFAULT_CONFIG();
+    ac.dma_burst_size = 16;              // 用 64 速度一樣，但複雜畫面時會擠到面板，造成 underrun
+    if (esp_async_memcpy_install_gdma_axi(&ac, &s_dma) == ESP_OK) return true;
+    s_dma = NULL;
+    return false;
+}
+
+static void put_rows(uint16_t *out, const uint8_t *b, size_t n)
+{
+    static int renewed;
+    if (s_dma) {
+        xSemaphoreTake(s_dma_done, 0);   // 上次逾時後才到的通知不算這次的
+        if (esp_async_memcpy(s_dma, out, (void *)b, n, dma_done, s_dma_done) == ESP_OK &&
+            xSemaphoreTake(s_dma_done, pdMS_TO_TICKS(100)) == pdTRUE) return;
+        s_dma = NULL;
+        bool again = renewed < DMA_RENEW && dma_open();
+        renewed++;
+        ESP_LOGE(TAG, "搬畫面的 DMA 停住了，第 %d 次，%s", renewed, again ? "換新的通道" : "改由處理器搬");
+    }
+    memcpy(out, b, n);                   // present() 會把快取寫回，面板看得到
+}
+
 // 就地抖色（輸出比輸入短，從頭往後不會蓋到還沒讀的）再寫上畫面
 static void put_task(void *arg)
 {
@@ -128,8 +154,7 @@ static void put_task(void *arg)
         uint8_t *b = s_slice[j.k];
         for (int y = 0; y < j.rows; y++)
             (s_pie ? dither_row_pie : dither_row_c)((uint16_t *)b + y * DW, b + y * DW * 3, &s_k[y & 3], DW / 16);
-        if (esp_async_memcpy(s_dma, j.out, b, j.rows * DW * 2, dma_done, s_dma_done) != ESP_OK ||
-            xSemaphoreTake(s_dma_done, pdMS_TO_TICKS(100)) != pdTRUE) s_put_ok = false;
+        put_rows(j.out, b, j.rows * DW * 2);
         s_dit_us += esp_timer_get_time() - t;
         xSemaphoreGive(s_free);
     }
@@ -151,7 +176,6 @@ static bool decode_slices(const uint8_t *p, size_t len, uint16_t *out, const jpe
 {
     const uint8_t *end = p + len;
     bool ok = true;
-    s_put_ok = true;
     for (int i = 0; ok && i < SLICES; i++) {
         uint32_t n, got;
         const uint8_t *j = next_slice(&p, end, &n);
@@ -164,7 +188,7 @@ static bool decode_slices(const uint8_t *p, size_t len, uint16_t *out, const jpe
     // 兩塊都拿得回來，代表全部寫完
     for (int i = 0; i < 2; i++) xSemaphoreTake(s_free, portMAX_DELAY);
     for (int i = 0; i < 2; i++) xSemaphoreGive(s_free);
-    return ok && s_put_ok;
+    return ok;
 }
 
 // fd：TCP 連線；USB_FD 是 USB 通道
@@ -492,10 +516,7 @@ esp_err_t pc_screen_start(void (*notify)(void))
         s_slice[i] = heap_caps_aligned_alloc(64, SLICE_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
         if (!s_slice[i]) return ESP_ERR_NO_MEM;
     }
-    async_memcpy_config_t ac = ASYNC_MEMCPY_DEFAULT_CONFIG();
-    ac.dma_burst_size = 16;              // 用 64 速度一樣，但複雜畫面時會擠到面板，造成 underrun
-    esp_err_t r = esp_async_memcpy_install_gdma_axi(&ac, &s_dma);
-    if (r != ESP_OK) return r;
+    if (!dma_open()) return ESP_FAIL;
     dither_init();
     size_t got = 0;
     jpeg_decode_memory_alloc_cfg_t mc = { .buffer_direction = JPEG_DEC_ALLOC_INPUT_BUFFER };
@@ -503,9 +524,9 @@ esp_err_t pc_screen_start(void (*notify)(void))
         s_buf[i] = jpeg_alloc_decoder_mem(MAX_JPEG, &mc, &got);
         if (!s_buf[i] || got < MAX_JPEG) return ESP_ERR_NO_MEM;
     }
-    if (xTaskCreatePinnedToCore(put_task, "dither", 3072, NULL, 19, NULL, 0) != pdPASS) return ESP_ERR_NO_MEM;
+    if (xTaskCreatePinnedToCore(put_task, "dither", 4096, NULL, 19, NULL, 0) != pdPASS) return ESP_ERR_NO_MEM;
     jpeg_decode_engine_cfg_t ec = { .timeout_ms = 200 };
-    r = jpeg_new_decoder_engine(&ec, &s_dec);
+    esp_err_t r = jpeg_new_decoder_engine(&ec, &s_dec);
     if (r != ESP_OK) return r;
     if (xTaskCreatePinnedToCore(usb_rx_task, "pc_usb", 6144, NULL, 5, NULL, 0) != pdPASS) return ESP_ERR_NO_MEM;
     // 內部記憶體很緊，這個工作不碰 Flash，堆疊放外接記憶體
