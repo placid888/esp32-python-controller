@@ -209,7 +209,7 @@ fn tips(f: &Fight, usual: Option<f64>, save: bool) -> Vec<String> {
 }
 
 /// 1234567 → 123.5 萬
-fn big(n: u64) -> String {
+pub(super) fn big(n: u64) -> String {
     match n {
         100_000_000.. => format!("{:.1} 億", n as f64 / 1e8),
         100_000.. => format!("{:.1} 萬", n as f64 / 1e4),
@@ -291,6 +291,8 @@ impl ControllerApp {
         let mut cells = vec![cell(2, 3, "返回", "", Look::Plain, Act::Seen)];
         if live {
             cells.push(cell(0, 3, "停止戰鬥循環", "按一下就停", Look::On, Act::Combat));
+        } else {
+            cells.push(cell(0, 3, "木樁測試", "找出傷害最高的順序", Look::Plain, Act::Tab(DUMMY)));
         }
         let n = log.list.len();
         if n == 0 {

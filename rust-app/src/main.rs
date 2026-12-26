@@ -1246,7 +1246,13 @@ impl ControllerApp {
                     .and_then(|px| quantize_rgb(*px, id_cfg.tolerance))
             })
             .collect();
-        let Some(summary) = self.dmg_collector.feed(damage_strip::decode_cells(&cells)) else {
+        let page = damage_strip::decode_cells(&cells);
+        // 舊結算在戰鬥中也會一直顯示；確定在打卻沒看到，就是沒有舊的，這一場的結算不能略過
+        let fighting = || self.vision.snapshot().node_states.iter().any(|n| n.name == "Node_Combat" && n.matched);
+        if page.is_none() && self.dmg_collector.waiting() && fighting() {
+            self.dmg_collector.nothing_old();
+        }
+        let Some(summary) = self.dmg_collector.feed(page) else {
             return;
         };
         self.fight.damage(&summary);
@@ -1275,6 +1281,8 @@ impl ControllerApp {
                 self.current_report = Some(rep);
             }
         }
+        // 測完會停掉戰鬥循環，所以要等上面都寫好
+        self.dummy_damage(&summary);
     }
 
     /// 合併插件 `damage_strip` 與最新 `WoWCombatLog` 產出 LCD 戰鬥結算指標
@@ -1570,7 +1578,7 @@ impl ControllerApp {
 
     /// 由角色設定組出戰鬥執行緒的設定
     fn combat_config_from(&self, sum: ProfileSummary) -> CombatConfig {
-        CombatConfig {
+        let mut cfg = CombatConfig {
             combat_mode: sum.combat_mode,
             selected_class: sum.selected_class.clone(),
             selected_spec: sum.selected_spec.clone(),
@@ -1588,7 +1596,9 @@ impl ControllerApp {
             party_support: sum.party_support,
             profession_assist: sum.profession_assist,
             require_wow_foreground: self.require_wow_foreground,
-        }
+        };
+        self.dummy_config(&mut cfg);
+        cfg
     }
 
     /// 戰鬥循環執行中改了設定：用新設定立刻重啟戰鬥執行緒（AoE 狀態與暫停狀態保留，戰鬥紀錄繼續寫）。
@@ -1754,6 +1764,7 @@ impl ControllerApp {
             }
             self.was_in_combat = in_combat_now;
             self.fight.combat(in_combat_now, Instant::now());
+            self.s31_panel.dummy_combat(in_combat_now, snap.decision.as_ref().is_some_and(|d| d.node_target));
             self.recorder.record_frame_throttled(active, diagnostics::is_moving());
             self.diag.scan(&snap.node_states, snap.decision.as_ref());
         }
@@ -1779,6 +1790,7 @@ impl ControllerApp {
             self.diag.dispatch(cmd, &out.result);
             if out.result.is_ok() {
                 self.fight.key(&cmd.node_name, &cmd.key, out.sent_at);
+                self.s31_panel.dummy_key(&cmd.node_name, out.sent_at);
             }
             match &out.result {
                 Ok(_) => self

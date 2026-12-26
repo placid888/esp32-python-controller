@@ -666,6 +666,10 @@ impl ControllerApp {
                 pages[page].push(c);
                 n += 1;
             }
+            // 十格全開時沒有空位，從戰後報告也進得去
+            if page == ORDER && n < 10 {
+                pages[page].push(go(0, 3, "木樁測試", "找出傷害最高的順序", DUMMY));
+            }
             pages[page].push(back(3));
         }
         pages[ORDER].push(go(1, 3, "王戰順序", if sum.boss_priority.enabled { "開著" } else { "關著" }, BOSS_ORDER));

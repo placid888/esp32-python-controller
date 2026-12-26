@@ -562,6 +562,14 @@ impl ControllerApp {
         self.render_skill_calc_card(ui);
     }
 
+    /// 技能計算建議的站樁順序；算不出來就沒有
+    pub(crate) fn calc_order(&self, class_id: &str, spec_id: &str) -> Option<Vec<String>> {
+        let st = &self.cl;
+        let avg = self.calc_real_damage().filter(|_| st.calc_use_real);
+        let r = skill_calc::recommend(st.ctx.as_ref()?, class_id, spec_id, "stationary", st.level, &st.version, skill_calc::DEFAULT_STAND_S, None, avg.as_ref());
+        (r.order.len() > 1).then(|| skill_calc::priority_list(&r.order))
+    }
+
     fn calc_recompute(&mut self) {
         let Some(sum) = self.active_profile_summary() else { return };
         let avg = self.calc_real_damage().filter(|_| self.cl.calc_use_real);

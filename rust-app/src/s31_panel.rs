@@ -54,10 +54,12 @@ const QUICK_SET: usize = 23;
 /// 副本攻略：選資料片、選副本
 const DUNGEON: usize = QUICK_SET + quick::GROUPS.len();
 const DUNGEON_IN: usize = DUNGEON + 1;
-const PAGES: usize = DUNGEON_IN + 1;
+/// 木樁測試；上面和戰後報告長得一樣
+const DUMMY: usize = DUNGEON_IN + 1;
+const PAGES: usize = DUMMY + 1;
 
 fn bare(page: usize) -> bool {
-    matches!(page, FIGHT | REPORT | HOME)
+    matches!(page, FIGHT | REPORT | HOME | DUMMY)
 }
 
 /// 從這裡開始是選按鍵的頁：PICK＋第幾個按鍵
@@ -140,6 +142,8 @@ pub enum Act {
     DungeonShow(u16),
     /// 進副本要不要自己顯示首領攻略
     BossAuto,
+    /// 木樁測試：start、stop、more、apply、close
+    Dummy(&'static str),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -228,7 +232,7 @@ fn go(path: &mut Vec<usize>, a: Act) {
         Act::Tab(t) => path.push(t),
         Act::DungeonTier(_) => path.push(DUNGEON_IN),
         // 選好按鍵或角色就回上一頁
-        Act::Back | Act::SetKey(..) | Act::Profile(_) if path.len() > 1 => {
+        Act::Back | Act::SetKey(..) | Act::Profile(_) | Act::Dummy("close") if path.len() > 1 => {
             path.pop();
         }
         _ => {}
@@ -244,6 +248,7 @@ pub struct View {
     pages: [Vec<Cell>; PAGES],
     fight: fight::FightTop,
     report: report::ReportTop,
+    dummy: report::ReportTop,
     home: home::HomeTop,
     /// 角色提醒頁上面那一行
     remind: String,
@@ -257,13 +262,13 @@ fn blank() -> [Vec<Cell>; PAGES] {
 
 impl Default for View {
     fn default() -> Self {
-        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), home: Default::default(), remind: String::new(), keys: Vec::new() }
+        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), remind: String::new(), keys: Vec::new() }
     }
 }
 
 /// 這一頁畫出來會不會一樣
 fn same_page(a: &View, b: &View, tab: usize) -> bool {
-    a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab) && (tab != FIGHT || a.fight == b.fight) && (tab != REMIND || a.remind == b.remind) && (tab != REPORT || a.report == b.report) && (tab != HOME || a.home == b.home)
+    a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab) && (tab != FIGHT || a.fight == b.fight) && (tab != REMIND || a.remind == b.remind) && (tab != REPORT || a.report == b.report) && (tab != DUMMY || a.dummy == b.dummy) && (tab != HOME || a.home == b.home)
 }
 
 /// `root`：上面亮哪個分頁
@@ -312,8 +317,8 @@ fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
             c.fill(40, 138, 944 * p.min(100) as i32 / 100, 6, BLUE);
         }
     }
-    if tab == REPORT {
-        let r = &v.report;
+    if matches!(tab, REPORT | DUMMY) {
+        let r = if tab == DUMMY { &v.dummy } else { &v.report };
         c.font(48);
         let head = c.cut(&r.head, 740);
         c.text(40, 16, &head, TEXT);
@@ -323,7 +328,9 @@ fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
             c.font(30);
             let name = c.cut(name, 250);
             c.text(40, y, &name, TEXT);
-            c.fill(306, y + 13, (320 * part / 1000).max(3), 14, BLUE);
+            if *part > 0 {
+                c.fill(306, y + 13, (320 * part / 1000).max(3), 14, BLUE);
+            }
             c.font(26);
             let value = c.cut(value, 330);
             c.text(654, y + 3, &value, TEXT);
@@ -331,7 +338,7 @@ fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
         c.font(28);
         for (i, t) in r.tips.iter().enumerate() {
             let t = c.cut(t, 944);
-            c.text(40, 392 + i as i32 * 40, &t, TEXT);
+            c.text(40, if r.rows.is_empty() { 172 + i as i32 * 54 } else { 392 + i as i32 * 40 }, &t, TEXT);
         }
     }
     for (i, (t, page)) in TABS.iter().enumerate().filter(|_| !bare(tab)) {
@@ -346,6 +353,7 @@ fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
         Some(k) => format!("「{}」要按哪個鍵？S+ 是 Shift", k.1),
         None if tab == REMIND => v.remind.clone(),
         None if tab == REPORT => v.report.line.clone(),
+        None if tab == DUMMY && !v.warn => v.dummy.line.clone(),
         None if tab == HOME => v.home.line.clone(),
         None => v.line.clone(),
     };
@@ -423,6 +431,8 @@ struct Shared {
     worth: u64,
     /// 可以顯示總覽：開關打開、沒在釣魚
     home: bool,
+    /// 木樁測試中
+    dummy: bool,
 }
 
 pub struct S31Panel {
@@ -442,6 +452,7 @@ pub struct S31Panel {
     report_of: u32,
     /// 副本攻略：選資料片看到第幾頁、選了哪個、它的副本看到第幾頁
     dungeon: (usize, usize, usize),
+    dummy: dummy::DummyTest,
 }
 
 impl S31Panel {
@@ -453,7 +464,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0) }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), dummy: Default::default() }
     }
 
     fn asked(&self, a: Act) -> bool {
@@ -533,7 +544,8 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
     let mut buf = [0u8; 512];
     loop {
         std::thread::sleep(Duration::from_millis(if open { 60 } else { 250 }));
-        let Ok((host, code, fighting, worth, home_on)) = shared.lock().map(|s| (s.host.clone(), s.code.clone(), s.fighting, s.worth, s.home)) else { return };
+        let Ok((host, code, fighting, worth, home_on, dummy)) = shared.lock().map(|s| (s.host.clone(), s.code.clone(), s.fighting, s.worth, s.home, s.dummy)) else { return };
+        let live_path = || if dummy { vec![FIGHT, DUMMY] } else { vec![FIGHT] };
         if host.is_empty() || code.len() != 6 {
             open = false;
             continue;
@@ -544,7 +556,10 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
         }
         let Some((_, sock)) = &link else { continue };
         if show.step(live.load(Ordering::SeqCst), Instant::now()) {
-            path = vec![FIGHT];
+            // 從木樁測試開始的就留在那一頁
+            if path.last() != Some(&DUMMY) {
+                path = live_path();
+            }
             gap = regrab(told, open, Instant::now());
         }
         let now = remind::Now { at: Instant::now(), pops: reminders.pops(), open, live: show.on, fighting, quiet: reminders.guide_quiet() };
@@ -581,7 +596,7 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
                 s.view = None;
             }
             if show.on {
-                path = vec![FIGHT];
+                path = live_path();
             } else if path[0] == FIGHT || (path[0] == REMIND && !pop.up()) || (path[0] == HOME && !home.up()) {
                 path = vec![0];
             } else {
@@ -668,10 +683,16 @@ impl ControllerApp {
                 for i in (0..PAGES).chain([PICK]) {
                     let _ = std::fs::write(dir.join(format!("panel_{i}.jpg")), draw(&v, if (QUICK..DUNGEON).contains(&i) { QUICK } else { i.min(MENU) }, i).unwrap_or_default());
                 }
+                for (name, top, cells) in dummy::samples() {
+                    let mut v = View { dummy: top, ..View::default() };
+                    v.pages[DUMMY] = cells;
+                    let _ = std::fs::write(dir.join(format!("panel_dummy_{name}.jpg")), draw(&v, MENU, DUMMY).unwrap_or_default());
+                }
             }
             return;
         }
         self.tick_fight_watch();
+        self.tick_dummy();
         let mut did = false;
         while let Ok(a) = self.s31_panel.acts.try_recv() {
             self.panel_do(a);
@@ -700,6 +721,7 @@ impl ControllerApp {
                 s.fighting = fighting;
                 s.worth = worth;
                 s.home = home;
+                s.dummy = self.s31_panel.dummy.running();
                 if s.host != self.s31_host || s.code != self.s31_code {
                     (s.host, s.code) = (self.s31_host.clone(), self.s31_code.clone());
                 }
@@ -911,11 +933,13 @@ impl ControllerApp {
         let save = sum.as_ref().is_some_and(|s| s.reflex_guard.lowhp_enabled);
         let (report, page) = self.report_page(fight, save);
         pages[REPORT] = page;
+        let (dummy, page) = self.dummy_page();
+        pages[DUMMY] = page;
         let (home, page) = self.home_page(&combat);
         pages[HOME] = page;
         dungeon::fill(crate::boss_data::index(), self.s31_panel.dungeon, self.s31_boss, &mut pages);
         quick::fill(&self.s31_quick, self.s31_panel.asked(Act::QuickReset), &mut pages);
-        View { line, warn, pages, fight: top, report, home, remind, keys }
+        View { line, warn, pages, fight: top, report, dummy, home, remind, keys }
     }
 }
 
@@ -936,6 +960,9 @@ mod home;
 
 #[path = "s31_panel_dungeon.rs"]
 mod dungeon;
+
+#[path = "s31_panel_dummy.rs"]
+mod dummy;
 
 #[path = "s31_panel_quick.rs"]
 pub(crate) mod quick;

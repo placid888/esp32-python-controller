@@ -114,6 +114,8 @@ pub fn encode_cells(
 #[derive(Debug, Default)]
 pub struct DamageCollector {
     started: bool,
+    /// 戰鬥中幾次沒看到結算
+    blank: u8,
     ignored_seq: Option<u8>,
     done_seq: Option<u8>,
     cur_seq: Option<u8>,
@@ -123,6 +125,17 @@ pub struct DamageCollector {
 impl DamageCollector {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// 還不知道畫面上有沒有舊結算
+    pub fn waiting(&self) -> bool {
+        !self.started
+    }
+
+    /// 戰鬥中沒看到結算：三次就確定沒有舊的，下一個看到的就是真的
+    pub fn nothing_old(&mut self) {
+        self.blank += 1;
+        self.started |= self.blank >= 3;
     }
 
     /// 餵一筆解碼結果；收齊一場時回傳結算
@@ -183,6 +196,17 @@ mod tests {
         bad[20] = Some((0, 0, 0));
         bad[21] = Some((3, 3, 3));
         assert!(decode_cells(&bad).is_none() || decode_cells(&bad) != Some(p.clone()));
+    }
+
+    #[test]
+    fn the_first_fight_counts_when_nothing_was_shown() {
+        let mut c = DamageCollector::new();
+        for _ in 0..3 {
+            assert!(c.waiting() && c.feed(None).is_none());
+            c.nothing_old();
+        }
+        assert!(!c.waiting());
+        assert!(c.feed(decode_cells(&encode_cells(1, 1, 1, true, 10, 1.0, &[]))).is_some());
     }
 
     #[test]

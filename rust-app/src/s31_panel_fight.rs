@@ -354,12 +354,14 @@ impl ControllerApp {
         } else if need {
             Some(cell(2, 1, "重新套用循環", "等級或專精變了，要按兩次", Look::Ask, Act::Reapply))
         } else {
+            let test = self.s31_panel.dummy.running();
             let (label, tip) = match f.damage {
+                _ if test => ("木樁測試".to_owned(), "回去看現在第幾輪".to_owned()),
                 _ if f.log.list.is_empty() => ("戰後報告".to_owned(), "打完一場就有".to_owned()),
                 None | Some(None) => ("戰後報告".to_owned(), "看按了哪些技能".to_owned()),
                 Some(Some((total, dps, _))) => (format!("上一場傷害 {}", comma(total)), format!("每秒 {}，按這裡看報告", comma(dps as u64))),
             };
-            Some(cell(2, 1, label, tip, Look::Plain, Act::Tab(REPORT)))
+            Some(cell(2, 1, label, tip, Look::Plain, Act::Tab(if test { super::DUMMY } else { REPORT })))
         };
         let mut cells = vec![
             cell(0, 2, "停止戰鬥循環", "按一下就停", Look::On, Act::Combat).wide(2),

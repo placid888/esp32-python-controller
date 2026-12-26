@@ -17,7 +17,7 @@ fn sample() -> View {
     pages[0] = p0;
     pages[FIGHT] = fight_cells();
     pages[GUARD_MORE] = vec![cell(0, 0, "低血保命：間隔", "1.5 秒", Look::Plain, Act::Step("lowhp_cd", 0))];
-    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), home: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
+    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), dummy: Default::default(), home: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
 }
 
 fn fight_cells() -> Vec<Cell> {
@@ -144,6 +144,107 @@ fn draws_a_page_the_board_accepts() {
         let j = draw(&sample(), 0, page).unwrap();
         assert!(j.starts_with(&[0xFF, 0xD8]) && j.len() < 200_000, "{}", j.len());
     }
+}
+
+/// 這台電腦上的假 S31：從木樁測試頁開始戰鬥循環，頁面不能被換走
+#[test]
+#[ignore = "會用 127.0.0.10 的 80 與 8888 埠"]
+fn the_dummy_page_stays_up() {
+    use std::io::{Read, Write};
+    const IP: &str = "127.0.0.10";
+    // 開著嗎、收到第幾版、點了幾次、點哪裡、上一次有沒有要它打開
+    #[derive(Default)]
+    struct Board {
+        open: bool,
+        have: i64,
+        n: i64,
+        at: (i32, i32),
+        told: bool,
+    }
+    let board: Arc<Mutex<Board>> = Arc::default();
+    let (http, udp) = (std::net::TcpListener::bind((IP, 80)).unwrap(), UdpSocket::bind((IP, 8888)).unwrap());
+    let b = Arc::clone(&board);
+    std::thread::spawn(move || {
+        for mut s in http.incoming().flatten() {
+            let (mut got, mut buf) = (Vec::new(), [0u8; 65536]);
+            let v = loop {
+                let n = s.read(&mut buf).unwrap();
+                got.extend(&buf[..n]);
+                let Some(at) = got.windows(4).position(|w| w == b"\r\n\r\n") else { continue };
+                let head = String::from_utf8_lossy(&got[..at]).into_owned();
+                let len: usize = head.split("Content-Length: ").nth(1).unwrap().lines().next().unwrap().parse().unwrap();
+                if got.len() >= at + 4 + len {
+                    break head.split("v=").nth(1).unwrap().split(' ').next().unwrap().parse().unwrap();
+                }
+            };
+            b.lock().unwrap().have = v;
+            let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+        }
+    });
+    let b = Arc::clone(&board);
+    std::thread::spawn(move || {
+        let mut buf = [0u8; 512];
+        while let Ok((n, from)) = udp.recv_from(&mut buf) {
+            let ask: Value = serde_json::from_slice(&buf[..n]).unwrap();
+            let mut b = b.lock().unwrap();
+            let want = ask["fight"] == true;
+            if want != b.told {
+                (b.told, b.open) = (want, want);
+            }
+            let say = json!({"action": "panel", "open": b.open, "have": b.have, "n": b.n, "x": b.at.0, "y": b.at.1, "v": b.have, "age": 10});
+            let _ = udp.send_to(say.to_string().as_bytes(), from);
+        }
+    });
+    let mut view = sample();
+    view.pages[0][8] = cell(0, 3, "木樁測試", "", Look::Plain, Act::Tab(DUMMY)).wide(3);
+    let shared = Arc::new(Mutex::new(Shared { host: IP.into(), code: "123456".into(), ..Default::default() }));
+    let (tx, rx) = mpsc::channel();
+    let live = Arc::new(AtomicBool::new(false));
+    let (s, l) = (Arc::clone(&shared), Arc::clone(&live));
+    std::thread::spawn(move || serve(&s, &tx, &|| {}, "沒有這個視窗", &l, &Reminders::default()));
+    let (s, l) = (Arc::clone(&shared), Arc::clone(&live));
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_millis(50));
+        let on = l.load(Ordering::SeqCst);
+        let mut s = s.lock().unwrap();
+        let [run, done] = dummy::samples();
+        view.pages[DUMMY] = if on { run.2 } else { done.2 };
+        (s.at, s.dummy) = (Some(Instant::now()), on);
+        s.view = s.open.then(|| view.clone());
+    });
+    let wait = |ms| std::thread::sleep(Duration::from_millis(ms));
+    let tap = |x, y| {
+        let mut b = board.lock().unwrap();
+        (b.n, b.at) = (b.n + 1, (x, y));
+        drop(b);
+        wait(1200);
+        rx.try_recv().ok()
+    };
+    let set = |open| board.lock().unwrap().open = open;
+    set(true);
+    wait(1500);
+    assert_eq!(tap(600, 520), None, "換頁不用交給主控台");
+    live.store(true, Ordering::SeqCst);
+    wait(1500);
+    assert_eq!(tap(100, 520), Some(Act::Dummy("stop")), "開始後還在測試頁");
+    // 按「離開」再打開：回到測試頁
+    set(false);
+    wait(800);
+    set(true);
+    wait(1500);
+    assert_eq!(tap(100, 520), Some(Act::Dummy("stop")), "回來還是測試頁");
+    // 去戰鬥畫面
+    assert_eq!(tap(800, 520), None);
+    assert_eq!(tap(100, 520), Some(Act::Aoe), "戰鬥畫面的左下角");
+    set(false);
+    wait(800);
+    set(true);
+    wait(1500);
+    // 測完：戰鬥循環停了，結果要留著
+    live.store(false, Ordering::SeqCst);
+    wait(3000);
+    assert!(board.lock().unwrap().open, "停止後不能收掉");
+    assert_eq!(tap(100, 520), Some(Act::Dummy("apply")), "看得到結果");
 }
 
 /// 真的 S31：S31_IP、S31_CODE。打開控制台 → 送圖 → 點按鈕 → 收到動作。只收動作不執行，不會送任何按鍵

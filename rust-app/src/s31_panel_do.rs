@@ -14,7 +14,7 @@ fn onoff(on: bool) -> &'static str {
 
 impl ControllerApp {
     /// 要按兩次的：第一次只記下來，回傳 false
-    fn panel_confirm(&mut self, a: Act) -> bool {
+    pub(super) fn panel_confirm(&mut self, a: Act) -> bool {
         let yes = self.s31_panel.asked(a);
         self.s31_panel.ask = (!yes).then(|| (a, Instant::now()));
         yes
@@ -122,6 +122,7 @@ impl ControllerApp {
                 self.start_prof_runner();
                 plain(&self.prof_hint)
             }
+            Act::Dummy(what) => return self.dummy_do(what),
             Act::OpenLit => self.open_lit_slots(),
             Act::ShowQuest(id) => {
                 self.quest_guide.show_again(id);
