@@ -1,6 +1,6 @@
 //! S31 控制台上每個按鈕實際做的事；全部呼叫主控台原本的函式
 
-use super::{plain, Act};
+use super::{plain, Act, Say};
 use crate::side_screen::{LinkPref, SideScreen};
 use crate::transport::OutputMode;
 use crate::ControllerApp;
@@ -113,6 +113,7 @@ impl ControllerApp {
                 return None;
             }
             Act::Flag(id) => self.panel_flag(id),
+            Act::Next("voice") => self.voice_test(),
             Act::Next(id) => self.panel_next(id),
             Act::SetKey(i, k) => self.panel_set_key(i, k),
             Act::Slot(i) => self.panel_slot(i),
@@ -430,6 +431,9 @@ impl ControllerApp {
             }
             Act::Auto(id) => {
                 let said = self.s31_auto.press(id);
+                if id == "voice" {
+                    self.say(Say::Note, &said);
+                }
                 self.quest_set_at = Instant::now();
                 self.save_ui_prefs();
                 said

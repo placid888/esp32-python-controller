@@ -12,6 +12,7 @@ const HOME_WAIT: [u16; 4] = [10, 20, 60, 180];
 const NOTE_STAY: [u16; 4] = [20, 45, 90, 180];
 const WEAR_AT: [u16; 4] = [10, 20, 30, 50];
 const BAG_AT: [u16; 4] = [0, 2, 5, 10];
+const VOICE_VOL: [u16; 4] = [30, 50, 75, 100];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -39,11 +40,18 @@ pub struct Auto {
     /// 耐久剩百分之幾、背包剩幾格才跳
     pub wear_at: u16,
     pub bag_at: u16,
+    /// 用說的提醒：總開關、音量、哪些事要說
+    pub voice: bool,
+    pub voice_vol: u16,
+    pub say_note: bool,
+    pub say_cool: bool,
+    pub say_trouble: bool,
+    pub say_record: bool,
 }
 
 impl Default for Auto {
     fn default() -> Self {
-        Self { fight: true, fish: true, sync: true, next: true, report_min: 20, report_stay: 20, home_wait: 20, note_stay: 45, level: true, better: true, wear: true, bag: true, wear_at: 20, bag_at: 2 }
+        Self { fight: true, fish: true, sync: true, next: true, report_min: 20, report_stay: 20, home_wait: 20, note_stay: 45, level: true, better: true, wear: true, bag: true, wear_at: 20, bag_at: 2, voice: false, voice_vol: 75, say_note: true, say_cool: true, say_trouble: true, say_record: true }
     }
 }
 
@@ -85,6 +93,7 @@ impl Auto {
             "note_stay" => (&mut self.note_stay, &NOTE_STAY),
             "wear_at" => (&mut self.wear_at, &WEAR_AT),
             "bag_at" => (&mut self.bag_at, &BAG_AT),
+            "voice_vol" => (&mut self.voice_vol, &VOICE_VOL),
             _ => return None,
         })
     }
@@ -99,13 +108,18 @@ impl Auto {
             "better" => &mut self.better,
             "wear" => &mut self.wear,
             "bag" => &mut self.bag,
+            "voice" => &mut self.voice,
+            "say_note" => &mut self.say_note,
+            "say_cool" => &mut self.say_cool,
+            "say_trouble" => &mut self.say_trouble,
+            "say_record" => &mut self.say_record,
             _ => return None,
         })
     }
 
     /// 偏好檔被改成奇怪的數字時回到預設
     pub fn normalized(mut self) -> Self {
-        for id in ["report_min", "report_stay", "home_wait", "note_stay", "wear_at", "bag_at"] {
+        for id in ["report_min", "report_stay", "home_wait", "note_stay", "wear_at", "bag_at", "voice_vol"] {
             let old = Self::default().number(id).map(|n| *n.0);
             if let (Some((v, all)), Some(old)) = (self.number(id), old) {
                 if !all.contains(v) {
@@ -140,6 +154,12 @@ impl Auto {
             "note_stay" => format!("提醒留 {}", span(self.note_stay)),
             "wear_at" => format!("耐久剩 {}% 時提醒", self.wear_at),
             "bag_at" => format!("背包{}時提醒", self.bag_text()),
+            "voice" => format!("語音提醒{}", on(self.voice)),
+            "voice_vol" => format!("說話音量 {}%", self.voice_vol),
+            "say_note" => format!("說出角色提醒{}", on(self.say_note)),
+            "say_cool" => format!("說出大招好了{}", on(self.say_cool)),
+            "say_trouble" => format!("說出狀況{}", on(self.say_trouble)),
+            "say_record" => format!("說出新紀錄{}", on(self.say_record)),
             _ => String::new(),
         }
     }
@@ -155,7 +175,7 @@ mod tests {
 
     #[test]
     fn every_press_changes_something_and_comes_back() {
-        for id in ["fight", "fish", "sync", "next", "report_min", "report_stay", "home_wait", "note_stay", "level", "better", "wear", "bag", "wear_at", "bag_at"] {
+        for id in ["fight", "fish", "sync", "next", "report_min", "report_stay", "home_wait", "note_stay", "level", "better", "wear", "bag", "wear_at", "bag_at", "voice", "voice_vol", "say_note", "say_cool", "say_trouble", "say_record"] {
             let mut a = Auto::default();
             let mut n = 0;
             loop {

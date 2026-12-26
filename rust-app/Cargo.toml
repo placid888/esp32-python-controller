@@ -19,6 +19,7 @@ windows = { version = "0.58", features = [
     "implement",
     "Win32_Media_Audio",
     "Win32_Media_MediaFoundation",
+    "Win32_Media_Speech",
     "Win32_Foundation",
     "Win32_Devices_Communication",
     "Win32_Devices_DeviceAndDriverInstallation",

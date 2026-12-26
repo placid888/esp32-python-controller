@@ -35,6 +35,8 @@ pub(super) struct Cool {
     seen: BTreeMap<String, Instant>,
     /// 從什麼時候起一直有收到插件回報
     since: Option<Instant>,
+    /// 在等的大招：（技能編號, 名稱, 什麼時候好）
+    wait: Vec<(u32, String, Instant)>,
 }
 
 impl Cool {
@@ -43,6 +45,17 @@ impl Cool {
         let old = self.last.get(&(who.to_owned(), s.id));
         let early = old.is_some_and(|(t, e)| *e || *t + cd > at + EARLY);
         self.last.insert((who.to_owned(), s.id), (at, early));
+        if s.cooldown_ms >= voice::BIG {
+            self.wait.retain(|w| w.0 != s.id);
+            self.wait.push((s.id, s.name.clone(), at + cd));
+        }
+    }
+
+    /// 剛好的大招
+    fn done(&mut self, now: Instant) -> Vec<String> {
+        let (ok, wait) = std::mem::take(&mut self.wait).into_iter().partition(|w| w.2 <= now);
+        self.wait = wait;
+        ok.into_iter().map(|w| w.1).collect()
     }
 
     fn state(&self, who: &str, s: &Skill, now: Instant) -> State {
@@ -120,6 +133,11 @@ impl ControllerApp {
     /// 記下剛放出來的招
     pub(super) fn tick_cool(&mut self) {
         let cast = if self.vision.is_combat_running() { self.vision.snapshot().cast } else { Default::default() };
+        let done = self.s31_panel.cool.done(Instant::now());
+        // 沒在打就不用說
+        if cast.live && !done.is_empty() {
+            self.say(voice::Say::Cool, &format!("{}好了", done.join("、")));
+        }
         if !cast.live {
             self.s31_panel.cool.since = None;
             return;
@@ -183,6 +201,8 @@ mod tests {
         assert_eq!(c.state("甲", &run, at(120)), State::Ready);
         c.note("甲", &run, at(130));
         assert_eq!(c.state("甲", &run, at(150)), State::Wait(100, false));
+        assert!(c.done(at(249)).is_empty());
+        assert_eq!((c.done(at(250)), c.done(at(251))), (vec!["疾跑".to_owned()], vec![]), "只說一次");
         assert_eq!(c.state("乙", &run, at(119)), State::Unknown, "別的角色不算");
         assert_eq!(c.state("甲", &run, at(250)), State::Ready);
         // 中間停掉過：那段時間可能又放了
@@ -201,6 +221,7 @@ mod tests {
         c.note("甲", &s, t + Duration::from_secs(17));
         assert_eq!(c.state("甲", &s, t + Duration::from_secs(20)), State::Wait(15, false), "差一點點是誤差");
         c.note("甲", &s, t + Duration::from_secs(22));
+        assert!(c.wait.is_empty(), "冷卻短的不說");
         assert_eq!(c.state("甲", &s, t + Duration::from_secs(25)), State::Wait(15, true), "可以連放");
     }
 

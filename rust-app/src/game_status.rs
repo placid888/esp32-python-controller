@@ -174,6 +174,8 @@ struct Inner {
     active: HashSet<String>,
     told: HashMap<String, Instant>,
     pops: u64,
+    /// 還沒說出來的提醒
+    said: Vec<String>,
     guide: Option<Instant>,
 }
 
@@ -187,11 +189,15 @@ impl Inner {
             self.told.clear();
         }
         let fresh: Vec<&String> = ids.difference(&self.active).filter(|i| self.told.get(*i).is_none_or(|t| now.duration_since(*t) >= AGAIN)).collect();
-        if !fresh.is_empty() && self.on {
+        if !fresh.is_empty() {
+            // 沒有要跳出來也可能要用說的
+            self.said.extend(notes.iter().filter(|n| n.pop.iter().any(|p| fresh.contains(&p))).map(|n| n.head.clone()));
+            let extra = self.said.len().saturating_sub(5);
+            self.said.drain(..extra);
             for i in fresh {
                 self.told.insert(i.clone(), now);
             }
-            self.pops += 1;
+            self.pops += u64::from(self.on);
         }
         self.active = ids;
         self.status = Some(s);
@@ -230,6 +236,11 @@ impl Reminders {
     /// 到現在有過幾次值得跳出來的事
     pub fn pops(&self) -> u64 {
         self.with(|s| s.pops)
+    }
+
+    /// 上次拿過之後，新發生的提醒
+    pub fn take_said(&self) -> Vec<String> {
+        self.with(|s| std::mem::take(&mut s.said))
     }
 
     /// 使用者剛在 S31 上打開或翻看攻略
@@ -331,9 +342,12 @@ mod tests {
         assert!(see(&[(5, "0"), (12, "甲\u{1e}頭部\u{1e}9\u{1e}0")], 701));
         assert!(!see(&[(5, "0"), (12, "甲\u{1e}頭部\u{1e}9\u{1e}0")], 702));
         assert!(see(&[(0, "別人"), (3, "0")], 703), "換了角色，裝備壞了要說");
+        assert_eq!(s.said, ["升到 6 級，學會「影襲」", "背包滿了", "背包滿了", "背包有更好的裝備：甲", "裝備壞了：腳"], "舊的不重複");
+        s.said.clear();
         s.on = false;
         let n = s.pops;
         s.take(Status::parse(&with(&[(0, "別人"), (5, "0")])).unwrap(), t + Duration::from_secs(704));
         assert_eq!(s.pops, n);
+        assert_eq!(s.said, ["背包滿了"], "不跳出來還是可以說");
     }
 }

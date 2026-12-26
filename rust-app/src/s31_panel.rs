@@ -85,7 +85,9 @@ const BOOK: usize = CATCH + 1;
 const FOES: usize = BOOK + 1;
 /// 招式冷卻
 const COOL: usize = FOES + 1;
-const PAGES: usize = COOL + 1;
+/// 語音提醒
+const VOICE: usize = COOL + 1;
+const PAGES: usize = VOICE + 1;
 
 fn bare(page: usize) -> bool {
     matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES)
@@ -470,6 +472,7 @@ pub struct S31Panel {
     /// 招式冷卻看到第幾頁
     cool_at: usize,
     cool: cool::Cool,
+    voice: voice::Voice,
     book: crate::fight_book::Book,
     /// 技能說明：名單看到第幾頁、選了第幾格
     spells: (usize, u8),
@@ -498,7 +501,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, cool: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, cool: Default::default(), voice: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
     }
 
     /// 手機上的控制台從這裡問
@@ -800,6 +803,7 @@ impl ControllerApp {
         self.fight.log.fill(&self.s31_panel.feed);
         self.tick_book();
         self.tick_cool();
+        self.tick_voice();
         self.tick_names();
         self.tick_dummy();
         let (phone, phone_check) = self.s31_panel.phone.watching();
@@ -1090,6 +1094,7 @@ impl ControllerApp {
         let (death, page) = self.death_page(save);
         pages[DEATH] = page;
         pages[COOL] = self.cool_page();
+        pages[VOICE] = self.voice_page();
         let book = self.book_pages();
         (pages[BOOK], pages[FOES]) = (book.days.1, book.foes.1);
         let s = self.spec_pages();
@@ -1150,6 +1155,10 @@ mod book;
 
 #[path = "s31_panel_cool.rs"]
 mod cool;
+
+#[path = "s31_panel_voice.rs"]
+mod voice;
+pub(crate) use voice::Say;
 
 #[path = "s31_panel_spec.rs"]
 mod spec;

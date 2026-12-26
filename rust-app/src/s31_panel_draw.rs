@@ -69,6 +69,7 @@ pub(super) fn icon_of(b: &Cell) -> Option<char> {
             DEATH | FOES => WARN,
             BOOK => '\u{E82D}',
             COOL => '\u{E916}',
+            VOICE => '\u{E7F5}',
             FISH => BAG,
             CATCH => '\u{E8FD}',
             DUNGEON | DUNGEON_IN => '\u{E825}',

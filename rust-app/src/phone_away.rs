@@ -201,6 +201,7 @@ impl ControllerApp {
         let reason = self.away.with(|s| s.last_reason.clone());
         self.stop_all();
         self.push_log(format!("[離開模式] {}，已停止全部操作。", reason));
+        self.say(crate::s31_panel::Say::Trouble, &format!("{reason}，已經自動停止"));
         self.toast_msg = Some((format!("📱 {}，已自動停止", reason), Palette::RED, Instant::now()));
         self.phone_slow_at = Instant::now();
     }
