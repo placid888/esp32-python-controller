@@ -5,6 +5,7 @@
 use super::go::Ready;
 use super::*;
 use crate::safety_guards::{decode_frame_cells, quantize_rgb, IDENTITY_CELLS, IDENTITY_CELL_W};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -116,6 +117,7 @@ fn judge(f: &Facts, m: &Mine) -> [Check; 9] {
     let keys = match &f.keys {
         None => skip("鍵位", "讀不到遊戲的設定"),
         Some(k) if k.is_empty() => good("鍵位", "沒有發現衝突"),
+        Some(k) if k.iter().all(|k| k.len() == 1 && k.as_bytes()[0].is_ascii_digit()) => bad("鍵位", &format!("{} 鍵綁錯，按一下修", k.join("、")), &format!("遊戲裡的 {} 鍵沒有對到同一格快捷列，會放錯技能；按「鍵位」兩次，把 1 到 0 都對回去", k.join("、")), Some(Act::Layout(crate::layout_std::What::Keys))),
         Some(k) => bad("鍵位", &format!("{} 鍵綁到別的", k.join("、")), &format!("遊戲裡的 {} 鍵不是同一格快捷列，可能會放錯技能；請到遊戲的「按鍵設定」看一下", k.join("、")), None),
     };
     let r = m.ready;
@@ -156,7 +158,7 @@ fn headline(all: &[Check]) -> (String, bool) {
 }
 
 /// 看不看得到要兩次確認的：插件更新、重新套用
-fn page(all: &[Check], asked: impl Fn(Act) -> bool, combat: &Cell) -> Vec<Cell> {
+fn page(all: &[Check], asked: impl Fn(Act) -> bool, fixing: bool, combat: &Cell) -> Vec<Cell> {
     let mut out: Vec<Cell> = all
         .iter()
         .enumerate()
@@ -170,7 +172,11 @@ fn page(all: &[Check], asked: impl Fn(Act) -> bool, combat: &Cell) -> Vec<Cell> 
             }
         })
         .collect();
-    out.push(Cell { row: 3, ..combat.clone() }.wide(2));
+    let n = all.iter().filter_map(|c| c.fix).filter(|a| fix::can(*a)).count();
+    match fix::fix_cell(n, fixing, asked(Act::FixAll)) {
+        Some(c) => out.extend([c, Cell { row: 3, col: 1, span: 1, ..combat.clone() }]),
+        None => out.push(Cell { row: 3, ..combat.clone() }.wide(2)),
+    }
     out.push(cell(2, 3, "返回", "", Look::Plain, Act::Back));
     out
 }
@@ -194,9 +200,13 @@ fn look_addon(src: &Path, game: Option<&Path>, wow_since: Option<SystemTime>) ->
     })
 }
 
-/// 遊戲的按鍵設定裡，哪些技能鍵明確綁到別的地方。沒寫的是遊戲預設，不算
-fn wrong_keys(text: &str, slots: &[(u32, String)]) -> Vec<String> {
-    let bound: std::collections::HashMap<&str, &str> = text.lines().filter_map(|l| l.trim().strip_prefix("bind ")?.split_once(' ')).collect();
+/// 遊戲的按鍵設定檔：哪個鍵 → 做什麼
+fn binds(text: &str) -> HashMap<String, String> {
+    text.lines().filter_map(|l| l.trim().strip_prefix("bind ")?.split_once(' ')).map(|(k, c)| (k.to_owned(), c.to_owned())).collect()
+}
+
+/// 哪些技能鍵明確綁到別的地方。沒寫的是遊戲預設，不算
+fn wrong_keys(bound: &HashMap<String, String>, slots: &[(u32, String)]) -> Vec<String> {
     let fits = |cmd: &str, n: u32| {
         // 動作條插件（Dominos 之類）用「CLICK 按鈕名稱第幾個:」
         let click = cmd.strip_prefix("CLICK ").and_then(|c| c.split(':').next());
@@ -205,7 +215,7 @@ fn wrong_keys(text: &str, slots: &[(u32, String)]) -> Vec<String> {
             None => cmd == format!("ACTIONBUTTON{n}"),
         }
     };
-    slots.iter().filter(|(n, k)| bound.get(k.as_str()).is_some_and(|c| !fits(c, *n))).map(|(_, k)| k.clone()).collect()
+    slots.iter().filter(|(n, k)| bound.get(k).is_some_and(|c| !fits(c, *n))).map(|(_, k)| k.clone()).collect()
 }
 
 /// 角色自己的按鍵設定；沒有就用整個帳號的
@@ -213,6 +223,20 @@ fn bindings_file(name: &str) -> Option<PathBuf> {
     let acct = crate::eab_sync::find_saved_variables()?.ancestors().nth(2)?.to_path_buf();
     let own = std::fs::read_dir(&acct).ok()?.flatten().map(|e| e.path().join(name).join("bindings-cache.wtf")).find(|p| !name.is_empty() && p.is_file());
     own.or_else(|| Some(acct.join("bindings-cache.wtf")).filter(|p| p.is_file()))
+}
+
+/// 設定檔不一定馬上寫，插件記的比較新就以它為準
+fn bound_now(who: &str) -> Option<HashMap<String, String>> {
+    let time = |p: &Path| p.metadata().and_then(|m| m.modified()).ok();
+    let text = |p: &Path| std::fs::read(p).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
+    let file = bindings_file(who);
+    let mut all = file.as_deref().and_then(text).map(|t| binds(&t));
+    if let Some(sv) = crate::eab_sync::find_saved_variables().filter(|sv| time(sv) >= file.as_deref().and_then(time)) {
+        if let Some(own) = text(&sv).and_then(|t| crate::layout_std::key_state(&t, who)) {
+            all.get_or_insert_default().extend(own);
+        }
+    }
+    all
 }
 
 fn look(profile: &str, pos: Option<(i32, i32, u16)>, slots: &[(u32, String)]) -> Facts {
@@ -230,7 +254,7 @@ fn look(profile: &str, pos: Option<(i32, i32, u16)>, slots: &[(u32, String)]) ->
         front,
         addon: crate::addon_sync::find_project_addon_dir().map(|src| look_addon(&src, crate::addon_sync::find_installed_addon_dir().as_deref(), crate::remote_input::wow_since())),
         cast: row(crate::cast_report::CAST_Y_OFFSET).is_some_and(|c| decode_frame_cells(&c, crate::cast_report::MAGIC).is_some()),
-        keys: bindings_file(who).and_then(|p| std::fs::read(p).ok()).map(|b| wrong_keys(&String::from_utf8_lossy(&b), slots)),
+        keys: bound_now(who).map(|b| wrong_keys(&b, slots)),
         name,
     }
 }
@@ -239,6 +263,7 @@ fn look(profile: &str, pos: Option<(i32, i32, u16)>, slots: &[(u32, String)]) ->
 pub(super) struct Checker {
     facts: Option<(Facts, Instant)>,
     job: Option<Receiver<Facts>>,
+    began: Option<Instant>,
 }
 
 impl ControllerApp {
@@ -249,7 +274,7 @@ impl ControllerApp {
         if let Some(rx) = &c.job {
             match rx.try_recv() {
                 Ok(f) => {
-                    (c.facts, c.job, new) = (Some((f, Instant::now())), None, true);
+                    (c.facts, c.job, new) = (Some((f, c.began.unwrap_or_else(Instant::now))), None, true);
                 }
                 Err(mpsc::TryRecvError::Disconnected) => c.job = None,
                 Err(mpsc::TryRecvError::Empty) => {}
@@ -276,7 +301,7 @@ impl ControllerApp {
         let _ = std::thread::Builder::new().name("s31-check".to_owned()).spawn(move || {
             let _ = tx.send(look(&profile, pos, &slots));
         });
-        self.s31_panel.check.job = Some(rx);
+        (self.s31_panel.check.job, self.s31_panel.check.began) = (Some(rx), Some(Instant::now()));
         new
     }
 
@@ -295,14 +320,21 @@ impl ControllerApp {
         }))
     }
 
+    /// （能自動修的, 還有問題的名稱, 什麼時候開始看的）
+    pub(super) fn fixable(&self) -> (Vec<Act>, Vec<&'static str>, Option<Instant>) {
+        let all = self.checks();
+        let bad = || all.iter().flatten().filter(|c| c.state == State::Bad);
+        (bad().filter_map(|c| c.fix).filter(|a| fix::can(*a)).collect(), bad().map(|c| c.name).collect(), self.s31_panel.check.facts.as_ref().map(|f| f.1))
+    }
+
     pub(super) fn check_tell(&self, i: u8) -> Option<String> {
         self.checks().and_then(|c| c.get(usize::from(i)).map(|c| c.long.clone()))
     }
 
     pub(super) fn check_page(&self, combat: &Cell) -> ((String, bool), Vec<Cell>) {
         match self.checks() {
-            Some(all) => (headline(&all), page(&all, |a| self.s31_panel.asked(a), combat)),
-            None => (("正在檢查…".to_owned(), false), page(&[], |_| false, combat)),
+            Some(all) => (headline(&all), page(&all, |a| self.s31_panel.asked(a), self.s31_panel.fixer.on(), combat)),
+            None => (("正在檢查…".to_owned(), false), page(&[], |_| false, self.s31_panel.fixer.on(), combat)),
         }
     }
 
@@ -352,7 +384,8 @@ mod tests {
         one(Facts { name: Some("別人".into()), ..fine() }, mine(), "角色", Some(Act::CharSync));
         one(Facts { name: Some("別人".into()), ..fine() }, Mine { fighting: true, ..mine() }, "角色", None);
         one(fine(), Mine { need: Some("升到 10 級"), ..mine() }, "職業循環", Some(Act::Reapply));
-        one(Facts { keys: Some(vec!["0".into()]), ..fine() }, mine(), "鍵位", None);
+        one(Facts { keys: Some(vec!["0".into()]), ..fine() }, mine(), "鍵位", Some(Act::Layout(crate::layout_std::What::Keys)));
+        one(Facts { keys: Some(vec!["0".into(), "SHIFT-2".into()]), ..fine() }, mine(), "鍵位", None);
         one(fine(), Mine { ready: Ready::default(), ..mine() }, "按鍵連線", Some(Act::Connect));
         one(fine(), Mine { ready: Ready { side_mode: true, ..READY }, ..mine() }, "S31", Some(Act::GameMode));
         one(fine(), Mine { usb: false, ..mine() }, "S31", None);
@@ -364,7 +397,11 @@ mod tests {
         let f = Facts { wow: false, front: false, name: None, cast: false, keys: None, ..fine() };
         assert_eq!(bad(&f, &mine()), [("魔獸", None)]);
         let all = judge(&f, &mine());
-        let cells = page(&all, |_| false, &cell(0, 0, "開始戰鬥循環", "", Look::Plain, Act::Combat));
+        let combat = cell(0, 0, "開始戰鬥循環", "", Look::Plain, Act::Combat);
+        let some = judge(&Facts { keys: Some(vec!["0".into()]), ..fine() }, &mine());
+        let cells = page(&some, |_| false, false, &combat);
+        assert_eq!((cells.len(), cells[9].act, cells[10].act), (12, Some(Act::FixAll), Some(Act::Combat)));
+        let cells = page(&all, |_| false, false, &combat);
         assert_eq!((cells.len(), cells[2].look, cells[9].span), (11, Look::Off, 2));
     }
 
@@ -372,8 +409,13 @@ mod tests {
     fn finds_keys_bound_elsewhere() {
         let slots: Vec<_> = [1, 2, 3, 4, 10].map(|n: u32| (n, (n % 10).to_string())).into();
         let text = "bindingmode 0\r\nbind 0 CLICK DominosActionButton22:HOTKEY\r\nbind 1 ACTIONBUTTON1\r\nbind 2 CLICK DominosActionButton2:HOTKEY\r\nbind 3 MULTIACTIONBAR1BUTTON3\r\nbind SHIFT-4 JUMP\r\n";
-        assert_eq!(wrong_keys(text, &slots), ["3", "0"]);
-        assert!(wrong_keys("", &slots).is_empty(), "沒寫就是遊戲預設");
+        assert_eq!(wrong_keys(&binds(text), &slots), ["3", "0"]);
+        let mut b = binds(text);
+        let lua = "ESP32AssistBlocksDB = {\n[\"keyState\"] = {\n[\"測試角色 - 某地\"] = {\n[\"0\"] = \"ACTIONBUTTON10\",\n[\"4\"] = \"\",\n},\n},\n}\n";
+        b.extend(crate::layout_std::key_state(lua, "測試角色").unwrap());
+        assert_eq!(wrong_keys(&b, &slots), ["3", "4"], "改好的不再說有問題；空的是真的沒綁");
+        assert!(crate::layout_std::key_state(lua, "別人").is_none());
+        assert!(wrong_keys(&HashMap::new(), &slots).is_empty(), "沒寫就是遊戲預設");
     }
 
     #[test]

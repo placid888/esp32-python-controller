@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.MonitorHeart
+import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Handyman
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Tune
@@ -30,7 +30,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
@@ -50,8 +54,8 @@ import kotlinx.coroutines.delay
 
 enum class Dest(val label: String, val icon: ImageVector) {
     Combat("實戰", Icons.Outlined.SportsEsports),
-    Status("戰況", Icons.Outlined.MonitorHeart),
-    Report("戰報", Icons.Outlined.BarChart),
+    Panel("控制台", Icons.Outlined.Dashboard),
+    Status("戰況", Icons.Outlined.BarChart),
     Tools("工具", Icons.Outlined.Handyman),
     System("系統", Icons.Outlined.Tune),
 }
@@ -187,12 +191,25 @@ fun PanelApp() {
     }
 }
 
+/** 戰況：正在打的這一場，和存下來的戰報 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StatusTabs(now: Long, wide: Boolean) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
+            listOf("即時", "戰報").forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) }) }
+        }
+        if (tab == 0) StatusScreen(now, wide) else ReportScreen(wide)
+    }
+}
+
 @Composable
 private fun Screen(dest: Dest, now: Long, wide: Boolean) {
     when (dest) {
         Dest.Combat -> CombatScreen(now, wide)
-        Dest.Status -> StatusScreen(now, wide)
-        Dest.Report -> ReportScreen(wide)
+        Dest.Panel -> PanelScreen(now)
+        Dest.Status -> StatusTabs(now, wide)
         Dest.Tools -> ToolsScreen(now)
         Dest.System -> SystemScreen(now)
     }

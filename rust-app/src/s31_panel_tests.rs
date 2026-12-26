@@ -1,7 +1,7 @@
 use super::*;
 use serde_json::json;
 
-fn sample() -> View {
+pub(super) fn sample() -> View {
     let p0 = vec![
         cell(0, 0, "開始戰鬥循環", "要按兩次才會開始", Look::Plain, Act::Combat).wide(2),
         cell(2, 0, "群怪", "按一下換成單體", Look::On, Act::Aoe),
@@ -17,7 +17,7 @@ fn sample() -> View {
     pages[0] = p0;
     pages[FIGHT] = fight_cells();
     pages[GUARD_MORE] = vec![cell(0, 0, "低血保命：間隔", "1.5 秒", Look::Plain, Act::Step("lowhp_cd", 0))];
-    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
+    View { line: "測試角色　按鍵已連線".into(), warn: false, pages, fight: fight_top(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), remind: String::new(), keys: vec!["shift+1".into()] }
 }
 
 fn fight_cells() -> Vec<Cell> {
@@ -33,7 +33,7 @@ fn fight_cells() -> Vec<Cell> {
 
 fn fight_top() -> fight::FightTop {
     let info = vec![("本場時間".into(), "1:23".into()), ("本場按鍵".into(), "45 次".into())];
-    fight::FightTop { head: "正在送按鍵".into(), good: true, skill: "邪惡攻擊".into(), recent: "6  6  3  S2  6".into(), info }
+    fight::FightTop { head: "正在送按鍵".into(), good: true, skill: "邪惡攻擊".into(), quiet: false, recent: ["邪惡攻擊", "剔骨", "偷襲", "邪惡攻擊"].map(String::from).into(), info }
 }
 
 #[test]
@@ -143,6 +143,10 @@ fn draws_a_page_the_board_accepts() {
     for page in [0, FIGHT, GUARD_MORE, PICK] {
         let j = draw(&sample(), 0, page).unwrap();
         assert!(j.starts_with(&[0xFF, 0xD8]) && j.len() < 200_000, "{}", j.len());
+        // 要看圖時設 S31_DUMP=資料夾
+        if let Some(d) = std::env::var_os("S31_DUMP") {
+            std::fs::write(std::path::Path::new(&d).join(format!("sample_{page}.jpg")), &j).unwrap();
+        }
     }
 }
 

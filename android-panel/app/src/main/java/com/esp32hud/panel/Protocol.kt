@@ -61,6 +61,8 @@ object Protocol {
             "tac" -> Result(s.copy(tactics = if (obj.optBoolean("ok")) tactics(obj) else null))
             "quests" -> Result(s.copy(quests = quests(obj)))
             "qpage" -> Result(s.copy(questPage = questPage(s.questPage, obj)))
+            "panel" -> Result(s.copy(panel = PanelPage.parse(obj)))
+            "names" -> Result(s.copy(names = SkillNames.parse(obj)))
             "qfound" -> Result(s.copy(questFound = questFound(obj)))
             "loot" -> Result(s.copy(loot = loot(obj)))
             "awayhit" -> awayHit(s, obj)

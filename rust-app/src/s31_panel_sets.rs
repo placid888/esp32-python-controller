@@ -446,6 +446,7 @@ impl ControllerApp {
     pub(super) fn panel_up(&mut self, i: u8, boss: bool) -> String {
         let Some(sum) = self.active_profile_summary() else { return "沒有載入角色設定".to_owned() };
         let list = if boss && !sum.boss_priority.skill_priority.is_empty() { &sum.boss_priority.skill_priority } else { &sum.skill_priority };
+        let name = self.fight.label(&slot_name(i));
         let list = move_up(list, &slot_name(i), |s| sum.active_nodes.iter().any(|n| n.0 == s));
         self.save_patch(|p| {
             if boss {
@@ -453,25 +454,26 @@ impl ControllerApp {
             } else {
                 p.skill_priority = Some(list.clone());
             }
-            Ok(format!("{} 號技能往前一格", &SLOTS[i as usize..=i as usize]))
+            Ok(format!("「{name}」往前一格"))
         })
     }
 
     /// 群怪名單：加入或拿掉；None＝清空
     pub(super) fn panel_aoe_list(&mut self, i: Option<u8>) -> String {
+        let say = i.map(|i| self.fight.label(&slot_name(i))).unwrap_or_default();
         self.save_patch(|p| {
             let list = &mut p.aoe_mode.as_mut().ok_or("目前角色沒有群怪設定")?.skill_priority;
             let Some(i) = i else {
                 list.clear();
                 return Ok("群怪名單已清空，全部技能都會用".to_owned());
             };
-            let (name, key) = (slot_name(i), &SLOTS[i as usize..=i as usize]);
+            let name = slot_name(i);
             Ok(if list.contains(&name) {
                 list.retain(|s| *s != name);
-                format!("群怪時不用 {key} 號技能")
+                format!("群怪時不用「{say}」")
             } else {
                 list.push(name);
-                format!("群怪時會用 {key} 號技能")
+                format!("群怪時會用「{say}」")
             })
         })
     }
@@ -508,7 +510,7 @@ impl ControllerApp {
 
         let (fight, dry, open) = (self.vision.is_combat_running(), self.transport.output_mode() == OutputMode::DryRun, self.transport.is_open());
         pages[MENU] = vec![
-            go(0, 0, "畫面與任務", "副屏、音量、滑鼠、攻略", SCREEN),
+            go(0, 0, "畫面與任務", "副屏、音量、滑鼠", SCREEN),
             go(1, 0, "小隊補師", "血線、方式、補誰", PARTY),
             go(2, 0, "拾取與加工", "拾取、剝皮、批量加工", LIFE),
             go(0, 1, "掛機自動停止", "定時、遇到狀況就停", AWAY),
@@ -520,7 +522,7 @@ impl ControllerApp {
             } else {
                 cell(1, 2, "重新套用循環", "技能格照職業重新設定", Look::Plain, Act::Reapply)
             },
-            switch(2, 2, "開主控台就連線", self.auto_udp, Act::AutoUdp),
+            go(2, 2, "技能說明", "每個技能做什麼", SPELLS),
             self.remind_entry(),
             go(1, 3, "副本攻略", "每隻首領怎麼打", DUNGEON),
             cell(2, 3, "全部停止", "全部停下，並中斷連線", Look::Plain, Act::StopAll),

@@ -72,6 +72,18 @@ impl ControllerApp {
                 self.quest_guide.show_bosses(u32::from(inst));
                 return None;
             }
+            Act::Next("days") => {
+                self.s31_panel.days_at += 1;
+                return None;
+            }
+            Act::Next("spells") => {
+                self.s31_panel.spells.0 += 1;
+                return None;
+            }
+            Act::Spell(n) => {
+                self.s31_panel.spells.1 = n;
+                return None;
+            }
             Act::Next("remind") => {
                 self.s31_panel.remind_at += 1;
                 return None;
@@ -179,6 +191,7 @@ impl ControllerApp {
                 self.wow_to_front(true);
                 return None;
             }
+            Act::FixAll => return self.fix_all(),
             Act::Tell(i) => return self.check_tell(i),
             Act::Locate => self.locate_now(),
             Act::Layout(w) => {

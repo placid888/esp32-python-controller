@@ -99,7 +99,7 @@ impl Home {
 }
 
 /// 銅幣 → 「12 金 34 銀」
-fn money(c: u64) -> String {
+pub(super) fn money(c: u64) -> String {
     match (c / 10_000, c / 100 % 100, c % 100) {
         (0, 0, c) => format!("{c} 銅"),
         (0, s, _) => format!("{s} 銀"),
@@ -113,6 +113,8 @@ fn money(c: u64) -> String {
 pub(super) struct HomeTop {
     pub head: String,
     pub line: String,
+    /// （圖示, 字, 要不要用黃字）；空的就寫 `line`
+    pub stats: Vec<(char, String, bool)>,
     /// 經驗百分比；滿級或讀不到就沒有
     pub xp: Option<u32>,
 }
@@ -121,17 +123,15 @@ impl ControllerApp {
     /// `combat`：「戰鬥」分頁上的開始鈕，搬過來用同一個
     pub(super) fn home_page(&self, combat: &Cell) -> (HomeTop, Vec<Cell>) {
         let (_, _, _, h, m, _) = crate::class_logic::local_now();
-        let mut top = HomeTop { head: format!("{h:02}:{m:02}"), line: "還沒收到角色狀態".to_owned(), xp: None };
+        let mut top = HomeTop { head: format!("{h:02}:{m:02}"), line: "還沒收到角色狀態".to_owned(), stats: Vec::new(), xp: None };
         let status = self.quest_guide.reminders.status();
         if let Some(s) = &status {
             top.head += &format!("　{}　{} 級", s.name, s.level);
             top.xp = s.xp;
-            let mut line = Vec::new();
-            line.extend(s.xp.map(|v| format!("經驗 {v}%")));
-            line.extend(s.wear.map(|v| format!("耐久 {v}%")));
-            line.extend(s.free.map(|v| format!("背包剩 {v} 格")));
-            line.extend(s.money.map(money));
-            top.line = line.join("　");
+            top.stats.extend(s.xp.map(|v| (paint::STAR, format!("經驗 {v}%"), false)));
+            top.stats.extend(s.wear.map(|v| (paint::WRENCH, format!("耐久 {v}%"), v <= 25)));
+            top.stats.extend(s.free.map(|v| (paint::BAG, format!("背包剩 {v} 格"), v <= 3)));
+            top.stats.extend(s.money.map(|v| (paint::COIN, money(v), false)));
         }
         let half = |col, row, label: String, value: String, act| Cell { cols: 2, ..cell(col, row, label, value, Look::Plain, act) };
         let mut out: Vec<Cell> = self
@@ -146,7 +146,9 @@ impl ControllerApp {
                     (_, n) => format!("目標 {} / {n}", q.done),
                 };
                 let zone = if q.zone.is_empty() { String::new() } else { format!("　{}", q.zone) };
-                half(i as i32 % 2, i as i32 / 2, q.title, how + &zone, Act::ShowQuest(q.id))
+                let c = half(i as i32 % 2, i as i32 / 2, q.title, how + &zone, Act::ShowQuest(q.id));
+                let (icon, tone) = if q.ready { (paint::DONE, Tone::Good) } else { (paint::FLAG, Tone::Calm) };
+                Cell { bar: (!q.ready && q.total > 0).then(|| (q.done * 1000 / q.total) as i32), ..c.icon(icon, tone) }
             })
             .collect();
         if out.is_empty() {
@@ -154,9 +156,10 @@ impl ControllerApp {
         }
         let note = status.map(|s| s.notes()).unwrap_or_default();
         out.push(match note.first() {
-            Some(n) if note.len() > 1 => cell(0, 2, n.head.clone(), format!("還有 {} 則提醒，按這裡看", note.len() - 1), Look::Plain, Act::Tab(REMIND)),
-            Some(n) => cell(0, 2, n.head.clone(), if n.tip.is_empty() { "按這裡看".to_owned() } else { n.tip.clone() }, Look::Plain, Act::Tab(REMIND)),
-            None => cell(0, 2, "角色提醒", "現在沒有要注意的", Look::Plain, Act::Tab(REMIND)),
+            Some(n) if note.len() > 1 => cell(0, 2, n.head.clone(), format!("還有 {} 則提醒，按這裡看", note.len() - 1), Look::Plain, Act::Tab(REMIND)).icon(paint::BELL, Tone::Warn),
+            Some(n) => cell(0, 2, n.head.clone(), if n.tip.is_empty() { "按這裡看".to_owned() } else { n.tip.clone() }, Look::Plain, Act::Tab(REMIND)).icon(paint::BELL, Tone::Warn),
+            // 沒事要提醒時，這一格放練等進度
+            None => self.progress_entry(0, 2),
         }
         .wide(2));
         let n = self.fight.log.count;

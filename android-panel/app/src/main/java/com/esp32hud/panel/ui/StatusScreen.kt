@@ -62,12 +62,12 @@ private fun Cooldowns(state: PanelState, now: Long) {
     // 收到後在本機往前推算，讓倒數平順
     val driftDs = ((now - state.cooldownAtMs) / 100).toInt().coerceAtLeast(0)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        state.cooldowns.forEach { CooldownRow(it, driftDs) }
+        state.cooldowns.forEach { CooldownRow(it, state.names?.bySlot?.get(it.label) ?: it.label, driftDs) }
     }
 }
 
 @Composable
-private fun CooldownRow(c: Cooldown, driftDs: Int) {
+private fun CooldownRow(c: Cooldown, name: String, driftDs: Int) {
     val elapsed = if (c.ready) 0 else c.elapsedDs + driftDs
     val remainDs = if (c.estDs > 0) (c.estDs - elapsed).coerceAtLeast(0) else -1
     // 冷卻是正常狀態，不用紅色；快好了才轉黃、就緒轉綠
@@ -85,7 +85,7 @@ private fun CooldownRow(c: Cooldown, driftDs: Int) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(10.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(c.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(right, style = MaterialTheme.typography.titleMedium, color = color)
             }
             Spacer(Modifier.height(6.dp))

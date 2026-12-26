@@ -24,6 +24,8 @@ pub enum What {
     Standard,
     Restore,
     Reload,
+    /// 把 1～0 對回快捷列第 1～10 格
+    Keys,
 }
 
 impl What {
@@ -34,6 +36,7 @@ impl What {
             Self::Standard => "ctrl+shift+f8",
             Self::Restore => "ctrl+shift+f7",
             Self::Reload => "ctrl+shift+f6",
+            Self::Keys => "ctrl+shift+f5",
         }
     }
 
@@ -43,6 +46,7 @@ impl What {
             Self::Standard => "已把這個角色的介面存成標準",
             Self::Restore => "已換回這個角色原本的介面",
             Self::Reload => "遊戲介面已重新載入",
+            Self::Keys => "已把 1 到 0 對回快捷列第 1 到 10 格",
         }
     }
 }
@@ -58,6 +62,14 @@ pub(crate) struct Saved {
     pub before: Vec<String>,
     /// 補開了插件，還要再套用一次
     more: bool,
+}
+
+/// 插件上次登出或重新載入時記下的：這個角色的 1～0 各綁到什麼
+pub(crate) fn key_state(raw: &str, who: &str) -> Option<std::collections::HashMap<String, String>> {
+    let db = parse_saved_variables_lua(raw).ok()?;
+    let all = db.get("keyState")?.as_table()?;
+    let own = all.iter().find(|(k, _)| short(k) == who)?.1.as_table()?;
+    Some(own.iter().filter_map(|(k, v)| if let LuaValue::Str(s) = v { Some((k.clone(), s.clone())) } else { None }).collect())
 }
 
 fn short(key: &str) -> String {
@@ -338,7 +350,7 @@ mod tests {
     #[test]
     fn keys_match_the_addon() {
         let lua = include_str!("../../wow-addon/ESP32AssistBlocks/ESP32AssistBlocks_LayoutSync.lua");
-        for (name, w) in [("apply", What::Apply), ("standard", What::Standard), ("restore", What::Restore), ("reload", What::Reload)] {
+        for (name, w) in [("apply", What::Apply), ("standard", What::Standard), ("restore", What::Restore), ("reload", What::Reload), ("keys", What::Keys)] {
             assert!(lua.contains(&format!("{name} = \"{}\"", w.key().to_uppercase().replace('+', "-"))), "{name}");
         }
     }

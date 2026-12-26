@@ -185,11 +185,15 @@ impl Inner {
 
 /// 收色塊的執行緒、S31 控制台的執行緒與介面共用
 #[derive(Clone, Default)]
-pub struct Reminders(Arc<Mutex<Inner>>);
+pub struct Reminders {
+    inner: Arc<Mutex<Inner>>,
+    /// 同一份狀態也拿來算練等進度
+    pub progress: crate::progress::Progress,
+}
 
 impl Reminders {
     fn with<T: Default>(&self, f: impl FnOnce(&mut Inner) -> T) -> T {
-        self.0.lock().map(|mut s| f(&mut s)).unwrap_or_default()
+        self.inner.lock().map(|mut s| f(&mut s)).unwrap_or_default()
     }
 
     pub fn set_on(&self, on: bool) {
@@ -199,6 +203,7 @@ impl Reminders {
     /// 收到一筆色塊；是角色狀態就收下並回傳 true
     pub fn feed(&self, raw: &str) -> bool {
         let Some(s) = Status::parse(raw) else { return raw.starts_with("0\u{1f}6\u{1f}") };
+        self.progress.take(&s);
         self.with(|i| i.take(s, Instant::now()));
         true
     }

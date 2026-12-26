@@ -110,7 +110,7 @@ fn slot_key(k: &str) -> String {
 impl ControllerApp {
     /// 升級那一則：新技能放哪個鍵、要不要重新套用循環
     fn level_cell(&self, s: &Status, n: &Note, row: i32) -> Cell {
-        let plain = |tip: String| cell(0, row, n.head.clone(), tip, Look::Plain, Act::Seen).wide(3).still();
+        let plain = |tip: String| cell(0, row, n.head.clone(), tip, Look::Plain, Act::Seen).wide(3).still().icon(paint::STAR, Tone::Good);
         if s.name != self.selected_profile {
             return plain(format!("控制台現在用的是「{}」的設定檔，換成這個角色才能幫你放技能", self.selected_profile));
         }
@@ -152,13 +152,23 @@ impl ControllerApp {
             let row = i as i32;
             out.push(match n.kind {
                 Kind::LevelUp => self.level_cell(&s, n, row),
-                _ => info(row, &n.head, &n.tip, Look::Plain),
+                k => {
+                    let (icon, tone) = match k {
+                        Kind::Wear => (paint::WRENCH, Tone::Warn),
+                        Kind::Bag => (paint::BAG, Tone::Warn),
+                        Kind::Better => (paint::UP, Tone::Good),
+                        _ => (paint::STAR, Tone::Calm),
+                    };
+                    info(row, &n.head, &n.tip, Look::Plain).icon(icon, tone)
+                }
             });
         }
         if notes.is_empty() {
             out.push(info(0, "現在沒有要注意的", "升級、裝備快壞、背包快滿、有更好的裝備時會說", Look::Plain));
         }
-        if pages > 1 {
+        if pages < 2 {
+            out.push(self.progress_entry(1, 3));
+        } else {
             out.push(cell(1, 3, "看其他的", format!("共 {} 則，第 {} / {pages} 頁", notes.len(), at + 1), Look::Plain, Act::Next("remind")));
         }
         (s.line(), out)

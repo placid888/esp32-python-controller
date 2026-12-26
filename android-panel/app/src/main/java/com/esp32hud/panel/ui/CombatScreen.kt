@@ -63,7 +63,7 @@ fun CombatScreen(now: Long, wide: Boolean) {
     if (wide) {
         Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
-                KeyPanel(state.live)
+                KeyPanel(state)
                 Spacer(Modifier.height(12.dp))
                 Controls(state, alive)
             }
@@ -75,7 +75,7 @@ fun CombatScreen(now: Long, wide: Boolean) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
-            KeyPanel(state.live)
+            KeyPanel(state)
             Spacer(Modifier.height(12.dp))
             Controls(state, alive)
             SectionTitle("資訊格")
@@ -91,59 +91,39 @@ fun selectedTiles(state: PanelState, ids: List<String>): List<Tile> {
     return ids.mapNotNull { byId[it] }
 }
 
+/** 正在放什麼技能：只寫名稱，不寫按鍵數字 */
 @Composable
-private fun KeyPanel(live: LiveState) {
+private fun KeyPanel(state: PanelState) {
+    val live = state.live
+    val names = state.names
+    // 舊版主控台沒有送名稱，就用它給的技能格與按鍵
+    val now = (names?.now ?: live.skill).ifBlank { "還沒有按" }
+    val past = (names?.history ?: live.keyHistory).dropLast(1).asReversed()
+    val paused = live.running && live.paused
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                val noKey = live.key == "—" || live.key.isBlank()
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (noKey) "—" else live.key,
-                    style = if (noKey) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
-                    color = if (live.running) Flag.Yellow else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    if (paused) "已暫停送鍵" else if (live.running) "正在放" else "上次放的",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (paused) Flag.Yellow else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f).padding(bottom = 12.dp)) {
-                    Text(
-                        live.skill.ifBlank { "—" },
-                        style = MaterialTheme.typography.headlineSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (live.running && live.paused) {
-                        Text("已暫停送鍵", style = MaterialTheme.typography.titleMedium, color = Flag.Yellow)
-                    }
-                    Text(
-                        "APM ${live.apm}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    "每分鐘 ${live.apm} 下",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            if (live.keyHistory.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val hist = live.keyHistory.takeLast(8)
-                    hist.forEachIndexed { i, k ->
-                        val newest = i == hist.lastIndex
-                        Box(
-                            Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(
-                                    if (newest) Flag.Yellow else MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                k,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (newest) Flag.on(Flag.Yellow) else MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-                }
-            }
+            Text(
+                now,
+                style = MaterialTheme.typography.displaySmall,
+                color = if (live.running) Flag.Yellow else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(vertical = 6.dp),
+            )
+            if (past.isNotEmpty()) SkillChips(past)
         }
     }
 }

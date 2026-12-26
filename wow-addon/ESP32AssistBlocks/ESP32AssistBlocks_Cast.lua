@@ -72,6 +72,7 @@ local function slotSpell(slot)
     end
     return type(id) == "number" and id or nil
 end
+NS.CastSlotSpell = slotSpell
 
 -- 施放的技能在哪一格。天賦會把技能換成別的編號，編號對不上再比名稱
 local function slotOf(spellID)

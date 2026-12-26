@@ -14,6 +14,7 @@ use crate::boss_data::{self, Do, Event, Place, Run};
 use crate::phone_panel::PhoneSendHandle;
 use crate::quest_data;
 use crate::game_status::Reminders;
+use crate::skill_book::SkillBook;
 use crate::safety_guards::{decode_frame_cells, quantize_rgb, IDENTITY_CELLS, IDENTITY_CELL_W};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
@@ -520,6 +521,8 @@ pub struct QuestGuide {
     again: Sender<Ask>,
     /// 同一排色塊送來的角色狀態
     pub reminders: Reminders,
+    /// 同一排色塊送來的技能說明
+    pub skills: SkillBook,
 }
 
 impl QuestGuide {
@@ -528,10 +531,14 @@ impl QuestGuide {
         let list = history.pop_if(|r| parse_list(r).is_some());
         let shared = Arc::new(Mutex::new(Shared { history, list, ..Default::default() }));
         let (again, rx) = mpsc::channel();
-        let reminders = Reminders::default();
-        let (s, r) = (Arc::clone(&shared), reminders.clone());
-        let _ = thread::Builder::new().name("quest-guide".to_owned()).spawn(move || watch(&s, &rx, &r));
-        Self { shared, again, reminders }
+        let (reminders, skills) = (Reminders::default(), SkillBook::default());
+        if crate::ui_snapshot::snapshot_dir().is_none() {
+            reminders.progress.load();
+            skills.load();
+        }
+        let (s, r, k) = (Arc::clone(&shared), reminders.clone(), skills.clone());
+        let _ = thread::Builder::new().name("quest-guide".to_owned()).spawn(move || watch(&s, &rx, &r, &k));
+        Self { shared, again, reminders, skills }
     }
 
     pub fn set(&self, set: Settings) {
@@ -707,7 +714,7 @@ fn quest_list(rows: &[Row], here: Option<&Place>) -> (Vec<Vec<u8>>, Vec<u32>) {
     (render::list(&all), all.iter().map(|r| r.id).collect())
 }
 
-fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders) {
+fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders, skills: &SkillBook) {
     let mut asm = Assembler::default();
     let mut busy: Option<Instant> = None;
     let mut board = Board::default();
@@ -900,7 +907,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders) {
         }
 
         let Some(raw) = raw else { continue };
-        if reminders.feed(&raw) || !set.quests {
+        if reminders.feed(&raw) || skills.feed(&raw) || !set.quests {
             continue;
         }
         if let Some(rows) = parse_list(&raw) {
@@ -995,7 +1002,7 @@ pub(crate) mod render {
     use windows::Win32::Foundation::{COLORREF, SIZE};
     use windows::Win32::Graphics::Gdi::{
         CreateCompatibleDC, CreateDIBSection, CreateFontW, DeleteDC, DeleteObject, GdiFlush, GetCurrentObject, GetTextExtentPoint32W, SelectObject,
-        SetBkMode, SetTextColor, TextOutW, ANTIALIASED_QUALITY, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET, DEFAULT_PITCH,
+        SetBkMode, SetTextColor, TextOutW, ANTIALIASED_QUALITY, FW_NORMAL, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET, DEFAULT_PITCH,
         DIB_RGB_COLORS, FF_DONTCARE, FW_BOLD, HBITMAP, HDC, HFONT, HGDIOBJ, OBJ_FONT, OUT_DEFAULT_PRECIS, TRANSPARENT,
     };
 
@@ -1176,13 +1183,33 @@ pub(crate) mod render {
         content(q, guide, &[]).into_iter().skip(1).map(|p| (kind(&p), p.text)).collect()
     }
 
+    /// 字（正黑體的細體在小螢幕上太淡，一律粗體）、Windows 內建的線條圖示
+    #[derive(Clone, Copy, PartialEq)]
+    pub(crate) enum Face {
+        Bold,
+        Icon,
+    }
+
+    /// Windows 11 的圖示字型；沒有就用 Windows 10 的，字碼相同
+    fn icon_face() -> &'static str {
+        static NEW: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let dir = || std::env::var_os("WINDIR").map_or_else(|| "C:/Windows".into(), std::path::PathBuf::from);
+        if *NEW.get_or_init(|| dir().join("Fonts/SegoeIcons.ttf").is_file()) { "Segoe Fluent Icons" } else { "Segoe MDL2 Assets" }
+    }
+
+    /// 兩個顏色之間；`t` 是 0～256
+    fn blend(a: u32, b: u32, t: u32) -> u32 {
+        let ch = |s: u32| ((a >> s & 0xFF) * (256 - t) + (b >> s & 0xFF) * t) >> 8;
+        ch(16) << 16 | ch(8) << 8 | ch(0)
+    }
+
     pub(crate) struct Canvas {
         dc: HDC,
         dib: HBITMAP,
         old: HGDIOBJ,
         old_font: HGDIOBJ,
         bits: *mut u32,
-        fonts: Vec<(i32, HFONT)>,
+        fonts: Vec<((i32, Face), HFONT)>,
     }
 
     impl Canvas {
@@ -1219,17 +1246,23 @@ pub(crate) mod render {
 
         /// 之後的量寬與寫字都用這個字級
         pub(crate) fn font(&mut self, px: i32) {
-            let f = match self.fonts.iter().find(|f| f.0 == px) {
+            self.face(px, Face::Bold);
+        }
+
+        pub(crate) fn face(&mut self, px: i32, kind: Face) {
+            let f = match self.fonts.iter().find(|f| f.0 == (px, kind)) {
                 Some(f) => f.1,
                 None => {
-                    let face: Vec<u16> = "Microsoft JhengHei UI\0".encode_utf16().collect();
+                    let name = if kind == Face::Icon { icon_face() } else { "Microsoft JhengHei UI" };
+                    let face: Vec<u16> = name.encode_utf16().chain([0]).collect();
+                    let weight = if kind == Face::Icon { FW_NORMAL } else { FW_BOLD };
                     let f = unsafe {
                         CreateFontW(
                             -px,
                             0,
                             0,
                             0,
-                            FW_BOLD.0 as i32,
+                            weight.0 as i32,
                             0,
                             0,
                             0,
@@ -1241,7 +1274,7 @@ pub(crate) mod render {
                             PCWSTR(face.as_ptr()),
                         )
                     };
-                    self.fonts.push((px, f));
+                    self.fonts.push(((px, kind), f));
                     f
                 }
             };
@@ -1273,6 +1306,24 @@ pub(crate) mod render {
                 for i in x.max(0)..(x + w).min(W as i32) {
                     // 座標已夾在 W×JPEG_H 之內
                     unsafe { *self.bits.add(j as usize * W + i as usize) = c };
+                }
+            }
+        }
+
+        /// 圓角方塊，邊緣和底下的顏色混在一起；`r` 是高的一半就成了圓形或膠囊
+        pub(crate) fn round(&mut self, x: i32, y: i32, w: i32, h: i32, r: i32, c: u32) {
+            let r = r.min(w / 2).min(h / 2).max(0);
+            for j in y.max(0)..(y + h).min(JPEG_H as i32) {
+                for i in x.max(0)..(x + w).min(W as i32) {
+                    // 離圓角中心多遠；座標以像素中心算
+                    let far = |p: i32, a: i32, len: i32| (a + r - p).max(p + 1 - (a + len - r)).max(0) as f32 - 0.5;
+                    let (dx, dy) = (far(i, x, w), far(j, y, h));
+                    let t = if dx > 0.0 && dy > 0.0 { (r as f32 + 0.5 - dx.hypot(dy)).clamp(0.0, 1.0) } else { 1.0 };
+                    // 座標已夾在 W×JPEG_H 之內
+                    unsafe {
+                        let p = self.bits.add(j as usize * W + i as usize);
+                        *p = if t >= 1.0 { c } else { blend(*p & 0xFF_FFFF, c, (t * 256.0) as u32) };
+                    }
                 }
             }
         }
@@ -1323,7 +1374,7 @@ pub(crate) mod render {
     }
 
     /// 中文每個字都能換行，英文與數字整串不拆；標點不放行首，左括號不放行尾
-    pub(super) fn wrap(text: &str, max: i32, width: impl Fn(&str) -> i32) -> Vec<String> {
+    pub(crate) fn wrap(text: &str, max: i32, width: impl Fn(&str) -> i32) -> Vec<String> {
         const NO_START: &str = "，。、；：！？」』）》〉…,.;:!?)";
         let mut out = Vec::new();
         for l in text.split('\n').map(str::trim).filter(|l| !l.is_empty()) {
@@ -1954,7 +2005,7 @@ mod tests {
         let shared = Arc::new(Mutex::new(Shared { set, list: Some(list), ..Default::default() }));
         let (tx, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
-        thread::spawn(move || watch(&s, &rx, &Reminders::default()));
+        thread::spawn(move || watch(&s, &rx, &Reminders::default(), &SkillBook::default()));
         // 每一步：做一件事，等 S31 收到，看網址、有沒有內容，和主控台說了什麼
         let step = |what: &str, path: &str, some: bool, said: &str, wait: u64| {
             let t = Instant::now();
@@ -2020,7 +2071,7 @@ mod tests {
         let shared = Arc::new(Mutex::new(Shared { set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 30)), quests: true, boss: false }, ..Default::default() }));
         let (_tx, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
-        thread::spawn(move || watch(&s, &rx, &Reminders::default()));
+        thread::spawn(move || watch(&s, &rx, &Reminders::default(), &SkillBook::default()));
         play(1, "0\u{1f}5\u{1f}53870\u{1f}葛羅瑪許堡的貴客\u{1f}奧格瑪\u{1f}1\u{1f}1\u{1f}1\u{1f}81673\u{1f}向你致敬\u{1f}聖落之地\u{1f}0\u{1f}0\u{1f}2");
         play(2, "53870\u{1f}1\u{1f}葛羅瑪許堡的貴客\u{1f}\u{1f}奧格瑪");
         let (t, mut last, mut turned) = (Instant::now(), None, false);
@@ -2055,7 +2106,7 @@ mod tests {
         }));
         let (_tx, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
-        thread::spawn(move || watch(&s, &rx, &Reminders::default()));
+        thread::spawn(move || watch(&s, &rx, &Reminders::default(), &SkillBook::default()));
         let t = Instant::now();
         let mut last = None;
         while t.elapsed() < Duration::from_secs(env("QUEST_SECS").parse().unwrap()) {

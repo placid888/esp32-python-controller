@@ -56,6 +56,10 @@ impl Go {
         self.0.is_some_and(|g| g.0 == a)
     }
 
+    pub fn any(&self) -> bool {
+        self.0.is_some()
+    }
+
     /// 取消；回傳原本是不是在等
     pub fn cancel(&mut self) -> bool {
         self.0.take().is_some()

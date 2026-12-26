@@ -298,6 +298,10 @@ data class PanelState(
     val questFound: QuestFound? = null,
     /** 在手機上看的攻略（手機專屬 `qpage`），只留最近看的那一個 */
     val questPage: QuestPage? = null,
+    /** 控制台目前這一頁（手機專屬 `panel`，開著那一頁才會要） */
+    val panel: PanelPage? = null,
+    /** 技能名稱（手機專屬 `names`）；舊版主控台不會送 */
+    val names: SkillNames? = null,
     /** 最近收到的遊戲警示（新的在前） */
     val gameAlerts: List<GameAlertItem> = emptyList(),
 ) {

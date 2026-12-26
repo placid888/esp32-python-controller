@@ -70,6 +70,8 @@ mod hotkey_f8;
 mod lcd_sync;
 mod party_healer;
 mod phone_panel;
+mod progress;
+mod skill_book;
 mod phone_pick;
 mod phone_away;
 mod phone_tactics;
@@ -853,6 +855,7 @@ impl ControllerApp {
         app.cyd_client.phones.set_gamepad(gamepad);
         app.quest_guide.set_phones(app.cyd_client.phones.send_handle());
         app.cyd_client.phones.set_quests(app.quest_guide.remote());
+        app.cyd_client.phones.set_panel(app.s31_panel.phone());
         if app.cyd_mode != CydLinkMode::Off {
             app.connect_cyd_panel(false);
         }
@@ -3002,6 +3005,10 @@ impl ControllerApp {
             2
         };
 
+        if self.cyd_client.phones.active() {
+            let names = self.skill_names(&skill_lbl);
+            self.cyd_client.sync_keyed_phone("names", names.to_string(), &names, Duration::from_millis(100), Duration::from_secs(3));
+        }
         let live = CydLiveState {
             role,
             spec,

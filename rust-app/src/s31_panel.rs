@@ -9,7 +9,7 @@
 //! 戰鬥循環在跑時，問的時候帶上 `fight`，S31 就會自己換成「戰鬥畫面」，停止後回主頁。角色提醒也是這樣跳出來的。
 
 use crate::game_status::Reminders;
-use crate::quest_guide::{post_to, render::Canvas};
+use crate::quest_guide::post_to;
 use crate::transport::OutputMode;
 use crate::{ConnState, ControllerApp};
 use eframe::egui;
@@ -62,10 +62,15 @@ const CHECK: usize = DUMMY + 1;
 const LOST: usize = CHECK + 1;
 /// 遊戲介面：重新抓座標、標準介面
 const LAYOUT: usize = LOST + 1;
-const PAGES: usize = LAYOUT + 1;
+/// 練等進度
+const PROGRESS: usize = LAYOUT + 1;
+/// 技能說明：名單、單一技能
+const SPELLS: usize = PROGRESS + 1;
+const SPELL: usize = SPELLS + 1;
+const PAGES: usize = SPELL + 1;
 
 fn bare(page: usize) -> bool {
-    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST)
+    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL)
 }
 
 /// 從這裡開始是選按鍵的頁：PICK＋第幾個按鍵
@@ -146,6 +151,8 @@ pub enum Act {
     DungeonTier(u8),
     /// 在攻略畫面列出這個副本的首領
     DungeonShow(u16),
+    /// 看第幾格技能的說明
+    Spell(u8),
     /// 進副本要不要自己顯示首領攻略
     BossAuto,
     /// 把魔獸叫到最前面
@@ -154,6 +161,8 @@ pub enum Act {
     GameMode,
     /// 把插件更新到遊戲資料夾
     AddonSync,
+    /// 一鍵檢查：能自動修的全部修好
+    FixAll,
     /// 一鍵檢查：說明第幾項
     Tell(u8),
     /// 重新抓色塊座標並重新載入
@@ -188,20 +197,39 @@ struct Cell {
     value: String,
     look: Look,
     act: Option<Act>,
+    /// 開關：畫出撥桿
+    toggle: Option<bool>,
+    /// 名稱前面的圖示；沒指定就看動作決定
+    icon: Option<(char, Tone)>,
+    /// 最下面的進度條，千分之幾
+    bar: Option<i32>,
+}
+
+/// 圖示的顏色
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Tone {
+    Calm,
+    Good,
+    Warn,
 }
 
 fn cell(col: i32, row: i32, label: impl Into<String>, value: impl Into<String>, look: Look, act: Act) -> Cell {
-    Cell { cols: 3, col, span: 1, row, label: label.into(), value: value.into(), look, act: Some(act) }
+    Cell { cols: 3, col, span: 1, row, label: label.into(), value: value.into(), look, act: Some(act), toggle: None, icon: None, bar: None }
 }
 
 /// 開關：字也寫出來，不只靠顏色
 fn switch(col: i32, row: i32, label: &str, on: bool, act: Act) -> Cell {
-    cell(col, row, label, if on { "開" } else { "關" }, if on { Look::On } else { Look::Plain }, act)
+    Cell { toggle: Some(on), ..cell(col, row, label, if on { "開" } else { "關" }, if on { Look::On } else { Look::Plain }, act) }
 }
 
 impl Cell {
     fn wide(mut self, span: i32) -> Self {
         self.span = span;
+        self
+    }
+
+    fn icon(mut self, icon: char, tone: Tone) -> Self {
+        self.icon = Some((icon, tone));
         self
     }
 
@@ -251,6 +279,8 @@ fn go(path: &mut Vec<usize>, a: Act) {
         Act::Tab(t) if t == FIGHT || TABS.iter().any(|x| x.1 == t) => *path = vec![t],
         Act::Tab(t) => path.push(t),
         Act::DungeonTier(_) => path.push(DUNGEON_IN),
+        // 上一個／下一個：同一頁換內容
+        Act::Spell(_) if path.last() != Some(&SPELL) => path.push(SPELL),
         // 選好按鍵或角色就回上一頁
         Act::Back | Act::SetKey(..) | Act::Profile(_) | Act::Dummy("close") if path.len() > 1 => {
             path.pop();
@@ -273,6 +303,8 @@ pub struct View {
     /// 檢查頁上面那一行，要不要用黃字
     check: (String, bool),
     lost: lost::LostTop,
+    /// 單一技能頁：`tips` 是整段說明
+    spell: report::ReportTop,
     /// 角色提醒頁上面那一行
     remind: String,
     /// 各個可以改的按鍵現在是什麼，順序同 `sets::KEYS`
@@ -285,150 +317,13 @@ fn blank() -> [Vec<Cell>; PAGES] {
 
 impl Default for View {
     fn default() -> Self {
-        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), remind: String::new(), keys: Vec::new() }
+        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), remind: String::new(), keys: Vec::new() }
     }
 }
 
 /// 這一頁畫出來會不會一樣
 fn same_page(a: &View, b: &View, tab: usize) -> bool {
-    a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab) && (tab != FIGHT || a.fight == b.fight) && (tab != REMIND || a.remind == b.remind) && (tab != REPORT || a.report == b.report) && (tab != DUMMY || a.dummy == b.dummy) && (tab != HOME || a.home == b.home) && (tab != CHECK || a.check == b.check) && (tab != LOST || a.lost == b.lost)
-}
-
-/// `root`：上面亮哪個分頁
-fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
-    const BG: u32 = 0x000B_0D10;
-    const LINE: u32 = 0x0028_2E38;
-    const KEY: u32 = 0x0016_1A20;
-    const TEXT: u32 = 0x00EC_F0F5;
-    const SUB: u32 = 0x0096_A0AE;
-    const DIM: u32 = 0x007C_8696;
-    const BLUE: u32 = 0x004F_B3FF;
-    const GREEN: u32 = 0x0058_D68D;
-    const YELLOW: u32 = 0x00FF_C848;
-    let mut c = Canvas::new()?;
-    c.fill(0, 0, 1024, 608, BG);
-    if tab == FIGHT {
-        let f = &v.fight;
-        c.font(48);
-        let head = c.cut(&f.head, 740);
-        c.text(40, 16, &head, if f.good { GREEN } else if v.warn { YELLOW } else { TEXT });
-        c.fill(40, 146, 944, 2, LINE);
-        c.font(24);
-        c.text(40, 156, "剛按的技能", SUB);
-        c.text(678, 156, "最近的按鍵", SUB);
-        for (i, (label, _)) in f.info.iter().enumerate() {
-            let label = c.cut(label, 306);
-            c.text(40 + i as i32 * 319, 266, &label, SUB);
-        }
-        c.font(44);
-        let skill = c.cut(&f.skill, 620);
-        c.text(40, 188, &skill, TEXT);
-        for (i, (_, value)) in f.info.iter().enumerate() {
-            let value = c.cut(value, 306);
-            c.text(40 + i as i32 * 319, 298, &value, TEXT);
-        }
-        c.font(34);
-        let recent = c.cut(&f.recent, 306);
-        c.text(678, 196, &recent, TEXT);
-    }
-    if tab == LOST {
-        const RED: u32 = 0x00B9_1C1C;
-        c.fill(0, 0, 1024, 146, RED);
-        c.font(56);
-        c.text(40, 14, "抓不到遊戲色塊", 0x00FF_FFFF);
-        c.font(44);
-        let what = c.cut(&v.lost.what, 944);
-        c.text(40, 172, &what, TEXT);
-        c.font(30);
-        let how = c.cut(&v.lost.how, 944);
-        c.text(40, 244, &how, TEXT);
-        c.font(26);
-        let more = c.cut(&v.lost.more, 944);
-        c.text(40, 302, &more, YELLOW);
-    }
-    if tab == HOME {
-        c.font(48);
-        let head = c.cut(&v.home.head, 740);
-        c.text(40, 16, &head, TEXT);
-        c.fill(40, 138, 944, 6, LINE);
-        if let Some(p) = v.home.xp {
-            c.fill(40, 138, 944 * p.min(100) as i32 / 100, 6, BLUE);
-        }
-    }
-    if matches!(tab, REPORT | DUMMY) {
-        let r = if tab == DUMMY { &v.dummy } else { &v.report };
-        c.font(48);
-        let head = c.cut(&r.head, 740);
-        c.text(40, 16, &head, TEXT);
-        c.fill(40, 146, 944, 2, LINE);
-        for (i, (name, part, value)) in r.rows.iter().enumerate() {
-            let y = 162 + i as i32 * 56;
-            c.font(30);
-            let name = c.cut(name, 250);
-            c.text(40, y, &name, TEXT);
-            if *part > 0 {
-                c.fill(306, y + 13, (320 * part / 1000).max(3), 14, BLUE);
-            }
-            c.font(26);
-            let value = c.cut(value, 330);
-            c.text(654, y + 3, &value, TEXT);
-        }
-        c.font(28);
-        for (i, t) in r.tips.iter().enumerate() {
-            let t = c.cut(t, 944);
-            c.text(40, if r.rows.is_empty() { 172 + i as i32 * 54 } else { 392 + i as i32 * 40 }, &t, TEXT);
-        }
-    }
-    for (i, (t, page)) in TABS.iter().enumerate().filter(|_| !bare(tab)) {
-        let (x, y, w, h) = tab_rect(i);
-        let on = *page == root;
-        c.fill(x, y, w, h, if on { BLUE } else { LINE });
-        c.font(32);
-        c.text(x + (w - c.width(t)) / 2, y + 12, t, if on { BG } else { TEXT });
-    }
-    c.font(28);
-    let line = match tab.checked_sub(PICK).and_then(|i| sets::KEYS.get(i)) {
-        Some(k) => format!("「{}」要按哪個鍵？S+ 是 Shift", k.1),
-        None if tab == REMIND => v.remind.clone(),
-        None if tab == REPORT => v.report.line.clone(),
-        None if tab == DUMMY && !v.warn => v.dummy.line.clone(),
-        None if tab == HOME => v.home.line.clone(),
-        None if tab == CHECK => v.check.0.clone(),
-        None if tab == LOST => "已停止送按鍵，免得亂按".to_owned(),
-        None => v.line.clone(),
-    };
-    let line = c.cut(&line, 944);
-    let warn = if tab == CHECK { v.check.1 } else { v.warn };
-    c.text(40, 98, &line, if tab == LOST { 0x00FF_FFFF } else if warn && !matches!(tab, REPORT | HOME) && (tab != REMIND || v.remind == v.line) { YELLOW } else { SUB });
-    for b in &cells(v, tab) {
-        let (x, y, w, h) = b.rect();
-        let (bg, fg, sub) = match b.look {
-            Look::Plain => (LINE, TEXT, SUB),
-            Look::On => (GREEN, BG, BG),
-            Look::Ask => (YELLOW, BG, BG),
-            Look::Off => (KEY, DIM, DIM),
-        };
-        c.fill(x, y, w, h, bg);
-        if let Some(Act::Step(..)) = b.act {
-            c.font(24);
-            let label = c.cut(&b.label, w - 24);
-            c.text(x + (w - c.width(&label)) / 2, y + 6, &label, sub);
-            c.font(34);
-            c.text(x + (w - c.width(&b.value)) / 2, y + 42, &b.value, fg);
-            c.fill(x + 26, y + 62, 28, 5, BLUE);
-            c.fill(x + w - 54, y + 62, 28, 5, BLUE);
-            c.fill(x + w - 43, y + 51, 5, 28, BLUE);
-            continue;
-        }
-        c.font(32);
-        let label = c.cut(&b.label, w - 36);
-        let x = if b.cols > 3 { x + (w - 36 - c.width(&label)) / 2 } else { x };
-        c.text(x + 18, y + if b.value.is_empty() { 27 } else { 8 }, &label, fg);
-        c.font(24);
-        let value = c.cut(&b.value, w - 36);
-        c.text(x + 18, y + 56, &value, sub);
-    }
-    c.jpeg()
+    a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab) && (tab != FIGHT || a.fight == b.fight) && (tab != REMIND || a.remind == b.remind) && (tab != REPORT || a.report == b.report) && (tab != DUMMY || a.dummy == b.dummy) && (tab != HOME || a.home == b.home) && (tab != CHECK || a.check == b.check) && (tab != LOST || a.lost == b.lost) && (tab != SPELL || a.spell == b.spell)
 }
 
 /// S31 對 `panel` 的回答
@@ -497,9 +392,17 @@ pub struct S31Panel {
     report_of: u32,
     /// 副本攻略：選資料片看到第幾頁、選了哪個、它的副本看到第幾頁
     dungeon: (usize, usize, usize),
+    /// 練等進度：前幾天看到第幾頁
+    days_at: usize,
+    /// 技能說明：名單看到第幾頁、選了第幾格
+    spells: (usize, u8),
+    /// 技能名稱是照哪一版、哪個角色填的
+    named: (u64, String),
     dummy: dummy::DummyTest,
     go: go::Go,
     check: check::Checker,
+    fixer: fix::Fixer,
+    phone: PhonePanel,
 }
 
 impl S31Panel {
@@ -507,11 +410,17 @@ impl S31Panel {
     pub fn start(ctx: egui::Context, title: String, live: Arc<AtomicBool>, reminders: Reminders) -> Self {
         let shared = Arc::new(Mutex::new(Shared::default()));
         let (tx, acts) = mpsc::channel();
+        let phone = PhonePanel::new(shared.clone(), tx.clone(), ctx.clone(), title.clone());
         if crate::ui_snapshot::snapshot_dir().is_none() {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), dummy: Default::default(), go: Default::default(), check: Default::default() }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), phone }
+    }
+
+    /// 手機上的控制台從這裡問
+    pub fn phone(&self) -> PhonePanel {
+        self.phone.clone()
     }
 
     fn asked(&self, a: Act) -> bool {
@@ -742,11 +651,16 @@ impl ControllerApp {
                 self.snapshot_check();
                 self.snapshot_locate(true);
                 self.snapshot_layout();
+                self.snapshot_spells();
+                if let Some(s) = self.quest_guide.reminders.status() {
+                    self.quest_guide.reminders.progress.sample(&s.name);
+                }
                 let v = self.panel_view();
                 for i in (0..PAGES).chain([PICK]) {
                     let _ = std::fs::write(dir.join(format!("panel_{i}.jpg")), draw(&v, if (QUICK..DUNGEON).contains(&i) { QUICK } else { i.min(MENU) }, i).unwrap_or_default());
                 }
                 self.snapshot_locate(false);
+                phone::demo(&v);
                 for (name, top, cells) in dummy::samples() {
                     let mut v = View { dummy: top, ..View::default() };
                     v.pages[DUMMY] = cells;
@@ -756,8 +670,10 @@ impl ControllerApp {
             return;
         }
         self.tick_fight_watch();
+        self.tick_names();
         self.tick_dummy();
-        let watch = self.s31_panel.shared.lock().is_ok_and(|s| s.open);
+        let (phone, phone_check) = self.s31_panel.phone.watching();
+        let watch = phone || self.s31_panel.shared.lock().is_ok_and(|s| s.open);
         self.tick_layout(watch);
         let mut did = false;
         while let Ok(a) = self.s31_panel.acts.try_recv() {
@@ -765,8 +681,9 @@ impl ControllerApp {
             did = true;
         }
         did |= self.tick_go();
-        let checking = self.s31_panel.shared.lock().is_ok_and(|s| s.open && s.checking);
-        did |= self.tick_check(checking);
+        let checking = phone_check || self.s31_panel.shared.lock().is_ok_and(|s| s.open && s.checking);
+        did |= self.tick_check(checking || self.s31_panel.fixer.on());
+        did |= self.tick_fix();
         if let Some(m) = self.panel_settle(false) {
             self.push_log(format!("[S31 控制台] {m}"));
             self.s31_panel.msg = Some((m, Instant::now()));
@@ -781,8 +698,10 @@ impl ControllerApp {
         let home = self.s31_home && !self.panel_fishing();
         // 換了一場就從最新的看起
         let worth = if self.s31_report { self.fight.log.worth } else { 0 };
-        if std::mem::replace(&mut self.s31_panel.report_of, self.fight.log.count) != self.fight.log.count {
+        let old = std::mem::replace(&mut self.s31_panel.report_of, self.fight.log.count);
+        if old != self.fight.log.count {
             self.s31_panel.report_at = 0;
+            self.quest_guide.reminders.progress.fought(self.fight.log.count.saturating_sub(old));
         }
         let open = match self.s31_panel.shared.lock() {
             Ok(mut s) => {
@@ -795,7 +714,7 @@ impl ControllerApp {
                 if s.host != self.s31_host || s.code != self.s31_code {
                     (s.host, s.code) = (self.s31_host.clone(), self.s31_code.clone());
                 }
-                s.open && (s.view.is_none() || did || self.s31_panel.built.is_none_or(|t| t.elapsed() >= Duration::from_millis(140)))
+                (phone || s.open) && ((s.open && s.view.is_none()) || did || self.s31_panel.built.is_none_or(|t| t.elapsed() >= Duration::from_millis(140)))
             }
             Err(_) => false,
         };
@@ -804,9 +723,21 @@ impl ControllerApp {
             self.load_slots();
             let v = self.panel_view();
             self.s31_panel.built = Some(Instant::now());
-            if let Ok(mut s) = self.s31_panel.shared.lock() {
-                s.view = Some(v);
+            if phone {
+                self.s31_panel.phone.show(&v);
             }
+            if let Ok(mut s) = self.s31_panel.shared.lock() {
+                s.view = s.open.then_some(v);
+            }
+        }
+    }
+
+    /// 設定檔沒寫名稱的技能格，用遊戲送來的名稱補上
+    fn tick_names(&mut self) {
+        let now = (self.quest_guide.skills.version(), self.selected_profile.clone());
+        if self.s31_panel.named != now {
+            self.fight.game = self.quest_guide.skills.names(&now.1).into_iter().collect();
+            self.s31_panel.named = now;
         }
     }
 
@@ -913,7 +844,7 @@ impl ControllerApp {
         } else {
             go::start_cell((0, 0), "開始釣魚", "角色要先站好、面向水面", ready, self.s31_panel.go.waiting(Act::Fish), self.s31_panel.asked(Act::Fish), Act::Fish)
         };
-        let info = |col, label: String, value: &str| Cell { cols: 3, col, span: 1, row: 1, label, value: value.to_owned(), look: Look::Plain, act: None };
+        let info = |col, label: String, value: &str| cell(col, 1, label, value, Look::Plain, Act::Seen).still();
         let count = |n: u32| if open { n.to_string() } else { "－".to_owned() };
         let rate = t.success_rate_pct().filter(|_| open).map_or("－".to_owned(), |r| format!("{r:.0}%"));
         let p1 = vec![
@@ -1013,17 +944,32 @@ impl ControllerApp {
         let (lost, page) = self.lost_page();
         pages[LOST] = page;
         pages[LAYOUT] = self.layout_info(layout::page);
+        pages[LAYOUT].push(switch(0, 3, "開主控台就連線", self.auto_udp, Act::AutoUdp));
+        pages[PROGRESS] = self.progress_page();
+        let (list, spell, page) = self.spell_pages();
+        (pages[SPELLS], pages[SPELL]) = (list, page);
         dungeon::fill(crate::boss_data::index(), self.s31_panel.dungeon, self.s31_boss, &mut pages);
         quick::fill(&self.s31_quick, self.s31_panel.asked(Act::QuickReset), &mut pages);
-        View { line, warn, pages, fight: top, report, dummy, home, check, lost, remind, keys }
+        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, remind, keys }
     }
 }
+
+#[path = "s31_panel_phone.rs"]
+mod phone;
+pub use phone::PhonePanel;
+
+#[path = "s31_panel_draw.rs"]
+mod paint;
+use paint::draw;
 
 #[path = "s31_panel_do.rs"]
 mod actions;
 
 #[path = "s31_panel_check.rs"]
 mod check;
+
+#[path = "s31_panel_fix.rs"]
+mod fix;
 
 #[path = "s31_panel_lost.rs"]
 mod lost;
@@ -1048,6 +994,12 @@ mod home;
 
 #[path = "s31_panel_dungeon.rs"]
 mod dungeon;
+
+#[path = "s31_panel_progress.rs"]
+mod progress;
+
+#[path = "s31_panel_spells.rs"]
+mod spells;
 
 #[path = "s31_panel_dummy.rs"]
 mod dummy;

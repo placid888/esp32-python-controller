@@ -34,6 +34,7 @@ fn button(i: &Info, (col, row): (i32, i32), w: What, label: &str, tip: &str, off
             What::Apply => "再按一次套用",
             What::Restore => "再按一次還原",
             What::Reload => "再按一次載入",
+            What::Keys => "再按一次修正",
         };
         cell(col, row, sure, "遊戲會重新載入一次", Look::Ask, act)
     } else {
@@ -65,7 +66,7 @@ pub(super) fn page(i: &Info) -> Vec<Cell> {
         button(i, (2, 1), What::Restore, "換回原本介面", "這個角色套用前的樣子", i.locked.or((!undo).then_some("這個角色沒有套用過"))),
         button(i, (0, 2), What::Standard, "存成標準介面", &who, i.locked).wide(2),
         cell(2, 2, "一鍵檢查", "看還有什麼問題", Look::Plain, Act::Tab(CHECK)),
-        cell(0, 3, "會一起換的", "快捷列、頭像、聊天、資訊條、色塊、少開的插件", Look::Plain, Act::Back).wide(2).still(),
+        cell(1, 3, "會一起換的", "快捷列、頭像、聊天等", Look::Plain, Act::Back).still(),
         cell(2, 3, "返回", "", Look::Plain, Act::Back),
     ]
 }

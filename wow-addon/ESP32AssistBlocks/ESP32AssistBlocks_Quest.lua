@@ -145,7 +145,7 @@ local function collect(id)
     return q
 end
 
--- kind：1 使用者點的、0 進度更新、2 任務不在了（後面有 1＝交掉了，再後面是接下來的任務編號，用空白隔開，沒有資料就省略；沒有 1＝放棄）、3 切換模式、4 背景送的（只存起來）、5 任務清單、6 角色狀態（見 ESP32AssistBlocks_Status.lua）、7 副本首領（見 ESP32AssistBlocks_Boss.lua）
+-- kind：1 使用者點的、0 進度更新、2 任務不在了（後面有 1＝交掉了，再後面是接下來的任務編號，用空白隔開，沒有資料就省略；沒有 1＝放棄）、3 切換模式、4 背景送的（只存起來）、5 任務清單、6 角色狀態（見 ESP32AssistBlocks_Status.lua）、7 副本首領（見 ESP32AssistBlocks_Boss.lua）、8 技能說明（見 ESP32AssistBlocks_SkillInfo.lua）
 local function encode(q, kind, brief)
     -- 任務線接在標籤後面，用 \30 隔開：名稱、完成幾個、共幾個、下一個…（見 ESP32AssistBlocks_QuestLine.lua）
     local tags = q.line and q.tags .. RS .. table.concat(q.line, RS) or q.tags
@@ -221,6 +221,8 @@ function send(text, after, background)
         NS.StatusAgain()
     elseif frames and bg.now == "boss" then
         NS.BossAgain()
+    elseif frames and bg.now == "skill" then
+        NS.SkillAgain()
     elseif frames and bg.now then
         table.insert(bg.ids, 1, bg.now)
     end
@@ -372,7 +374,13 @@ local function inLog(id)
     for _, v in ipairs(bg.order) do if v == id then return true end end
 end
 
--- 色塊空著時送下一樣：清單優先，再來是有變的任務，最後慢慢輪
+local function pumpSkill(now)
+    local skill = NS.SkillNext and NS.SkillNext(now)
+    if skill then send(skill, nil, "skill") end
+    return skill
+end
+
+-- 色塊空著時送下一樣：清單優先，再來是有變的任務、技能說明，最後任務慢慢輪
 function pump()
     if frames or not enabled() or (InCombatLockdown and InCombatLockdown()) then return end
     local now = GetTime()
@@ -387,13 +395,17 @@ function pump()
         send(boss, nil, "boss")
         return
     end
-    if #bg.order == 0 and not bg.dirty then return end
+    if #bg.order == 0 and not bg.dirty then
+        pumpSkill(now)
+        return
+    end
     if bg.dirty or now - bg.listAt >= LIST_AGAIN then
         bg.dirty, bg.listAt = false, now
         send(bg.list, nil, "list")
         return
     end
     local id = table.remove(bg.ids, 1)
+    if not id and pumpSkill(now) then return end
     if not id and now - bg.slowAt >= SLOW_AGAIN then
         bg.slow = bg.slow % #bg.order + 1
         id = bg.order[bg.slow]

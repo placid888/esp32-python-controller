@@ -515,7 +515,7 @@ end
 
 -- ===== 主控台（S31）用的按鍵：確認已經在 S31 上按過兩次，這裡直接做，做完重新載入（順便把結果寫進存檔讓主控台看到） =====
 -- 必須與主控台 layout_std.rs 的按鍵一致；避開釣魚的 F10、F12 與重載提示的 F11。
-NS.LAYOUT_KEYS = { apply = "CTRL-SHIFT-F9", standard = "CTRL-SHIFT-F8", restore = "CTRL-SHIFT-F7", reload = "CTRL-SHIFT-F6" }
+NS.LAYOUT_KEYS = { apply = "CTRL-SHIFT-F9", standard = "CTRL-SHIFT-F8", restore = "CTRL-SHIFT-F7", reload = "CTRL-SHIFT-F6", keys = "CTRL-SHIFT-F5" }
 
 function NS.BindLayoutKeys(getDbClass, defaultBlocks, applyBlockGeometry, refreshUIFields)
     if NS.LayoutKeysBound or not SetOverrideBindingClick then return end
@@ -525,6 +525,7 @@ function NS.BindLayoutKeys(getDbClass, defaultBlocks, applyBlockGeometry, refres
         standard = function() return NS.CaptureStandardLayout(getDbClass(), defaultBlocks) end,
         restore = function() return NS.RestoreLayout(getDbClass()) end,
         reload = function() return true end,
+        keys = function() return NS.FixNumberKeys() ~= nil end,
     }
     for what, key in pairs(NS.LAYOUT_KEYS) do
         local b = CreateFrame("Button", "EAB_LayoutKey_" .. what, UIParent)

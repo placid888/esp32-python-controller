@@ -266,6 +266,8 @@ pub const PHONE_REMOTE_CMDS: &[&str] = &[
     "quest",
     "qfind",
     "qread",
+    // 手機上的控制台（主控台手機執行緒直接處理）
+    "panel",
     // 技能計算
     "calc_scen",
     "calc_stand",

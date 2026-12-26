@@ -38,6 +38,8 @@ pub struct FightWatch {
     polled: Option<Instant>,
     loaded: Option<(String, Option<SystemTime>)>,
     names: HashMap<String, String>,
+    /// 遊戲快捷列上的技能名稱，設定檔沒寫時用
+    pub(super) game: HashMap<String, String>,
     /// 設定檔裡關掉的第一排技能格
     off: Vec<(String, ColorNode)>,
     lit: HashMap<String, u8>,
@@ -54,8 +56,8 @@ impl FightWatch {
     /// 戰鬥循環重新開始
     pub(crate) fn begin(&mut self) {
         self.finish();
-        let (damage, log) = (self.damage.take(), std::mem::take(&mut self.log));
-        *self = Self { damage, log, ..Self::default() };
+        let (damage, log, game) = (self.damage.take(), std::mem::take(&mut self.log), std::mem::take(&mut self.game));
+        *self = Self { damage, log, game, ..Self::default() };
     }
 
     /// 戰鬥循環停了：打到一半的也記下來
@@ -136,8 +138,9 @@ impl FightWatch {
         self.off.iter().any(|(n, _)| n == name)
     }
 
-    pub(super) fn label(&self, name: &str) -> String {
-        self.names.get(name).cloned().unwrap_or_else(|| match name.strip_prefix("Skill_") {
+    pub(crate) fn label(&self, name: &str) -> String {
+        let own = self.names.get(name).map(|n| crate::class_logic::base_name(n)).filter(|n| !n.is_empty());
+        own.or_else(|| self.game.get(name).cloned()).unwrap_or_else(|| match name.strip_prefix("Skill_") {
             Some(k) => format!("{} 號技能", k.replace('S', "Shift+")),
             None => super::plain(name),
         })
@@ -151,7 +154,10 @@ pub(super) struct FightTop {
     /// 正在送按鍵
     pub good: bool,
     pub skill: String,
-    pub recent: String,
+    /// 還沒按過
+    pub quiet: bool,
+    /// 之前按的技能名稱，新的在前
+    pub recent: Vec<String>,
     /// （說明, 數值）
     pub info: Vec<(String, String)>,
 }
@@ -212,8 +218,7 @@ pub(super) fn why(s: &State) -> (String, String, bool) {
         return ("等你開打".to_owned(), "設定是第一下自己打，進入戰鬥後就會接手".to_owned(), false);
     }
     if !s.lit_off.is_empty() {
-        let k: Vec<_> = s.lit_off.iter().map(|n| n.trim_start_matches("Skill_")).collect();
-        return ("沒有送按鍵".to_owned(), format!("{} 號技能亮了，但設定檔沒開", k.join("、")), true);
+        return ("沒有送按鍵".to_owned(), format!("「{}」亮了，但設定檔沒開", s.lit_off.join("」「")), true);
     }
     if g.cast_guard_active {
         return ("施法中".to_owned(), "等施法結束，免得打斷".to_owned(), false);
@@ -277,6 +282,13 @@ fn read_nodes(nodes: &serde_json::Value) -> (HashMap<String, String>, Vec<(Strin
 }
 
 impl ControllerApp {
+    /// 給手機的技能名稱：剛按的、之前按的（舊的在前）、每一格叫什麼
+    pub(crate) fn skill_names(&self, now: &str) -> serde_json::Value {
+        let f = &self.fight;
+        let slots: serde_json::Map<_, _> = f.game.keys().chain(f.names.keys()).map(|k| (crate::cyd_panel::cyd_skill_label(k), f.label(k).into())).collect();
+        serde_json::json!({ "cmd": "names", "now": if now.starts_with("Skill_") { f.label(now) } else { super::plain(now) }, "h": f.sent.iter().map(|k| f.label(&k.0)).collect::<Vec<_>>(), "m": slots })
+    }
+
     /// 設定檔改過就重讀技能名稱與關掉的技能格
     pub(super) fn load_slots(&mut self) {
         let Some(sum) = self.active_profile_summary() else { return };
@@ -397,6 +409,7 @@ impl ControllerApp {
         let snap = self.vision.snapshot();
         let board = self.s31_probe.state();
         let lit = f.lit_off();
+        let lit_names: Vec<_> = lit.iter().map(|n| f.label(n)).collect();
         let paused = self.vision.is_paused();
         let skipped: Vec<_> = snap.cast.benched.iter().map(|n| f.label(n)).collect();
         let state = State {
@@ -405,7 +418,7 @@ impl ControllerApp {
             side_mode: self.board_s31 && board.alive() && !board.game,
             paused,
             quiet: f.quiet(),
-            lit_off: &lit,
+            lit_off: &lit_names,
             skipped: &skipped,
             snap: &snap,
         };
@@ -420,8 +433,8 @@ impl ControllerApp {
         let fix = if let Some((label, tip, act)) = remedy(&state) {
             Some(cell(2, 1, label, tip, Look::Ask, act))
         } else if f.quiet() && !lit.is_empty() {
-            let k: Vec<_> = lit.iter().map(|n| n.trim_start_matches("Skill_")).collect();
-            Some(cell(2, 1, format!("打開 {} 號技能", k.join("、")), "會存進設定檔，馬上生效", Look::Ask, Act::OpenLit))
+            let k: Vec<_> = lit.iter().map(|n| f.label(n)).collect();
+            Some(cell(2, 1, format!("打開{}", k.join("、")), "會存進設定檔，馬上生效", Look::Ask, Act::OpenLit))
         } else if need && self.s31_panel.asked(Act::Reapply) {
             Some(cell(2, 1, "再按一次套用", "會先停止戰鬥循環", Look::Ask, Act::Reapply))
         } else if need {
@@ -454,12 +467,12 @@ impl ControllerApp {
             cell(2, 3, "控制台", "其他設定", Look::Plain, Act::Tab(0)),
         ];
         cells.extend(fix);
-        let short = |k: &str| k.to_uppercase().replace("SHIFT+", "S");
         let top = FightTop {
             good: !warn && !f.quiet(),
             head,
             skill: f.sent.back().map_or("還沒有按".to_owned(), |k| f.label(&k.0)),
-            recent: f.sent.iter().map(|k| short(&k.1)).collect::<Vec<_>>().join("  "),
+            quiet: f.sent.is_empty(),
+            recent: f.sent.iter().rev().skip(1).map(|k| f.label(&k.0)).collect(),
             info,
         };
         (top, (line, warn), cells)
@@ -486,8 +499,8 @@ mod tests {
     fn says_why_nothing_is_pressed() {
         let mut snap = fighting();
         assert_eq!(say(&snap, false, &[], |_| {}).0, "正在送按鍵");
-        let six = ["Skill_6".to_owned()];
-        assert_eq!(say(&snap, true, &six, |_| {}).1, "6 號技能亮了，但設定檔沒開");
+        let six = ["邪惡攻擊".to_owned()];
+        assert_eq!(say(&snap, true, &six, |_| {}).1, "「邪惡攻擊」亮了，但設定檔沒開");
         assert_eq!(say(&snap, false, &six, |_| {}).0, "正在送按鍵", "別的技能還在按就不打擾");
         assert_eq!(say(&snap, true, &[], |_| {}).0, "等技能亮起");
         assert!(say(&snap, true, &[], |s| s.side_mode = true).1.contains("遊戲模式"));

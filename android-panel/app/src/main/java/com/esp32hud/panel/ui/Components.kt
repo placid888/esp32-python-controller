@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -136,7 +138,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composa
     }
 }
 
-/** 計時塔一列：左側狀態色塊、標籤、右側等寬數值 */
+/** 計時塔一列：左側狀態圓點、標籤、右側等寬數值 */
 @Composable
 fun TowerRow(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
     Row(
@@ -144,10 +146,10 @@ fun TowerRow(label: String, value: String, color: Color, modifier: Modifier = Mo
             .fillMaxWidth()
             .heightIn(min = 44.dp)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(end = 12.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(4.dp).height(44.dp).background(color))
+        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
         Text(
             label,
             style = MaterialTheme.typography.labelLarge,
