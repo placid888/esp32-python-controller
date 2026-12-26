@@ -38,6 +38,11 @@
 #define RGB(r, g, b) (uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3))
 #define C_BG RGB(11, 13, 16)
 #define C_LINE RGB(40, 46, 56)
+#define C_CARD RGB(35, 41, 50)           // 顏色和主控台畫的控制台一樣
+#define C_RAISED RGB(54, 63, 75)
+#define C_WELL RGB(24, 28, 32)           // 面板是 565，這個值才不會偏綠
+#define C_SOFT RGB(24, 52, 40)           // 開著的
+#define C_DIM RGB(124, 134, 150)
 #define C_KEY RGB(30, 35, 43)
 #define C_TEXT RGB(236, 240, 245)
 #define C_SUB RGB(150, 160, 174)
@@ -83,6 +88,32 @@ static inline uint16_t blend(uint16_t bg, uint16_t fg, int a)   // a 0~15
     int g = (((bg >> 5) & 63) * (15 - a) + ((fg >> 5) & 63) * a) / 15;
     int b = ((bg & 31) * (15 - a) + (fg & 31) * a) / 15;
     return (uint16_t)(r << 11 | g << 5 | b);
+}
+
+// 圓角方塊；角落用 4×4 取樣讓邊緣平滑
+static void round_rect(uint16_t *fb, int x, int y, int w, int h, int r, uint16_t c)
+{
+    if (r > w / 2) r = w / 2;
+    if (r > h / 2) r = h / 2;
+    fill(fb, x + r, y, w - 2 * r, h, c);
+    fill(fb, x, y + r, r, h - 2 * r, c);
+    fill(fb, x + w - r, y + r, r, h - 2 * r, c);
+    for (int j = 0; j < r; j++) {
+        for (int i = 0; i < r; i++) {
+            int in = 0;
+            for (int k = 0; k < 16; k++) {
+                int dx = 8 * (r - i) - 2 * (k & 3) - 1, dy = 8 * (r - j) - 2 * (k >> 2) - 1;
+                in += dx * dx + dy * dy <= 64 * r * r;
+            }
+            if (!in) continue;
+            const int px[4] = { x + i, x + w - 1 - i, x + i, x + w - 1 - i }, py[4] = { y + j, y + j, y + h - 1 - j, y + h - 1 - j };
+            for (int k = 0; k < 4; k++) {
+                if (px[k] < 0 || px[k] >= W || py[k] < 0 || py[k] >= H) continue;
+                uint16_t *p = fb + py[k] * W + px[k];
+                *p = blend(*p, c, in > 15 ? 15 : in);
+            }
+        }
+    }
 }
 
 static uint32_t next_cp(const char **s)
@@ -209,6 +240,13 @@ static volatile bool s_touch_seen;       // 上次主迴圈之後有按過（很
 static volatile uint32_t s_tap;           // 有按鈕的頁面按下的位置：bit0~11 X、12~23 Y、24~27 頁面、28~29 滑動（1 往右＝上一頁、2 往左＝下一頁）、31 有效
 static volatile uint32_t s_press;        // 手指目前的位置（同上的 X、Y、有效），畫按下的樣子用
 static void ui_wake(void);
+#define HANDLE_MS 4000                   // 副屏上碰一下，選單圓鈕出現這麼久
+#define MENU_MS 12000                    // 選單沒人碰就自己收起來
+static volatile uint32_t s_handle_at;    // 最近一次碰副屏的時間（ms），0＝還沒碰過
+static volatile bool s_menu;             // 副屏上的選單開著
+static bool on_handle(int x, int y);
+static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000) | 1; }
+static bool handle_shown(void) { return s_handle_at && now_ms() - s_handle_at < HANDLE_MS; }
 
 // 每 10 ms 讀一次第一根手指。副屏顯示中按下才送給電腦；其他頁面按下只用來喚醒，放開前都不送
 static void touch_task(void *arg)
@@ -242,6 +280,14 @@ static void touch_task(void *arg)
             to_pc = s_mode == SCREEN_PC;
             s_touch_seen = true;
             screen_mode_t m = s_mode;
+            if (to_pc) {
+                bool mine = s_menu || (handle_shown() && on_handle(nx, ny));     // 點在我們的選單或圓鈕上，不送給電腦
+                if (mine) {
+                    to_pc = false;
+                    s_tap = (uint32_t)nx | (uint32_t)ny << 12 | (uint32_t)m << 24 | 1u << 31;
+                }
+                s_handle_at = now_ms();
+            }
             if (m == SCREEN_STATUS || m == SCREEN_GAME || m == SCREEN_SETTINGS || m == SCREEN_PHONE || m == SCREEN_PANEL) s_tap = (uint32_t)nx | (uint32_t)ny << 12 | (uint32_t)m << 24 | 1u << 31;
             guide = m == SCREEN_GUIDE;
             x0 = nx;
@@ -322,10 +368,16 @@ static bool hit(rect_t r, int x, int y) { return x >= r.x && x < r.x + r.w && y 
 
 static uint32_t s_draw_press;            // 這次重畫時手指的位置
 
+#define RADIUS 14
+
+static uint16_t pressed(rect_t r, uint16_t bg)
+{
+    return s_draw_press && hit(r, s_draw_press & 0xFFF, (s_draw_press >> 12) & 0xFFF) ? blend(bg, C_TEXT, 4) : bg;
+}
+
 static void button(uint16_t *fb, rect_t r, const char *s, uint16_t bg, uint16_t fg)
 {
-    if (s_draw_press && hit(r, s_draw_press & 0xFFF, (s_draw_press >> 12) & 0xFFF)) bg = blend(bg, C_TEXT, 4);
-    fill(fb, r.x, r.y, r.w, r.h, bg);
+    round_rect(fb, r.x, r.y, r.w, r.h, RADIUS, pressed(r, bg));
     text(fb, &FONT_TEXT, r.x + (r.w - text_w(&FONT_TEXT, s)) / 2, r.y + (r.h - FONT_TEXT.line) / 2, s, fg);
 }
 
@@ -400,13 +452,42 @@ static const rect_t BTN_LEAVE = { 812, 16, 172, 68 };      // 控制台右上角
 static const rect_t BTN_MODE = { 776, 520, 232, 68 };      // 攻略頁右下角：一鍵切換模式
 static const rect_t BTN_SIDE = { 528, 520, 232, 68 };      // 它的左邊：攻略頁是「任務清單」，清單頁是「離開」
 static const rect_t BTN_PREV = { 40, 520, 146, 68 }, BTN_NEXT = { 370, 520, 146, 68 };     // 清單頁翻頁，中間是主控台畫的頁碼
+static const rect_t BTN_HANDLE = { 10, 462, 68, 68 };      // 副屏上的選單圓鈕
+#define MENU_CELL(c, r) { 232 + (c) * 286, 180 + (r) * 126, 274, 114 }
+static const rect_t MENU_PANEL = MENU_CELL(0, 0), MENU_GAME = MENU_CELL(1, 0), MENU_SPK = MENU_CELL(0, 1), MENU_BACK = MENU_CELL(1, 1);
 static const rect_t ROW_LINK = { 0, 234, W, 46 };          // 點這一行換傳輸方式
 
 static void home_row(uint16_t *fb, int y, const char *name, const char *value, bool ok)
 {
-    text(fb, &FONT_TEXT, 40, y, name, C_SUB);
-    text(fb, &FONT_TEXT, 200, y, ok ? "✓" : "！", ok ? C_GREEN : C_YELLOW);
-    text(fb, &FONT_TEXT, 244, y, value, C_TEXT);
+    text(fb, &FONT_TEXT, 60, y, name, C_SUB);
+    text(fb, &FONT_TEXT, 216, y, ok ? "✓" : "！", ok ? C_GREEN : C_YELLOW);
+    text(fb, &FONT_TEXT, 258, y, value, C_TEXT);
+}
+
+// 圖示，順序見 tools/gen_font.py 的 icons()
+#define I_FISH "\uE001"
+#define I_LIST "\uE002"
+#define I_PHONE "\uE003"
+#define I_RELEASE "\uE004"
+#define I_POWER "\uE005"
+#define I_SPEAKER "\uE006"
+#define I_PANEL "\uE007"
+#define I_GEAR "\uE008"
+#define I_GAME "\uE009"
+#define I_BACK "\uE00A"
+
+typedef enum { TILE_OFF, TILE_READY, TILE_WARN, TILE_ON, TILE_ASK } tile_t;      // 現在用不到、可以按、要注意、開著、等第二下
+
+// 主頁的大按鈕：圖示、名稱，下面一行小字寫用途或目前狀態
+static void tile(uint16_t *fb, rect_t r, const char *icon, const char *name, const char *sub, tile_t t)
+{
+    uint16_t bg = t == TILE_ASK ? C_YELLOW : t == TILE_ON ? C_SOFT : t == TILE_OFF ? C_WELL : C_CARD;
+    uint16_t mark = t == TILE_ASK ? C_BG : t == TILE_ON ? C_GREEN : t == TILE_WARN ? C_YELLOW : t == TILE_OFF ? C_DIM : C_BLUE;
+    uint16_t fg = t == TILE_ASK ? C_BG : t == TILE_OFF ? C_SUB : C_TEXT;
+    round_rect(fb, r.x, r.y, r.w, r.h, RADIUS, pressed(r, bg));
+    text(fb, &FONT_ICON, r.x + 18, r.y + 18, icon, mark);
+    text(fb, &FONT_TEXT, r.x + 66, r.y + 14, name, fg);
+    text(fb, &FONT_SMALL, r.x + 20, r.y + 68, sub, t == TILE_ASK ? C_BG : t == TILE_ON ? C_GREEN : C_SUB);
 }
 
 typedef struct {
@@ -428,9 +509,10 @@ static void draw_home(uint16_t *fb, const view_t *v)
     fill(fb, 0, 0, W, H, C_BG);
     int x = text(fb, &FONT_MID, 40, 14, v->hm, C_TEXT);
     text(fb, &FONT_TEXT, x + 24, 34, v->date, C_SUB);
-    button(fb, BTN_SCREEN, v->game ? "副屏模式" : "✓ 副屏模式", v->game ? C_LINE : C_BLUE, v->game ? C_TEXT : C_BG);
-    button(fb, BTN_GAME, v->game ? "✓ 遊戲模式" : "遊戲模式", v->game ? C_GREEN : C_LINE, v->game ? C_BG : C_TEXT);
-    fill(fb, 40, 106, W - 80, 2, C_LINE);
+    round_rect(fb, 590, 12, 400, 84, RADIUS + 6, C_WELL);
+    button(fb, BTN_SCREEN, v->game ? "副屏模式" : "✓ 副屏模式", v->game ? C_WELL : C_BLUE, v->game ? C_SUB : C_BG);
+    button(fb, BTN_GAME, v->game ? "✓ 遊戲模式" : "遊戲模式", v->game ? C_GREEN : C_WELL, v->game ? C_BG : C_SUB);
+    round_rect(fb, 40, 106, W - 80, 176, RADIUS, C_WELL);
 
     if (v->in.setup_ap) snprintf(s, sizeof(s), "連熱點 S31-Waker 後開 192.168.4.1");
     else if (v->in.wifi_up) snprintf(s, sizeof(s), "已連線 %s", v->in.ip);
@@ -441,12 +523,14 @@ static void draw_home(uint16_t *fb, const view_t *v)
     const char *how = v->pref == PC_LINK_USB ? (v->usb ? "只用 USB" : "只用 USB，沒接上電腦")
                     : v->pref == PC_LINK_WIFI ? "只用 Wi-Fi"
                     : v->usb ? "自動，目前用 USB" : "自動，目前用 Wi-Fi";
-    text(fb, &FONT_TEXT, W - 40 - text_w(&FONT_TEXT, "點這行更換"), 238, "點這行更換", C_SUB);
+    int hw = text_w(&FONT_SMALL, "點這行更換") + 28;
+    round_rect(fb, W - 52 - hw, 240, hw, 36, RADIUS, C_RAISED);
+    text(fb, &FONT_SMALL, W - 52 - hw + 14, 240 + (36 - FONT_SMALL.line) / 2, "點這行更換", C_TEXT);
     home_row(fb, 238, "副屏傳輸", how, v->pref == PC_LINK_USB ? v->usb : v->pref == PC_LINK_WIFI ? v->in.wifi_up : v->usb || v->in.wifi_up);
 
     uint16_t c = C_SUB;
     if (v->fish.armed && !v->fish.hearing) {
-        snprintf(s, sizeof(s), v->spk == 2 ? "還沒聽到聲音，請確認遊戲有開音效" : v->spk ? "聽不到電腦的聲音，請按「切到 S31 喇叭」" : "聽不到電腦的聲音，請把 Windows 喇叭改成 S31 Speaker");
+        snprintf(s, sizeof(s), v->spk == 2 ? "還沒聽到聲音，請確認遊戲有開音效" : v->spk ? "聽不到電腦的聲音，請按「換喇叭」" : "聽不到電腦的聲音，請把 Windows 喇叭改成 S31 Speaker");
         c = C_YELLOW;
     } else if (v->fish.armed) {
         snprintf(s, sizeof(s), "釣魚中　甩竿 %lu　上鉤 %lu　音量 %u / %u", (unsigned long)v->fish.casts, (unsigned long)v->fish.catches, v->fish.level, v->fish.threshold);
@@ -460,22 +544,42 @@ static void draw_home(uint16_t *fb, const view_t *v)
     } else {
         snprintf(s, sizeof(s), "%s手機配對碼 %s", v->game ? "" : "等電腦畫面中　", guide_code());
     }
-    text(fb, &FONT_TEXT, 40, 284, s, c);
+    text(fb, &FONT_TEXT, 40, 288, s, c);
 
-    bool on = v->fish.armed || v->ask;
-    button(fb, BTN_FISH, v->fish.armed ? "停止釣魚" : v->ask ? "再按開始" : "釣魚", on ? C_GREEN : C_LINE, on ? C_BG : C_TEXT);
+    tile(fb, BTN_FISH, I_FISH, v->fish.armed ? "停止釣魚" : v->ask ? "再按開始" : "釣魚", v->fish.armed ? "正在釣魚" : v->ask && !v->game ? "會切到遊戲模式" : "按兩下開始",
+         v->fish.armed ? TILE_ON : v->ask ? TILE_ASK : TILE_READY);
     int n = guide_count();
     bool quests = v->pc_app && !guide_live_count();          // 按下去會跟主控台要清單
     if (quests || guide_live_list()) snprintf(s, sizeof(s), "任務清單");
     else if (n) snprintf(s, sizeof(s), "攻略 %d 頁", n);
     else snprintf(s, sizeof(s), "攻略");
-    button(fb, BTN_GUIDE, s, n || quests ? C_BLUE : C_LINE, n || quests ? C_BG : C_SUB);
-    button(fb, BTN_PHONE, "手機畫面", v->phone ? C_BLUE : C_LINE, v->phone ? C_BG : C_SUB);
-    button(fb, BTN_RELEASE, "全部放開", v->game ? C_YELLOW : C_LINE, v->game ? C_BG : C_TEXT);
-    button(fb, BTN_WAKE, "喚醒電腦", C_KEY, C_TEXT);
-    button(fb, BTN_SPK, v->spk == 2 ? "切回電腦喇叭" : "切到 S31 喇叭", v->spk == 2 ? C_BLUE : C_KEY, v->spk == 2 ? C_BG : v->spk ? C_TEXT : C_SUB);
-    button(fb, BTN_PANEL, "控制台", v->panel ? C_BLUE : C_KEY, v->panel ? C_BG : C_SUB);
-    button(fb, BTN_SET, "設定", C_KEY, C_TEXT);
+    tile(fb, BTN_GUIDE, I_LIST, s, quests || guide_live_list() ? "點任務看攻略" : n ? "點一下打開" : "還沒有內容", n || quests ? TILE_READY : TILE_OFF);
+    tile(fb, BTN_PHONE, I_PHONE, "手機畫面", v->phone ? "手機正在傳" : "手機沒有在傳", v->phone ? TILE_READY : TILE_OFF);
+    tile(fb, BTN_RELEASE, I_RELEASE, "全部放開", "按鍵卡住時用", v->game ? TILE_WARN : TILE_READY);
+    tile(fb, BTN_WAKE, I_POWER, "喚醒電腦", v->usb ? "USB 已接上" : v->in.eth_link ? "網路線已接上" : "還沒有接線", v->usb || v->in.eth_link ? TILE_READY : TILE_OFF);
+    tile(fb, BTN_SPK, I_SPEAKER, "換喇叭", v->spk == 2 ? "現在用 S31" : v->spk ? "現在用電腦" : "主控台沒開", v->spk == 2 ? TILE_ON : v->spk ? TILE_READY : TILE_OFF);
+    tile(fb, BTN_PANEL, I_PANEL, "控制台", v->panel ? "改設定、看戰鬥" : "主控台沒開", v->panel ? TILE_READY : TILE_OFF);
+    tile(fb, BTN_SET, I_GEAR, "設定", "亮度、螢幕保護", TILE_READY);
+}
+
+static bool on_handle(int x, int y) { return hit(BTN_HANDLE, x, y); }
+
+// 蓋在電腦畫面上：碰過之後出現的圓鈕，點了展開成選單
+static void draw_menu(uint16_t *fb, const view_t *v, bool open)
+{
+    if (!open) {
+        rect_t r = BTN_HANDLE;
+        round_rect(fb, r.x, r.y, r.w, r.h, r.w / 2, C_SUB);
+        round_rect(fb, r.x + 2, r.y + 2, r.w - 4, r.h - 4, r.w / 2 - 2, pressed(r, C_CARD));
+        for (int i = 0; i < 3; i++) round_rect(fb, r.x + 20, r.y + 21 + i * 11, 28, 4, 2, C_TEXT);
+        return;
+    }
+    round_rect(fb, 212, 160, 600, 280, RADIUS + 8, C_LINE);
+    round_rect(fb, 214, 162, 596, 276, RADIUS + 6, C_WELL);
+    tile(fb, MENU_PANEL, I_PANEL, "控制台", v->panel ? "改設定，影片照播" : "主控台沒開", v->panel ? TILE_READY : TILE_OFF);
+    tile(fb, MENU_GAME, I_GAME, "遊戲模式", "回主頁，影片會停", TILE_READY);
+    tile(fb, MENU_SPK, I_SPEAKER, "換喇叭", v->spk == 2 ? "現在用 S31" : v->spk ? "現在用電腦" : "主控台沒開", v->spk == 2 ? TILE_ON : v->spk ? TILE_READY : TILE_OFF);
+    tile(fb, MENU_BACK, I_BACK, "回到畫面", "關掉這個選單", TILE_READY);
 }
 
 // ---------- 設定頁 ----------
@@ -483,7 +587,7 @@ static void draw_home(uint16_t *fb, const view_t *v)
 static const rect_t BTN_BACK = { 40, 18, 190, 72 }, BTN_OFF = { 794, 18, 190, 72 };
 #define SET_ROWS 4
 #define SET_Y(i) (122 + (i) * 82)
-static rect_t set_btn(int i, bool plus) { return (rect_t){ plus ? 874 : 594, SET_Y(i), 110, 70 }; }
+static rect_t set_btn(int i, bool plus) { return (rect_t){ plus ? 868 : 594, SET_Y(i), 110, 70 }; }
 
 static void time_text(char *s, size_t n, uint32_t sec)
 {
@@ -497,22 +601,25 @@ static void draw_settings(uint16_t *fb, const view_t *v)
     static const char *NAME[SET_ROWS] = { "螢幕亮度", "沒操作多久進螢幕保護", "螢幕保護亮度", "沒操作多久關掉螢幕" };
     char s[112];
     fill(fb, 0, 0, W, H, C_BG);
-    button(fb, BTN_BACK, "返回", C_LINE, C_TEXT);
+    button(fb, BTN_BACK, "返回", C_CARD, C_TEXT);
     text(fb, &FONT_TEXT, 260, 34, "設定", C_TEXT);
-    button(fb, BTN_OFF, "關掉螢幕", C_LINE, C_TEXT);
-    fill(fb, 40, 106, W - 80, 2, C_LINE);
+    button(fb, BTN_OFF, "關掉螢幕", C_CARD, C_TEXT);
     for (int i = 0; i < SET_ROWS; i++) {
         int y = SET_Y(i) + (70 - FONT_TEXT.line) / 2;
         if (i == 0) snprintf(s, sizeof(s), "%d%%", v->cfg.bright);
         else if (i == 1) time_text(s, sizeof(s), v->cfg.saver_s);
         else if (i == 2) snprintf(s, sizeof(s), "%d%%", v->cfg.dim);
         else time_text(s, sizeof(s), v->cfg.off_s);
-        text(fb, &FONT_TEXT, 40, y, NAME[i], C_TEXT);
-        text(fb, &FONT_TEXT, 789 - text_w(&FONT_TEXT, s) / 2, y, s, C_BLUE);
-        button(fb, set_btn(i, false), "－", C_LINE, C_TEXT);
-        button(fb, set_btn(i, true), "＋", C_LINE, C_TEXT);
+        round_rect(fb, 40, SET_Y(i) - 3, W - 80, 76, RADIUS, C_WELL);
+        text(fb, &FONT_TEXT, 60, y, NAME[i], C_TEXT);
+        text(fb, &FONT_TEXT, 786 - text_w(&FONT_TEXT, s) / 2, y, s, C_BLUE);
+        for (int plus = 0; plus < 2; plus++) {
+            rect_t r = set_btn(i, plus);
+            button(fb, r, "", C_RAISED, C_TEXT);
+            fill(fb, r.x + r.w / 2 - 13, r.y + r.h / 2 - 2, 26, 4, C_BLUE);
+            if (plus) fill(fb, r.x + r.w / 2 - 2, r.y + r.h / 2 - 13, 4, 26, C_BLUE);
+        }
     }
-    fill(fb, 40, 460, W - 80, 2, C_LINE);
     snprintf(s, sizeof(s), "網路喚醒　%s　%s", !v->in.eth_ok ? "網路晶片無法使用" : v->in.eth_link ? "已接上基座" : "沒有接網路線", v->in.target_set ? v->in.target : "還不知道要叫醒哪一台");
     text(fb, &FONT_TEXT, 40, 478, s, C_SUB);
     snprintf(s, sizeof(s), "韌體版本 %s　手機配對碼 %s", ota_version(), guide_code());
@@ -550,8 +657,8 @@ static void draw_update(uint16_t *fb, const view_t *v)
     fill(fb, 0, 0, W, H, C_BG);
     const char *t = v->ota == OTA_RECEIVING ? "正在接收新韌體" : v->ota == OTA_WRITING ? "正在寫入，請不要拔電" : "更新完成，重新開機中";
     text(fb, &FONT_TEXT, (W - text_w(&FONT_TEXT, t)) / 2, 210, t, v->ota == OTA_DONE ? C_GREEN : C_TEXT);
-    fill(fb, 212, 280, 600, 24, C_LINE);
-    fill(fb, 212, 280, 600 * v->percent / 100, 24, C_BLUE);
+    round_rect(fb, 212, 280, 600, 24, 12, C_WELL);
+    if (v->percent > 0) round_rect(fb, 212, 280, v->percent < 4 ? 24 : 600 * v->percent / 100, 24, 12, C_BLUE);
     snprintf(s, sizeof(s), "%d%%", v->percent);
     text(fb, &FONT_TEXT, (W - text_w(&FONT_TEXT, s)) / 2, 326, s, C_SUB);
 }
@@ -593,6 +700,8 @@ static void ui_task(void *arg)
     fish_view_t fish = { 0 };
     bool settings = false, phone_hide = false, had_phone = false, off_after = false;
     bool updating = false, guide_top = false;
+    bool panel_top = false;                  // 從副屏選單打開的控制台：蓋在電腦畫面上，離開就回去看
+    uint32_t pc_look = 0;                    // 副屏上選單與圓鈕目前的樣子
     bool panel_open = false, fighting = false, fight_page = false;   // fight_page：戰鬥畫面自己跳出來的，停止後要自己收掉
     int64_t panel_since = 0, mark_until = 0;   // 打開控制台的時間；剛點的地方短暫標出來
     int mark = 0;
@@ -646,11 +755,25 @@ static void ui_task(void *arg)
                 else if (how == 2 || (!how && x >= W * 3 / 4)) turn = 1;
                 else guide_open = false;
             } else if (s_mode == SCREEN_PANEL) {
-                if (hit(BTN_LEAVE, x, y)) panel_open = fight_page = false;
+                if (hit(BTN_LEAVE, x, y)) panel_open = fight_page = panel_top = false;
                 else if (pc_panel && guide_panel()) {
                     tell_panel(x, y);
                     mark = x | y << 12;
                     mark_until = now + 400000;
+                }
+            } else if (s_mode == SCREEN_PC) {
+                if (!s_menu) s_menu = handle_shown() && on_handle(x, y);
+                else if (hit(MENU_PANEL, x, y)) {
+                    if (pc_panel) {
+                        panel_open = panel_top = true;
+                        panel_since = now;
+                        s_menu = false;
+                    }
+                } else if (hit(MENU_GAME, x, y)) app_mode_set(APP_MODE_GAME);
+                else if (hit(MENU_SPK, x, y)) s_spk_n += spk && usb_hid_is_mounted();
+                else if (hit(MENU_BACK, x, y) || !hit((rect_t){ 212, 160, 600, 280 }, x, y)) {
+                    s_menu = false;
+                    s_handle_at = 0;
                 }
             } else if (s_mode == SCREEN_PHONE) phone_hide = true;
             else if (s_mode == SCREEN_SETTINGS) {
@@ -776,7 +899,9 @@ static void ui_task(void *arg)
             panel_since = now;
         }
         bool guide = guide_open && (game || !pc || guide_top);
-        if (!game && pc) panel_open = false;                          // 副屏模式就是要看電腦畫面
+        if (!panel_open || game || !pc) panel_top = false;
+        if (!game && pc && !panel_top) panel_open = false;            // 副屏模式就是要看電腦畫面，除非是從選單打開的
+        if (s_mode != SCREEN_PC || (s_menu && now_ms() - s_handle_at > MENU_MS)) s_menu = false;
         if (s_mode != SCREEN_PANEL) panel_since = now;                // 被攻略或手機畫面蓋住時不算等
         if (panel_open && !guide_panel() && now - panel_since > 5000000) {
             panel_open = fight_page = false;
@@ -877,10 +1002,16 @@ static void ui_task(void *arg)
                 tag_until = 0;
                 force = true;                // 畫面沒在動也要把標籤清掉
             }
+            // 選單、圓鈕、按下的樣子變了，電腦畫面沒動也要重畫
+            bool knob = !from_phone && handle_shown();
+            uint32_t look = from_phone ? 0 : s_menu ? 1u | (uint32_t)spk << 1 | (uint32_t)pc_panel << 3 | (s_press & 0x00FFFFFF) << 8 : knob ? 2u << 4 : 0;
+            if (look != pc_look) force = true;
+            pc_look = look;
             if (force || seq != pc_seq) {
                 xSemaphoreTake(s_fb_lock, portMAX_DELAY);
                 if (pc_screen_decode(back_fb())) {
                     if (tag) button(back_fb(), (rect_t){ W - 280, 16, 264, 60 }, from_phone ? "點一下回主頁" : via == PC_LINK_USB ? "USB 傳輸" : "Wi-Fi 傳輸", C_BG, C_GREEN);
+                    if (look) draw_menu(back_fb(), &cur, s_menu);
                     present();
                 }
                 xSemaphoreGive(s_fb_lock);

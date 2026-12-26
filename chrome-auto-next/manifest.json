@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "自動下一部",
+  "version": "1.0",
+  "description": "短影片播完自動換下一部：YouTube Shorts、抖音、嗶哩嗶哩、TikTok。只在這幾個網站作用，不收集也不傳送資料。",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*", "https://www.douyin.com/*", "https://www.bilibili.com/*", "https://www.tiktok.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
