@@ -80,14 +80,18 @@ const TALENTS: usize = SPEC + 1;
 /// 釣魚畫面：沒有分頁列；釣到的清單
 const FISH: usize = TALENTS + 1;
 const CATCH: usize = FISH + 1;
-const PAGES: usize = CATCH + 1;
+/// 戰鬥日記、要小心的怪；都和戰後報告長得一樣
+const BOOK: usize = CATCH + 1;
+const FOES: usize = BOOK + 1;
+const PAGES: usize = FOES + 1;
 
 fn bare(page: usize) -> bool {
-    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH)
+    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES)
 }
 
 /// 從這裡開始是選按鍵的頁：PICK＋第幾個按鍵
-const PICK: usize = 50;
+const PICK: usize = 100;
+const _: () = assert!(PAGES <= PICK);
 /// 戰鬥畫面的字一直在變，送圖不要比這個快
 const FIGHT_EVERY: Duration = Duration::from_millis(450);
 /// 一頁最多幾個角色；最後一格留給「返回」
@@ -338,6 +342,8 @@ pub struct View {
     talents: String,
     fish: catch::FishTop,
     catch: catch::CatchTop,
+    book: report::ReportTop,
+    foes: report::ReportTop,
     /// 角色提醒頁上面那一行
     remind: String,
     /// 各個可以改的按鍵現在是什麼，順序同 `sets::KEYS`
@@ -350,7 +356,7 @@ fn blank() -> [Vec<Cell>; PAGES] {
 
 impl Default for View {
     fn default() -> Self {
-        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), fish: Default::default(), catch: Default::default(), remind: String::new(), keys: Vec::new() }
+        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), fish: Default::default(), catch: Default::default(), book: Default::default(), foes: Default::default(), remind: String::new(), keys: Vec::new() }
     }
 }
 
@@ -370,6 +376,8 @@ fn same_page(a: &View, b: &View, tab: usize) -> bool {
         TALENTS => a.talents == b.talents,
         FISH => a.fish == b.fish,
         CATCH => a.catch == b.catch,
+        BOOK => a.book == b.book,
+        FOES => a.foes == b.foes,
         _ => true,
     };
     top && a.line == b.line && a.warn == b.warn && cells(a, tab) == cells(b, tab)
@@ -450,6 +458,10 @@ pub struct S31Panel {
     days_at: usize,
     /// 釣到的清單看到第幾頁
     catch_at: usize,
+    /// 戰鬥日記、要小心的怪看到第幾頁
+    book_at: usize,
+    foes_at: usize,
+    book: crate::fight_book::Book,
     /// 技能說明：名單看到第幾頁、選了第幾格
     spells: (usize, u8),
     /// 技能名稱是照哪一版、哪個角色填的
@@ -477,7 +489,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
     }
 
     /// 手機上的控制台從這裡問
@@ -746,6 +758,7 @@ impl ControllerApp {
                 self.tick_spec();
                 if let Some(s) = self.quest_guide.reminders.status() {
                     self.quest_guide.reminders.progress.sample(&s.name);
+                    self.s31_panel.book.sample(&s.name);
                 }
                 let v = self.panel_view();
                 for i in (0..PAGES).chain([PICK]) {
@@ -775,6 +788,7 @@ impl ControllerApp {
         self.fight.log.long = self.s31_auto.report_min();
         self.tick_fight_watch();
         self.fight.log.fill(&self.s31_panel.feed);
+        self.tick_book();
         self.tick_names();
         self.tick_dummy();
         let (phone, phone_check) = self.s31_panel.phone.watching();
@@ -1064,12 +1078,14 @@ impl ControllerApp {
         (pages[SPELLS], pages[SPELL]) = (list, page);
         let (death, page) = self.death_page(save);
         pages[DEATH] = page;
+        let book = self.book_pages();
+        (pages[BOOK], pages[FOES]) = (book.days.1, book.foes.1);
         let s = self.spec_pages();
         let (spec, talents) = (s.one.0, s.talents.0);
         (pages[SPECS], pages[SPEC], pages[TALENTS]) = (s.list, s.one.1, s.talents.1);
         dungeon::fill(crate::boss_data::index(), self.s31_panel.dungeon, self.s31_boss, &mut pages);
         quick::fill(&self.s31_quick, self.s31_panel.asked(Act::QuickReset), &mut pages);
-        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, death, spec, talents, fish: caught.fish.0, catch: caught.list.0, remind, keys }
+        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, death, spec, talents, fish: caught.fish.0, catch: caught.list.0, book: book.days.0, foes: book.foes.0, remind, keys }
     }
 }
 
@@ -1116,6 +1132,9 @@ mod death;
 
 #[path = "s31_panel_catch.rs"]
 mod catch;
+
+#[path = "s31_panel_book.rs"]
+mod book;
 
 #[path = "s31_panel_spec.rs"]
 mod spec;

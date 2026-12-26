@@ -134,7 +134,7 @@ impl Inner {
     }
 }
 
-fn today() -> String {
+pub fn today() -> String {
     let (y, m, d, ..) = crate::class_logic::local_now();
     format!("{y:04}-{m:02}-{d:02}")
 }

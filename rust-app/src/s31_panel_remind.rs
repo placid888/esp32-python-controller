@@ -143,9 +143,11 @@ impl ControllerApp {
         let info = |row, a: &str, b: &str, look| cell(0, row, a, b, look, Act::Seen).wide(3).still();
         let mut out = vec![
             cell(0, 3, "知道了", "", Look::Plain, Act::Seen),
-            switch(2, 3, "自動跳出提醒", self.s31_remind, Act::Remind),
+            self.progress_entry(2, 3),
         ];
+        let toggle = switch(1, 3, "自動跳出提醒", self.s31_remind, Act::Remind);
         let Some(s) = status else {
+            out.push(toggle);
             out.push(info(0, "還沒收到角色狀態", "請開著魔獸、站著不要戰鬥，等幾秒", Look::Plain));
             out.push(info(1, "一直沒有的話", "在電腦主控台同步最新插件，再完全關掉魔獸重新打開", Look::Plain));
             return ("升級、裝備快壞、背包快滿時會提醒你".to_owned(), out);
@@ -173,8 +175,9 @@ impl ControllerApp {
         if notes.is_empty() {
             out.push(info(0, "現在沒有要注意的", "升級、裝備快壞、背包快滿、有更好的裝備時會說", Look::Plain));
         }
+        // 提醒太多時換成翻頁；開關在「自動顯示」頁也有
         if pages < 2 {
-            out.push(self.progress_entry(1, 3));
+            out.push(toggle);
         } else {
             out.push(cell(1, 3, "看其他的", format!("共 {} 則，第 {} / {pages} 頁", notes.len(), at + 1), Look::Plain, Act::Next("remind")));
         }

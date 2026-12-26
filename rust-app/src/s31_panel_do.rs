@@ -76,6 +76,14 @@ impl ControllerApp {
                 self.s31_panel.days_at += 1;
                 return None;
             }
+            Act::Next("book") => {
+                self.s31_panel.book_at += 1;
+                return None;
+            }
+            Act::Next("foes") => {
+                self.s31_panel.foes_at += 1;
+                return None;
+            }
             Act::Next("spells") => {
                 self.s31_panel.spells.0 += 1;
                 return None;

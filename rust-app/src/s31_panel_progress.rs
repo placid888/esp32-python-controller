@@ -35,7 +35,7 @@ fn earned(m: Option<i64>) -> Option<(String, String)> {
 }
 
 /// 2026-01-02 → 1 月 2 日
-fn date(d: &str) -> String {
+pub(super) fn date(d: &str) -> String {
     let mut n = d.split('-').skip(1).map(|v| v.trim_start_matches('0'));
     match (n.next(), n.next()) {
         (Some(m), Some(d)) => format!("{m} 月 {d} 日"),
@@ -73,8 +73,8 @@ fn page(who: Option<(i64, Option<u32>)>, pace: Option<Pace>, today: Option<Day>,
         None => info(2, 0, "還在估算".into(), "打怪幾分鐘就知道".into()),
     });
     let d = today.unwrap_or_default();
-    out.push(info(0, 1, gained(d.from, d.to), "今天的進展".into()));
-    out.push(info(1, 1, span(d.secs), if d.fights == 0 { "今天玩了多久".into() } else { format!("今天玩的，打了 {} 場", d.fights) }));
+    out.push(info(0, 1, gained(d.from, d.to), format!("今天玩了 {}", span(d.secs))));
+    out.push(cell(1, 1, "戰鬥日記", if d.fights == 0 { "每天有沒有變強".to_owned() } else { format!("今天打了 {} 場", d.fights) }, Look::Plain, Act::Tab(BOOK)));
     out.push(match earned(d.money()) {
         Some((a, b)) => info(2, 1, a, b).icon(paint::COIN, Tone::Calm),
         None => info(2, 1, "－".into(), "金錢：插件太舊，讀不到".into()),

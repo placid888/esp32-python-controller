@@ -66,7 +66,8 @@ pub(super) fn icon_of(b: &Cell) -> Option<char> {
             LAYOUT => '\u{E8A9}',
             PROGRESS => UP,
             SPELLS | SPECS | TALENTS => '\u{E736}',
-            DEATH => WARN,
+            DEATH | FOES => WARN,
+            BOOK => '\u{E82D}',
             FISH => BAG,
             CATCH => '\u{E8FD}',
             DUNGEON | DUNGEON_IN => '\u{E825}',
@@ -395,6 +396,8 @@ pub(super) fn line_of(v: &View, tab: usize) -> (String, bool) {
             DUMMY if !v.warn => v.dummy.line.clone(),
             SPELL => v.spell.line.clone(),
             DEATH => v.death.line.clone(),
+            BOOK => v.book.line.clone(),
+            FOES => v.foes.line.clone(),
             SPEC => v.spec.line.clone(),
             SPECS => "先看懂差在哪，再到遊戲裡選；選好後按「等級同步」".to_owned(),
             TALENTS => v.talents.clone(),
@@ -412,7 +415,7 @@ pub(super) fn line_of(v: &View, tab: usize) -> (String, bool) {
         FISH => v.fish.warn,
         _ => v.warn,
     };
-    (line, warn && !matches!(tab, REPORT | HOME | LOST | SPELL | DEATH | SPEC | SPECS | TALENTS | CATCH) && (tab != REMIND || v.remind == v.line))
+    (line, warn && !matches!(tab, REPORT | HOME | LOST | SPELL | DEATH | SPEC | SPECS | TALENTS | CATCH | BOOK | FOES) && (tab != REMIND || v.remind == v.line))
 }
 
 /// `root`：上面亮哪個分頁
@@ -428,6 +431,8 @@ pub(super) fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
         SPELL => spell(&mut c, &v.spell),
         SPEC => spell(&mut c, &v.spec),
         DEATH => report(&mut c, &v.death),
+        BOOK => report(&mut c, &v.book),
+        FOES => report(&mut c, &v.foes),
         FISH => fish(&mut c, &v.fish),
         CATCH => caught(&mut c, &v.catch),
         _ => {}

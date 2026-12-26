@@ -41,6 +41,7 @@ mod mark_icon;
 mod combat_settings;
 mod combat_settings_ui;
 mod combat_feed;
+mod fight_book;
 mod combat_optimizer;
 mod combat_recorder;
 mod combat_report;

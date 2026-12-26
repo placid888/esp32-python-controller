@@ -1,10 +1,11 @@
 //! S31 的「戰後報告」：每打完一場記一筆，列出哪個技能打了多少、按了幾次，和一兩句看得懂的提醒。
 //!
-//! 只記在記憶體，主控台關掉就沒有；完整紀錄仍在電腦的「戰鬥報告」。傷害來自遊戲脫戰後的結算，讀不到就只列按了幾次。
+//! 只記在記憶體，主控台關掉就沒有；每天的合計留在「戰鬥日記」。傷害來自遊戲脫戰後的結算，讀不到就只列按了幾次。
 
 use super::*;
 use crate::combat_feed::{self, Best, Death, Feed};
 use crate::damage_strip::DamageSummary;
+use crate::fight_book::{Book, Entry, Mark, Now};
 use crate::s31_hits::Hit;
 use std::collections::VecDeque;
 
@@ -96,6 +97,8 @@ pub(super) struct Fight {
     pub fate: Option<Death>,
     /// 紀錄已經讀到這一場之後，不會再有新的
     pub known: bool,
+    /// 日記裡記了哪些
+    pub mark: Mark,
 }
 
 impl Fight {
@@ -224,6 +227,29 @@ impl FightLog {
         }
     }
 
+    /// 正在打木樁，這一場不進日記
+    pub fn practice(&mut self) {
+        if let Some(f) = &mut self.now {
+            f.mark.skip = true;
+        }
+    }
+
+    /// 打完的和晚到的資料記進日記；有變就回傳 true
+    pub fn write(&mut self, book: &mut Book, now: Now) -> bool {
+        let mut new = false;
+        // 舊的先記，紀錄才不會算反
+        for f in self.list.iter_mut().rev() {
+            let e = Entry {
+                hurt: f.hurt.as_ref().map(|h| (h.total, h.secs)),
+                best: f.best.as_ref(),
+                fell: f.died,
+                fate: f.fate.as_ref().map(|d| (d.who.as_str(), d.spell.as_str(), death::advice(d).into_iter().next().unwrap_or_default())),
+            };
+            new |= book.note(&mut f.mark, &e, now);
+        }
+        new
+    }
+
     /// 除了第 `i` 場，其他場合起來的每秒傷害；場數太少就不比
     fn usual(&self, i: usize) -> Option<f64> {
         let h: Vec<&Hurt> = self.list.iter().enumerate().filter(|(n, _)| *n != i).filter_map(|(_, f)| f.hurt.as_ref()).collect();
@@ -236,10 +262,14 @@ impl FightLog {
 fn tips(f: &Fight, usual: Option<f64>, save: bool) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(d) = &f.fate {
-        out.push(format!("這一場倒下了：{}", death::how(d)));
+        let again = if f.mark.times > 1 { format!("，第 {} 次了", f.mark.times) } else { String::new() };
+        out.push(format!("這一場倒下了：{}{again}", death::how(d)));
         out.extend(death::advice(d).into_iter().next());
     } else if f.died {
         out.push(if save { "這一場倒下了：少拉一點怪，血太低先跑開".to_owned() } else { "這一場倒下了：「防護」頁的「低血保命」沒有開".to_owned() });
+    }
+    if f.mark.record {
+        out.push("新紀錄：這是你打過最高的每秒傷害".to_owned());
     }
     if !f.lit.is_empty() {
         let n: Vec<_> = f.lit.iter().map(|l| l.1.as_str()).collect();
@@ -261,7 +291,7 @@ fn tips(f: &Fight, usual: Option<f64>, save: bool) -> Vec<String> {
     } else if f.idle.0 >= 2 || f.idle.1 >= 5.0 {
         out.push(format!("有 {} 次停了 3 秒以上沒按技能（最長 {:.0} 秒），多半在等能量或離怪太遠", f.idle.0, f.idle.1));
     }
-    if let (Some(d), Some(u)) = (hurt.map(Hurt::dps), usual.filter(|u| *u > 0.0)) {
+    if let (Some(d), Some(u)) = (hurt.map(Hurt::dps), usual.filter(|u| *u > 0.0 && !f.mark.record)) {
         let p = (d / u - 1.0) * 100.0;
         if p.abs() >= 20.0 {
             out.push(format!("每秒傷害比平常{} {:.0}%", if p > 0.0 { "多" } else { "少" }, p.abs()));
@@ -386,6 +416,7 @@ impl ControllerApp {
         }
         if n == 0 {
             let tips = vec!["戰鬥循環在跑時，打完一隻怪就會記一筆".to_owned()];
+            cells.push(book::entry(1, 3));
             return (ReportTop { head: "還沒有打過".to_owned(), tips, ..Default::default() }, cells);
         }
         // 還沒修的才給按鈕；修好了就換回翻頁
@@ -398,6 +429,8 @@ impl ControllerApp {
             cells.push(cell(1, 3, "打開低血保命", "血太低時自動按保命技能", Look::Ask, Act::Guard("lowhp", true)));
         } else if n > 1 {
             cells.push(cell(1, 3, if i + 1 < n { "再前一場" } else { "回到最新" }, format!("第 {} 場，這次共 {} 場", log.count as usize - i, log.count), Look::Plain, Act::Next("report")));
+        } else {
+            cells.push(book::entry(1, 3));
         }
         (top(&log.list[i], i, log.usual(i), save, log.list[i].waiting(feed)), cells)
     }
@@ -473,6 +506,9 @@ mod tests {
         assert_eq!(tips(&f(60, 10.0), Some(10.0), true), ["打得很順，沒有要改的地方"]);
         assert_eq!(tips(&f(60, 10.0), Some(5.0), true), ["每秒傷害比平常多 100%"]);
         assert_eq!(tips(&f(60, 10.0), Some(20.0), true), ["每秒傷害比平常少 50%"]);
+        let mut new = f(60, 10.0);
+        new.mark.record = true;
+        assert_eq!(tips(&new, Some(5.0), true), ["新紀錄：這是你打過最高的每秒傷害"], "不要再說一次比平常多");
         let dead = Fight { died: true, ..f(60, 10.0) };
         assert!(tips(&dead, None, false)[0].contains("低血保命"));
         assert_eq!((big(352), big(1_234_567)), ("352".into(), "123.5 萬".into()));
@@ -491,6 +527,14 @@ mod tests {
         let r = top(&g.list[0], 0, None, true, false);
         assert_eq!(r.best, Some(("剔骨 59　暴擊".into(), Hit::Finish)));
         assert!(r.tips[0].contains("被「測試狼」的「撕咬」打死"), "{:?}", r.tips);
+        // 進日記，再倒一次就說第幾次
+        let mut book = Book::default();
+        let now = Now { name: "測試角色", level: 9, date: "2026-01-02" };
+        assert!(g.write(&mut book, now) && !g.write(&mut book, now));
+        assert_eq!((book.days("測試角色")[0].fights, book.days("測試角色")[0].falls), (2, 1));
+        let mut again = FightLog { list: [Fight { mark: Mark::default(), ..g.list[0].clone() }].into(), ..Default::default() };
+        assert!(again.write(&mut book, now));
+        assert!(tips(&again.list[0], None, true)[0].ends_with("打死，第 2 次了"));
         assert!(g.list[0].died && !g.list[0].known, "紀錄只到倒下那一刻，後面可能還有");
         assert!(g.list[1].known && g.list[1].best.is_none() && !g.list[1].died, "別場的不要算進來");
         assert_eq!(top(&g.list[1], 1, None, true, false).best, None);

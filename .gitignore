@@ -13,6 +13,7 @@ python/mini_hud_pos.json
 python/rust_ui_prefs.json
 python/quest_history.json
 python/progress.json
+python/fight_book*.json
 python/skill_info.json
 python/*.json.tmp
 .env

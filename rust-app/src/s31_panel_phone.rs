@@ -317,10 +317,12 @@ fn page_json(v: &View, path: &[usize], lost: bool) -> Value {
             p["head"] = r.head.clone().into();
             p["text"] = r.tips.join("\n").into();
         }
-        REPORT | DUMMY | DEATH => {
+        REPORT | DUMMY | DEATH | BOOK | FOES => {
             let r = match tab {
                 DUMMY => &v.dummy,
                 DEATH => &v.death,
+                BOOK => &v.book,
+                FOES => &v.foes,
                 _ => &v.report,
             };
             p["hits"] = json!(r.hits.iter().map(|h| h.code()).collect::<Vec<_>>());
