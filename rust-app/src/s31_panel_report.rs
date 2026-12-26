@@ -10,12 +10,8 @@ use std::collections::VecDeque;
 const KEEP: usize = 20;
 /// 比這個短、又沒做什麼的不記
 const SHORT: Duration = Duration::from_secs(3);
-/// 打這麼久才值得自己跳出報告
-const LONG: Duration = Duration::from_secs(20);
 /// 戰鬥中這麼久沒按技能算一次停頓
 const PAUSE: f64 = 3.0;
-/// 自己跳出來的報告留這麼久
-const STAY: Duration = Duration::from_secs(20);
 const ROWS: usize = 4;
 /// 普通攻擊的技能編號
 const MELEE: u32 = 6603;
@@ -101,6 +97,8 @@ pub(super) struct FightLog {
     pub count: u32,
     /// 有幾場值得自己跳出報告
     pub worth: u64,
+    /// 打這麼久才值得自己跳出報告
+    pub long: Duration,
 }
 
 impl FightLog {
@@ -182,7 +180,7 @@ impl FightLog {
         }
         f.presses.sort_by_key(|p| std::cmp::Reverse(p.1));
         self.count += 1;
-        self.worth += u64::from(f.time >= LONG || f.died);
+        self.worth += u64::from(f.time >= self.long || f.died);
         self.list.push_front(f);
         self.list.truncate(KEEP);
     }
@@ -282,11 +280,11 @@ pub(super) struct AutoReport {
 }
 
 impl AutoReport {
-    pub fn step(&mut self, worth: u64, open: bool, fighting: bool, now: Instant, path: &mut Vec<usize>) {
+    pub fn step(&mut self, worth: u64, open: bool, fighting: bool, now: Instant, stay: Duration, path: &mut Vec<usize>) {
         if let Some(t) = self.up {
             if *path != [FIGHT, REPORT] {
                 self.up = None;
-            } else if fighting || now.duration_since(t) > STAY {
+            } else if fighting || now.duration_since(t) > stay {
                 self.up = None;
                 path.pop();
             }
@@ -376,7 +374,7 @@ mod tests {
     fn late_damage_goes_to_the_fight_it_belongs_to() {
         let t = Instant::now();
         let at = |s: u64| t + Duration::from_secs(s);
-        let mut g = FightLog::default();
+        let mut g = FightLog { long: Duration::from_secs(20), ..Default::default() };
         g.damage(&hit(9, 9.0, &[]), "rogue"); // 主控台打開前的
         g.begin(t);
         g.key("甲".into(), t);
@@ -439,18 +437,19 @@ mod tests {
         let at = |s: u64| t + Duration::from_secs(s);
         let mut a = AutoReport::default();
         let mut p = vec![FIGHT];
-        a.step(1, true, false, t, &mut p);
+        let stay = Duration::from_secs(20);
+        a.step(1, true, false, t, stay, &mut p);
         assert_eq!(p, [FIGHT, REPORT]);
-        a.step(1, true, true, at(3), &mut p);
+        a.step(1, true, true, at(3), stay, &mut p);
         assert_eq!(p, [FIGHT], "又開打就回去");
-        a.step(2, true, false, at(4), &mut p);
-        a.step(2, true, false, at(30), &mut p);
+        a.step(2, true, false, at(4), stay, &mut p);
+        a.step(2, true, false, at(30), stay, &mut p);
         assert_eq!(p, [FIGHT], "時間到");
         p = vec![MENU];
-        a.step(3, true, false, at(31), &mut p);
+        a.step(3, true, false, at(31), stay, &mut p);
         assert_eq!(p, [MENU], "正在看別頁不打擾");
         p = vec![FIGHT, REPORT];
-        a.step(3, true, true, at(99), &mut p);
+        a.step(3, true, true, at(99), stay, &mut p);
         assert_eq!(p, [FIGHT, REPORT], "自己點進來的不收");
     }
 }

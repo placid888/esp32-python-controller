@@ -51,7 +51,7 @@ pub(super) fn icon_of(b: &Cell) -> Option<char> {
         Act::Tab(p) => match p {
             FIGHT => '\u{E945}',
             REPORT => '\u{E9F9}',
-            REMIND => BELL,
+            REMIND | AUTO_NOTE => BELL,
             HOME => '\u{E80F}',
             DUMMY | BOSS_ORDER => '\u{F272}',
             CHECK => '\u{E95E}',

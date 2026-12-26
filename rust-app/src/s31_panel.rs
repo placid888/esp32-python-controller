@@ -69,7 +69,9 @@ const SPELLS: usize = PROGRESS + 1;
 const SPELL: usize = SPELLS + 1;
 /// 哪些東西會自己跳出來
 const AUTO_SHOW: usize = SPELL + 1;
-const PAGES: usize = AUTO_SHOW + 1;
+/// 哪些事要提醒、多久
+const AUTO_NOTE: usize = AUTO_SHOW + 1;
+const PAGES: usize = AUTO_NOTE + 1;
 
 fn bare(page: usize) -> bool {
     matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL)
@@ -145,6 +147,8 @@ pub enum Act {
     Seen,
     /// 要不要自己跳出提醒
     Remind,
+    /// 自動顯示的細部，見 `s31_auto`
+    Auto(&'static str),
     /// 打完要不要自己跳出報告
     Report,
     /// 沒在戰鬥時要不要顯示總覽
@@ -373,6 +377,7 @@ struct Shared {
     worth: u64,
     /// 可以顯示總覽：開關打開、沒在釣魚
     home: bool,
+    auto: crate::s31_auto::Auto,
     /// 木樁測試中
     dummy: bool,
     /// 正在看一鍵檢查那一頁
@@ -507,7 +512,7 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
     let mut buf = [0u8; 512];
     loop {
         std::thread::sleep(Duration::from_millis(if open { 60 } else { 250 }));
-        let Ok((host, code, fighting, worth, home_on, dummy, lost)) = shared.lock().map(|s| (s.host.clone(), s.code.clone(), s.fighting, s.worth, s.home, s.dummy, s.lost)) else { return };
+        let Ok((host, code, fighting, worth, home_on, dummy, lost, set)) = shared.lock().map(|s| (s.host.clone(), s.code.clone(), s.fighting, s.worth, s.home, s.dummy, s.lost, s.auto)) else { return };
         let live_path = || if dummy { vec![FIGHT, DUMMY] } else { vec![FIGHT] };
         if host.is_empty() || code.len() != 6 {
             open = false;
@@ -518,14 +523,16 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
             (seen, open) = (None, false);
         }
         let Some((_, sock)) = &link else { continue };
-        if show.step(live.load(Ordering::SeqCst), Instant::now()) {
+        // 選了開打不換戰鬥畫面，就當作沒有在顯示；手動打開控制台也停在原本那一頁
+        if show.step(live.load(Ordering::SeqCst), Instant::now()) && set.fight {
             // 從木樁測試開始的就留在那一頁
             if path.last() != Some(&DUMMY) {
                 path = live_path();
             }
             gap = regrab(told, open, Instant::now());
         }
-        let now = remind::Now { at: Instant::now(), pops: reminders.pops(), open, live: show.on, fighting, quiet: reminders.guide_quiet() };
+        let on = show.on && set.fight;
+        let now = remind::Now { at: Instant::now(), pops: reminders.pops(), open, live: on, fighting, quiet: reminders.guide_quiet(), stay: set.note_stay() };
         hold |= pop.step(&now, &mut path);
         // 停在主頁多久、總覽是被攻略蓋住還是按了離開，都要問 S31
         let every = Duration::from_secs(if home.up() { 1 } else { 5 });
@@ -538,20 +545,22 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
             wow = crate::remote_input::wow_running();
             screen = if wow && home.curious(open, show.on) { home::screen_now(&host) } else { None };
         }
-        let at = home::Now { at: now.at, on: home_on && wow, open, live: show.on, pop: pop.up(), screen: screen.as_deref() };
+        let at = home::Now { at: now.at, on: home_on && wow, open, live: show.on, pop: pop.up(), wait: set.home_wait(), screen: screen.as_deref() };
         hold |= home.step(&at, &mut path);
-        auto.step(worth, open, fighting, now.at, &mut path);
+        auto.step(worth, open, fighting, now.at, set.report_stay(), &mut path);
         // 最要緊，蓋過其他的；S31 上正蓋著攻略也要讓它跳出來
         if lost_pop.step(lost, &mut path) {
             gap = regrab(told, open, Instant::now()).or(gap);
         }
         let tab = path[path.len() - 1];
         // 停止時如果正在看控制台其他頁，就留著，等人自己離開
-        hold = open && (show.on || lost || (hold && tab != FIGHT));
+        hold = open && (on || (lost && set.fight) || (hold && tab != FIGHT));
         if !show.on && tab == FIGHT && show.off_at.is_some_and(|t| t.elapsed() > Duration::from_millis(1600)) {
             path = vec![0];
         }
-        told = (show.on || hold || pop.up() || home.up()) && gap.is_none_or(|t| Instant::now() >= t);
+        // 不顯示戰鬥畫面時，抓不到色塊還是要跳出來；恢復後就收掉
+        let alarm = lost && show.on;
+        told = (on || alarm || hold || pop.up() || home.up()) && gap.is_none_or(|t| Instant::now() >= t);
         let ask = serde_json::json!({ "action": "panel", "fight": told, "guide": std::mem::take(&mut guide) });
         let _ = sock.send(ask.to_string().as_bytes());
         let answer = sock.recv(&mut buf).ok().and_then(|n| serde_json::from_slice(&buf[..n]).ok()).as_ref().and_then(Answer::read);
@@ -562,7 +571,7 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
                 s.open = open;
                 s.view = None;
             }
-            if show.on {
+            if on {
                 path = live_path();
             } else if path[0] == FIGHT || (path[0] == REMIND && !pop.up()) || (path[0] == HOME && !home.up()) {
                 path = vec![0];
@@ -580,13 +589,17 @@ fn serve(shared: &Mutex<Shared>, acts: &Sender<Act>, wake: &dyn Fn(), title: &st
             posted = None;
             auto.stay();
             match act {
-                Some(act @ (Act::Tab(_) | Act::Back)) => go(&mut path, act),
+                Some(act @ (Act::Tab(_) | Act::Back)) => {
+                    go(&mut path, act);
+                    // 從警告頁換去看別的，恢復後不要收掉
+                    hold |= alarm;
+                }
                 Some(Act::Guide) => {
                     guide = true;
                     reminders.reading_guide();
                 }
-                Some(Act::Seen) if pop.up() => pop.close(show.on, &mut path),
-                Some(Act::Seen) if path.len() < 2 => path = vec![if show.on { FIGHT } else { 0 }],
+                Some(Act::Seen) if pop.up() => pop.close(on, &mut path),
+                Some(Act::Seen) if path.len() < 2 => path = vec![if on { FIGHT } else { 0 }],
                 Some(Act::Seen) => go(&mut path, Act::Back),
                 Some(act) => {
                     if matches!(act, Act::ShowQuest(_) | Act::DungeonShow(_)) {
@@ -682,6 +695,7 @@ impl ControllerApp {
             }
             return;
         }
+        self.fight.log.long = self.s31_auto.report_min();
         self.tick_fight_watch();
         self.tick_names();
         self.tick_dummy();
@@ -722,6 +736,7 @@ impl ControllerApp {
                 s.fighting = fighting;
                 s.worth = worth;
                 s.home = home;
+                s.auto = self.s31_auto;
                 s.dummy = self.s31_panel.dummy.running();
                 s.lost = self.locate.alarm().is_some();
                 if s.host != self.s31_host || s.code != self.s31_code {
@@ -928,13 +943,7 @@ impl ControllerApp {
                 switch(0, 2, "副屏直立", crate::side_turn::standing().is_some(), Act::Stand)
             },
             cell(0, 3, "立起來時", if self.side_screen_right_down { "S31 右邊朝下" } else { "S31 左邊朝下" }, Look::Plain, Act::StandSide),
-            cell(1, 3, "自動顯示", "攻略、戰報、總覽", Look::Plain, Act::Tab(AUTO_SHOW)),
-        ];
-        let auto = vec![
-            switch(0, 0, "點任務顯示攻略", self.quest_guide_on, Act::Quest),
-            switch(1, 0, "打完顯示報告", self.s31_report, Act::Report),
-            switch(2, 0, "沒事顯示總覽", self.s31_home, Act::Home),
-            cell(2, 3, "返回", "", Look::Plain, Act::Back),
+            cell(1, 3, "自動顯示", "攻略、報告、提醒", Look::Plain, Act::Tab(AUTO_SHOW)),
         ];
 
         let mut p4: Vec<Cell> = names
@@ -969,7 +978,7 @@ impl ControllerApp {
         pages[LAYOUT] = self.layout_info(layout::page);
         pages[LAYOUT].push(switch(0, 3, "開主控台就連線", self.auto_udp, Act::AutoUdp));
         pages[PROGRESS] = self.progress_page();
-        pages[AUTO_SHOW] = auto;
+        (pages[AUTO_SHOW], pages[AUTO_NOTE]) = self.auto_pages();
         let (list, spell, page) = self.spell_pages();
         (pages[SPELLS], pages[SPELL]) = (list, page);
         dungeon::fill(crate::boss_data::index(), self.s31_panel.dungeon, self.s31_boss, &mut pages);
@@ -1012,6 +1021,9 @@ mod remind;
 
 #[path = "s31_panel_report.rs"]
 mod report;
+
+#[path = "s31_panel_auto.rs"]
+mod auto;
 
 #[path = "s31_panel_home.rs"]
 mod home;

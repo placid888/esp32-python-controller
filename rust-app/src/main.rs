@@ -21,6 +21,7 @@ mod game_bindings;
 mod board;
 mod boss_data;
 mod side_screen;
+mod s31_auto;
 mod side_turn;
 #[cfg(windows)]
 mod side_usb;
@@ -511,6 +512,7 @@ struct ControllerApp {
     s31_report: bool,
     s31_home: bool,
     s31_boss: bool,
+    s31_auto: s31_auto::Auto,
     /// S31 快捷頁上的項目
     s31_quick: Vec<String>,
     s31_code: String,
@@ -822,6 +824,7 @@ impl ControllerApp {
             s31_report: ui_prefs.s31_report,
             s31_home: ui_prefs.s31_home,
             s31_boss: ui_prefs.s31_boss,
+            s31_auto: ui_prefs.s31_auto.normalized(),
             s31_quick: s31_panel::quick::clean(&ui_prefs.s31_quick),
             s31_code: ui_prefs.s31_code.clone(),
             quest_guide,
@@ -2292,6 +2295,7 @@ impl ControllerApp {
             s31_report: self.s31_report,
             s31_home: self.s31_home,
             s31_boss: self.s31_boss,
+            s31_auto: self.s31_auto,
             s31_quick: self.s31_quick.clone(),
             s31_code: self.s31_code.clone(),
             s31_mouse: self.mouse_edge.id().to_owned(),

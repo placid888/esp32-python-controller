@@ -403,6 +403,8 @@ pub struct Settings {
     pub pos: Option<(i32, i32, u16)>,
     /// 要不要處理任務；關掉時只收角色狀態
     pub quests: bool,
+    /// 交掉任務後要不要列出接下來做什麼
+    pub next: bool,
     /// 要不要自己顯示副本首領攻略
     pub boss: bool,
 }
@@ -946,7 +948,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders, s
         // S31 上正在看別的任務或清單時，不要被進度更新換掉
         let mine = on == On::Quest(q.id);
         if q.kind == 2 {
-            if q.ready && (mine || matches!(on, On::Unknown | On::After)) {
+            if q.ready && set.next && (mine || matches!(on, On::Unknown | On::After)) {
                 let Ok((old, rows)) = shared.lock().map(|s| (picked(&s.history, &s.rows(), q.id, &quest_data::dir()), s.rows())) else { return };
                 let old = Quest { after: q.after.clone(), ..old.unwrap_or(q) };
                 let zone = rows.iter().find(|r| r.id == old.id).map_or(old.map.clone(), |r| r.zone.clone());
@@ -1903,7 +1905,7 @@ mod tests {
     #[test]
     fn phone_gets_the_list_and_why_it_cannot_show() {
         let v = |set: &Settings, on| serde_json::from_str::<serde_json::Value>(&phone_list(set, &rows(2), on)).unwrap();
-        let ok = Settings { host: "192.0.2.31".into(), code: "123456".into(), pos: Some((0, 0, 30)), quests: true, boss: false };
+        let ok = Settings { host: "192.0.2.31".into(), code: "123456".into(), pos: Some((0, 0, 30)), quests: true, next: true, boss: false };
         let j = v(&ok, On::Quest(101));
         assert_eq!((j["cmd"].as_str(), j["why"].as_str(), j["now"].as_u64()), (Some("quests"), Some(""), Some(101)));
         assert_eq!(j["l"][1], serde_json::json!([101, rows(2)[1].title, rows(2)[1].zone, true, 1, 1]));
@@ -2025,7 +2027,7 @@ mod tests {
         while t.elapsed() < Duration::from_secs(secs) {
             // 前幾秒當作還沒設定好
             if t.elapsed() > Duration::from_secs(12) {
-                guide.set(Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 0)), quests: true, boss: false });
+                guide.set(Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 0)), quests: true, next: true, boss: false });
             }
             thread::sleep(Duration::from_millis(50));
             if guide.status() != last {
@@ -2077,7 +2079,7 @@ mod tests {
                 let _ = udp.send_to(serde_json::json!({ "action": "guide", "n": n, "page": page, "y": y, "age": 10 }).to_string().as_bytes(), from);
             }
         });
-        let set = Settings { host: IP.into(), code: "123456".into(), pos: Some((0, 0, 0)), quests: true, boss: true };
+        let set = Settings { host: IP.into(), code: "123456".into(), pos: Some((0, 0, 0)), quests: true, next: true, boss: true };
         let list = "0\u{1f}5\u{1f}101\u{1f}測試任務\u{1f}暴風城\u{1f}0\u{1f}0\u{1f}1".to_owned();
         let shared = Arc::new(Mutex::new(Shared { set, list: Some(list), ..Default::default() }));
         let (tx, rx) = mpsc::channel();
@@ -2145,7 +2147,7 @@ mod tests {
     #[ignore = "需要 S31 與本機的攻略資料"]
     fn quest_after_live() {
         let env = |k: &str| std::env::var(k).unwrap();
-        let shared = Arc::new(Mutex::new(Shared { set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 30)), quests: true, boss: false }, ..Default::default() }));
+        let shared = Arc::new(Mutex::new(Shared { set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 30)), quests: true, next: true, boss: false }, ..Default::default() }));
         let (_tx, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
         thread::spawn(move || watch(&s, &rx, &Reminders::default(), &SkillBook::default()));
@@ -2176,7 +2178,7 @@ mod tests {
         let list = "0\u{1f}5\u{1f}".to_owned()
             + &rows(14).iter().map(|r| [r.id.to_string(), r.title.clone(), r.zone.clone(), (r.ready as u8).to_string(), r.done.to_string(), r.total.to_string()].join("\u{1f}")).collect::<Vec<_>>().join("\u{1f}");
         let shared = Arc::new(Mutex::new(Shared {
-            set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((pos[0], pos[1], 30)), quests: true, boss: false },
+            set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((pos[0], pos[1], 30)), quests: true, next: true, boss: false },
             history: vec![sample(4).replacen("78713", "102", 1)],
             list: Some(list),
             ..Default::default()

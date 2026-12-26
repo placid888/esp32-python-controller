@@ -1559,6 +1559,8 @@ pub struct RustUiPrefs {
     pub s31_home: bool,
     /// 進副本時 S31 自己顯示首領攻略
     pub s31_boss: bool,
+    /// 自動顯示的細部：多久、留多久、哪些事
+    pub s31_auto: crate::s31_auto::Auto,
     /// S31 控制台「快捷」頁上的項目，照順序
     pub s31_quick: Vec<String>,
     /// S31 主頁上的 6 位數配對碼
@@ -1610,6 +1612,7 @@ impl Default for RustUiPrefs {
             s31_report: true,
             s31_home: true,
             s31_boss: true,
+            s31_auto: Default::default(),
             s31_quick: crate::s31_panel::quick::default_ids(),
             s31_code: String::new(),
             s31_mouse: "right".to_owned(),
@@ -1680,6 +1683,7 @@ impl RustUiPrefs {
             s31_report: self.s31_report,
             s31_home: self.s31_home,
             s31_boss: self.s31_boss,
+            s31_auto: self.s31_auto.normalized(),
             s31_quick: crate::s31_panel::quick::clean(&self.s31_quick),
             s31_mouse: crate::mouse_bridge::Edge::from_id(&self.s31_mouse).id().to_owned(),
             s31_code: self.s31_code.chars().filter(char::is_ascii_digit).take(6).collect(),
@@ -1802,6 +1806,7 @@ mod tests {
             s31_report: false,
             s31_home: false,
             s31_boss: false,
+            s31_auto: crate::s31_auto::Auto { fight: false, home_wait: 60, bag_at: 99, ..Default::default() },
             s31_quick: vec!["fish".to_owned(), "nope".to_owned(), "aoe".to_owned()],
             s31_code: "123456".to_owned(),
             s31_mouse: "top".to_owned(),
@@ -1845,6 +1850,7 @@ mod tests {
         assert!(!loaded.s31_report);
         assert!(!loaded.s31_home);
         assert!(!loaded.s31_boss);
+        assert_eq!(loaded.s31_auto, crate::s31_auto::Auto { fight: false, home_wait: 60, ..Default::default() });
         assert_eq!(loaded.s31_quick, ["fish", "aoe"]);
         assert_eq!(loaded.s31_code, "123456");
         assert_eq!(loaded.s31_mouse, "top");

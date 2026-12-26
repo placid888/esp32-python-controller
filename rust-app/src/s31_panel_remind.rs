@@ -5,8 +5,6 @@
 use super::*;
 use crate::game_status::{Kind, Note, Status};
 
-/// 自己跳出來的頁面留這麼久
-const STAY: Duration = Duration::from_secs(45);
 /// 等不到適合的時機，這麼久以後就算了（控制台裡還是看得到）
 const GIVE_UP: Duration = Duration::from_secs(600);
 /// 請 S31 打開卻沒打開（例如正在當電腦副屏），等這麼久再試
@@ -20,12 +18,14 @@ pub(super) struct Now {
     pub pops: u64,
     /// 控制台在 S31 上打開著
     pub open: bool,
-    /// 戰鬥循環在跑
+    /// 戰鬥循環在跑，而且 S31 顯示著戰鬥畫面
     pub live: bool,
     /// 正在打怪
     pub fighting: bool,
     /// 最近沒有在看攻略
     pub quiet: bool,
+    /// 自己跳出來的頁面留多久
+    pub stay: Duration,
 }
 
 /// 什麼時候跳出提醒、什麼時候收掉
@@ -66,7 +66,7 @@ impl Pop {
         if self.want.is_some_and(|t| now.at.duration_since(t) > GIVE_UP) {
             self.want = None;
         }
-        let calm = !(now.live && now.fighting);
+        let calm = !now.fighting;
         if let Some(t) = self.up {
             self.shown |= now.open;
             let age = now.at.duration_since(t);
@@ -77,7 +77,7 @@ impl Pop {
                 self.up = None;
                 return now.open;
             }
-            if self.shown && (!now.open || !calm || age > STAY) {
+            if self.shown && (!now.open || !calm || age > now.stay) {
                 self.close(now.live, path);
             } else if !self.shown && age > Duration::from_secs(5) {
                 self.close(now.live, path);
@@ -145,7 +145,7 @@ impl ControllerApp {
             out.push(info(1, "一直沒有的話", "在電腦主控台同步最新插件，再完全關掉魔獸重新打開", Look::Plain));
             return ("升級、裝備快壞、背包快滿時會提醒你".to_owned(), out);
         };
-        let notes = s.notes();
+        let notes = s.notes(&self.s31_auto);
         let pages = notes.len().div_ceil(ROWS).max(1);
         let at = self.s31_panel.remind_at % pages;
         for (i, n) in notes.iter().skip(at * ROWS).take(ROWS).enumerate() {
@@ -176,7 +176,7 @@ impl ControllerApp {
 
     /// 「其他」頁上的入口
     pub(super) fn remind_entry(&self) -> Cell {
-        let value = match self.quest_guide.reminders.status().map(|s| s.notes().len()) {
+        let value = match self.quest_guide.reminders.status().map(|s| s.notes(&self.s31_auto).len()) {
             None => "還沒收到角色狀態".to_owned(),
             Some(0) => "現在沒有要注意的".to_owned(),
             Some(n) => format!("有 {n} 則"),
@@ -199,7 +199,7 @@ mod tests {
     impl Run {
         fn new() -> Self {
             let t = Instant::now();
-            Run { t, pop: Pop::default(), path: vec![0], now: Now { at: t, pops: 0, open: false, live: false, fighting: false, quiet: true } }
+            Run { t, pop: Pop::default(), path: vec![0], now: Now { at: t, pops: 0, open: false, live: false, fighting: false, quiet: true, stay: Duration::from_secs(45) } }
         }
 
         fn at(&mut self, secs: u64, change: impl FnOnce(&mut Now)) -> (bool, Vec<usize>) {
@@ -242,6 +242,15 @@ mod tests {
         let mut r = Run::new();
         r.at(1, |n| (n.pops, n.quiet) = (1, false));
         assert!(!r.at(700, |n| n.quiet = true).0, "太久以前的就算了");
+    }
+
+    #[test]
+    fn without_the_fight_page_it_still_waits_for_the_fight_to_end() {
+        let mut r = Run::new();
+        assert!(!r.at(1, |n| (n.pops, n.fighting) = (1, true)).0);
+        assert_eq!(r.at(9, |n| n.fighting = false), (true, vec![REMIND]));
+        r.at(10, |n| (n.open, n.stay) = (true, Duration::from_secs(20)));
+        assert!(!r.at(31, |_| {}).0, "照設定的時間收");
     }
 
     #[test]

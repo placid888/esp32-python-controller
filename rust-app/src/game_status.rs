@@ -3,6 +3,7 @@
 //! 資料由插件 `ESP32AssistBlocks_Status.lua` 借任務攻略的色塊送來（`quest_guide.rs` 收到後先交給這裡），
 //! 顯示在 S31 控制台的「角色提醒」頁。欄位空白＝遊戲沒給，就不提醒。
 
+use crate::s31_auto::Auto;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -98,10 +99,23 @@ impl Status {
         out.join("　")
     }
 
-    /// 要提醒的事，重要的在前
-    pub fn notes(&self) -> Vec<Note> {
+    /// 要提醒的事，重要的在前。`a` 決定哪些會自己跳出來；關掉的還是列在頁面上
+    pub fn notes(&self, a: &Auto) -> Vec<Note> {
         let mut out = Vec::new();
-        let mut add = |kind, pop: Vec<String>, head: String, tip: String| out.push(Note { kind, head, tip, pop });
+        let mut add = |kind, mut pop: Vec<String>, head: String, tip: String| {
+            let on = match kind {
+                Kind::LevelUp | Kind::Spec | Kind::Talent => a.level,
+                Kind::Wear => a.wear,
+                Kind::Bag => a.bag,
+                Kind::Better => a.better,
+            };
+            if !on {
+                pop.clear();
+            }
+            out.push(Note { kind, head, tip, pop });
+        };
+        let (wear_at, bag_at) = (u32::from(a.wear_at), u32::from(a.bag_at));
+        let worn = |v| if v <= wear_at { vec!["wear".to_owned()] } else { vec![] };
         if self.up_to > 0 && self.up_to == self.level {
             if self.learned.is_empty() {
                 add(Kind::LevelUp, vec![], format!("升到 {} 級了", self.level), "這一級沒有新的技能要放".into());
@@ -114,11 +128,11 @@ impl Status {
         }
         match self.wear {
             Some(0) => add(Kind::Wear, vec!["wear0".into()], format!("裝備壞了：{}", self.wear_slot), "壞掉的裝備沒有作用，找會修理的商人，按「全部修理」".into()),
-            Some(v @ 1..=20) => add(Kind::Wear, vec!["wear".into()], format!("裝備快壞了：{}只剩 {v}%", self.wear_slot), "找會修理的商人，按「全部修理」".into()),
-            Some(v @ 21..=40) => add(Kind::Wear, vec![], format!("裝備耐久剩 {v}%：{}", self.wear_slot), "還不急，回城時順便修理".into()),
+            Some(v @ 1..=20) => add(Kind::Wear, worn(v), format!("裝備快壞了：{}只剩 {v}%", self.wear_slot), "找會修理的商人，按「全部修理」".into()),
+            Some(v) if v <= wear_at.max(40) => add(Kind::Wear, worn(v), format!("裝備耐久剩 {v}%：{}", self.wear_slot), "還不急，回城時順便修理".into()),
             _ => {}
         }
-        if let Some(n @ 0..=5) = self.free {
+        if let Some(n) = self.free.filter(|n| *n <= bag_at.max(5)) {
             let tip = match (self.junk, n) {
                 (0, 0) => "撿不到新東西了，找商人賣掉用不到的".into(),
                 (0, _) => "找商人賣掉用不到的".into(),
@@ -126,7 +140,7 @@ impl Status {
             };
             let pop = match n {
                 0 => vec!["bag0".into()],
-                1..=2 => vec!["bag".into()],
+                n if n <= bag_at => vec!["bag".into()],
                 _ => vec![],
             };
             add(Kind::Bag, pop, if n == 0 { "背包滿了".into() } else { format!("背包只剩 {n} 格") }, tip);
@@ -154,6 +168,7 @@ impl Status {
 struct Inner {
     /// 要不要自己跳出來
     on: bool,
+    auto: Auto,
     status: Option<Status>,
     /// 上一份狀態裡正在提醒的事
     active: HashSet<String>,
@@ -164,7 +179,7 @@ struct Inner {
 
 impl Inner {
     fn take(&mut self, s: Status, now: Instant) {
-        let notes = s.notes();
+        let notes = s.notes(&self.auto);
         let ids: HashSet<String> = notes.iter().flat_map(|n| n.pop.iter().cloned()).collect();
         // 主控台剛開或換了角色：升級是之前的事，不用再跳
         if self.status.as_ref().is_none_or(|o| o.name != s.name) {
@@ -196,8 +211,8 @@ impl Reminders {
         self.inner.lock().map(|mut s| f(&mut s)).unwrap_or_default()
     }
 
-    pub fn set_on(&self, on: bool) {
-        self.with(|s| s.on = on);
+    pub fn set_on(&self, on: bool, auto: Auto) {
+        self.with(|s| (s.on, s.auto) = (on, auto));
     }
 
     /// 收到一筆色塊；是角色狀態就收下並回傳 true
@@ -253,7 +268,7 @@ mod tests {
         assert_eq!(s.learned, ["腳踢", "影襲"]);
         assert_eq!(s.better[1], Better { name: "好匕首".into(), slot: "主手".into(), level: 12, old: 5 });
         assert_eq!(s.line(), "測試　5 級　經驗 40%　耐久 90%　背包剩 20 格");
-        let heads: Vec<_> = s.notes().into_iter().map(|n| n.head).collect();
+        let heads: Vec<_> = s.notes(&Auto::default()).into_iter().map(|n| n.head).collect();
         assert_eq!(heads, ["升到 5 級，學會「腳踢」「影襲」", "背包有 2 件更好的裝備"]);
         assert!(Status::parse("0\u{1f}5\u{1f}1").is_none(), "任務清單");
         assert!(Status::parse("123\u{1f}1\u{1f}任務").is_none());
@@ -262,7 +277,7 @@ mod tests {
     #[test]
     fn blanks_are_never_a_warning() {
         let s = Status::parse(&with(&[(2, ""), (3, ""), (4, ""), (5, ""), (6, ""), (7, "")])).unwrap();
-        assert!(s.notes().is_empty());
+        assert!(s.notes(&Auto::default()).is_empty());
         assert_eq!(s.line(), "測試　5 級");
         assert_eq!(s.money, None);
         assert_eq!(Status::parse(&(with(&[]) + "\u{1f}12345")).unwrap().money, Some(12345));
@@ -270,7 +285,7 @@ mod tests {
 
     #[test]
     fn says_what_to_do() {
-        let head = |c: &[(usize, &'static str)]| Status::parse(&with(c)).unwrap().notes().first().map(|n| (n.head.clone(), n.tip.clone(), !n.pop.is_empty()));
+        let head = |c: &[(usize, &'static str)]| Status::parse(&with(c)).unwrap().notes(&Auto::default()).first().map(|n| (n.head.clone(), n.tip.clone(), !n.pop.is_empty()));
         assert_eq!(head(&[]), None);
         assert_eq!(head(&[(3, "15")]).unwrap().0, "裝備快壞了：腳只剩 15%");
         assert!(!head(&[(3, "35")]).unwrap().2, "還早，不用跳出來");
@@ -279,6 +294,21 @@ mod tests {
         assert_eq!(head(&[(9, "1")]).unwrap().0, "可以選專精了");
         assert!(head(&[(12, "新皮帽\u{1e}頭部\u{1e}9\u{1e}0")]).unwrap().1.contains("沒穿"));
         assert!(!head(&[(10, "5")]).unwrap().2, "沒有新技能就不跳");
+    }
+
+    #[test]
+    fn only_what_was_asked_for_pops() {
+        let pops = |c: &[(usize, &'static str)], a: Auto| Status::parse(&with(c)).unwrap().notes(&a).iter().filter(|n| !n.pop.is_empty()).count();
+        let d = Auto::default();
+        assert_eq!((pops(&[(3, "45")], d), pops(&[(3, "45")], Auto { wear_at: 50, ..d })), (0, 1));
+        assert_eq!((pops(&[(3, "15")], d), pops(&[(3, "15")], Auto { wear_at: 10, ..d })), (1, 0));
+        assert_eq!((pops(&[(5, "8")], d), pops(&[(5, "8")], Auto { bag_at: 10, ..d })), (0, 1));
+        assert_eq!((pops(&[(5, "1")], Auto { bag_at: 0, ..d }), pops(&[(5, "0")], Auto { bag_at: 0, ..d })), (0, 1));
+        let all: &[(usize, &'static str)] = &[(3, "0"), (5, "0"), (8, "1"), (12, "甲\u{1e}頭部\u{1e}9\u{1e}0")];
+        assert_eq!(pops(all, d), 4);
+        let off = Auto { level: false, better: false, wear: false, bag: false, ..d };
+        assert_eq!(pops(all, off), 0);
+        assert_eq!(Status::parse(&with(all)).unwrap().notes(&off).len(), 4, "頁面上還是列得到");
     }
 
     #[test]

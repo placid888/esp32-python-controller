@@ -150,23 +150,21 @@ fn draws_a_page_the_board_accepts() {
     }
 }
 
-/// 這台電腦上的假 S31：從木樁測試頁開始戰鬥循環，頁面不能被換走
-#[test]
-#[ignore = "會用 127.0.0.10 的 80 與 8888 埠"]
-fn the_dummy_page_stays_up() {
+/// 開著嗎、收到第幾版、點了幾次、點哪裡、上一次有沒有要它打開
+#[derive(Default)]
+struct Board {
+    open: bool,
+    have: i64,
+    n: i64,
+    at: (i32, i32),
+    told: bool,
+}
+
+/// 這台電腦上的假 S31
+fn fake_board(ip: &str) -> Arc<Mutex<Board>> {
     use std::io::{Read, Write};
-    const IP: &str = "127.0.0.10";
-    // 開著嗎、收到第幾版、點了幾次、點哪裡、上一次有沒有要它打開
-    #[derive(Default)]
-    struct Board {
-        open: bool,
-        have: i64,
-        n: i64,
-        at: (i32, i32),
-        told: bool,
-    }
     let board: Arc<Mutex<Board>> = Arc::default();
-    let (http, udp) = (std::net::TcpListener::bind((IP, 80)).unwrap(), UdpSocket::bind((IP, 8888)).unwrap());
+    let (http, udp) = (std::net::TcpListener::bind((ip, 80)).unwrap(), UdpSocket::bind((ip, 8888)).unwrap());
     let b = Arc::clone(&board);
     std::thread::spawn(move || {
         for mut s in http.incoming().flatten() {
@@ -199,6 +197,70 @@ fn the_dummy_page_stays_up() {
             let _ = udp.send_to(say.to_string().as_bytes(), from);
         }
     });
+    board
+}
+
+/// 關掉「開打顯示戰鬥畫面」：開打不跳、手動打開留在原頁，抓不到色塊還是要跳
+#[test]
+#[ignore = "會用 127.0.0.11 的 80 與 8888 埠"]
+fn the_fight_page_can_be_turned_off() {
+    const IP: &str = "127.0.0.11";
+    let board = fake_board(IP);
+    let auto = crate::s31_auto::Auto { fight: false, ..Default::default() };
+    let shared = Arc::new(Mutex::new(Shared { host: IP.into(), code: "123456".into(), auto, ..Default::default() }));
+    let (tx, rx) = mpsc::channel();
+    let live = Arc::new(AtomicBool::new(false));
+    let (s, l) = (Arc::clone(&shared), Arc::clone(&live));
+    std::thread::spawn(move || serve(&s, &tx, &|| {}, "沒有這個視窗", &l, &Reminders::default()));
+    let s = Arc::clone(&shared);
+    let mut view = sample();
+    view.pages[LOST] = vec![cell(1, 3, "一鍵檢查", "", Look::Plain, Act::Tab(CHECK))];
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_millis(50));
+        let mut s = s.lock().unwrap();
+        s.at = Some(Instant::now());
+        s.view = s.open.then(|| view.clone());
+    });
+    let wait = |ms| std::thread::sleep(Duration::from_millis(ms));
+    let open = || board.lock().unwrap().open;
+    let tap = |x, y| {
+        let mut b = board.lock().unwrap();
+        (b.n, b.at) = (b.n + 1, (x, y));
+        drop(b);
+        wait(900);
+        rx.try_recv().ok()
+    };
+    wait(800);
+    live.store(true, Ordering::SeqCst);
+    wait(1500);
+    assert!(!open(), "開打不能跳出來");
+    board.lock().unwrap().open = true;
+    wait(1500);
+    assert!(open(), "自己打開的不能被收掉");
+    assert_eq!(tap(700, 200), Some(Act::Aoe), "停在一般的戰鬥分頁，不是戰鬥畫面");
+    board.lock().unwrap().open = false;
+    wait(800);
+    shared.lock().unwrap().lost = true;
+    wait(1500);
+    assert!(open(), "抓不到色塊要跳出來");
+    shared.lock().unwrap().lost = false;
+    wait(1500);
+    assert!(!open(), "恢復後自己收掉");
+    // 警告時換去看別頁，恢復後留著
+    shared.lock().unwrap().lost = true;
+    wait(1500);
+    assert_eq!(tap(500, 520), None);
+    shared.lock().unwrap().lost = false;
+    wait(1500);
+    assert!(open(), "正在看一鍵檢查，不能收掉");
+}
+
+/// 從木樁測試頁開始戰鬥循環，頁面不能被換走
+#[test]
+#[ignore = "會用 127.0.0.10 的 80 與 8888 埠"]
+fn the_dummy_page_stays_up() {
+    const IP: &str = "127.0.0.10";
+    let board = fake_board(IP);
     let mut view = sample();
     view.pages[0][8] = cell(0, 3, "木樁測試", "", Look::Plain, Act::Tab(DUMMY)).wide(3);
     let shared = Arc::new(Mutex::new(Shared { host: IP.into(), code: "123456".into(), ..Default::default() }));

@@ -400,6 +400,12 @@ impl ControllerApp {
                 self.save_ui_prefs();
                 format!("進副本自動顯示首領攻略{}", onoff(self.s31_boss))
             }
+            Act::Auto(id) => {
+                let said = self.s31_auto.press(id);
+                self.quest_set_at = Instant::now();
+                self.save_ui_prefs();
+                said
+            }
             Act::Remind => {
                 self.s31_remind ^= true;
                 self.quest_set_at = Instant::now();

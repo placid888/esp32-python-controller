@@ -6,8 +6,6 @@
 
 use super::*;
 
-/// 停在主頁這麼久才換
-const WAIT: Duration = Duration::from_secs(20);
 /// 使用者按「離開」回主頁後，這段時間不再換
 const REST: Duration = Duration::from_secs(180);
 /// 請 S31 打開卻沒打開，等這麼久再試
@@ -35,6 +33,8 @@ pub(super) struct Now<'a> {
     pub live: bool,
     /// 正在跳提醒
     pub pop: bool,
+    /// 停在主頁這麼久才換
+    pub wait: Duration,
     pub screen: Option<&'a str>,
 }
 
@@ -90,7 +90,7 @@ impl Home {
             return false;
         }
         let since = *self.since.get_or_insert(now.at);
-        if now.at.duration_since(since) >= WAIT && self.rest.is_none_or(|t| now.at >= t) {
+        if now.at.duration_since(since) >= now.wait && self.rest.is_none_or(|t| now.at >= t) {
             *path = vec![HOME];
             (self.up, self.asked, self.shown) = (true, Some(now.at), false);
         }
@@ -154,7 +154,7 @@ impl ControllerApp {
         if out.is_empty() {
             out.push(cell(0, 0, "沒有任務", "接了任務，這裡會列出來，點一下就看攻略", Look::Plain, Act::Seen).wide(3).still());
         }
-        let note = status.map(|s| s.notes()).unwrap_or_default();
+        let note = status.map(|s| s.notes(&self.s31_auto)).unwrap_or_default();
         out.push(match note.first() {
             Some(n) if note.len() > 1 => cell(0, 2, n.head.clone(), format!("還有 {} 則提醒，按這裡看", note.len() - 1), Look::Plain, Act::Tab(REMIND)).icon(paint::BELL, Tone::Warn),
             Some(n) => cell(0, 2, n.head.clone(), if n.tip.is_empty() { "按這裡看".to_owned() } else { n.tip.clone() }, Look::Plain, Act::Tab(REMIND)).icon(paint::BELL, Tone::Warn),
@@ -191,7 +191,7 @@ mod tests {
         }
 
         fn at(&mut self, secs: u64, screen: &str, change: impl FnOnce(&mut Now)) -> bool {
-            let mut n = Now { at: self.t + Duration::from_secs(secs), on: true, open: screen == "panel", live: false, pop: false, screen: Some(screen) };
+            let mut n = Now { at: self.t + Duration::from_secs(secs), on: true, open: screen == "panel", live: false, pop: false, wait: Duration::from_secs(20), screen: Some(screen) };
             change(&mut n);
             self.home.step(&n, &mut self.path);
             self.home.up()
@@ -233,7 +233,7 @@ mod tests {
         r.path = vec![REMIND];
         assert!(r.at(24, "panel", |n| n.pop = true), "提醒蓋在上面");
         r.path = vec![MENU];
-        let n = Now { at: r.t + Duration::from_secs(25), on: true, open: true, live: false, pop: false, screen: None };
+        let n = Now { at: r.t + Duration::from_secs(25), on: true, open: true, live: false, pop: false, wait: Duration::from_secs(20), screen: None };
         assert!(r.home.step(&n, &mut r.path) && !r.home.up());
     }
 

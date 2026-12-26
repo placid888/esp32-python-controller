@@ -22,7 +22,7 @@ const fn it(group: usize, id: &'static str, name: &'static str, act: Act) -> Ite
 }
 
 /// 每一類最多 11 個，才放得進一頁
-const ITEMS: [Item; 85] = [
+const ITEMS: [Item; 86] = [
     it(0, "fight", "戰鬥循環", Act::Combat),
     it(0, "aoe", "單體／群怪", Act::Aoe),
     it(0, "pause", "暫停送鍵", Act::Pause),
@@ -93,6 +93,7 @@ const ITEMS: [Item; 85] = [
     it(6, "remind_on", "自動跳出提醒", Act::Remind),
     it(6, "report_on", "打完顯示報告", Act::Report),
     it(6, "home_on", "沒事顯示總覽", Act::Home),
+    it(6, "fight_on", "開打顯示戰鬥畫面", Act::Auto("fight")),
     it(6, "bosses", "副本攻略", Act::Tab(DUNGEON)),
     it(6, "boss_on", "進副本自動顯示", Act::BossAuto),
     it(6, "progress", "練等進度", Act::Tab(PROGRESS)),
