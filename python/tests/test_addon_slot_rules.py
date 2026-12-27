@@ -263,44 +263,5 @@ class AddonSlotRuleTest(unittest.TestCase):
         self.assertEqual(self.g.DB.secretProbe.specID, 260)
 
 
-class EabSyncSpecRulesTest(unittest.TestCase):
-    """Python 端讀設定檔時要跟插件一樣：專精專用 → 舊版共用 → 預設。"""
-
-    SAVED = '''ESP32AssistBlocksDB = {
-["actionBar"] = {
-["y"] = 194, ["startX"] = 24, ["stepX"] = 28, ["enabled"] = true,
-["slotRules"] = { [2] = { ["enabled"] = false, }, [3] = { ["enabled"] = false, }, },
-["specRules"] = { [260] = { [1] = { ["enabled"] = false, ["pwrMin"] = 40, }, [3] = false, }, },
-},
-["playerSnapshot"] = { ["ROGUE"] = { ["specID"] = 260, ["level"] = 80, ["specName"] = "暴徒", }, },
-["secretProbe"] = { ["specID"] = 260, ["results"] = { ["power"] = { ["combat"] = "readable", }, }, },
-}
-'''
-
-    def test_effective_rules_and_node_patches(self):
-        import tempfile
-        import eab_sync
-        with tempfile.TemporaryDirectory() as d:
-            p = Path(d) / 'ESP32AssistBlocks.lua'
-            p.write_text(self.SAVED, encoding='utf-8')
-            data = eab_sync.load_eab_sync('rogue', saved_vars_path=p)
-        rules = data['slot_rules']
-        self.assertEqual(rules[1]['pwrMin'], 40)          # 專精專用
-        self.assertFalse(rules[2]['enabled'])             # 沿用舊版共用
-        self.assertNotIn(3, rules)                        # 此專精明確還原預設
-        patches = data['node_patches']
-        self.assertFalse(patches['Skill_1']['enabled'])
-        self.assertFalse(patches['Skill_2']['enabled'])
-        self.assertTrue(patches['Skill_3']['enabled'])
-        self.assertEqual(data['secret_probe']['results']['power']['combat'], 'readable')
-
-    def test_other_spec_falls_back_to_legacy(self):
-        import eab_sync
-        ab = {'slotRules': {1: {'enabled': False}}, 'specRules': {261: {1: {'pwrMin': 5}}}}
-        self.assertFalse(eab_sync.effective_slot_rules(ab, 260)[1]['enabled'])
-        self.assertEqual(eab_sync.effective_slot_rules(ab, 261)[1]['pwrMin'], 5)
-        self.assertEqual(eab_sync.effective_slot_rules({}, 0), {})
-
-
 if __name__ == '__main__':
     unittest.main()

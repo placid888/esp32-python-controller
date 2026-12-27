@@ -1,6 +1,6 @@
 //! 獵人印記原生目標減益圖示偵測（移植 Python `mark_icon.py`）。
 //!
-//! - 模板圖 `python/assets/hunters_mark_template.png` 由 `tools/export_mark_icon_data.py` 轉成
+//! - 模板圖 `python/assets/hunters_mark_template.png` 早期轉成（原圖與工具在 git 歷史 `16f6e42`）
 //!   `data/mark_icon_template.json` 內嵌，執行時不需要 PNG 解碼
 //! - 模板縮放照 Pillow `Image.resize(BILINEAR)` 的定點演算法實作，縮放結果與 Python 逐像素相同
 //! - 比對流程與 Python 相同：2 倍降採樣積分圖預篩 → 候選多時 8×8 MAE 取前 12 名 → R 通道 NCC＋RGB 色差 →

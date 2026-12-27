@@ -14,7 +14,7 @@
 | **輸出** | ESP32 模擬 USB 鍵盤滑鼠；可以用 S3 或 S31，二選一 |
 | **畫面** | S31 7 吋觸控板、Android 手機、CYD 2.8 吋小螢幕（都可以不接） |
 | **資料來源** | 遊戲畫面的像素、插件存檔、戰鬥紀錄檔。**不讀也不改遊戲記憶體** |
-| **已放棄維護** | `python/` 的程式。**但資料夾不能刪**，原因見[下面](#python已放棄維護但資料夾不能刪) |
+| **已刪除** | 舊的 Python 主控台。**`python/` 資料夾要留著**，原因見[下面](#python舊主控台已刪除資料夾要留著) |
 
 ## 各專案的關係
 
@@ -81,7 +81,7 @@ flowchart LR
 | [`esp32-cyd-panel/`](esp32-cyd-panel/) | CYD 2.8 吋觸控副螢幕 | C、ESP-IDF 5.5.5 | 1.1 | **暫不改動** |
 | [`chrome-auto-next/`](chrome-auto-next/) | 短影片播完自動下一部，搭配 S31 當副屏看影片 | Chrome 擴充功能 | 見 manifest | 完成 |
 | [`tools/`](tools/) | 把遊戲資料表算成專業升級路線 | Python 3，只用標準函式庫 | － | 完成 |
-| [`python/`](python/) | 舊版主控台 | Python、Tkinter | 4.4.0 | **已放棄維護**，多為測試與暫時檔案 |
+| [`python/`](python/) | 設定、天賦資料與三個產生器 | Python 3 | － | 舊主控台已刪除，只留用得到的 |
 
 ### 現在做得到什麼
 
@@ -109,9 +109,9 @@ flowchart LR
 - 練專業的升級機率與訓練師教授等級是估計值；成本依物品稀有度估，不是拍賣場價格。
 - 遊戲 12.x 有些數值在戰鬥中讀不到，插件會改成不亮燈或忽略。
 
-## Python：已放棄維護，但資料夾不能刪
+## Python：舊主控台已刪除，資料夾要留著
 
-`python/` 是最早的主控台，功能已全部移到 `rust-app/`。裡面很多是測試、試驗和暫時用的檔案，**沒有繼續維護的價值**：不再加功能、不再修錯，請不要對它提出修改建議，也不要拿它當新功能的範本。
+`python/` 原本是最早的主控台，功能已全部移到 `rust-app/`，舊程式與測試在 2026-12-27 刪除。要查舊程式，看 [`16f6e42`](https://github.com/placid888/esp32-python-controller/tree/16f6e42/python)。
 
 資料夾暫時要留著，因為 Rust 主控台還在用裡面的少數檔案：
 
@@ -130,11 +130,12 @@ flowchart LR
 | `python/tools/macro_data/` | 插件的巨集庫 `ESP32AssistBlocks_MacrosData.lua` |
 | `python/tools/talent_data/` | `python/data/` 的天賦與技能資料 |
 | `python/tools/gen_lcd_zh_phrases.py` | S3 韌體的中文字 `zh_phrases.h` |
-| `rust-app/tools/export_*.py` 會引用的舊模組 | Rust 測試用的比對資料（檔案已在 `rust-app/data/`） |
 
-**其餘的主控台程式與 `python/tests/`，Rust 主控台執行時都用不到**，之後可以清掉，歷史仍留在 git。目前還沒清。
+`rust-app/data/` 的比對資料與職業資料，當初由舊 Python 程式匯出（`rust-app/tools/export_*.py`，已一起刪除）。之後直接改 JSON，或從上面的舊版本找回工具。
 
-新的功能一律寫在 `rust-app/`。舊程式的說明保留在 [`python/README.md`](python/README.md)。
+`python/tests/` 剩兩個檔，是用 LuaJIT 測遊戲插件的。
+
+新的功能一律寫在 `rust-app/`。
 
 ## 主控台（rust-app）從哪裡看起
 
@@ -208,7 +209,7 @@ idf.py build
 
 1. 用繁體中文回答，使用者對魔獸和程式都不熟，請用白話、一步一步寫。
 2. 以 S31 這一版為主：看 `main` 或 `s31-game-mode` 都可以，`s31-game-mode` 最新。
-3. 不要建議修改或擴充 `python/` 的程式。
+3. 不要在 `python/` 加主控台功能，那裡只放設定、資料與產生器。
 4. 新的設定頁做在 `s31_panel*.rs`，讓 S31 和手機一起有；不要在韌體或 App 各寫一份。
 5. 不做規避偵測的功能（例如模仿真人的隨機時間），也不讀寫遊戲記憶體。
 6. 這個專案是公開的。不要把 Wi-Fi 密碼、配對碼、區網位址、角色名稱、攻略內容或遊戲資料表放進來；平常編譯的 S31 韌體檔含 Wi-Fi 密碼，也不能公開。
@@ -218,7 +219,7 @@ idf.py build
 **可以討論的方向**（都還沒決定要做）
 
 - 手機離線看任務攻略，電腦沒開也能查。
-- 清掉 `python/` 裡用不到的舊程式與測試檔，再把設定與資料搬到新位置。
+- 把 `python/` 的設定與資料搬到新位置（現在的資料夾名稱容易誤會）。
 - `main.rs`（3600 多行）與 `quest_guide.rs`、`vision.rs`、`ui/settings.rs`（各 2000 多行）要不要再拆。
 
 ## 分支

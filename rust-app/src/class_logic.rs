@@ -1,6 +1,6 @@
 //! 職業循環一鍵套用（Phase 19 批次 3，1:1 移植 Python `class_logic_presets.py` 與 `wow_spellbook.get_spells`）。
 //!
-//! - 靜態資料（專精邏輯、技能書、天賦熱鍵、施法資料…）由 `tools/export_class_logic_data.py` 匯出成
+//! - 靜態資料（專精邏輯、技能書、天賦熱鍵、施法資料…）原本由舊 Python 匯出（工具在 git 歷史 `16f6e42`）成
 //!   `data/class_logic_data.json` 內嵌進程式，執行時不需要 Python。
 //! - 技能格、規則與巨集都用 `serde_json::Map` 表示，欄位名稱與 Python dict 完全相同，
 //!   `data/class_logic_golden.json` 的 240 組 Python 輸出直接拿來比對。
