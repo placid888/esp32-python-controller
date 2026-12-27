@@ -57,6 +57,7 @@ object PanelRepository {
         val app = context.applicationContext
         prefsStore = PrefsStore(app).also { _prefs.value = it.load() }
         SoundBoard.init(app)
+        TradeBook.init(app)
         historyStore = HistoryStore(app).also { _history.value = it.load() }
     }
 

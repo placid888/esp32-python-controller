@@ -225,7 +225,7 @@ fn cell_json(b: &Cell) -> Value {
         Some(Act::Step(..)) => "step",
         Some(Act::ShowQuest(_)) => "quest",
         Some(Act::Guide) => "guide",
-        Some(Act::Tab(_) | Act::DungeonTier(_) | Act::Spell(_) | Act::Spec(_) | Act::Lesson(_) | Act::Good(_) | Act::Trade(_) | Act::TradeLine(_) | Act::TradeStep(_) | Act::TradeNeed(_)) => "open",
+        Some(Act::Tab(_) | Act::DungeonTier(_) | Act::Spell(_) | Act::Spec(_) | Act::Lesson(_) | Act::Good(_) | Act::Trade(_) | Act::TradeLine(_) | Act::TradeStep(_) | Act::TradeNeed(_) | Act::TradeAbout(_)) => "open",
         Some(Act::Back) => "back",
         Some(Act::Seen) => "back",
         Some(_) => "do",
@@ -365,6 +365,9 @@ pub(super) fn demo(v: &View, loot: &Value) {
     let mut hub = crate::phone_panel::PhoneHub::new();
     let send = hub.send_handle();
     hub.set_panel(panel.clone());
+    let goods = crate::goods::Goods::default();
+    goods.sample();
+    hub.set_book(crate::phone_book::PhoneBook::sample(goods, &serde_json::to_string(&crate::trades::Trades::sample()).unwrap_or_default()));
     if hub.configure(true, &[crate::phone_panel::PhoneTarget { host, pair, ..Default::default() }]).is_err() {
         return;
     }

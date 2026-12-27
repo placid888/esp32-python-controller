@@ -136,6 +136,7 @@ pub struct PhoneHub {
     gamepad: Option<crate::gamepad::Gamepad>,
     quests: Option<crate::quest_guide::QuestRemote>,
     panel: Option<crate::s31_panel::PhonePanel>,
+    book: Option<crate::phone_book::PhoneBook>,
     /// 手機暫停送鍵：(暫停旗標, 戰鬥執行緒存活旗標)，在背景執行緒直接切換（主控台最小化也有效）
     combat_pause: Option<(Arc<AtomicBool>, Arc<AtomicBool>)>,
 }
@@ -163,6 +164,7 @@ impl PhoneHub {
             gamepad: None,
             quests: None,
             panel: None,
+            book: None,
             combat_pause: None,
         }
     }
@@ -206,6 +208,10 @@ impl PhoneHub {
 
     pub fn set_panel(&mut self, p: crate::s31_panel::PhonePanel) {
         self.panel = Some(p);
+    }
+
+    pub fn set_book(&mut self, b: crate::phone_book::PhoneBook) {
+        self.book = Some(b);
     }
 
     pub fn set_fast_stop(&mut self, f: FastStop) {
@@ -268,6 +274,7 @@ impl PhoneHub {
         let gamepad = self.gamepad.clone();
         let quests = self.quests.clone();
         let panel = self.panel.clone();
+        let book = self.book.clone();
         let combat_pause = self.combat_pause.clone();
         let (msg_tx, msg_rx) = mpsc::sync_channel::<PhoneMsg>(128);
         let (ev_tx, ev_rx) = mpsc::sync_channel::<CydEvent>(64);
@@ -384,6 +391,19 @@ impl PhoneHub {
                                     {
                                         if let Some(q) = &quests {
                                             q.submit(&cmd, &arg);
+                                        }
+                                        if let Ok(mut st) = status.lock() {
+                                            if let Some(s) = st.get_mut(idx) {
+                                                s.last_pong = Some(Instant::now());
+                                            }
+                                        }
+                                    }
+                                    // 練專業的資料：只給文字，不操作電腦，配對過就能用
+                                    Some(CydEvent::Touch { action: CydTouchAction::Remote { cmd, arg }, .. })
+                                        if cmd == "book" =>
+                                    {
+                                        for raw in book.as_ref().map(|b| b.answer(&arg)).unwrap_or_default() {
+                                            let _ = sock.send_to(inject_pair_key(&raw, pair).as_bytes(), src);
                                         }
                                         if let Ok(mut st) = status.lock() {
                                             if let Some(s) = st.get_mut(idx) {

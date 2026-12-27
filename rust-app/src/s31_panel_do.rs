@@ -124,7 +124,7 @@ impl ControllerApp {
                 self.goods_do(a);
                 return None;
             }
-            Act::Trade(_) | Act::TradeLine(_) | Act::TradeStep(_) | Act::TradeNeed(_) | Act::Next("trades" | "lines" | "steps" | "needs") => {
+            Act::Trade(_) | Act::TradeLine(_) | Act::TradeStep(_) | Act::TradeNeed(_) | Act::TradeAbout(_) | Act::Next("trades" | "lines" | "steps" | "needs" | "about") => {
                 self.trades_do(a);
                 return None;
             }

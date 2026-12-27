@@ -2,11 +2,14 @@
 
 use super::*;
 use crate::goods::Data;
+use crate::trade_intro::intro;
 use crate::trades::{plan, stock, Line, Need, Plan, Skill, Step, Stock, Trades};
 
 /// 專業、資料片、材料一頁幾格；路線一頁幾段
 const EACH: usize = 9;
 const ROWS: usize = 4;
+/// 介紹一頁幾行
+const TIPS: usize = 3;
 
 #[derive(Default)]
 pub(super) struct Route {
@@ -28,6 +31,9 @@ pub(super) struct Route {
     lines_at: usize,
     steps_at: usize,
     needs_at: usize,
+    /// 介紹頁：某個專業的，或新手先看
+    basics: bool,
+    about_at: usize,
 }
 
 fn brief(s: &str, most: usize) -> String {
@@ -67,16 +73,6 @@ pub(crate) fn note(s: &Step) -> Option<String> {
     match &s.paper {
         Some(p) => Some(format!("要先買到「{p}」學會")),
         None => (s.learn > s.from).then(|| format!("訓練師大約 {} 級才教，還沒到就繼續做上一樣", s.learn)),
-    }
-}
-
-/// 採集類怎麼練；`place` 是資料片的地方
-pub(crate) fn how(skill: u32, place: &str) -> [(String, &'static str); 3] {
-    match skill {
-        182 => [(format!("到「{place}」的地圖採草"), "採得到就有機會升；每個資料片分開算"), ("讓小地圖標出草在哪裡".into(), "按小地圖旁的追蹤，勾選「尋找草藥」"), ("升不動就換地圖".into(), "換到等級高一點的地圖，草的種類不同才會再升")],
-        186 => [(format!("到「{place}」的地圖挖礦"), "挖得到就有機會升；每個資料片分開算"), ("讓小地圖標出礦在哪裡".into(), "按小地圖旁的追蹤，勾選「尋找礦物」"), ("升不動就換地圖".into(), "換到等級高一點的地圖，礦的種類不同才會再升")],
-        393 => [(format!("到「{place}」打野獸再剝皮"), "剝得到就有機會升；每個資料片分開算"), ("東西要先撿乾淨才能剝".into(), "按「生活專業」打開戰後自動拾取和自動剝皮"), ("升不動就換地圖".into(), "換到怪等級高一點的地方，練等時順便剝最省事")],
-        _ => [(format!("在「{place}」的水邊釣魚"), "在哪裡釣，就升那個資料片的等級"), ("一直釣就會升".into(), "等級越高，要釣越多次才升一級"), ("可以交給自動釣魚".into(), "站到水邊，按下面的「自動釣魚」")],
     }
 }
 
@@ -145,7 +141,8 @@ impl Route {
             let c = cell(0, 0, s.name.clone(), v, Look::Plain, Act::Trade(i as u16));
             if known { c.icon(paint::DONE, Tone::Good) } else { c }
         });
-        let mut out = grid(all.collect(), self.skills_at, "trades");
+        let first = cell(0, 0, "新手先看", "怎麼選、去哪裡學", Look::Plain, Act::TradeAbout(true));
+        let mut out = grid(std::iter::once(first).chain(all).collect(), self.skills_at, "trades");
         if self.data.skills.is_empty() {
             out.push(cell(0, 0, "電腦上沒有升級路線資料", "攻略資料夾裡少了 trades.json", Look::Plain, Act::Seen).wide(3).still());
         }
@@ -163,7 +160,9 @@ impl Route {
             let c = cell(0, 0, brief(place(s, l), 8), v, Look::Plain, Act::TradeLine(i as u16));
             if rank.is_some() { c.icon(paint::DONE, Tone::Good) } else { c }
         });
-        grid(all.collect(), self.lines_at, "lines")
+        let mut out = grid(all.collect(), self.lines_at, "lines");
+        out.push(cell(0, 3, "這個專業做什麼", "用途、材料、配什麼", Look::Plain, Act::TradeAbout(false)));
+        out
     }
 
     fn level(&self, l: &Line) -> Cell {
@@ -175,7 +174,7 @@ impl Route {
         let mut out = vec![back()];
         let Some((s, l)) = self.now() else { return out };
         if s.gathers() {
-            for (n, (a, b)) in how(s.id, place(s, l)).into_iter().enumerate() {
+            for (n, (a, b)) in intro().how(s.id, place(s, l)).into_iter().enumerate() {
                 out.push(cell(0, n as i32, a, b, Look::Plain, Act::Seen).wide(3).still());
             }
             out.push(Cell { col: 0, row: 3, ..self.level(l) });
@@ -241,10 +240,27 @@ impl Route {
         out
     }
 
-    /// 五頁上面那一行
-    fn says(&self) -> [String; 5] {
+    /// 新手先看，或這個專業做什麼用
+    fn about(&self) -> Vec<Cell> {
+        let all = if self.basics { intro().start.clone() } else { self.data.skills.get(self.skill).map_or(Vec::new(), |s| intro().about(s.id)) };
+        let pages = all.len().div_ceil(TIPS).max(1);
+        let mut out = vec![back()];
+        for (n, (a, b)) in all.into_iter().skip(self.about_at % pages * TIPS).take(TIPS).enumerate() {
+            out.push(cell(0, n as i32, a, b, Look::Plain, Act::Seen).wide(3).still());
+        }
+        out.extend(more(1, 3, self.about_at, pages, "about"));
+        out.push(if self.basics { cell(0, 3, "選一個專業", "看介紹和路線", Look::Plain, Act::Tab(TRADES)) } else { cell(0, 3, "新手先看", "怎麼選、去哪裡學", Look::Plain, Act::TradeAbout(true)) });
+        out
+    }
+
+    /// 六頁上面那一行
+    fn says(&self) -> [String; 6] {
         let who = if self.who.is_empty() { String::new() } else { format!("{}：", self.goods.short(&self.who)) };
-        let Some((s, l)) = self.now() else { return Default::default() };
+        let Some((s, l)) = self.now() else {
+            let mut none: [String; 6] = Default::default();
+            none[5] = "學生活技能之前先看這幾點".to_owned();
+            return none;
+        };
         let end = l.steps.last().map_or(0, |s| s.to);
         let route = match (self.rank, self.next().and_then(|i| l.steps.get(i))) {
             _ if s.gathers() => format!("{}：不用做東西，去採就會升", l.name),
@@ -257,7 +273,8 @@ impl Route {
         let step = l.steps.get(self.step).map_or(String::new(), |s| note(s).unwrap_or_else(|| "升級要靠運氣，材料多準備一點比較保險".to_owned()));
         let needs = format!("{} 從 {} 級練到 {end} 級要的；扣掉自己和戰隊銀行有的", l.name, self.rank.unwrap_or(1).max(1));
         let skills = format!("{who}選一個專業，看幾級做什麼、要多少材料");
-        [skills, format!("{}：每個資料片分開練，選一個", s.name), route, step, needs]
+        let about = if self.basics { "學生活技能之前先看這幾點".to_owned() } else { format!("{}：做什麼用、材料哪裡來", s.name) };
+        [skills, format!("{}：每個資料片分開練，選一個", s.name), route, step, needs, about]
     }
 }
 
@@ -317,17 +334,19 @@ impl ControllerApp {
             Act::Next("lines") => r.lines_at += 1,
             Act::Next("steps") => r.steps_at += 1,
             Act::Next("needs") => r.needs_at += 1,
+            Act::TradeAbout(basics) => (r.basics, r.about_at) = (basics, 0),
+            Act::Next("about") => r.about_at += 1,
             _ => {}
         }
     }
 
-    /// 專業、資料片、路線、單一段、材料總表
-    pub(super) fn trade_pages(&self) -> [Vec<Cell>; 5] {
+    /// 專業、資料片、路線、單一段、材料總表、介紹
+    pub(super) fn trade_pages(&self) -> [Vec<Cell>; 6] {
         let r = &self.s31_panel.route;
-        [r.list(), r.lines(), r.route(), r.one(), r.needs()]
+        [r.list(), r.lines(), r.route(), r.one(), r.needs(), r.about()]
     }
 
-    pub(super) fn trade_lines(&self) -> [String; 5] {
+    pub(super) fn trade_lines(&self) -> [String; 6] {
         self.s31_panel.route.says()
     }
 
@@ -355,8 +374,9 @@ mod tests {
     fn learned_ones_come_first() {
         let r = route(0, 0);
         let p = r.list();
-        assert_eq!((p[0].label.as_str(), p[0].value.as_str(), p[0].icon.is_some()), ("裁縫", "學會了，45 / 300 級", true));
-        assert_eq!(p[1].label, "附魔");
+        assert_eq!((p[0].label.as_str(), p[0].act), ("新手先看", Some(Act::TradeAbout(true))));
+        assert_eq!((p[1].label.as_str(), p[1].value.as_str(), p[1].icon.is_some()), ("裁縫", "學會了，45 / 300 級", true));
+        assert_eq!(p[2].label, "附魔");
         assert!(p.iter().any(|c| c.act == Some(Act::Next("trades"))) && p.iter().any(|c| c.act == Some(Act::Tab(GOODS))));
         let l = r.lines();
         assert_eq!((l[0].label.as_str(), l[0].value.as_str(), l[1].label.as_str(), l[1].value.as_str()), ("艾澤拉斯", "45 / 300 級", "庫爾提拉斯", "還沒學"));
@@ -401,6 +421,19 @@ mod tests {
         assert!(p.iter().any(|c| c.act == Some(Act::Tab(LIFE))));
         let fish = r.data.skills.iter().position(|s| s.id == 356).unwrap();
         assert!(route(fish, 0).route().iter().any(|c| c.act == Some(Act::Tab(FISHING))));
+    }
+
+    #[test]
+    fn introduces_a_skill() {
+        let mut r = route(0, 0);
+        let p = r.about();
+        assert!(p.len() == 5 && p[1].label == "做什麼用" && p[1].value.contains("布甲") && r.says()[5].starts_with("裁縫"));
+        assert_eq!(p[4].act, Some(Act::TradeAbout(true)));
+        r.basics = true;
+        let p = r.about();
+        assert!(p.len() == 6 && p.iter().any(|c| c.act == Some(Act::Next("about"))) && r.says()[5].contains("之前先看"));
+        r.about_at = 1;
+        assert_eq!(r.about().len(), 5);
     }
 
     #[test]

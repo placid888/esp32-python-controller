@@ -83,6 +83,8 @@ mod progress;
 mod skill_book;
 mod goods;
 mod trades;
+mod trade_intro;
+mod phone_book;
 mod phone_pick;
 mod phone_away;
 mod phone_tactics;
@@ -887,6 +889,7 @@ impl ControllerApp {
         app.quest_guide.set_phones(app.cyd_client.phones.send_handle());
         app.cyd_client.phones.set_quests(app.quest_guide.remote());
         app.cyd_client.phones.set_panel(app.s31_panel.phone());
+        app.cyd_client.phones.set_book(phone_book::PhoneBook::new(app.quest_guide.goods.clone()));
         if app.cyd_mode != CydLinkMode::Off {
             app.connect_cyd_panel(false);
         }

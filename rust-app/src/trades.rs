@@ -4,7 +4,7 @@
 //! 升級要靠運氣，訓練師幾級教也是估的，所以數字都是「大約」。
 
 use crate::goods::Data;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// 做了一定升、可能升、不太會升的機率
@@ -13,14 +13,14 @@ const GREEN: f64 = 0.32;
 
 type Mats = Vec<(u32, u32)>;
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Trades {
     pub skills: Vec<Skill>,
     pub items: HashMap<u32, String>,
 }
 
 /// 一個專業；採集類的每一條都沒有 `steps`
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Skill {
     pub id: u32,
     pub name: String,
@@ -28,7 +28,7 @@ pub struct Skill {
 }
 
 /// 一個資料片的那一段
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Line {
     pub id: u32,
     pub name: String,
@@ -38,7 +38,7 @@ pub struct Line {
 }
 
 /// 從 `from` 級做到 `to` 級
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Step {
     pub name: String,
@@ -58,7 +58,7 @@ pub struct Step {
 }
 
 /// 路線上用得到、自己做得出來的材料（布卷、錠…）
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Make {
     pub name: String,
@@ -287,6 +287,28 @@ mod tests {
         assert_eq!((t.skills[0].known(&d, &g.who()), t.skills[1].known(&d, &g.who())), (true, false));
         assert_eq!((t.skills[0].lines[0].rank(&d, &g.who()), t.skills[0].lines[1].rank(&d, &g.who())), (Some(45), None));
         assert!(t.skills[1].gathers() && !t.skills[0].gathers());
+    }
+
+    /// 手機 App 也會算，兩邊要一樣；改了算法就設 `UPDATE_TRADE_CASE=1` 重寫樣本
+    #[test]
+    fn phones_count_the_same() {
+        let t = Trades::sample();
+        let bag = Stock::from([("測試亞麻布".to_owned(), (30, 500)), ("測試亞麻布卷".to_owned(), (3, 0)), ("測試絲綢".to_owned(), (50, 7))]);
+        let cases: Vec<_> = [(1, Stock::new()), (30, bag.clone()), (130, bag), (300, Stock::new())]
+            .iter()
+            .map(|(rank, stock)| {
+                let p = plan(&t, &t.skills[0].lines[0], *rank, stock);
+                let needs: Vec<_> = p.needs.iter().map(|n| serde_json::json!([n.name, n.need, n.short, n.make, n.slow, n.others])).collect();
+                serde_json::json!({ "rank": rank, "stock": stock, "crafts": p.crafts, "needs": needs })
+            })
+            .collect();
+        let now = serde_json::json!({ "routes": t, "cases": cases });
+        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../android-panel/app/src/test/resources/trade_case.json");
+        if std::env::var_os("UPDATE_TRADE_CASE").is_some() {
+            std::fs::write(&file, serde_json::to_string_pretty(&now).unwrap() + "\n").unwrap();
+        }
+        let old: serde_json::Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+        assert!(old == now, "手機的樣本要更新");
     }
 
     /// 真的資料讀得進來、每一條算得完

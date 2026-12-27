@@ -330,6 +330,8 @@ sealed interface Signal {
     data object HeartbeatLost : Signal
     data class ReportDone(val report: Report) : Signal
     data object Ping : Signal
+    /** 要存在手機裡的練專業資料，見 [BookSync] */
+    data class Book(val msg: org.json.JSONObject) : Signal
     /** 主控台回覆了遙控結果 */
     data class ControlReply(val msg: String) : Signal
     /** 主控台背景執行緒的即時回覆（遠端操作、啟動魔獸） */

@@ -66,6 +66,7 @@ object Protocol {
             "qfound" -> Result(s.copy(questFound = questFound(obj)))
             "loot" -> Result(s.copy(loot = loot(obj)))
             "awayhit" -> awayHit(s, obj)
+            "book" -> Result(s, listOf(Signal.Book(obj)))
             "galert" -> {
                 val a = Signal.GameAlert(
                     id = obj.optLong("id"),

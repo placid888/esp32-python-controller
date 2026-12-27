@@ -55,7 +55,7 @@ fun ToolsScreen(now: Long) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // 抓點目標：在「按鍵」頁點「重新抓點」會帶過來
     var pickTarget by rememberSaveable { mutableStateOf("") }
-    val tabs = listOf("主機", "遠端", "任務", "畫面", "按鍵", "戰術", "釣魚", "專業", "技能", "分析", "離開")
+    val tabs = listOf("主機", "遠端", "任務", "練專業", "畫面", "按鍵", "戰術", "釣魚", "專業", "技能", "分析", "離開")
     Column(Modifier.fillMaxSize()) {
         PrimaryScrollableTabRow(
             selectedTabIndex = tab,
@@ -70,19 +70,20 @@ fun ToolsScreen(now: Long) {
             0 -> HostTab(now)
             1 -> RemoteTab(now)
             2 -> QuestTab(now)
-            3 -> ScreenTab(now, pickTarget) { pickTarget = it }
-            4 -> KeysTab(now) {
+            3 -> TradeTab(now)
+            4 -> ScreenTab(now, pickTarget) { pickTarget = it }
+            5 -> KeysTab(now) {
                 pickTarget = it
-                tab = 3
+                tab = 4
             }
-            5 -> TacticsTab(now) {
+            6 -> TacticsTab(now) {
                 pickTarget = it
-                tab = 3
+                tab = 4
             }
-            6 -> FishScreen(now)
-            7 -> ProfessionTab(now)
-            8 -> SkillTab(now)
-            9 -> AnalysisTab(now)
+            7 -> FishScreen(now)
+            8 -> ProfessionTab(now)
+            9 -> SkillTab(now)
+            10 -> AnalysisTab(now)
             else -> AwayTab(now)
         }
     }

@@ -11,8 +11,8 @@ android {
         applicationId = "com.esp32hud.panel"
         minSdk = 26
         targetSdk = 36
-        versionCode = 41
-        versionName = "5.7"
+        versionCode = 42
+        versionName = "5.8"
     }
     buildTypes {
         release {
@@ -22,6 +22,8 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+    // 生活技能的入門介紹，和主控台用同一份
+    sourceSets["main"].assets.srcDir("../../shared")
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

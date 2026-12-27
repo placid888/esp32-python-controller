@@ -115,7 +115,9 @@ const TRADE_LINES: usize = TRADES + 1;
 const ROUTE: usize = TRADE_LINES + 1;
 const TRADE_STEP: usize = ROUTE + 1;
 const NEEDS: usize = TRADE_STEP + 1;
-const PAGES: usize = NEEDS + 1;
+/// 生活技能的入門介紹
+const TRADE_ABOUT: usize = NEEDS + 1;
+const PAGES: usize = TRADE_ABOUT + 1;
 
 fn bare(page: usize) -> bool {
     matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES | LEARN | DRILL)
@@ -223,6 +225,8 @@ pub enum Act {
     TradeLine(u16),
     TradeStep(u16),
     TradeNeed(u16),
+    /// 入門介紹：true＝新手先看，false＝現在選的專業
+    TradeAbout(bool),
     /// 還原哪一份備份
     Restore(u64),
     /// 畫面風格，見 `s31_more`
@@ -367,6 +371,7 @@ fn go(path: &mut Vec<usize>, a: Act) {
         Act::Trade(_) => go(path, Act::Tab(TRADE_LINES)),
         Act::TradeLine(_) => go(path, Act::Tab(ROUTE)),
         Act::TradeStep(_) => go(path, Act::Tab(TRADE_STEP)),
+        Act::TradeAbout(_) => go(path, Act::Tab(TRADE_ABOUT)),
         // 選好按鍵或角色就回上一頁
         Act::Back | Act::SetKey(..) | Act::Profile(_) | Act::Owner(_) | Act::Dummy("close") if path.len() > 1 => {
             path.pop();
@@ -397,7 +402,7 @@ pub struct View {
     talents: String,
     /// 材料清單、單一材料上面那一行
     goods: (String, String),
-    trades: [String; 5],
+    trades: [String; 6],
     fish: catch::FishTop,
     catch: catch::CatchTop,
     book: report::ReportTop,
@@ -444,7 +449,7 @@ fn same_page(a: &View, b: &View, tab: usize) -> bool {
         LEARN => a.learn == b.learn,
         GOODS => a.goods.0 == b.goods.0,
         GOOD => a.goods.1 == b.goods.1,
-        TRADES..=NEEDS => a.trades[tab - TRADES] == b.trades[tab - TRADES],
+        TRADES..=TRADE_ABOUT => a.trades[tab - TRADES] == b.trades[tab - TRADES],
         DRILL => a.drill == b.drill && a.drill_line == b.drill_line,
         _ => true,
     };
@@ -1203,7 +1208,7 @@ impl ControllerApp {
         pages[BACKUP] = self.backup_page();
         pages[STYLE] = self.look_page();
         [pages[GOODS], pages[GOOD], pages[OWNERS]] = self.goods_pages();
-        for (p, cells) in pages[TRADES..=NEEDS].iter_mut().zip(self.trade_pages()) {
+        for (p, cells) in pages[TRADES..=TRADE_ABOUT].iter_mut().zip(self.trade_pages()) {
             *p = cells;
         }
         let book = self.book_pages();

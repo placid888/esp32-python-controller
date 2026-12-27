@@ -68,6 +68,7 @@ class PanelService : Service() {
         scope.launch { watchSounds() }
         scope.launch { watchGameAudio() }
         scope.launch { watchStop() }
+        scope.launch { watchBook() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -190,6 +191,17 @@ class PanelService : Service() {
         }
     }
 
+    /** 連上主控台就把練專業的資料存進手機，電腦關了也能查 */
+    private suspend fun watchBook() {
+        while (scope.isActive) {
+            val now = System.currentTimeMillis()
+            if (PanelRepository.state.value.linkAlive(now)) {
+                TradeBook.ask(now)?.let { PanelRepository.quietRemote("book", it) }
+            }
+            delay(300)
+        }
+    }
+
     private fun onSignals(signals: List<Signal>) {
         for (sig in signals) {
             when (sig) {
@@ -222,6 +234,7 @@ class PanelService : Service() {
                 }
                 is Signal.GameAlert -> onGameAlert(sig)
                 is Signal.AwayStopped -> onAwayStopped(sig.reason)
+                is Signal.Book -> TradeBook.receive(sig.msg)
                 else -> {}
             }
         }

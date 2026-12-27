@@ -235,7 +235,8 @@ impl ControllerApp {
 
     /// 練專業：幾級到幾級做什麼、要多少材料；S31 與手機上是「練專業」頁
     fn render_trades(&mut self, ui: &mut egui::Ui) {
-        use crate::s31_panel::trades::{how, note, place};
+        use crate::s31_panel::trades::{note, place};
+        use crate::trade_intro::{intro, Tip};
         let (data, skill, line, rank, plan) = self.trade_now();
         let plan = plan.clone();
         let mut pick = (skill, line);
@@ -263,6 +264,19 @@ impl ControllerApp {
                 let at = rank.map_or("這個角色還沒學，或還沒登入過：從 1 級算".to_owned(), |r| format!("現在 {r} / {} 級", l.max));
                 ui.label(RichText::new(at).color(Palette::CYAN));
             });
+            let tips = |ui: &mut egui::Ui, l: &[Tip]| {
+                for (a, b) in l {
+                    ui.label(RichText::new(a).strong().color(Palette::FG));
+                    ui.label(RichText::new(b).color(Palette::FG_MUTED));
+                    ui.add_space(4.0);
+                }
+            };
+            ui.add_space(4.0);
+            egui::CollapsingHeader::new("新手先看：怎麼選、去哪裡學").id_salt("trade_start").show(ui, |ui| tips(ui, &intro().start));
+            let about = intro().about(s.id);
+            if !about.is_empty() {
+                egui::CollapsingHeader::new(format!("{}：做什麼用、適合配什麼", s.name)).id_salt("trade_about").default_open(true).show(ui, |ui| tips(ui, &about));
+            }
             ui.add_space(6.0);
             let head = |ui: &mut egui::Ui, names: &[&str]| {
                 for h in names {
@@ -271,11 +285,7 @@ impl ControllerApp {
                 ui.end_row();
             };
             if s.gathers() {
-                for (a, b) in how(s.id, place(s, l)) {
-                    ui.label(RichText::new(a).strong().color(Palette::FG));
-                    ui.label(RichText::new(b).color(Palette::FG_MUTED));
-                    ui.add_space(4.0);
-                }
+                tips(ui, &intro().how(s.id, place(s, l)));
                 return;
             }
             let now = plan.crafts.iter().position(|n| *n > 0);

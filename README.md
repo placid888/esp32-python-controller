@@ -60,7 +60,7 @@ flowchart LR
 | `wow-addon/` | 只需要遊戲 | 主控台沒有色塊可讀，不會按鍵 |
 | `esp32-uac-fishing/` | 主控台送指令 | 改用 S31 按鍵 |
 | `esp32-s31-waker/` | 主控台畫頁面、送指令 | 改用 S3 按鍵，沒有觸控控制台與 S31 攻略頁 |
-| `android-panel/` | 主控台要開著，並已配對 | 不影響其他部分 |
+| `android-panel/` | 主控台要開著，並已配對；練專業與材料連過一次後可離線看 | 不影響其他部分 |
 | `esp32-cyd-panel/` | 主控台送狀態 | 不影響其他部分 |
 | `chrome-auto-next/` | 都不需要，獨立的瀏覽器擴充功能 | 不影響其他部分 |
 | `tools/trade_routes.py` | 使用者自己下載的遊戲資料表 | 「練專業」頁沒有內容 |
@@ -73,10 +73,10 @@ flowchart LR
 
 | 資料夾 | 是什麼 | 技術 | 版本 | 狀態 |
 | :--- | :--- | :--- | :--- | :--- |
-| [`rust-app/`](rust-app/) | Windows 主控台 | Rust 2021、eframe / egui 0.31、windows 0.58 | 0.1.0 | **主力開發中**。單元測試 419 項通過、43 項要手動執行 |
+| [`rust-app/`](rust-app/) | Windows 主控台 | Rust 2021、eframe / egui 0.31、windows 0.58 | 0.1.0 | **主力開發中**。單元測試 425 項通過、43 項要手動執行 |
 | [`wow-addon/`](wow-addon/) | 遊戲插件 `ESP32AssistBlocks`（`/eab`） | Lua，介面版本 12.1 | 5.9 | **開發中**。5.8 實測過；5.9 的材料記錄還沒實測 |
 | [`esp32-s31-waker/`](esp32-s31-waker/) | S31 7 吋板：觸控控制台、電腦副屏、USB 鍵鼠、釣魚、網路喚醒 | C、ESP-IDF 6.1 | 5.6 | **開發中**。副屏、控制台、遊戲模式實測過；從關機喚醒電腦還沒測 |
-| [`android-panel/`](android-panel/) | 手機「戰術副屏」：看狀態、改設定、遙控 | Kotlin、Jetpack Compose、Material 3，Android 8 以上 | 5.7 | **開發中**。詳見它的 [README](android-panel/README.md) |
+| [`android-panel/`](android-panel/) | 手機「戰術副屏」：看狀態、改設定、遙控 | Kotlin、Jetpack Compose、Material 3，Android 8 以上 | 5.8 | **開發中**。詳見它的 [README](android-panel/README.md) |
 | [`esp32-uac-fishing/`](esp32-uac-fishing/) | S3 按鍵器：USB 鍵鼠、聽水聲釣魚、小螢幕 | C、ESP-IDF 5.5.5 | 無版本號 | **穩定，暫不改動** |
 | [`esp32-cyd-panel/`](esp32-cyd-panel/) | CYD 2.8 吋觸控副螢幕 | C、ESP-IDF 5.5.5 | 1.1 | **暫不改動** |
 | [`chrome-auto-next/`](chrome-auto-next/) | 短影片播完自動下一部，搭配 S31 當副屏看影片 | Chrome 擴充功能 | 見 manifest | 完成 |
@@ -98,13 +98,14 @@ flowchart LR
 
 - [ ] 新手教學、每週回顧、今日目標、設定備份、畫面風格（`35169d8`）。
 - [ ] 所有人物材料、練專業（`772efcd`）：銀行分頁有沒有讀到、專業等級對不對、有沒有推薦學不到的配方。
+- [ ] 手機 5.8 離線看練專業（模擬器測過）、生活技能入門介紹。
 - [ ] 升級學到新技能後，有沒有自動放進循環。
 - [ ] 語音提醒在遊戲裡會不會太吵；招式冷卻倒數準不準。
 - [ ] S31 用網路線接基座，從關機喚醒電腦。
 
 ### 已知限制
 
-- 主控台要開著，S31 與手機的控制台才有內容；手機目前**不能離線看**練專業與攻略。
+- 主控台要開著，S31 與手機的控制台才有內容；手機離線時只能看練專業、所有人物材料與入門介紹，**不能離線看任務攻略**。
 - 練專業的升級機率與訓練師教授等級是估計值；成本依物品稀有度估，不是拍賣場價格。
 - 遊戲 12.x 有些數值在戰鬥中讀不到，插件會改成不亮燈或忽略。
 
@@ -149,7 +150,7 @@ flowchart LR
 | 手機連線 | `phone_panel.rs`、`phone_remote.rs`、`game_video.rs`、`game_audio.rs` |
 | S31 副屏 | `side_screen.rs`、`side_usb.rs`、`side_turn.rs` |
 | 任務與副本攻略 | `quest_guide.rs`、`quest_data.rs`、`boss_data.rs` |
-| 材料與練專業 | `goods.rs`、`trades.rs` |
+| 材料與練專業 | `goods.rs`、`trades.rs`、`trade_intro.rs`（文字在 `shared/trade_intro.json`，手機共用）、`phone_book.rs`（存到手機）。手機的 `TradeBook.kt` 會自己算材料，改算法兩邊都要改 |
 | 設定檔 | `config.rs`、`full_backup.rs` |
 | 電腦介面 | `ui/` |
 
@@ -216,8 +217,7 @@ idf.py build
 
 **可以討論的方向**（都還沒決定要做）
 
-- 手機離線看練專業與任務攻略，電腦沒開也能查。
-- 每個生活技能的入門介紹：做什麼用、哪兩個適合一起學、新手先學哪個。
+- 手機離線看任務攻略，電腦沒開也能查。
 - 清掉 `python/` 裡用不到的舊程式與測試檔，再把設定與資料搬到新位置。
 - `main.rs`（3600 多行）與 `quest_guide.rs`、`vision.rs`、`ui/settings.rs`（各 2000 多行）要不要再拆。
 

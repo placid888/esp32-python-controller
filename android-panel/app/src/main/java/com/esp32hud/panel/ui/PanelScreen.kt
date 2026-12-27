@@ -91,6 +91,7 @@ fun PanelScreen(now: Long) {
     var waited by remember { mutableStateOf(false) }
     var quests by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableLongStateOf(0L) }
+    var trades by rememberSaveable { mutableStateOf(false) }
     // 橫向全螢幕，版面和 S31 一樣
     var wall by rememberSaveable { mutableStateOf(false) }
     val prefs by PanelRepository.prefs.collectAsStateWithLifecycle()
@@ -168,10 +169,22 @@ fun PanelScreen(now: Long) {
         }
         return
     }
+    if (trades) {
+        BackHandler { trades = false }
+        TradeTab(now, onLeave = { trades = false })
+        return
+    }
 
     Column(Modifier.fillMaxSize()) {
         if (!alive || !state.control.known || !state.control.allowed) {
-            Column(Modifier.padding(horizontal = 16.dp)) { RemoteGate(now) }
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                RemoteGate(now)
+                if (!alive) {
+                    FilledTonalButton(onClick = { trades = true }, modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp)) {
+                        Text("不用電腦：查練專業和材料")
+                    }
+                }
+            }
             if (page == null) return@Column
         }
         if (page == null) {
