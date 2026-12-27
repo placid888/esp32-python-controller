@@ -4,7 +4,7 @@
 設定、戰鬥資訊、任務攻略可以在 7 吋觸控板（S31）和手機上看與改，不用切出遊戲。
 
 > **這份說明寫給兩種讀者**：專案主人，以及第一次看到這個專案的人或 AI。
-> 最後更新：2026-12-27。最新程式在 **`s31-game-mode`** 分支，`main` 停在 2026-12-12 的 Python 時代。
+> 最後更新：2026-12-27。開發在 **`s31-game-mode`** 分支，每一批完成後同步到 `main`。
 
 ## 30 秒看懂
 
@@ -206,7 +206,7 @@ idf.py build
 **請遵守**
 
 1. 用繁體中文回答，使用者對魔獸和程式都不熟，請用白話、一步一步寫。
-2. 看 `s31-game-mode` 分支，不要看 `main`。
+2. 以 S31 這一版為主：看 `main` 或 `s31-game-mode` 都可以，`s31-game-mode` 最新。
 3. 不要建議修改或擴充 `python/` 的程式。
 4. 新的設定頁做在 `s31_panel*.rs`，讓 S31 和手機一起有；不要在韌體或 App 各寫一份。
 5. 不做規避偵測的功能（例如模仿真人的隨機時間），也不讀寫遊戲記憶體。
@@ -220,15 +220,14 @@ idf.py build
 - 每個生活技能的入門介紹：做什麼用、哪兩個適合一起學、新手先學哪個。
 - 清掉 `python/` 裡用不到的舊程式與測試檔，再把設定與資料搬到新位置。
 - `main.rs`（3600 多行）與 `quest_guide.rs`、`vision.rs`、`ui/settings.rs`（各 2000 多行）要不要再拆。
-- 把 `s31-game-mode` 合併回 `main`。目前 `main` 另有 1 個插件修改還沒併過來（`4eecac1`，潛行與變身快捷列同步 1～0）。
 
 ## 分支
 
 | 分支 | 說明 |
 | :--- | :--- |
-| **`s31-game-mode`** | 最新，所有開發都在這裡 |
-| `rust` | 到 2026-12-18，內容已包含在 `s31-game-mode` |
-| `main` | 到 2026-12-12，Python 時代 |
+| **`s31-game-mode`** | 最新，所有開發都在這裡，以 S31 為主 |
+| `rust` | 到 2026-12-18，舊的，內容已包含在 `s31-game-mode` |
+| `main` | 首頁顯示的分支，跟著 `s31-game-mode` 同步 |
 | `zone-layout-aoe`、`perf-bindings-rotation-ext` | 舊的功能分支，已包含在 `s31-game-mode` |
 
 較早的驗證紀錄在 [`VALIDATION.md`](VALIDATION.md)，Rust 移植過程在 [`rust-app/MIGRATION_PLAN.md`](rust-app/MIGRATION_PLAN.md)。
