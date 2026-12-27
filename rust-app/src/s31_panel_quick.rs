@@ -7,7 +7,7 @@ use super::*;
 
 /// 最多幾格；最後一格留給「挑選項目」
 pub(crate) const MAX: usize = 11;
-pub(super) const GROUPS: [&str; 10] = ["戰鬥", "技能", "防護", "群怪", "釣魚", "畫面", "攻略與顯示", "其他", "角色", "教學與目標"];
+pub(super) const GROUPS: [&str; 10] = ["戰鬥", "技能", "防護", "群怪", "釣魚", "畫面", "攻略與顯示", "其他", "角色", "教學與材料"];
 
 struct Item {
     /// 存在偏好裡的代號，不要改
@@ -22,7 +22,7 @@ const fn it(group: usize, id: &'static str, name: &'static str, act: Act) -> Ite
 }
 
 /// 每一類最多 11 個，才放得進一頁
-const ITEMS: [Item; 102] = [
+const ITEMS: [Item; 104] = [
     it(0, "fight", "戰鬥循環", Act::Combat),
     it(0, "aoe", "單體／群怪", Act::Aoe),
     it(0, "pause", "暫停送鍵", Act::Pause),
@@ -116,6 +116,8 @@ const ITEMS: [Item; 102] = [
     it(9, "night", "晚上自動調暗", Act::Look("night")),
     it(7, "check", "一鍵檢查", Act::Tab(CHECK)),
     it(7, "dummy_test", "木樁測試", Act::Tab(DUMMY)),
+    it(9, "trade", "練專業", Act::Tab(TRADES)),
+    it(9, "goods", "所有人物材料", Act::Tab(GOODS)),
     it(7, "loot", "戰後自動拾取", Act::Flag("loot")),
     it(7, "skin", "戰後自動剝皮", Act::Flag("skin")),
     it(7, "prof", "批量加工", Act::Prof),

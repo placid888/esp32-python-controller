@@ -82,6 +82,9 @@ impl SnapshotRunner {
                 steps.push(Step { name: format!("{}_{}", page_slug(p), i), page: p, zoom: 1.0, scroll, extra: Extra::None });
             }
         }
+        steps.push(Step { name: "profession_trades".into(), page: Page::Profession, zoom: 1.0, scroll: 440.0, extra: Extra::None });
+        steps.push(Step { name: "profession_needs".into(), page: Page::Profession, zoom: 1.0, scroll: 860.0, extra: Extra::None });
+        steps.push(Step { name: "profession_goods".into(), page: Page::Profession, zoom: 1.0, scroll: 1600.0, extra: Extra::None });
         steps.push(Step { name: "skills_talents".into(), page: Page::Skills, zoom: 1.0, scroll: 0.0, extra: Extra::Talents });
         steps.push(Step { name: "skills_bar_designer".into(), page: Page::Skills, zoom: 1.0, scroll: 0.0, extra: Extra::BarDesigner });
         steps.push(Step { name: "guide".into(), page: Page::Dashboard, zoom: 1.0, scroll: 0.0, extra: Extra::Guide });

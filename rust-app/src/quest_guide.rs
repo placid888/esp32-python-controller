@@ -14,6 +14,7 @@ use crate::boss_data::{self, Do, Event, Place, Run};
 use crate::phone_panel::PhoneSendHandle;
 use crate::quest_data;
 use crate::game_status::Reminders;
+use crate::goods::Goods;
 use crate::skill_book::SkillBook;
 use crate::safety_guards::{decode_frame_cells, quantize_rgb, IDENTITY_CELLS, IDENTITY_CELL_W};
 use std::io::{Read, Write};
@@ -525,6 +526,8 @@ pub struct QuestGuide {
     pub reminders: Reminders,
     /// 同一排色塊送來的技能說明
     pub skills: SkillBook,
+    /// 同一排色塊送來的材料與專業
+    pub goods: Goods,
 }
 
 impl QuestGuide {
@@ -533,14 +536,15 @@ impl QuestGuide {
         let list = history.pop_if(|r| parse_list(r).is_some());
         let shared = Arc::new(Mutex::new(Shared { history, list, ..Default::default() }));
         let (again, rx) = mpsc::channel();
-        let (reminders, skills) = (Reminders::default(), SkillBook::default());
+        let (reminders, skills, goods) = (Reminders::default(), SkillBook::default(), Goods::default());
         if crate::ui_snapshot::snapshot_dir().is_none() {
             reminders.progress.load();
             skills.load();
+            goods.load();
         }
-        let (s, r, k) = (Arc::clone(&shared), reminders.clone(), skills.clone());
-        let _ = thread::Builder::new().name("quest-guide".to_owned()).spawn(move || watch(&s, &rx, &r, &k));
-        Self { shared, again, reminders, skills }
+        let (s, r, k, g) = (Arc::clone(&shared), reminders.clone(), skills.clone(), goods.clone());
+        let _ = thread::Builder::new().name("quest-guide".to_owned()).spawn(move || watch(&s, &rx, &r, &k, &g));
+        Self { shared, again, reminders, skills, goods }
     }
 
     pub fn set(&self, set: Settings) {
@@ -716,7 +720,7 @@ fn quest_list(rows: &[Row], here: Option<&Place>) -> (Vec<Vec<u8>>, Vec<u32>) {
     (render::list(&all), all.iter().map(|r| r.id).collect())
 }
 
-fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders, skills: &SkillBook) {
+fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders, skills: &SkillBook, goods: &Goods) {
     let mut asm = Assembler::default();
     let mut busy: Option<Instant> = None;
     let mut board = Board::default();
@@ -909,7 +913,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders, s
         }
 
         let Some(raw) = raw else { continue };
-        if reminders.feed(&raw) || skills.feed(&raw) || !set.quests {
+        if reminders.feed(&raw) || skills.feed(&raw) || goods.feed(&raw) || !set.quests {
             continue;
         }
         if let Some(rows) = parse_list(&raw) {
@@ -2095,7 +2099,7 @@ mod tests {
         let shared = Arc::new(Mutex::new(Shared { set, list: Some(list), ..Default::default() }));
         let (tx, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
-        thread::spawn(move || watch(&s, &rx, &Reminders::default(), &SkillBook::default()));
+        thread::spawn(move || watch(&s, &rx, &Reminders::default(), &SkillBook::default(), &Goods::default()));
         // 每一步：做一件事，等 S31 收到，看網址、有沒有內容，和主控台說了什麼
         let step = |what: &str, path: &str, some: bool, said: &str, wait: u64| {
             let t = Instant::now();
@@ -2161,7 +2165,7 @@ mod tests {
         let shared = Arc::new(Mutex::new(Shared { set: Settings { host: env("S31_IP"), code: env("S31_CODE"), pos: Some((0, 0, 30)), quests: true, next: true, boss: false }, ..Default::default() }));
         let (_tx, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
-        thread::spawn(move || watch(&s, &rx, &Reminders::default(), &SkillBook::default()));
+        thread::spawn(move || watch(&s, &rx, &Reminders::default(), &SkillBook::default(), &Goods::default()));
         play(1, "0\u{1f}5\u{1f}53870\u{1f}葛羅瑪許堡的貴客\u{1f}奧格瑪\u{1f}1\u{1f}1\u{1f}1\u{1f}81673\u{1f}向你致敬\u{1f}聖落之地\u{1f}0\u{1f}0\u{1f}2");
         play(2, "53870\u{1f}1\u{1f}葛羅瑪許堡的貴客\u{1f}\u{1f}奧格瑪");
         let (t, mut last, mut turned) = (Instant::now(), None, false);
@@ -2196,7 +2200,7 @@ mod tests {
         }));
         let (_tx, rx) = mpsc::channel();
         let s = Arc::clone(&shared);
-        thread::spawn(move || watch(&s, &rx, &Reminders::default(), &SkillBook::default()));
+        thread::spawn(move || watch(&s, &rx, &Reminders::default(), &SkillBook::default(), &Goods::default()));
         let t = Instant::now();
         let mut last = None;
         while t.elapsed() < Duration::from_secs(env("QUEST_SECS").parse().unwrap()) {

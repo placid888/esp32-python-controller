@@ -15,6 +15,7 @@ python/quest_history.json
 python/progress.json
 python/fight_book*.json
 python/skill_info.json
+python/goods.json
 python/*.json.tmp
 .env
 .env.*

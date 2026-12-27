@@ -20,7 +20,7 @@ const fn it(id: &'static str, page: usize, name: &'static str, tip: &'static str
     Item { id, page, name, tip }
 }
 
-const ITEMS: [Item; 23] = [
+const ITEMS: [Item; 25] = [
     it("learn", LEARN, "新手教學", "一次教你一件事"),
     it("report", REPORT, "戰後報告", "哪招打最多、怎麼改"),
     it("book", BOOK, "戰鬥日記", "每天有沒有變強"),
@@ -37,6 +37,8 @@ const ITEMS: [Item; 23] = [
     it("remind", REMIND, "角色提醒", "裝備、背包、升級"),
     it("dungeon", DUNGEON, "副本攻略", "每隻首領怎麼打"),
     it("catch", CATCH, "釣到的清單", "每種釣到幾個"),
+    it("trade", TRADES, "練專業", "幾級做什麼、要什麼"),
+    it("goods", GOODS, "人物材料", "每個角色有多少"),
     it("voice", VOICE, "語音提醒", "用說的，不用看螢幕"),
     it("auto", AUTO_SHOW, "自動顯示", "哪些畫面自己跳出來"),
     it("look", STYLE, "畫面風格", "字、顏色、亮度"),
@@ -129,8 +131,8 @@ mod tests {
         let stars = |seen: &[String]| page(seen, 0).iter().filter(|c| c.icon.is_some()).count();
         let seen = clean(&["book", "沒有這個", "book", "voice"].map(str::to_owned));
         assert_eq!(seen, ["book", "voice"]);
-        assert_eq!((stars(&[]), stars(&seen), fresh(&seen)), (9, 8, 21));
-        assert_eq!(entry(&seen, 0, 0).value, "21 個還沒看過");
+        assert_eq!((stars(&[]), stars(&seen), fresh(&seen)), (9, 8, 23));
+        assert_eq!(entry(&seen, 0, 0).value, "23 個還沒看過");
         let all: Vec<_> = ITEMS.iter().map(|i| i.id.to_owned()).collect();
         assert_eq!(entry(&all, 0, 0).value, "找功能按這裡");
     }

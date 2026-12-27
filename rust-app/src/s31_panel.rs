@@ -105,7 +105,17 @@ const GOAL_SET: usize = GOALS + 1;
 const BACKUP: usize = GOAL_SET + 1;
 /// 畫面風格
 const STYLE: usize = BACKUP + 1;
-const PAGES: usize = STYLE + 1;
+/// 所有人物材料、單一材料、看誰的
+const GOODS: usize = STYLE + 1;
+const GOOD: usize = GOODS + 1;
+const OWNERS: usize = GOOD + 1;
+/// 練專業：選專業、選資料片、路線、單一段、要準備的材料
+const TRADES: usize = OWNERS + 1;
+const TRADE_LINES: usize = TRADES + 1;
+const ROUTE: usize = TRADE_LINES + 1;
+const TRADE_STEP: usize = ROUTE + 1;
+const NEEDS: usize = TRADE_STEP + 1;
+const PAGES: usize = NEEDS + 1;
 
 fn bare(page: usize) -> bool {
     matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES | LEARN | DRILL)
@@ -205,6 +215,14 @@ pub enum Act {
     Spec(u8),
     /// 新手教學：看第幾課
     Lesson(u16),
+    /// 所有人物材料：看第幾種、只看誰的
+    Good(u16),
+    Owner(u16),
+    /// 練專業：選專業、選資料片、看第幾段、這種材料在誰那裡
+    Trade(u16),
+    TradeLine(u16),
+    TradeStep(u16),
+    TradeNeed(u16),
     /// 還原哪一份備份
     Restore(u64),
     /// 畫面風格，見 `s31_more`
@@ -345,8 +363,12 @@ fn go(path: &mut Vec<usize>, a: Act) {
         Act::Spell(_) if path.last() != Some(&SPELL) => path.push(SPELL),
         Act::Spec(_) if path.last() != Some(&SPEC) => path.push(SPEC),
         Act::Lesson(_) => go(path, Act::Tab(LEARN)),
+        Act::Good(_) | Act::TradeNeed(_) => go(path, Act::Tab(GOOD)),
+        Act::Trade(_) => go(path, Act::Tab(TRADE_LINES)),
+        Act::TradeLine(_) => go(path, Act::Tab(ROUTE)),
+        Act::TradeStep(_) => go(path, Act::Tab(TRADE_STEP)),
         // 選好按鍵或角色就回上一頁
-        Act::Back | Act::SetKey(..) | Act::Profile(_) | Act::Dummy("close") if path.len() > 1 => {
+        Act::Back | Act::SetKey(..) | Act::Profile(_) | Act::Owner(_) | Act::Dummy("close") if path.len() > 1 => {
             path.pop();
         }
         _ => {}
@@ -373,6 +395,9 @@ pub struct View {
     /// 單一專精頁，`tips` 是整段說明；天賦清單上面那一行
     spec: report::ReportTop,
     talents: String,
+    /// 材料清單、單一材料上面那一行
+    goods: (String, String),
+    trades: [String; 5],
     fish: catch::FishTop,
     catch: catch::CatchTop,
     book: report::ReportTop,
@@ -394,7 +419,7 @@ fn blank() -> [Vec<Cell>; PAGES] {
 
 impl Default for View {
     fn default() -> Self {
-        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), fish: Default::default(), catch: Default::default(), book: Default::default(), foes: Default::default(), learn: Default::default(), drill: Default::default(), drill_line: String::new(), style: Default::default(), remind: String::new(), keys: Vec::new() }
+        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), goods: Default::default(), trades: Default::default(), fish: Default::default(), catch: Default::default(), book: Default::default(), foes: Default::default(), learn: Default::default(), drill: Default::default(), drill_line: String::new(), style: Default::default(), remind: String::new(), keys: Vec::new() }
     }
 }
 
@@ -417,6 +442,9 @@ fn same_page(a: &View, b: &View, tab: usize) -> bool {
         BOOK => a.book == b.book,
         FOES => a.foes == b.foes,
         LEARN => a.learn == b.learn,
+        GOODS => a.goods.0 == b.goods.0,
+        GOOD => a.goods.1 == b.goods.1,
+        TRADES..=NEEDS => a.trades[tab - TRADES] == b.trades[tab - TRADES],
         DRILL => a.drill == b.drill && a.drill_line == b.drill_line,
         _ => true,
     };
@@ -513,6 +541,8 @@ pub struct S31Panel {
     /// 每週回顧看到第幾週前、備份看到第幾頁
     week_at: usize,
     backups_at: usize,
+    shelf: goods::Shelf,
+    route: trades::Route,
     told: goals::Told,
     backups: backup::Backups,
     bright: look::Bright,
@@ -546,7 +576,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, index_at: 0, lesson: None, lessons_at: 0, drill: Default::default(), week_at: 0, backups_at: 0, told: Default::default(), backups: Default::default(), bright: Default::default(), cool: Default::default(), voice: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, index_at: 0, lesson: None, lessons_at: 0, drill: Default::default(), week_at: 0, backups_at: 0, shelf: Default::default(), route: Default::default(), told: Default::default(), backups: Default::default(), bright: Default::default(), cool: Default::default(), voice: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
     }
 
     /// 手機上的控制台從這裡問
@@ -823,6 +853,8 @@ impl ControllerApp {
                     self.s31_panel.book.until(&crate::progress::today());
                 }
                 self.snapshot_backups();
+                self.snapshot_goods();
+                self.snapshot_trades();
                 self.s31_more.goals = crate::s31_more::Goals { level: 1, fights: 50, minutes: 120, fish: 20, gold: 1 };
                 self.s31_more.learned = ["target", "health", "one"].map(str::to_owned).into();
                 let v = self.panel_view();
@@ -866,6 +898,8 @@ impl ControllerApp {
         self.tick_drill();
         self.tick_goals();
         self.tick_backups();
+        self.tick_goods();
+        self.tick_trades();
         self.tick_look();
         self.tick_seen();
         self.tick_names();
@@ -1168,6 +1202,10 @@ impl ControllerApp {
         (pages[GOALS], pages[GOAL_SET]) = self.goal_pages();
         pages[BACKUP] = self.backup_page();
         pages[STYLE] = self.look_page();
+        [pages[GOODS], pages[GOOD], pages[OWNERS]] = self.goods_pages();
+        for (p, cells) in pages[TRADES..=NEEDS].iter_mut().zip(self.trade_pages()) {
+            *p = cells;
+        }
         let book = self.book_pages();
         (pages[BOOK], pages[FOES]) = (book.days.1, book.foes.1);
         let s = self.spec_pages();
@@ -1177,7 +1215,7 @@ impl ControllerApp {
         quick::fill(&self.s31_quick, self.s31_panel.asked(Act::QuickReset), &mut pages);
         // 快捷頁要複製的是原本那一格，所以目錄最後才放
         pages[INDEX] = self.index_page();
-        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, death, spec, talents, fish: caught.fish.0, catch: caught.list.0, book: book.days.0, foes: book.foes.0, learn, drill, drill_line, style: self.style(), remind, keys }
+        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, death, spec, talents, fish: caught.fish.0, catch: caught.list.0, book: book.days.0, foes: book.foes.0, learn, drill, drill_line, style: self.style(), goods: self.goods_lines(), trades: self.trade_lines(), remind, keys }
     }
 }
 
@@ -1245,6 +1283,12 @@ mod goals;
 
 #[path = "s31_panel_backup.rs"]
 mod backup;
+
+#[path = "s31_panel_goods.rs"]
+mod goods;
+
+#[path = "s31_panel_trades.rs"]
+pub(crate) mod trades;
 
 #[path = "s31_panel_look.rs"]
 mod look;

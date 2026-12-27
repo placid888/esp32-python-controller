@@ -611,7 +611,8 @@ impl ControllerApp {
         pages[LIFE].extend([
             cell(1, 1, "加工項目", preset.split(" (").next().unwrap_or(preset), Look::Plain, Act::Next("prof")),
             make.wide(2),
-            go(0, 3, "改按鍵", "拾取、剝皮、加工", KEY_LIST).wide(2),
+            go(0, 3, "改按鍵", "拾取、剝皮、加工", KEY_LIST),
+            go(1, 3, "練專業、看材料", "幾級做什麼、要什麼", TRADES),
             back(3),
         ]);
         let ps = &sum.party_support;

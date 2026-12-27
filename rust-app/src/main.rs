@@ -81,6 +81,8 @@ mod party_healer;
 mod phone_panel;
 mod progress;
 mod skill_book;
+mod goods;
+mod trades;
 mod phone_pick;
 mod phone_away;
 mod phone_tactics;
@@ -402,6 +404,8 @@ struct ControllerApp {
     prof_interval_str: String,
     prof_runner: BatchCraftRunner,
     prof_hint: String,
+    /// 所有人物材料：要找的字
+    goods_find: String,
     // Phase 9：Mini HUD 懸浮小視窗與 ESP32 LCD 同步
     mini_hud_open: bool,
     mini_hud_expanded: bool,
@@ -734,6 +738,7 @@ impl ControllerApp {
             prof_interval_str: PROFESSION_PRESETS[0].default_interval_ms.to_string(),
             prof_runner: BatchCraftRunner::new(),
             prof_hint: String::new(),
+            goods_find: String::new(),
             mini_hud_open: ui_prefs.mini_hud_open,
             mini_hud_expanded: ui_prefs.mini_hud_expanded,
             lcd_theme_idx: 0,

@@ -120,6 +120,14 @@ impl ControllerApp {
                 self.s31_panel.week_at += 1;
                 return None;
             }
+            Act::Good(_) | Act::Owner(_) | Act::Next("goods" | "good" | "owners") => {
+                self.goods_do(a);
+                return None;
+            }
+            Act::Trade(_) | Act::TradeLine(_) | Act::TradeStep(_) | Act::TradeNeed(_) | Act::Next("trades" | "lines" | "steps" | "needs") => {
+                self.trades_do(a);
+                return None;
+            }
             Act::Next("backups") => {
                 self.s31_panel.backups_at += 1;
                 return None;

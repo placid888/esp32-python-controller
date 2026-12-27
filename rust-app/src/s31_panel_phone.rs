@@ -225,7 +225,7 @@ fn cell_json(b: &Cell) -> Value {
         Some(Act::Step(..)) => "step",
         Some(Act::ShowQuest(_)) => "quest",
         Some(Act::Guide) => "guide",
-        Some(Act::Tab(_) | Act::DungeonTier(_) | Act::Spell(_) | Act::Spec(_) | Act::Lesson(_)) => "open",
+        Some(Act::Tab(_) | Act::DungeonTier(_) | Act::Spell(_) | Act::Spec(_) | Act::Lesson(_) | Act::Good(_) | Act::Trade(_) | Act::TradeLine(_) | Act::TradeStep(_) | Act::TradeNeed(_)) => "open",
         Some(Act::Back) => "back",
         Some(Act::Seen) => "back",
         Some(_) => "do",

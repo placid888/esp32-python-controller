@@ -145,7 +145,7 @@ local function collect(id)
     return q
 end
 
--- kind：1 使用者點的、0 進度更新、2 任務不在了（後面有 1＝交掉了，再後面是接下來的任務編號，用空白隔開，沒有資料就省略；沒有 1＝放棄）、3 切換模式、4 背景送的（只存起來）、5 任務清單、6 角色狀態（見 ESP32AssistBlocks_Status.lua）、7 副本首領（見 ESP32AssistBlocks_Boss.lua）、8 技能說明（見 ESP32AssistBlocks_SkillInfo.lua）
+-- kind：1 使用者點的、0 進度更新、2 任務不在了（後面有 1＝交掉了，再後面是接下來的任務編號，用空白隔開，沒有資料就省略；沒有 1＝放棄）、3 切換模式、4 背景送的（只存起來）、5 任務清單、6 角色狀態（見 ESP32AssistBlocks_Status.lua）、7 副本首領（見 ESP32AssistBlocks_Boss.lua）、8 技能說明（見 ESP32AssistBlocks_SkillInfo.lua）、9 材料與專業（見 ESP32AssistBlocks_Goods.lua）
 local function encode(q, kind, brief)
     -- 任務線接在標籤後面，用 \30 隔開：名稱、完成幾個、共幾個、下一個…（見 ESP32AssistBlocks_QuestLine.lua）
     local tags = q.line and q.tags .. RS .. table.concat(q.line, RS) or q.tags
@@ -223,6 +223,8 @@ function send(text, after, background)
         NS.BossAgain()
     elseif frames and bg.now == "skill" then
         NS.SkillAgain()
+    elseif frames and bg.now == "goods" then
+        NS.GoodsAgain()
     elseif frames and bg.now then
         table.insert(bg.ids, 1, bg.now)
     end
@@ -377,7 +379,11 @@ end
 local function pumpSkill(now)
     local skill = NS.SkillNext and NS.SkillNext(now)
     if skill then send(skill, nil, "skill") end
-    return skill
+    if skill then return skill end
+    -- 材料與專業（ESP32AssistBlocks_Goods.lua）最不急
+    local goods = NS.GoodsNext and NS.GoodsNext(now)
+    if goods then send(goods, nil, "goods") end
+    return goods
 end
 
 -- 色塊空著時送下一樣：清單優先，再來是有變的任務、技能說明，最後任務慢慢輪
