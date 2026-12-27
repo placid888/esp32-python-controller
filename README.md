@@ -1,369 +1,240 @@
-# ESP32 WoW Controller Suite（四大核心專案整合版 · `rust` 分支）
+# ESP32 魔獸主控台
 
-本倉庫（`rust` 分支）目前已演進為 **四大核心專案** 協同運作的魔獸世界 12.1 (Midnight) 硬體輔助與雙螢幕生態系（舊版 `python/` 控制台已暫停新開發，保留作為相容資料與基準）：
+用 Windows 主控台看遊戲畫面上的色塊，決定要按哪個技能，再請 ESP32 當 USB 鍵盤滑鼠按下去。
+設定、戰鬥資訊、任務攻略可以在 7 吋觸控板（S31）和手機上看與改，不用切出遊戲。
 
-1. **`rust-app/` — Windows Rust 原生商業風主控台（主力控制核心）**
-   - `egui / eframe` 原生 60Hz 無卡頓介面 + DXGI 高速擷取 + 無 GIL 25ms 戰鬥決策引擎（144 項單元測試通過）。
-2. **`esp32-uac-fishing/` — 主按鍵器 ESP32-S3 韌體（USB HID + UAC 音訊釣魚 + 小螢幕）**
-   - 模擬原生 USB 鍵盤／滑鼠 HID、`UDP :8888` 指令接收、UAC2 喇叭水花音訊自動釣魚。
-3. **`esp32-cyd-panel/` — 第二台獨立 ESP32-2432S028 (CYD 2.8 吋) 雙模觸控戰術副螢幕**
-   - `320×240` 零閃爍分帶抗鋸齒繁中顯示、USB 有線 (`115200`) ＋ Wi-Fi (`UDP :8889`) 雙模通訊、XPT2046 開機 4 步驗收觸控校正、觸控小鍵盤配網、魔獸 13 職業對戰屏保。
-4. **`wow-addon/` — 魔獸世界 12.1 唯讀狀態色塊插件 (`ESP32AssistBlocks` / `/eab`)**
-   - 13 顆狀態色塊、心跳燈號、主快捷欄 1~0 單鍵條件燈、角色身分與拾取色塊編碼。
+> **這份說明寫給兩種讀者**：專案主人，以及第一次看到這個專案的人或 AI。
+> 最後更新：2026-12-27。最新程式在 **`s31-game-mode`** 分支，`main` 停在 2026-12-12 的 Python 時代。
 
-> **安全設計原則**：電腦端完全不讀取或修改魔獸記憶體；只透過畫面像素取樣與 WoW SavedVariables 唯讀檔案連動，並由獨立硬體 ESP32-S3 模擬 USB 鍵盤／滑鼠輸入。插件心跳、角色身分比對等多層保護在狀態不確定時一律「不按」。
+## 30 秒看懂
 
----
+| | |
+| :--- | :--- |
+| **主力** | `rust-app/`（Windows 主控台，Rust）。所有判斷都在這裡 |
+| **輸出** | ESP32 模擬 USB 鍵盤滑鼠；可以用 S3 或 S31，二選一 |
+| **畫面** | S31 7 吋觸控板、Android 手機、CYD 2.8 吋小螢幕（都可以不接） |
+| **資料來源** | 遊戲畫面的像素、插件存檔、戰鬥紀錄檔。**不讀也不改遊戲記憶體** |
+| **已放棄維護** | `python/` 的程式。**但資料夾不能刪**，原因見[下面](#python已放棄維護但資料夾不能刪) |
 
-## 目前進度與未完成／待實測清單（2026-12-16）
+## 各專案的關係
 
-### 一、各專案已完成進度
+```mermaid
+flowchart LR
+  subgraph PC["Windows 電腦"]
+    WOW["魔獸世界"]
+    ADDON["wow-addon<br/>插件（Lua）"]
+    APP["rust-app<br/>主控台（Rust）"]
+    CFG[("python/config.json<br/>設定與資料")]
+  end
+  S3["esp32-uac-fishing<br/>S3 按鍵器"]
+  S31["esp32-s31-waker<br/>S31 7 吋觸控板"]
+  CYD["esp32-cyd-panel<br/>CYD 2.8 吋副螢幕"]
+  PHONE["android-panel<br/>手機 App"]
 
-| 專案 | 版本／完成度 | 已完成項目 |
-| :--- | :---: | :--- |
-| **`rust-app/` (Rust 主控台)** | **100%** | 7 大主分頁、100% Python 功能移植、精確送鍵時間戳記、Mini HUD、CYD 雙模設定與雙向觸控；**手機副屏支援**：多機推送、遙控白名單、遊戲警示轉發、遊戲聲音串流（UDP 8890）、遊戲畫面串流（UDP 8891）、手機抓點與節點按鍵編輯；`144` 項單元測試通過。 |
-| **`android-panel/` (戰術副屏 App)** | **1.5** | 實戰／戰況／戰報／工具／系統五頁；工具含主機、畫面、按鍵、釣魚、專業、技能、分析；收聽遊戲聲音、遊戲警示語音與通知、47 種合成音效。詳見 [`android-panel/README.md`](android-panel/README.md)。 |
-| **`esp32-cyd-panel/` (2.8 吋 CYD 副螢幕)** | **95%** | 繁中抗鋸齒字庫、USB+Wi-Fi 雙模、開機觸控校正、零閃爍渲染、Wi-Fi 觸控小鍵盤、13 職業屏保。 |
-| **`esp32-uac-fishing/` (ESP32-S3 主按鍵器)** | **100%** | USB HID 鍵鼠模擬、UAC 音訊釣魚、`UDP :8888`、ST7789 LCD、電源管理。 |
-| **`wow-addon/` (`/eab` 魔獸插件)** | **4.5** | 13 狀態色塊＋心跳、快捷欄條件燈、身分／拾取色塊；4.5 新增遊戲警示色條（22 種事件，位於身分色條下方 30 px）。 |
-
-### 二、尚未完成／待實機驗證項目（Next Todo）
-
-**待實機驗證**（目前只在 Android 模擬器＋假主控台、以及電腦端截圖／錄音煙霧測試驗證過）
-- [ ] 真手機＋真主控台＋魔獸：遊戲畫面串流、手機抓點寫入、按鍵編輯後重新開戰生效。
-- [ ] 插件 4.5 警示色條在魔獸內實際觸發（Lua 未經機器語法檢查，需進遊戲 `/reload` 確認無錯誤）。
-- [ ] 遊戲聲音串流：WASAPI 只錄魔獸程式聲音在真實環境的延遲與斷音情況。
-- [ ] CYD 實機：零閃爍渲染、Wi-Fi 鍵盤配網、實戰／釣魚雙向聯動、「僅由 CYD 顯示」分流模式。
-
-**已知限制**
-- [ ] 主控台視窗最小化時遙控是否照常：2026-12-16 用同版 eframe 0.31（glow）寫測試程式實測，視窗最小化 60 秒內畫面迴圈仍穩定每秒約 20 次，所以原先「最小化要等還原才執行」的限制應不存在；待用真主控台＋手機確認後劃掉。緊急停止、暫停、離開模式等本來就走背景執行緒。
-- [ ] 遊戲畫面（App 2.4，主控台要同步更新，未實測）：全畫面與放大鏡可同時更新（放大時全畫面降為每秒 1 張）；「畫面」「遠端」頁可橫向全螢幕觀看，雙指縮放、拖曳、點選位置，遠端頁全螢幕可直接點擊。
-- [ ] 小隊血條範圍要分兩次抓（左上、右下）。
-- [x] 設定檔複製／改名／刪除可在手機操作（App 2.2，系統 → 設定檔；主控台先備份，戰鬥或 UDP 連線中拒絕）；釣魚按鍵已可在手機改（App 2.1）。
-
-**手機戰術設定（App 1.9）**
-- [x] 工具 → 戰術：安全防護、戰鬥輔助開關與按鍵、技能順序、王戰順序、AoE 白名單，存回設定檔（主控台 `phone_tactics.rs`，模擬器已測）。
-- [x] App 2.0：小隊補師設定、條件式插隊規則（手機畫面抓色塊）、戰鬥中改設定立即重新套用（`reload_running_combat`）、實戰頁暫停／繼續送鍵（`VisionMonitor::set_paused`，模擬器已測，待實機驗證）。
-- [ ] App 2.1（單元測試通過，尚未在模擬器或實機操作過）：
-  - 工具 → 離開：離開模式（收到密語、你死了、失去控制等勾選的遊戲警示 → 主控台停釣、停戰鬥、停送鍵並通知手機）與定時停止（30 分～24 小時）。由主控台 `phone_away.rs` 的背景執行緒執行，手機休眠、主控台視窗最小化也照樣停；離開模式要靠插件 4.5 警示色條。
-  - 釣魚頁：拾取統計（各物品數量與比例、可清空）；釣魚按鍵（甩竿、互動、魚餌、開物、清廢）可在手機改。
-
-**手機遠端操作（App 1.6–1.8，待實機驗證）**
-- [ ] 工具 → 遠端：啟動魔獸、遠端滑鼠點擊（ESP32 相對移動＋游標閉環對準）、Enter／Esc／方向鍵——尚未在實機測試對準精度。
-- [ ] 喚醒電腦：ESP32 韌體新增 `{"action":"wake"}`（USB 遠端喚醒，未掛起時輕推滑鼠），需重新燒錄並在裝置管理員允許 ESP32 喚醒電腦。
-- [ ] 關機開機：新增 `esp32-s31-waker/`（Guition S31 開機板，網孔接 WD19TB 基座送網路喚醒封包，自動記住基座 MAC）；已編譯，未燒錄。App 1.8 喚醒時兩塊板子同時送。
-- [ ] 外出連回家：電腦裝 Tailscale（未完成安裝）；路由器小米 AX9000 正式版韌體無 Docker，外出喚醒暫不支援。
-
-**規劃中的手機功能**（尚未實作）
-- [ ] 排程定時「開始」釣魚（定時停止已在 2.1 完成）。
-- [ ] 遠端重啟主控台（網路喚醒改由 S31 開機板處理，見上）。
-- [ ] 快速回覆密語、手機觸控按鍵盤。
-- [x] 鎖定畫面急停（App 2.3，純手機端）：常駐通知加「緊急停止」按鈕、快速設定「緊急停止」磚，不用解鎖。
-- [ ] 桌面小工具、語音指令、手錶通知。
-- [ ] 拾取長期趨勢與手機匯出 CSV、多角色管理（本次拾取統計已在 2.1 完成）。
-
---- | :---: | :--- |
-| **`rust-app/` (Rust 主控台)** | **100%** | 7 大主分頁（儀表板／自動釣魚／生活專業／技能與天賦／進階與硬體／戰鬥報告／版本資訊）、100% Python 功能移植、精確送鍵時間戳記、Mini HUD 懸浮列、CYD 雙模設定卡片與雙向觸控連動、`128 / 128` 單元測試通過。 |
-| **`esp32-cyd-panel/` (2.8 吋 CYD 副螢幕)** | **95%** | `16px+20px` 4-bit 抗鋸齒繁中字庫分區 (`2.47 MB`)、USB+Wi-Fi 雙模收發、開機 4 步含靶心驗收觸控校正 (`BOOT` 鍵隨時重校)、零閃爍分帶合成渲染、3 層 Wi-Fi 觸控小鍵盤與熱點掃描、魔獸 13 職業對戰屏保。 |
-| **`esp32-uac-fishing/` (ESP32-S3 主按鍵器)** | **100%** | USB HID 鍵鼠模擬、UAC 音訊釣魚、`UDP :8888`、ST7789 LCD 樣式／戰後結算／中文點陣顯示、電源休眠管理。 |
-| **`wow-addon/` (`/eab` 魔獸插件)** | **100%** | 12.1 (Midnight) 完整相容、13 狀態色塊＋心跳、1~0 快捷欄條件燈、身分／拾取色塊編碼與介面整理。 |
-
-### 二、尚未完成／待實機驗證項目（Next Todo）
-
-- [ ] **CYD 實機體驗驗收**：驗證零閃爍分帶渲染、系統頁「Wi-Fi 鍵盤設定」掃描／輸入家裡 Wi-Fi 密碼並切換 `UDP :8889` 無線模式。
-- [ ] **CYD 實戰與釣魚雙向聯動測試**：於魔獸實戰或木樁開啟 Rust 主控台，測試點擊副螢幕「啟動／停止戰鬥」、「單體／AoE」、「單刷／副本／木樁」、「緊急停止」與戰後前 4 招傷害長條圖自動彈出。
-- [ ] **CYD 雙螢幕分流模式實測**：勾選設定頁「僅由 CYD 顯示畫面」，確認主 ESP32-S3 專心零干擾高速送鍵。
-- [ ] **（可選）CYD 進階增強**：為 CYD 新增副螢幕專用的多配色主題切換，或透過副螢幕即時顯示小隊補血血條狀態。
-
----
-
-## 目錄
-
-1. [專案目錄結構](#專案目錄結構)
-2. [最新功能總覽（2026-12）](#最新功能總覽2026-12)
-3. [快速上手](#快速上手)
-4. [ESP32 韌體（esp32-uac-fishing）](#esp32-韌體esp32-uac-fishing)
-5. [魔獸插件 ESP32AssistBlocks v4.3（/eab）](#魔獸插件-esp32assistblocks-v43eab)
-6. [Python 控制台模組說明（65 支，舊版基準已暫停）](#python-控制台模組說明65-支)
-7. [資料檔](#資料檔)
-8. [UDP 通訊協定](#udp-通訊協定)
-9. [測試](#測試)
-10. [安全與使用提醒](#安全與使用提醒)
-
----
-
-## 專案目錄結構
-
-```text
-esp32-python-controller/ (rust 分支)
-├── README.md                          本說明文件（四大專案總覽與進度紀錄）
-├── VALIDATION.md                      歷次驗證與測試紀錄
-├── docs/                              進度與技術文件
-├── rust-app/                          [專案 1] Windows Rust 原生主控台（主力）
-│   ├── Cargo.toml
-│   └── src/                           egui 介面、DXGI 擷取、25ms 決策、cyd_panel 雙模通訊
-├── esp32-uac-fishing/                 [專案 2] ESP32-S3 主按鍵器韌體（USB HID + UAC 釣魚 + LCD）
-│   └── main/
-├── esp32-cyd-panel/                   [專案 3] ESP32-2432S028 CYD 2.8 吋雙模觸控戰術副螢幕
-│   ├── partitions.csv                 4MB Flash 分區表（含 0x160000 抗鋸齒繁中字庫分區）
-│   ├── tools/build_cyd_font.py        4-bit 抗鋸齒繁體中文雙字級字庫產生器
-│   └── main/                          零閃爍分帶 UI、XPT2046 4步校正、Wi-Fi 小鍵盤、魔獸屏保
-├── wow-addon/                         [專案 4] 魔獸 12.1 插件 ESP32AssistBlocks（/eab）
-│   ├── ESP32AssistBlocks/
-│   └── INSTALL_WOW_ADDON.cmd          一鍵安裝到 World of Warcraft\_retail_\Interface\AddOns
-└── python/                            [舊版基準] Windows Python 控制台（已暫停開發）
+  WOW --- ADDON
+  ADDON -- "畫面上的色塊、存檔" --> APP
+  CFG <--> APP
+  APP -- "UDP 8888 按鍵指令" --> S3
+  APP -- "UDP 8888、HTTP、副屏畫面" --> S31
+  APP <-- "USB 序列埠或 UDP 8889" --> CYD
+  APP <-- "UDP 8889～8892" --> PHONE
+  PHONE -- "HTTP 攻略與韌體、TCP 8895 手機畫面" --> S31
+  S3 -- "USB 鍵盤滑鼠" --> WOW
+  S31 -- "USB 鍵盤滑鼠" --> WOW
 ```
 
----
+一次按鍵的流程：
 
-## 最新功能總覽（2026-12）
+1. 插件把「哪一格技能現在可以按」畫成固定位置的小色塊。
+2. 主控台截取遊戲畫面，讀那些色塊的顏色。
+3. 主控台先過安全檢查（插件心跳、角色身分、魔獸是不是在最前面、有沒有在施法），再照優先順序選一個技能。
+4. 主控台送 UDP JSON，例如 `{"action":"tap","key":"3"}`。
+5. ESP32 用 USB 鍵盤按下 3，遊戲收到的是一般鍵盤輸入。
+6. 插件回報技能有沒有真的放出來，主控台用來做戰報與教學。
 
-| 類別 | 功能 | 說明 |
+### 誰依賴誰
+
+| 專案 | 需要誰 | 沒有它會怎樣 |
 | :--- | :--- | :--- |
-| 技能鍵智能化 | 第一階段：戰鬥回放與診斷報告 | 每場戰鬥自動記錄燈號、選鍵、被擋原因與 ESP32 回覆，「📊 戰鬥報告」分頁顯示空轉時間、反應延遲、順位檢查。 |
-| 技能鍵智能化 | 第二階段：全職業單鍵條件 | `/eab` 第三頁每格可設主／次資源上下限、充能、目標血量 %、自身增益、觸發高亮、潛行；依專精分開儲存；讀不到（12.x 秘密值）時可選「不亮燈」或「忽略」；`/eab probe` 檢測哪些數值戰鬥中讀得到。 |
-| 安全 | 角色身分比對 | 插件畫出「身分色塊」（職業、專精、英雄天賦、角色名稱），Python 比對選的職業，不符立刻暫停送鍵並放開所有按鍵，ESP32 顯示紅色 WRONG CLASS。 |
-| 安全 | 插件心跳 | 心跳色塊停止白／橘交替超過 0.3 秒即暫停所有送鍵；心跳位置可在 `/eab` 拖曳，Python 自動跟上。 |
-| ESP32 | Wi-Fi 設定不用重新燒錄 | 帳密存 ESP32 記憶體；連不上 30 秒自動開熱點 `ESP32-WOW-XXXX`，手機連上會跳出設定頁；Python「📶 ESP32 Wi-Fi 設定…」可直接送新帳密；「🔍 自動尋找 ESP32」自動填 IP。 |
-| ESP32 | 中文 LCD | 戰鬥標題顯示「角色名·專精」，停手 3 秒切身分畫面；釣魚即時顯示拾取物品（品質上色，拾取瞬間大字 4 秒）。 |
-| ESP32 | 螢幕保護美化 | 中文職業／招式（12.1 台服名稱）、對話泡泡、粒子特效、畫面震動、殘血「奧義爆發」大招。 |
-| 天賦頁 | 全職業 | 13 個職業、39 個專精的三區模擬天賦樹、10～90 級逐級點法、Icy Veins 流派（團本／傳奇鑰石／探究）、1~0 配鍵建議與 `/eab` 連動檢查；套用流派同時寫入 Python 1~0 與遊戲快捷列。 |
-| 資料 | 12.1 台服名稱 | 全職業技能名稱、打法循環（40 專精＋7 補師）依 wago.tools DB2 與 Icy Veins 12.1.7 校正。 |
+| `rust-app/` | `python/` 裡的設定與天賦資料；編譯時會讀 `wow-addon/` 的一個 Lua 檔 | 整套不能用 |
+| `wow-addon/` | 只需要遊戲 | 主控台沒有色塊可讀，不會按鍵 |
+| `esp32-uac-fishing/` | 主控台送指令 | 改用 S31 按鍵 |
+| `esp32-s31-waker/` | 主控台畫頁面、送指令 | 改用 S3 按鍵，沒有觸控控制台與 S31 攻略頁 |
+| `android-panel/` | 主控台要開著，並已配對 | 不影響其他部分 |
+| `esp32-cyd-panel/` | 主控台送狀態 | 不影響其他部分 |
+| `chrome-auto-next/` | 都不需要，獨立的瀏覽器擴充功能 | 不影響其他部分 |
+| `tools/trade_routes.py` | 使用者自己下載的遊戲資料表 | 「練專業」頁沒有內容 |
 
----
+**重要設計**：控制台頁面只在主控台算一次（`rust-app/src/s31_panel*.rs`）。S31 收到的是畫好的圖，手機收到的是 JSON、自己畫。所以加新頁面通常只改 Rust，**韌體和手機 App 都不用更新**。
 
-## 快速上手
+## 專案清單與目前進度
 
-### 1. 安裝與啟動 Python 控制台
+「實測」指真的在遊戲或硬體上用過；「模擬測過」指單元測試、模擬器或假裝置測過。
+
+| 資料夾 | 是什麼 | 技術 | 版本 | 狀態 |
+| :--- | :--- | :--- | :--- | :--- |
+| [`rust-app/`](rust-app/) | Windows 主控台 | Rust 2021、eframe / egui 0.31、windows 0.58 | 0.1.0 | **主力開發中**。單元測試 419 項通過、43 項要手動執行 |
+| [`wow-addon/`](wow-addon/) | 遊戲插件 `ESP32AssistBlocks`（`/eab`） | Lua，介面版本 12.1 | 5.9 | **開發中**。5.8 實測過；5.9 的材料記錄還沒實測 |
+| [`esp32-s31-waker/`](esp32-s31-waker/) | S31 7 吋板：觸控控制台、電腦副屏、USB 鍵鼠、釣魚、網路喚醒 | C、ESP-IDF 6.1 | 5.6 | **開發中**。副屏、控制台、遊戲模式實測過；從關機喚醒電腦還沒測 |
+| [`android-panel/`](android-panel/) | 手機「戰術副屏」：看狀態、改設定、遙控 | Kotlin、Jetpack Compose、Material 3，Android 8 以上 | 5.7 | **開發中**。詳見它的 [README](android-panel/README.md) |
+| [`esp32-uac-fishing/`](esp32-uac-fishing/) | S3 按鍵器：USB 鍵鼠、聽水聲釣魚、小螢幕 | C、ESP-IDF 5.5.5 | 無版本號 | **穩定，暫不改動** |
+| [`esp32-cyd-panel/`](esp32-cyd-panel/) | CYD 2.8 吋觸控副螢幕 | C、ESP-IDF 5.5.5 | 1.1 | **暫不改動** |
+| [`chrome-auto-next/`](chrome-auto-next/) | 短影片播完自動下一部，搭配 S31 當副屏看影片 | Chrome 擴充功能 | 見 manifest | 完成 |
+| [`tools/`](tools/) | 把遊戲資料表算成專業升級路線 | Python 3，只用標準函式庫 | － | 完成 |
+| [`python/`](python/) | 舊版主控台 | Python、Tkinter | 4.4.0 | **已放棄維護**，多為測試與暫時檔案 |
+
+### 現在做得到什麼
+
+- **戰鬥**：13 個職業的技能循環（含未滿 10 級）、單體與群怪、低血保命、斷法、驅散、小隊補血、安全檢查不過就不按。
+- **S31 與手機控制台**：技能、防護、群怪、釣魚等設定，可以自己排快捷頁；一鍵檢查、一鍵重新抓座標。
+- **戰鬥資訊**：即時技能名稱、招式冷卻、戰後報告、倒下原因、戰鬥日記、木樁測試（比較幾種技能順序的傷害）。
+- **新手幫助**：一次一課的教學、技能說明、專精與天賦指引、語音提醒。
+- **任務與副本**：在遊戲點任務，S31 就顯示中文攻略；副本首領攻略；交完任務指路到下一個。
+- **練等**：練等進度、今天的成果、今日目標、每週回顧。
+- **生活技能**：自動釣魚、批量加工、所有角色的材料統計、練專業（幾級到幾級做什麼、要多少材料、還差多少）。
+- **S31 當電腦副屏**：USB 或 Wi-Fi、可觸控、可播聲音、可轉直立。
+
+### 還沒在真機確認的
+
+- [ ] 新手教學、每週回顧、今日目標、設定備份、畫面風格（`35169d8`）。
+- [ ] 所有人物材料、練專業（`772efcd`）：銀行分頁有沒有讀到、專業等級對不對、有沒有推薦學不到的配方。
+- [ ] 升級學到新技能後，有沒有自動放進循環。
+- [ ] 語音提醒在遊戲裡會不會太吵；招式冷卻倒數準不準。
+- [ ] S31 用網路線接基座，從關機喚醒電腦。
+
+### 已知限制
+
+- 主控台要開著，S31 與手機的控制台才有內容；手機目前**不能離線看**練專業與攻略。
+- 練專業的升級機率與訓練師教授等級是估計值；成本依物品稀有度估，不是拍賣場價格。
+- 遊戲 12.x 有些數值在戰鬥中讀不到，插件會改成不亮燈或忽略。
+
+## Python：已放棄維護，但資料夾不能刪
+
+`python/` 是最早的主控台，功能已全部移到 `rust-app/`。裡面很多是測試、試驗和暫時用的檔案，**沒有繼續維護的價值**：不再加功能、不再修錯，請不要對它提出修改建議，也不要拿它當新功能的範本。
+
+資料夾暫時要留著，因為 Rust 主控台還在用裡面的少數檔案：
+
+| 路徑 | Rust 用來做什麼 | 在 GitHub 上嗎 |
+| :--- | :--- | :--- |
+| `python/config.json` | 主設定檔（角色、技能、座標、裝置位址） | 否，只有 `config.example.json` |
+| `python/data/*_talents.json` | 13 個職業的天賦資料 | 是 |
+| `python/combat_logs/` | 每場戰鬥紀錄 | 否 |
+| `python/*.json`（偏好、材料、日記、釣魚設定） | 主控台自己存的資料 | 否 |
+| `python/settings-backups/` | 設定備份 | 否 |
+
+另外有幾支產生器做出來的檔案還在用，要重做時才需要：
+
+| 產生器 | 做出什麼 |
+| :--- | :--- |
+| `python/tools/macro_data/` | 插件的巨集庫 `ESP32AssistBlocks_MacrosData.lua` |
+| `python/tools/talent_data/` | `python/data/` 的天賦與技能資料 |
+| `python/tools/gen_lcd_zh_phrases.py` | S3 韌體的中文字 `zh_phrases.h` |
+| `rust-app/tools/export_*.py` 會引用的舊模組 | Rust 測試用的比對資料（檔案已在 `rust-app/data/`） |
+
+**其餘的主控台程式與 `python/tests/`，Rust 主控台執行時都用不到**，之後可以清掉，歷史仍留在 git。目前還沒清。
+
+新的功能一律寫在 `rust-app/`。舊程式的說明保留在 [`python/README.md`](python/README.md)。
+
+## 主控台（rust-app）從哪裡看起
+
+全部是一般執行緒與標準函式庫的 UDP／TCP，沒有用 tokio。介面結構是 `main.rs` 的 `ControllerApp`，各功能用 `impl ControllerApp` 分散在各檔案。
+
+| 想了解 | 看這些檔案（`rust-app/src/`） |
+| :--- | :--- |
+| 截圖與讀色塊 | `vision.rs`、`wgc.rs`、`strip_finder.rs`、`locate.rs` |
+| 決定按哪個技能 | `decision.rs`、`combat_tactics.rs`、`class_logic.rs`、`skill_calc.rs` |
+| 安全檢查 | `safety_guards.rs` |
+| 送指令給 ESP32 | `transport.rs`、`board.rs`（選 S3 或 S31） |
+| S31 與手機控制台 | `s31_panel.rs`（頁面清單與動作）、`s31_panel_do.rs`（按了做什麼）、`s31_panel_draw.rs`（畫給 S31）、`s31_panel_phone.rs`（送給手機），其餘 `s31_panel_*.rs` 一檔一頁 |
+| 手機連線 | `phone_panel.rs`、`phone_remote.rs`、`game_video.rs`、`game_audio.rs` |
+| S31 副屏 | `side_screen.rs`、`side_usb.rs`、`side_turn.rs` |
+| 任務與副本攻略 | `quest_guide.rs`、`quest_data.rs`、`boss_data.rs` |
+| 材料與練專業 | `goods.rs`、`trades.rs` |
+| 設定檔 | `config.rs`、`full_backup.rs` |
+| 電腦介面 | `ui/` |
+
+## 通訊一覽
+
+| 埠 | 方向 | 內容 |
+| :--- | :--- | :--- |
+| UDP 8888 | 主控台、手機 → S3／S31 | JSON：`tap`、`press`、`release`、`release_all`、`click`、`move`、`scroll`、`ping`、`wake`、釣魚、螢幕；S31 另有 `mode`、`panel`、`guide`、`screen` |
+| UDP 8889 | 主控台 ↔ 手機、CYD | JSON 狀態與觸控事件；手機的封包都要帶配對碼 |
+| UDP 8890 | 主控台 → 手機 | 遊戲聲音（PCM） |
+| UDP 8891 | 主控台 → 手機 | 遊戲畫面（H.264 或圖片） |
+| UDP 8892 | 主控台 ↔ 手機 | 連線速度測試 |
+| TCP 8893 | 主控台 → S31 | 副屏畫面（JPEG）；有 USB 時優先走 USB |
+| TCP 8894 | 主控台 → S31 | 電腦聲音 |
+| TCP 8895 | 手機 → S31 | 手機畫面，要配對碼 |
+| HTTP 80 | 主控台、手機 → S31 | `/guide` 攻略與控制台頁面、`/update` 韌體更新、`/screen.bmp` 目前畫面，要配對碼 |
+| USB 序列埠 115200 | 主控台 ↔ CYD | 和 UDP 8889 同一套 JSON |
+
+插件送資料的方式有兩種：畫面上的**色塊**（即時，狀態燈、身分、警示、任務、技能回報、材料），以及 **SavedVariables 存檔**（登出或 `/reload` 後才更新）。
+
+## 編譯與執行
+
+都在 Windows 上做。
 
 ```powershell
-cd python
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item config.example.json config.json
-.venv\Scripts\python.exe gui.py
+# 主控台（需要 Rust 與 Visual Studio Build Tools）
+Copy-Item python\config.example.json python\config.json   # 第一次才要
+cd rust-app
+cargo test
+cargo run --release
+
+# 手機 App（需要 JDK 17）
+cd android-panel
+.\gradlew.bat :app:assembleRelease
+
+# S31 韌體（ESP-IDF 6.1，要加 --preview）
+cd esp32-s31-waker
+idf.py --preview build
+
+# S3 韌體（ESP-IDF 5.5.5）
+cd esp32-uac-fishing
+idf.py build
 ```
 
-> 也可以用 `pythonw.exe START_GUI.pyw` 無黑窗啟動（啟動異常寫入 `python/gui-startup.log`）。控制台有單一實例鎖，重複開啟會直接結束。
+- 插件：執行 `wow-addon/INSTALL_WOW_ADDON.cmd`，或把 `wow-addon/ESP32AssistBlocks` 複製到 `World of Warcraft\_retail_\Interface\AddOns`。有新增檔案時要完全重開遊戲。
+- S31 第一次燒錄、Wi-Fi 更新與接線，見 [`esp32-s31-waker/README.md`](esp32-s31-waker/README.md)。
+- CYD 燒錄，見 [`esp32-cyd-panel/README.md`](esp32-cyd-panel/README.md)。
+- 任務攻略、副本攻略、練專業的資料**不在這個專案裡**。預設放在 `D:\WoW-Quest-Guides`，可用環境變數 `WOW_QUEST_GUIDES` 改。沒有資料時，其他功能照常。
 
-### 2. 安裝魔獸插件
+## 給協助討論的 AI
 
-執行 `wow-addon/INSTALL_WOW_ADDON.cmd`（或手動把 `wow-addon/ESP32AssistBlocks` 複製到 `World of Warcraft\_retail_\Interface\AddOns`），進遊戲後 `/reload`。
+請先讀這一頁，再依問題看上面表格指到的檔案。
 
-### 3. 連接 ESP32
+**請遵守**
 
-1. ESP32 插上電腦 USB，等螢幕最下方出現 IP。
-2. 控制台「戰鬥主控台」按 **🔍 自動尋找 ESP32**（自動填 IP）→ **初始化 UDP** → **測試 LCD**。
-3. 第一次使用或換 Wi-Fi：按 **📶 ESP32 Wi-Fi 設定…**，或讓 ESP32 開設定熱點用手機設定（見下方韌體章節）。
-4. 燒錄或拔插 ESP32 後，遊戲內輸入 `/console Sound_Restart`，讓魔獸聲音重新送到 ESP32（釣魚需要）。
+1. 用繁體中文回答，使用者對魔獸和程式都不熟，請用白話、一步一步寫。
+2. 看 `s31-game-mode` 分支，不要看 `main`。
+3. 不要建議修改或擴充 `python/` 的程式。
+4. 新的設定頁做在 `s31_panel*.rs`，讓 S31 和手機一起有；不要在韌體或 App 各寫一份。
+5. 不做規避偵測的功能（例如模仿真人的隨機時間），也不讀寫遊戲記憶體。
+6. 這個專案是公開的。不要把 Wi-Fi 密碼、配對碼、區網位址、角色名稱、攻略內容或遊戲資料表放進來；平常編譯的 S31 韌體檔含 Wi-Fi 密碼，也不能公開。
+7. 沒有實測的事，請寫「沒測過」，不要寫成已完成。
+8. S3 與 CYD 的韌體目前不動，除非使用者要求。
 
-### 4. 日常使用
+**可以討論的方向**（都還沒決定要做）
 
-1. 魔獸內 `/eab`：
-   - **色塊設定**：13 顆狀態燈（進戰、目標、王戰、斷法、驅散、激怒…），「解鎖拖曳」可移動所有方塊。
-   - **快捷欄燈號**：主快捷欄 1~0 綠燈，點任一格設定單鍵條件（資源、充能、目標血量、增益…）。
-   - **介面整理**：一鍵同步 EditMode、Dominos、單位框架、聊天室與 `/eab` 座標。
-   - **身分／拾取**：身分與拾取色塊的開關、位置、目前寫入內容與重疊檢查。
-2. 遊戲 `/reload`，把設定與角色快照寫入 SavedVariables。
-3. 控制台「技能與採色設定」→ **🔄 從魔獸 /eab 同步設定** → 選職業／專精 → **儲存設定**。
-4. 「戰鬥主控台」→ **啟動視覺監控**。UDP 區下方的「🪪 遊戲角色」顯示身分比對結果。
+- 手機離線看練專業與任務攻略，電腦沒開也能查。
+- 每個生活技能的入門介紹：做什麼用、哪兩個適合一起學、新手先學哪個。
+- 清掉 `python/` 裡用不到的舊程式與測試檔，再把設定與資料搬到新位置。
+- `main.rs`（3600 多行）與 `quest_guide.rs`、`vision.rs`、`ui/settings.rs`（各 2000 多行）要不要再拆。
+- 把 `s31-game-mode` 合併回 `main`。目前 `main` 另有 1 個插件修改還沒併過來（`4eecac1`，潛行與變身快捷列同步 1～0）。
 
----
+## 分支
 
-## ESP32 韌體（esp32-uac-fishing）
-
-- **開發環境**：ESP-IDF 5.5.5，目標 ESP32-S3（2MB Flash）。
-- **編譯燒錄**：
-  ```powershell
-  cd esp32-uac-fishing
-  Copy-Item main\wifi_secrets.example.h main\wifi_secrets.h   # 可留空，之後用手機或 Python 設定
-  idf.py build
-  idf.py -p COM7 flash      # 按住 BOOT 插 USB 進入燒錄模式；燒完拔插一次（不按 BOOT）
-  ```
-- **USB 複合裝置**：UAC2 喇叭（Windows 顯示「ESP32 Fishing Speaker」）＋ HID 鍵盤 ＋ HID 滑鼠。
-- **Wi-Fi**：
-  - 帳密存在 NVS（`wifi_cfg`），沒存過才用 `wifi_secrets.h` 的預設值。
-  - 開機或斷線後 30 秒連不上 → 開熱點 `ESP32-WOW-XXXX`（8 位數字密碼顯示在螢幕），手機連上自動跳出設定頁（`192.168.4.1`）。
-  - 螢幕最下行顯示狀態與 ESP-IDF 斷線代碼，例如 `WIFI:NO AP 201`、`WIFI:BAD PW 15`。
-- **LCD 畫面**：
-  - 釣魚：音量條、門檻、上鉤數、IP；拾取時大字 4 秒，之後保留小字一行。
-  - 戰鬥：大字按鍵、計數；標題列中文「角色·專精」；停手 3 秒切身分畫面；職業不符顯示紅色 WRONG CLASS。
-  - 螢幕保護：聯盟 vs 部落 9 職業對戰動畫，可設定閒置秒數與背光睡眠。
-- **中文點陣字**：動態文字（角色名、物品）由 Python 畫好用 `lcd_bitmap` 傳送；螢幕保護的固定句子由 `python/tools/gen_lcd_zh_phrases.py` 產生 `main/zh_phrases.h`。
-
----
-
-## 魔獸插件 ESP32AssistBlocks v4.3（/eab）
-
-| 分頁／指令 | 說明 |
+| 分支 | 說明 |
 | :--- | :--- |
-| 色塊設定 (13) | Y=166 一排 13 顆狀態燈＋心跳（白／橘交替）。每格 36 種條件可選；「解鎖拖曳 / 常亮測試」可移動全部方塊（含心跳、身分／拾取色塊）。 |
-| 常用巨集庫 | 各職業常用巨集一鍵建立。 |
-| 快捷欄燈號 | 主快捷欄 1~0 綠燈（預設 Y=194）。單鍵條件：主資源 ≥／≤（法力用 %）、次要資源（連擊點、聖能、靈魂碎片、精華、符文、真氣、秘法充能）、充能層數、目標血量 %、自身增益有／沒有／層數、觸發高亮、潛行；讀不到時「不亮燈」或「忽略」；條件依專精分開儲存。 |
-| 介面整理 | EditMode、Dominos、單位框架、Chattynator、XIV 資訊條與座標一鍵同步。 |
-| 身分／拾取 | 56 格身分色塊（預設 X=412, Y=166）與下方拾取色塊（Y+10）：開關、座標、解鎖拖曳、目前寫入內容、重疊警告。 |
-| `/eab probe [秒數]` | 檢測 13 類數值在戰鬥外／戰鬥中是否為 12.x 秘密值，結果存 `ESP32AssistBlocksDB.secretProbe`（`/eab probe stop` 提早結束）。 |
-| 自動聊天紀錄 | 登入自動開 `/chatlog`（拾取清單用；檔案非即時寫入，即時顯示改用拾取色塊）。 |
+| **`s31-game-mode`** | 最新，所有開發都在這裡 |
+| `rust` | 到 2026-12-18，內容已包含在 `s31-game-mode` |
+| `main` | 到 2026-12-12，Python 時代 |
+| `zone-layout-aoe`、`perf-bindings-rotation-ext` | 舊的功能分支，已包含在 `s31-game-mode` |
 
-**色塊編碼（身分／拾取）**：每格 4×8 實體像素，R/G/B 各四階（0/85/170/255）＝6 bits；開頭洋紅＋青色定位，接著 `[magic][版本][長度][資料][CRC-8]`。身分 magic `E`（職業、專精、等級、英雄天賦、名稱 UTF-8），拾取 magic `L`（序號、品質、數量、物品 ID、名稱）。Python 端實作在 `identity_guard.py`，兩邊有 LuaJIT 交叉測試。
-
----
-
-## Python 控制台模組說明（65 支）
-
-### 一、主程式與介面
-
-| 檔案 | 功能 |
-| :--- | :--- |
-| `gui.py` | Tkinter 主控台：4 大分頁、UDP 狀態輪詢、單一實例鎖、偵測事件處理（心跳、身分比對、AoE…）、ESP32 中文身分推送、自動尋找 ESP32。 |
-| `dashboard_layout.py` | 深色主題與分頁版面、頂部狀態徽章與緊急停止。 |
-| `profile_ui.py` | 「技能與採色設定」：基礎輸出與 `/eab` 同步、防打斷與王戰、AoE 與小隊補血、獵人進階、節點採色表格。 |
-| `spec_ui.py` | 版本／等級／職業／專精選擇、技能書建議卡、打法循環與補師 7/8/9/0、天賦頁入口。 |
-| `rogue_talent_guide.py` | 多職業天賦頁（13 個職業）：三區模擬天賦樹、10～90 級流派、1~0 配鍵建議、套用草稿、`/eab` 連動檢查。依主視窗職業載入 `data/<職業>_talents.json`。 |
-| `combat_report_ui.py` | 「📊 戰鬥報告」分頁：最近戰鬥列表、時間軸與文字報告。 |
-| `safety_ui.py` | 「💓 心跳與緊急反射」設定分頁。 |
-| `wifi_setup_ui.py` | 「📶 ESP32 Wi-Fi 設定」視窗：尋找 ESP32、套用 IP、送出新 Wi-Fi 帳密、手機設定說明。 |
-| `mini_hud.py` | 置頂迷你浮窗。 |
-| `guided_tour.py` | 互動式新手導覽（虛擬滑鼠＋模擬魔獸畫面）。 |
-| `settings_backup_ui.py` | 設定備份與還原介面。 |
-| `wa_simulator_ui.py` | 離線 WeakAuras 6 色塊模擬測試器。 |
-
-### 二、偵測與決策
-
-| 檔案 | 功能 |
-| :--- | :--- |
-| `main.py` | 命令列入口，與 GUI 共用 `DetectorWorker`。 |
-| `detector.py` | 背景偵測執行緒：心跳 → 身分比對 → 讀條保護 → 補血 → 驅散 → 印記 → AoE → 一般技能；所有紀錄掛鉤皆 try/except，不影響送鍵。 |
-| `decision.py` | 技能仲裁與延遲排程、防連發鎖。 |
-| `vision.py` | `mss` 螢幕擷取（單點、3×3、5×5、任意區域）。 |
-| `skill_model.py` | 技能順序與 HID 按鍵對照的單一事實來源。 |
-| `wow_sampling.py` | Fail-closed 節點取樣。 |
-| `hid_keys.py` | ESP32 韌體按鍵規格的 Python 實作。 |
-
-### 三、戰鬥策略與防護
-
-| 檔案 | 功能 |
-| :--- | :--- |
-| `heartbeat_guard.py` | 插件心跳監控：白／橘停止交替即暫停送鍵並送一次 release_all。 |
-| `identity_guard.py` | 身分／拾取色塊解碼；身分與 Python 選的職業／專精不符（連續 2 次）即暫停送鍵；讀不到不擋。 |
-| `reflex_guard.py` | 緊急反射層：自身低血量保命與自動斷法插隊。 |
-| `priority_boost.py` | 條件式插隊（依色塊把技能排到最前面，最多 5 條）。 |
-| `cast_guard.py` | 施法條防打斷。 |
-| `dispel_guard.py` | 敵對目標增益優先驅散（13 職業驅散技對照）。 |
-| `party_healer.py` | 5 人本小隊血條掃描與補血策略。 |
-| `aoe_mode.py` | AoE 模式狀態機（白名單、F7 熱鍵、自動換目標、脫戰切回）。 |
-| `boss_priority.py` | 王戰色塊切換王戰順位。 |
-| `mark_opener.py` / `mark_icon.py` | 獵人印記開怪與減益圖示偵測。 |
-
-### 四、診斷與紀錄
-
-| 檔案 | 功能 |
-| :--- | :--- |
-| `combat_recorder.py` | 戰鬥紀錄器：只排入佇列，背景執行緒依「進戰到脫戰 3 秒」切檔，存 `diagnostics/combat_logs/fight_*.jsonl`（最多 60 場）。 |
-| `combat_report.py` | 戰鬥分析：各鍵亮燈秒數、送出次數、反應延遲、被擋原因、空轉、ESP32 回覆、順位檢查。 |
-| `firmware_replies.py` | ESP32 回覆錯誤說明與「錯誤太多就停止」判斷。 |
-| `target_diagnostics.py` / `mark_trace.py` | 節流式診斷與印記事件日誌。 |
-| `dry_monitor.py` / `output_guard.py` / `output_mode_session.py` | Dry Run 觀察模式與輸出阻擋。 |
-| `wow_window.py` / `wow_geometry_trace.py` | 唯讀魔獸視窗幾何查詢與追蹤。 |
-| `focus_digits.py` / `focus_monitor.py` | 固定版面數字辨識原型。 |
-
-### 五、職業資料與 `/eab` 聯動
-
-| 檔案 | 功能 |
-| :--- | :--- |
-| `class_registry.py` | 13 職業、40 專精註冊表與補血策略。 |
-| `wow_spellbook.py` | 12.1 技能書（台服名稱）、1~0 建議、40 專精打法循環與群怪循環、7 補師 7/8/9/0。 |
-| `eab_sync.py` | SavedVariables 解析：色塊座標、單鍵規則（依專精）、角色快照、`secretProbe`、身分色塊與心跳位置。 |
-| `spec_data.py` / `profile_store.py` | 設定檔資料結構、版本遷移與原子寫入。 |
-
-### 六、校準與熱鍵
-
-| 檔案 | 功能 |
-| :--- | :--- |
-| `hotkey_capture.py` | F8 座標與顏色採集。 |
-| `calibration_hotkeys.py` / `calibration_ui.py` / `brightness_calibration.py` | F9／F10 亮度校準。 |
-| `wow_calibration.py` | 魔獸視窗相對座標校準。 |
-
-### 七、自動釣魚與 LCD
-
-| 檔案 | 功能 |
-| :--- | :--- |
-| `uac_fishing_monitor.py` | ESP32 UAC 音訊釣魚面板；拾取清單（`/chatlog`）＋即時拾取色塊 → ESP32 釣魚畫面顯示物品。 |
-| `auto_fishing.py` | 視覺浮標偵測釣魚（舊方案）。 |
-| `audio_switcher.py` | Windows 預設播放裝置切換（切到 ESP32 喇叭）。 |
-| `fishing_settings.py` | 釣魚參數讀寫。 |
-| `wow_loot_tracker.py` | `/chatlog` 拾取解析。 |
-| `lcd_settings.py` | LCD 樣式編輯器與測試。 |
-| `lcd_identity.py` | 中文轉 1-bit 點陣圖（微軟正黑體）：身分標題、名稱、職業資訊、拾取（含拾取大字兩行）。 |
-
-### 八、網路、Wi-Fi 與備份
-
-| 檔案 | 功能 |
-| :--- | :--- |
-| `transport.py` | 非阻塞 UDP JSON 傳輸（`ESP32Controller`）與傳送紀錄。 |
-| `esp32_wifi.py` | 廣播尋找 ESP32（`discover`）、送出 `wifi_set`、讀 Windows 目前 SSID 與已存密碼。 |
-| `endpoint_settings.py` | ESP32 IP／Port 儲存。 |
-| `settings_backup.py` | 設定檔備份與還原。 |
-
-### 九、其他工具
-
-| 檔案 | 功能 |
-| :--- | :--- |
-| `mcp_desktop_server.py` | 本機 MCP 伺服器（桌面截圖、鍵鼠、釣魚遠端控制）。 |
-| `windows_automation_tutorial.py` | Windows 自動化入門範例。 |
-| `tools/gen_lcd_zh_phrases.py` | 產生螢幕保護中文點陣字 `zh_phrases.h`。 |
-| `tools/fast_reaction.py` | 一次性工具：把舊預設 180–280ms 的技能反應延遲改成 25–60ms（先備份 config.json）。 |
-
----
-
-## 資料檔
-
-| 檔案 | 內容 |
-| :--- | :--- |
-| `python/data/rogue_talents.json` | 盜賊三專精天賦樹、英雄天賦、每專精 6 套流派（含 Icy Veins 12.1.7 來源）、1~0 配鍵。 |
-| `python/data/priest_talents.json` | 牧師：職業樹 20 格、三專精各 20 格、英雄樹（神諭者／御靈者／虛織者）各 12 格；Icy Veins 12.1.7 練等逐級點法與團本／傳奇鑰石／探究流派，Wowhead 交叉確認英雄首選。 |
-| `python/data/<職業>_talents.json`（其餘 11 職業） | 戰士、聖騎士、獵人、法師、術士、德魯伊、薩滿、死亡騎士、武僧、惡魔獵人、喚能師：格式同牧師。鍵 1~6 對齊 Python 技能頁 Lv.90 鍵位，補師 7~0 對齊補師配鍵指南，其他專精 7 斷法／8 額外爆發／9 回血／0 大保命；每格都有 DB2 spell ID。 |
-| `python/data/spell_reference_12_1.json` | 12.1.7 台服技能名稱精簡參考表（測試用）。 |
-
-天賦頁資料由 wago.tools 12.1.7.71319 DB2（SpellName zhTW／enUS、Spell 說明、Trait* 位置）與 Icy Veins／Wowhead 頁面整理。
-
----
-
-## UDP 通訊協定
-
-預設 Port **8888**，每個封包一個 UTF-8 JSON 物件（上限 1024 bytes）。
-
-| action | 說明 |
-| :--- | :--- |
-| `tap` / `press` / `release` / `release_all` | 鍵盤 HID（`{"action":"tap","key":"1"}`）。 |
-| `click` / `move` / `scroll` | 滑鼠 HID。 |
-| `lcd_test` | 螢幕顯示測試文字（不觸發 HID）。 |
-| `lcd_config` / `lcd_style` / `lcd_labels` | 螢幕保護、睡眠、樣式（存 NVS）。 |
-| `combat_status` | 戰鬥摘要（專精、ST/AOE、RUN/PAUSED/MISMATCH）。 |
-| `lcd_bitmap` | 中文點陣圖：`slot` = `title`／`name`／`info`／`loot`／`loot_big`，`w`、`h`、`data`（base64）、`color`。 |
-| `fish_start` / `fish_stop` / `fish_status` / `fish_config` / `fish_subscribe` … | 自動釣魚控制與狀態。 |
-| `discover` / `wifi_status` | 回傳裝置資訊（IP、MAC、Wi-Fi 狀態、訊號；不含密碼）。 |
-| `wifi_set` | `{"action":"wifi_set","ssid":"...","password":"..."}` 存入 NVS 後重新開機。 |
-
----
-
-## 測試
-
-```powershell
-cd python
-Copy-Item config.example.json config.json   # 第一次
-$env:PYTHONPATH="$PWD;$PWD\tests"
-Get-ChildItem tests\test_*.py | % { python -B -m unittest $_.BaseName }
-```
-
-- 目前 16 個測試檔共 148 項通過（詳見 `VALIDATION.md`）。
-- `test_addon_slot_rules.py`、`test_identity_guard.py` 的部分測試用 [lupa](https://pypi.org/project/lupa/)（LuaJIT）直接執行插件 Lua 檔；沒安裝 lupa 時自動略過。
-- 實機狀態：各功能是否已在遊戲內／ESP32 實測，請以 `VALIDATION.md` 為準。
-
----
+較早的驗證紀錄在 [`VALIDATION.md`](VALIDATION.md)，Rust 移植過程在 [`rust-app/MIGRATION_PLAN.md`](rust-app/MIGRATION_PLAN.md)。
 
 ## 安全與使用提醒
 
-- UDP 封包無加密與身分驗證（含 `wifi_set`），**僅限可信區域網路使用**，切勿開放至公網。
-- `python/config.json`、`esp32-uac-fishing/main/wifi_secrets.h` 含個人座標或 Wi-Fi 機密，已列入 `.gitignore`，請勿上傳。
-- 本專案不做任何規避偵測的功能（例如擬人化亂數時間）。使用任何遊戲輔助工具前請自行評估並遵守遊戲平台規範。
+- 區網通訊沒有加密，UDP 8888 的按鍵指令也沒有身分驗證。**只在自己家裡的網路使用，不要開放到網際網路。**
+- 自動送按鍵可能違反遊戲的使用規範，帳號有被處分的風險，請自行評估。
+- `python/config.json` 與各韌體的 `wifi_secrets.h` 含個人設定，已列入 `.gitignore`。
