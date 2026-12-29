@@ -1,6 +1,6 @@
 # python：設定、天賦資料與產生器
 
-舊的 Python 主控台已在 2026-12-27 刪除，功能都在 [`rust-app/`](../rust-app/)。**這個資料夾不能刪**，Rust 主控台還在用。要查舊程式，看刪除前的版本：[`16f6e42`](https://github.com/placid888/esp32-python-controller/tree/16f6e42/python)。
+舊的 Python 主控台已在 2026-12-27 刪除，功能都在 [`rust-app/`](../rust-app/)。**這個資料夾不能刪**，Rust 主控台還在用。要查舊程式，看封存分支 [`python-legacy`](https://github.com/placid888/esp32-python-controller/tree/python-legacy/python)（已放棄維護）。
 
 | 檔案 | 用途 |
 | :--- | :--- |

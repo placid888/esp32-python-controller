@@ -1,20 +1,23 @@
-# ESP32 魔獸主控台
+# ESP32-S31 魔獸主控台（Rust）
 
-用 Windows 主控台看遊戲畫面上的色塊，決定要按哪個技能，再請 ESP32 當 USB 鍵盤滑鼠按下去。
-設定、戰鬥資訊、任務攻略可以在 7 吋觸控板（S31）和手機上看與改，不用切出遊戲。
+用 Windows 主控台看遊戲畫面上的色塊，決定要按哪個技能，再請 ESP32-S31 當 USB 鍵盤滑鼠按下去。
+設定、戰鬥資訊、任務攻略可以在 S31 的 7 吋觸控螢幕和手機上看與改，不用切出遊戲。
+
+**主專案是 Rust 主控台（`rust-app/`）加 ESP32-S31（`esp32-s31-waker/`）。** 舊的 Python 主控台已放棄，封存在 [`python-legacy`](https://github.com/placid888/esp32-python-controller/tree/python-legacy) 分支；ESP32-S3 按鍵器放在 [`esp32-s3`](https://github.com/placid888/esp32-python-controller/tree/esp32-s3) 分支。
 
 > **這份說明寫給兩種讀者**：專案主人，以及第一次看到這個專案的人或 AI。
-> 最後更新：2026-12-27。開發在 **`s31-game-mode`** 分支，每一批完成後同步到 `main`。
+> 最後更新：2026-12-29。開發在 **`s31-game-mode`** 分支，每一批完成後同步到 `main`。
 
 ## 30 秒看懂
 
 | | |
 | :--- | :--- |
-| **主力** | `rust-app/`（Windows 主控台，Rust）。所有判斷都在這裡 |
-| **輸出** | ESP32 模擬 USB 鍵盤滑鼠；可以用 S3 或 S31，二選一 |
-| **畫面** | S31 7 吋觸控板、Android 手機、CYD 2.8 吋小螢幕（都可以不接） |
+| **主程式** | `rust-app/`（Windows 主控台，Rust）。所有判斷都在這裡 |
+| **主硬體** | `esp32-s31-waker/`（ESP32-S31 7 吋觸控板）：模擬 USB 鍵盤滑鼠、觸控控制台、電腦副屏 |
+| **搭配** | `wow-addon/`（遊戲插件，一定要裝）、`android-panel/`（手機 App，可以不裝） |
+| **其他硬體** | S3 按鍵器（舊的，還能用）、CYD 2.8 吋小螢幕（可以不接） |
 | **資料來源** | 遊戲畫面的像素、插件存檔、戰鬥紀錄檔。**不讀也不改遊戲記憶體** |
-| **已刪除** | 舊的 Python 主控台。**`python/` 資料夾要留著**，原因見[下面](#python舊主控台已刪除資料夾要留著) |
+| **已放棄** | 舊的 Python 主控台，封存在 `python-legacy` 分支。**這裡的 `python/` 資料夾要留著**，原因見[下面](#python舊主控台已刪除資料夾要留著) |
 
 ## 各專案的關係
 
@@ -26,20 +29,20 @@ flowchart LR
     APP["rust-app<br/>主控台（Rust）"]
     CFG[("python/config.json<br/>設定與資料")]
   end
-  S3["esp32-uac-fishing<br/>S3 按鍵器"]
-  S31["esp32-s31-waker<br/>S31 7 吋觸控板"]
+  S31["esp32-s31-waker<br/>S31 7 吋觸控板（主硬體）"]
+  S3["esp32-uac-fishing<br/>S3 按鍵器（舊）"]
   CYD["esp32-cyd-panel<br/>CYD 2.8 吋副螢幕"]
   PHONE["android-panel<br/>手機 App"]
 
   WOW --- ADDON
   ADDON -- "畫面上的色塊、存檔" --> APP
   CFG <--> APP
-  APP -- "UDP 8888 按鍵指令" --> S3
+  APP -. "UDP 8888 按鍵指令" .-> S3
   APP -- "UDP 8888、HTTP、副屏畫面" --> S31
   APP <-- "USB 序列埠或 UDP 8889" --> CYD
   APP <-- "UDP 8889～8892" --> PHONE
   PHONE -- "HTTP 攻略與韌體、TCP 8895 手機畫面" --> S31
-  S3 -- "USB 鍵盤滑鼠" --> WOW
+  S3 -. "USB 鍵盤滑鼠" .-> WOW
   S31 -- "USB 鍵盤滑鼠" --> WOW
 ```
 
@@ -58,8 +61,8 @@ flowchart LR
 | :--- | :--- | :--- |
 | `rust-app/` | `python/` 裡的設定與天賦資料；編譯時會讀 `wow-addon/` 的一個 Lua 檔 | 整套不能用 |
 | `wow-addon/` | 只需要遊戲 | 主控台沒有色塊可讀，不會按鍵 |
-| `esp32-uac-fishing/` | 主控台送指令 | 改用 S31 按鍵 |
-| `esp32-s31-waker/` | 主控台畫頁面、送指令 | 改用 S3 按鍵，沒有觸控控制台與 S31 攻略頁 |
+| `esp32-s31-waker/` | 主控台畫頁面、送指令 | 沒有觸控控制台、攻略頁與副屏；按鍵可以改用 S3 |
+| `esp32-uac-fishing/`（舊） | 主控台送指令 | 不影響，按鍵用 S31 |
 | `android-panel/` | 主控台要開著，並已配對；練專業連過一次後可離線看，任務攻略、升級路線、技能教學按過「存到手機」後可離線看 | 不影響其他部分 |
 | `esp32-cyd-panel/` | 主控台送狀態 | 不影響其他部分 |
 | `chrome-auto-next/` | 都不需要，獨立的瀏覽器擴充功能 | 不影響其他部分 |
@@ -75,10 +78,10 @@ flowchart LR
 | 資料夾 | 是什麼 | 技術 | 版本 | 狀態 |
 | :--- | :--- | :--- | :--- | :--- |
 | [`rust-app/`](rust-app/) | Windows 主控台 | Rust 2021、eframe / egui 0.31、windows 0.58 | 0.1.0 | **主力開發中**。單元測試 442 項通過、50 項要手動執行 |
-| [`wow-addon/`](wow-addon/) | 遊戲插件 `ESP32AssistBlocks`（`/eab`） | Lua，介面版本 12.1 | 5.9 | **開發中**。5.8 實測過；5.9 的材料記錄還沒實測 |
 | [`esp32-s31-waker/`](esp32-s31-waker/) | S31 7 吋板：觸控控制台、電腦副屏、USB 鍵鼠、釣魚、網路喚醒 | C、ESP-IDF 6.1 | 5.6 | **開發中**。副屏、控制台、遊戲模式實測過；從關機喚醒電腦還沒測 |
+| [`wow-addon/`](wow-addon/) | 遊戲插件 `ESP32AssistBlocks`（`/eab`） | Lua，介面版本 12.1 | 5.9 | **開發中**。5.8 實測過；5.9 的材料記錄還沒實測 |
 | [`android-panel/`](android-panel/) | 手機「戰術副屏」：看狀態、改設定、遙控 | Kotlin、Jetpack Compose、Material 3，Android 8 以上 | 5.9 | **開發中**。詳見它的 [README](android-panel/README.md) |
-| [`esp32-uac-fishing/`](esp32-uac-fishing/) | S3 按鍵器：USB 鍵鼠、聽水聲釣魚、小螢幕 | C、ESP-IDF 5.5.5 | 無版本號 | **穩定，暫不改動** |
+| [`esp32-uac-fishing/`](esp32-uac-fishing/) | S3 按鍵器：USB 鍵鼠、聽水聲釣魚、小螢幕 | C、ESP-IDF 5.5.5 | 無版本號 | **穩定，只修問題**。以 [`esp32-s3`](https://github.com/placid888/esp32-python-controller/tree/esp32-s3) 分支為準 |
 | [`esp32-cyd-panel/`](esp32-cyd-panel/) | CYD 2.8 吋觸控副螢幕 | C、ESP-IDF 5.5.5 | 1.1 | **暫不改動** |
 | [`chrome-auto-next/`](chrome-auto-next/) | 短影片播完自動下一部，搭配 S31 當副屏看影片 | Chrome 擴充功能 | 見 manifest | 完成 |
 | [`tools/`](tools/) | 把遊戲資料算成專業升級路線與解任務路線 | Python 3，只用標準函式庫 | － | 完成 |
@@ -117,7 +120,7 @@ flowchart LR
 
 ## Python：舊主控台已刪除，資料夾要留著
 
-`python/` 原本是最早的主控台，功能已全部移到 `rust-app/`，舊程式與測試在 2026-12-27 刪除。要查舊程式，看 [`16f6e42`](https://github.com/placid888/esp32-python-controller/tree/16f6e42/python)。
+`python/` 原本是最早的主控台，功能已全部移到 `rust-app/`，舊程式與測試在 2026-12-27 刪除。要查舊程式，看封存分支 [`python-legacy`](https://github.com/placid888/esp32-python-controller/tree/python-legacy/python)。
 
 資料夾暫時要留著，因為 Rust 主控台還在用裡面的少數檔案：
 
@@ -198,7 +201,7 @@ cd android-panel
 cd esp32-s31-waker
 idf.py --preview build
 
-# S3 韌體（ESP-IDF 5.5.5）
+# S3 韌體（舊的按鍵器，ESP-IDF 5.5.5）
 cd esp32-uac-fishing
 idf.py build
 ```
@@ -215,7 +218,7 @@ idf.py build
 **請遵守**
 
 1. 用繁體中文回答，使用者對魔獸和程式都不熟，請用白話、一步一步寫。
-2. 以 S31 這一版為主：看 `main` 或 `s31-game-mode` 都可以，`s31-game-mode` 最新。
+2. 主專案是 Rust 主控台加 S31：看 `main` 或 `s31-game-mode` 都可以，`s31-game-mode` 最新。不要拿 `python-legacy`、`rust` 分支的內容當現況。
 3. 不要在 `python/` 加主控台功能，那裡只放設定、資料與產生器。
 4. 新的設定頁做在 `s31_panel*.rs`，讓 S31 和手機一起有；不要在韌體或 App 各寫一份。
 5. 不做規避偵測的功能（例如模仿真人的隨機時間），也不讀寫遊戲記憶體。
@@ -232,10 +235,12 @@ idf.py build
 
 | 分支 | 說明 |
 | :--- | :--- |
-| **`s31-game-mode`** | 最新，所有開發都在這裡，以 S31 為主 |
-| `rust` | 到 2026-12-18，舊的，內容已包含在 `s31-game-mode` |
-| `main` | 首頁顯示的分支，跟著 `s31-game-mode` 同步 |
-| `zone-layout-aoe`、`perf-bindings-rotation-ext` | 舊的功能分支，已包含在 `s31-game-mode` |
+| **`main`** | **主專案**：Rust 主控台加 ESP32-S31 |
+| **`s31-game-mode`** | 主專案的開發分支，每一批完成後同步到 `main` |
+| `esp32-s3` | ESP32-S3 按鍵器韌體。穩定，只修問題 |
+| `python-legacy` | 舊的 Python 主控台。**已放棄維護**，只留著查資料 |
+| `rust` | 早期的 Rust 版本，到 2026-12-18。名稱容易誤會，**現在的 Rust 在 `main`** |
+| `zone-layout-aoe`、`perf-bindings-rotation-ext` | 舊的功能分支，已包含在 `main` |
 
 較早的驗證紀錄在 [`VALIDATION.md`](VALIDATION.md)，Rust 移植過程在 [`rust-app/MIGRATION_PLAN.md`](rust-app/MIGRATION_PLAN.md)。
 
