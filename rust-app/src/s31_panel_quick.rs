@@ -22,7 +22,7 @@ const fn it(group: usize, id: &'static str, name: &'static str, act: Act) -> Ite
 }
 
 /// 每一類最多 11 個，才放得進一頁
-const ITEMS: [Item; 104] = [
+const ITEMS: [Item; 106] = [
     it(0, "fight", "戰鬥循環", Act::Combat),
     it(0, "aoe", "單體／群怪", Act::Aoe),
     it(0, "pause", "暫停送鍵", Act::Pause),
@@ -96,6 +96,7 @@ const ITEMS: [Item; 104] = [
     it(6, "home_on", "沒事顯示總覽", Act::Home),
     it(6, "fight_on", "開打顯示戰鬥畫面", Act::Auto("fight")),
     it(6, "bosses", "副本攻略", Act::Tab(DUNGEON)),
+    it(6, "way", "升級路線", Act::Tab(WAY)),
     it(6, "boss_on", "進副本自動顯示", Act::BossAuto),
     it(8, "progress", "練等進度", Act::Tab(PROGRESS)),
     it(8, "spells", "技能說明", Act::Tab(SPELLS)),
@@ -107,6 +108,7 @@ const ITEMS: [Item; 104] = [
     it(8, "voice", "語音提醒", Act::Auto("voice")),
     it(8, "foes", "要小心的怪", Act::Tab(FOES)),
     it(9, "learn", "新手教學", Act::Tab(LEARN)),
+    it(9, "rota", "技能怎麼按", Act::Tab(ROTA_HOME)),
     it(9, "drill", "自己按按看", Act::Tab(DRILL)),
     it(9, "goals", "今日目標", Act::Tab(GOALS)),
     it(9, "week", "每週回顧", Act::Tab(WEEK)),

@@ -46,17 +46,27 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.esp32hud.panel.GuideBlock
 import com.esp32hud.panel.PanelRepository
+import com.esp32hud.panel.QuestBook
 import com.esp32hud.panel.QuestNext
+import com.esp32hud.panel.QuestPage
 import com.esp32hud.panel.questWebUrl
 import kotlinx.coroutines.delay
 
-/** 在手機上看整份任務攻略；內容由主控台依編號送來 */
+/** 在手機上看整份任務攻略；內容由主控台依編號送來，沒連線就看存在手機裡的 */
 @Composable
 fun QuestReader(id: Long, alive: Boolean, showing: Boolean, canShow: Boolean, onOpen: (Long) -> Unit, onBack: () -> Unit) {
     val state by PanelRepository.state.collectAsStateWithLifecycle()
-    val page = state.questPage?.takeIf { it.id == id && it.complete }
     val context = LocalContext.current
     var noReply by remember(id) { mutableStateOf(false) }
+    val live = state.questPage?.takeIf { it.id == id && it.complete }
+    val book by QuestBook.status.collectAsStateWithLifecycle()
+    // （哪一個任務, 內容）；還沒讀到是 null
+    var kept by remember { mutableStateOf<Pair<Long, QuestPage?>?>(null) }
+    val fromPhone = !alive || noReply
+    LaunchedEffect(id, fromPhone, book.loaded, book.saved) {
+        if (fromPhone && book.loaded) kept = id to QuestBook.page(id)
+    }
+    val page = live ?: kept?.takeIf { fromPhone && it.first == id }?.second
     BackHandler(onBack = onBack)
     // 每次打開都重拿，翻譯和進度才是新的；掉包就再要一次
     LaunchedEffect(id, alive) {
@@ -98,7 +108,10 @@ fun QuestReader(id: Long, alive: Boolean, showing: Boolean, canShow: Boolean, on
                     ) { Text("網頁攻略") }
                 }
                 val tip = when {
+                    page != null && live == null -> "這是存在手機裡的攻略，看不到你做到哪裡了。"
                     page != null -> page.why
+                    fromPhone && book.on && kept?.first != id -> "正在讀取手機裡的攻略…"
+                    fromPhone && book.saved -> "手機裡沒有這個任務的攻略，可以看網頁攻略。"
                     !alive -> "還沒連上主控台，拿不到攻略。可以先看網頁攻略。"
                     noReply -> "沒有收到攻略。請確認主控台已更新到最新版，或先看網頁攻略。"
                     else -> "正在拿攻略…"
@@ -127,6 +140,9 @@ private fun Block(b: GuideBlock) {
     when (b.kind) {
         'h' -> Line(b.text, type.titleMedium, Flag.Blue, 20.dp, Modifier.semantics { heading() })
         'g' -> Line(b.text, type.titleMedium, Flag.Green, 12.dp)
+        // 升級路線說要不要接，字裡面已經寫明
+        'm' -> Line(b.text, type.titleMedium, Flag.Green, 12.dp)
+        'n' -> Line(b.text, type.titleMedium, Flag.Yellow, 12.dp)
         'y' -> Line(b.text, type.bodyLarge, Flag.Yellow, 2.dp)
         's' -> Line(b.text, type.bodyMedium, quiet, 4.dp)
         // 做完沒有用字寫出來，不只靠顏色

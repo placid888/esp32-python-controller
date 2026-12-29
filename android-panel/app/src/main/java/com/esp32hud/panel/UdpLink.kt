@@ -44,6 +44,8 @@ class UdpLink(
                         reuseAddress = true
                         broadcast = true
                         soTimeout = 500
+                        // 收攻略時一次來一串，太小會掉
+                        runCatching { receiveBufferSize = 512 * 1024 }
                         bind(InetSocketAddress(Protocol.PORT))
                     }
                     socket = s

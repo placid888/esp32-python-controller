@@ -94,6 +94,37 @@ pub fn after(dir: &Path, id: u32) -> Vec<(u32, String)> {
     all.and_then(|mut a| a.remove(&id.to_string())).unwrap_or_default()
 }
 
+/// 全部任務的下一個，見 [`after`]
+pub fn after_all(dir: &Path) -> HashMap<u32, Vec<(u32, String)>> {
+    std::fs::read(dir.join("after.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+/// 一個任務的全部資料，給手機打包用
+pub struct Whole {
+    pub id: u32,
+    pub title: String,
+    pub en: String,
+    pub zone: String,
+    pub main: bool,
+    pub guide: Guide,
+}
+
+/// 全部任務，照編號排；要讀好幾百個檔，只在背景用
+pub fn everything(dir: &Path) -> Vec<Whole> {
+    let mut all = Vec::new();
+    for f in std::fs::read_dir(dir.join("en")).into_iter().flatten().flatten() {
+        let file: HashMap<u32, serde_json::Value> = std::fs::read(f.path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let zh: HashMap<String, String> = std::fs::read(dir.join("zh").join(f.file_name())).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        for (id, v) in file {
+            if let Some(r) = Raw::deserialize(v).ok().filter(|r| !r.title().is_empty()) {
+                all.push(Whole { id, title: r.title().to_owned(), en: r.en.clone(), zone: r.zone.clone(), main: r.main > 0, guide: build(r, &zh) });
+            }
+        }
+    }
+    all.sort_unstable_by_key(|q| q.id);
+    all
+}
+
 // ---------- 用名稱找任務 ----------
 
 #[derive(Debug, Clone, PartialEq)]

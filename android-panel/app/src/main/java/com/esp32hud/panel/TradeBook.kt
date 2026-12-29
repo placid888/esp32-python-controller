@@ -139,9 +139,9 @@ class TradeRoutes(val skills: List<TradeSkill>, private val items: Map<Int, Stri
     }
 }
 
-private fun <T> JSONArray?.each(f: (JSONArray, Int) -> T?): List<T> = if (this == null) emptyList() else (0 until length()).mapNotNull { f(this, it) }
+internal fun <T> JSONArray?.each(f: (JSONArray, Int) -> T?): List<T> = if (this == null) emptyList() else (0 until length()).mapNotNull { f(this, it) }
 
-private fun <T> JSONArray?.objects(f: (JSONObject) -> T): List<T> = each { a, i -> a.optJSONObject(i)?.let(f) }
+internal fun <T> JSONArray?.objects(f: (JSONObject) -> T): List<T> = each { a, i -> a.optJSONObject(i)?.let(f) }
 
 /** 一個角色：專業編號 → 等級，背包與銀行的材料 */
 data class GoodsPerson(val name: String, val level: Int, val prof: Map<Int, Int>, val bag: Map<String, Int>, val bank: Map<String, Int>) {
@@ -151,8 +151,8 @@ data class GoodsPerson(val name: String, val level: Int, val prof: Map<Int, Int>
 /** 一種材料全部有幾個、各在哪裡 */
 data class GoodsRow(val name: String, val total: Int, val where: List<Pair<String, Int>>)
 
-/** 全部角色的材料；[war] 是戰隊銀行，全部角色共用 */
-data class Goods(val who: String, val people: List<GoodsPerson>, val war: Map<String, Int>) {
+/** 全部角色的材料；[war] 是戰隊銀行，全部角色共用；[me] 是遊戲裡現在這個角色，給升級路線用 */
+data class Goods(val who: String, val people: List<GoodsPerson>, val war: Map<String, Int>, val me: RouteMe? = null) {
     /** 這個角色拿得到＝自己的背包、銀行，加上戰隊銀行 */
     fun stock(who: String): Map<String, Pair<Int, Int>> {
         val out = HashMap<String, Pair<Int, Int>>()
@@ -193,6 +193,7 @@ data class Goods(val who: String, val people: List<GoodsPerson>, val war: Map<St
                 )
             },
             war = counts(o.optJSONObject("war")),
+            me = o.optJSONObject("me")?.let(RouteMe::parse),
         )
     }
 }

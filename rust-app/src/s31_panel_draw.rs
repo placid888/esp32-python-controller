@@ -57,6 +57,8 @@ fn swap(t: Theme) -> &'static [(u32, u32)] {
 }
 
 pub(super) const STAR: char = '\u{E734}';
+/// 不用做的
+pub(super) const NO: char = '\u{E711}';
 pub(super) const WRENCH: char = '\u{E90F}';
 /// 要買圖紙或要看說明的
 pub(super) const PAPER: char = '\u{E7C3}';
@@ -105,6 +107,10 @@ pub(super) fn icon_of(b: &Cell) -> Option<char> {
             GOODS | GOOD | NEEDS => BAG,
             TRADES | TRADE_LINES | ROUTE => WRENCH,
             OWNERS => '\u{E716}',
+            WAY | WAY_PARTS | WAY_LIST | WAY_ERA => '\u{E707}',
+            WAY_RACE | ROTA_PICK => '\u{E77B}',
+            WAY_BAG => PAPER,
+            ROTA_HOME | ROTA | ROTA_LIST => '\u{E765}',
             BACKUP => '\u{E74E}',
             STYLE => '\u{E790}',
             FISH => BAG,
@@ -258,7 +264,7 @@ fn button(c: &mut Canvas, b: &Cell) {
         left += 40;
     }
     say(c, left, top, 31, Face::Bold, x + w - 16 - left, &b.label, fg);
-    let opens = matches!(b.act, Some(Act::Tab(_) | Act::DungeonTier(_) | Act::DungeonShow(_) | Act::ShowQuest(_) | Act::Spell(_) | Act::Spec(_) | Act::Lesson(_) | Act::Good(_) | Act::Trade(_) | Act::TradeLine(_) | Act::TradeStep(_) | Act::TradeNeed(_) | Act::TradeAbout(_)));
+    let opens = matches!(b.act, Some(Act::Tab(_) | Act::DungeonTier(_) | Act::DungeonShow(_) | Act::ShowQuest(_) | Act::Spell(_) | Act::Spec(_) | Act::Lesson(_) | Act::Good(_) | Act::Trade(_) | Act::TradeLine(_) | Act::TradeStep(_) | Act::TradeNeed(_) | Act::TradeAbout(_) | Act::WayPart(_) | Act::Rota(_) | Act::RotaStage(_)));
     let tail = if toggle.is_some() { 72 } else if opens { 30 } else { 0 };
     say(c, x + 20, if b.bar.is_some() { y + 51 } else { y + 55 }, 23, Face::Bold, w - 38 - tail, &b.value, sub);
     if let Some(on) = toggle {
@@ -441,6 +447,14 @@ fn spell(c: &mut Canvas, r: &report::ReportTop, tall: i32) {
     }
 }
 
+/// 最小的字放不放得下
+#[cfg(test)]
+pub(super) fn fits(tips: &[String], tall: i32) -> bool {
+    let mut c = Canvas::new().unwrap();
+    c.face(23, Face::Bold);
+    crate::quest_guide::render::wrap(&tips.join("\n"), 944, |s| c.width(s)).len() as i32 <= tall / 33
+}
+
 fn lost(c: &mut Canvas, l: &lost::LostTop) {
     c.fill(0, 0, 1024, 146, RED);
     glyph(c, 40, 24, 54, WARN, WHITE);
@@ -474,6 +488,8 @@ pub(super) fn line_of(v: &View, tab: usize) -> (String, bool) {
             GOODS if !v.warn => v.goods.0.clone(),
             GOOD => v.goods.1.clone(),
             TRADES..=TRADE_ABOUT if !v.warn => v.trades[tab - TRADES].clone(),
+            ROTA => v.rota.line.clone(),
+            WAY..=ROTA_PICK if !v.warn => v.way[tab - WAY].clone(),
             OWNERS if !v.warn => "選一個，只看他有的材料".to_owned(),
             FISH => v.fish.line.clone(),
             CATCH => v.catch.line.clone(),
@@ -489,7 +505,7 @@ pub(super) fn line_of(v: &View, tab: usize) -> (String, bool) {
         FISH => v.fish.warn,
         _ => v.warn,
     };
-    (line, warn && !matches!(tab, REPORT | HOME | LOST | SPELL | DEATH | SPEC | SPECS | TALENTS | CATCH | BOOK | FOES) && (tab != REMIND || v.remind == v.line))
+    (line, warn && !matches!(tab, REPORT | HOME | LOST | SPELL | DEATH | SPEC | SPECS | TALENTS | CATCH | BOOK | FOES | ROTA) && (tab != REMIND || v.remind == v.line))
 }
 
 /// `root`：上面亮哪個分頁
@@ -506,6 +522,7 @@ pub(super) fn draw(v: &View, root: usize, tab: usize) -> Option<Vec<u8>> {
         SPELL => spell(&mut c, &v.spell, 320),
         SPEC => spell(&mut c, &v.spec, 320),
         LEARN => spell(&mut c, &v.learn, 212),
+        ROTA => spell(&mut c, &v.rota, 320),
         DRILL => fight(&mut c, &v.drill, v.warn),
         DEATH => report(&mut c, &v.death),
         BOOK => report(&mut c, &v.book),

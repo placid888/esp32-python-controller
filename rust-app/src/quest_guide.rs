@@ -13,6 +13,7 @@
 use crate::boss_data::{self, Do, Event, Place, Run};
 use crate::phone_panel::PhoneSendHandle;
 use crate::quest_data;
+use crate::quest_routes::{self, Verdict};
 use crate::game_status::Reminders;
 use crate::goods::Goods;
 use crate::skill_book::SkillBook;
@@ -65,6 +66,8 @@ pub struct Quest {
     desc: String,
     /// 交掉的任務才有：遊戲裡查過、這個角色還沒做的下一個；None＝沒裝資料插件
     after: Option<Vec<u32>>,
+    /// 升級路線說要不要接
+    pub take: Option<Verdict>,
 }
 
 /// 這個任務所在的任務線
@@ -139,6 +142,7 @@ impl Quest {
             summary: get(14),
             desc: get(15),
             after: None,
+            take: None,
         };
         (!q.title.is_empty()).then_some(q)
     }
@@ -478,7 +482,7 @@ fn phone_list(set: &Settings, rows: &[Row], on: On) -> String {
         ""
     };
     let now = if let On::Quest(id) = on { id } else { 0 };
-    let l: Vec<_> = rows.iter().map(|r| serde_json::json!([r.id, r.title, r.zone, r.ready, r.done, r.total])).collect();
+    let l: Vec<_> = rows.iter().map(|r| serde_json::json!([r.id, r.title, r.zone, r.ready, r.done, r.total, quest_routes::shared().say(r.id).map_or(-1, |v| v.take as i32)])).collect();
     serde_json::json!({ "cmd": "quests", "why": why, "now": now, "l": l }).to_string()
 }
 
@@ -498,6 +502,7 @@ fn phone_guide(id: u32, q: Option<Quest>, rows: &[Row], dir: &std::path::Path) -
     let Some(q) = q else {
         return vec![serde_json::json!({ "cmd": "qpage", "id": id, "i": 1, "n": 1, "why": "找不到這個任務，可能已經交掉了，也沒有它的攻略資料。" }).to_string()];
     };
+    let q = Quest { take: q.take.clone().or_else(|| quest_routes::shared().say(id)), ..q };
     let guide = quest_data::load(dir, id);
     if !cfg!(test) && guide.as_ref().is_some_and(|g| g.english) {
         quest_data::want(dir, id);
@@ -516,6 +521,24 @@ fn phone_guide(id: u32, q: Option<Quest>, rows: &[Row], dir: &std::path::Path) -
     let n = parts.len();
     let page = |(i, b)| serde_json::json!({ "cmd": "qpage", "id": id, "t": q.title, "i": i + 1, "n": n, "b": b, "x": next, "why": "" }).to_string();
     parts.into_iter().enumerate().map(page).collect()
+}
+
+/// 沒接的任務給手機存起來的內容，和線上用名稱找來看的一樣
+const NOT_MINE: &str = "這個任務現在不在你的任務清單裡";
+
+pub(crate) fn saved_page(q: &quest_data::Whole, take: Option<Verdict>) -> Vec<(&'static str, String)> {
+    let page = Quest { id: q.id, kind: FOUND, title: q.title.clone(), map: q.zone.clone(), take, ..Default::default() };
+    // 線上看的時候，什麼都沒有的攻略當作沒有
+    let g = Some(&q.guide).filter(|g| g.start.is_some() || !g.steps.is_empty() || !g.tips.is_empty());
+    // 沒連線時不知道身上有哪些，這一句不能說
+    render::blocks(&page, g).into_iter().filter(|b| b.1 != NOT_MINE).collect()
+}
+
+/// 下一個任務的說明、找誰接
+pub(crate) fn next_note(side: &str, guide: &quest_data::Guide) -> (String, String) {
+    let note = if side.is_empty() { "下一個".to_owned() } else { format!("只有{side}能接") };
+    let from = guide.start.iter().flat_map(|s| [s.text.as_str(), s.place.as_str()]).filter(|s| !s.is_empty()).collect::<Vec<_>>().join("　");
+    (note, from)
 }
 
 /// 主控台視窗最小化時畫面迴圈會停，所以用背景執行緒讀色塊
@@ -563,6 +586,11 @@ impl QuestGuide {
         let _ = self.again.send(Ask::Bosses(inst));
     }
 
+    /// 現在這個角色的名字；記路線用
+    pub fn who(&self) -> String {
+        who(&self.goods, &self.reminders)
+    }
+
     /// 任務日誌裡的前幾個；追蹤中的在前
     pub fn tracked(&self, n: usize) -> Vec<Row> {
         let mut r = self.shared.lock().map(|s| s.rows()).unwrap_or_default();
@@ -588,6 +616,12 @@ impl QuestGuide {
     pub fn status(&self) -> Option<Result<String, String>> {
         self.shared.lock().ok().and_then(|s| s.status.clone())
     }
+}
+
+fn who(goods: &Goods, reminders: &Reminders) -> String {
+    let long = Some(goods.who()).filter(|w| !w.is_empty()).or_else(|| reminders.status().map(|s| s.name)).unwrap_or_default();
+    // 還沒收過角色的也要能選路線
+    long.split('-').next().filter(|w| !w.is_empty()).unwrap_or("我").to_owned()
 }
 
 /// S31 的即時頁現在放的是什麼
@@ -637,7 +671,7 @@ struct Up {
 }
 
 /// 「接下來」一頁放得下幾個
-const UP_MAX: usize = 3;
+pub(crate) const UP_MAX: usize = 3;
 
 /// 交完任務 q 接下來可以做的。遊戲裡的任務線知道這個角色做過哪些，優先用；沒有才查本機的對照
 fn upcoming(q: &Quest, rows: &[Row], dir: &std::path::Path) -> Vec<Up> {
@@ -699,6 +733,7 @@ fn draw(q: &Quest, rows: &[Row]) -> Vec<Vec<u8>> {
     }
     // 遊戲已經給了任務線，就不用再查
     let ups = if q.line.as_ref().is_some_and(|l| !l.next.is_empty()) { Vec::new() } else { upcoming(q, rows, &dir) };
+    let q = &Quest { take: quest_routes::shared().say(q.id), ..q.clone() };
     render::pages(q, guide.as_ref(), &ups)
 }
 
@@ -952,6 +987,9 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders, s
         // S31 上正在看別的任務或清單時，不要被進度更新換掉
         let mine = on == On::Quest(q.id);
         if q.kind == 2 {
+            if q.ready {
+                quest_routes::shared().done(&who(goods, reminders), q.id);
+            }
             if q.ready && set.next && (mine || matches!(on, On::Unknown | On::After)) {
                 let Ok((old, rows)) = shared.lock().map(|s| (picked(&s.history, &s.rows(), q.id, &quest_data::dir()), s.rows())) else { return };
                 let old = Quest { after: q.after.clone(), ..old.unwrap_or(q) };
@@ -1001,6 +1039,7 @@ fn watch(shared: &Mutex<Shared>, again: &Receiver<Ask>, reminders: &Reminders, s
 // ---------- 排版 ----------
 
 pub(crate) mod render {
+    use crate::quest_routes::Take;
     use super::{Quest, Row, Up, FOUND, MAX_PAGES, UP_MAX};
     use crate::boss_data::{self, Boss, Instance, Place, Role};
     use crate::quest_data::Guide;
@@ -1035,6 +1074,8 @@ pub(crate) mod render {
     const DONE: char = '\u{E930}';
     const FLAG: char = '\u{E7C1}';
     const PIN: char = '\u{E707}';
+    const STAR: char = '\u{E734}';
+    const NO: char = '\u{E711}';
     const NEXT: char = '\u{E76C}';
 
     #[derive(Clone, Copy, PartialEq)]
@@ -1092,6 +1133,14 @@ pub(crate) mod render {
         if !q.tags.is_empty() {
             v.push(para(&q.tags, 26, SUB, 4));
         }
+        if let Some(t) = &q.take {
+            let (icon, color) = match t.take {
+                Take::Must => (Some(STAR), YELLOW),
+                Take::Skip => (Some(NO), SUB),
+                Take::Along => (None, SUB),
+            };
+            v.push(Para { icon, ..para(t.text(), 30, color, 8) });
+        }
         if q.ready {
             v.push(Para { icon: Some(DONE), ..para("目標都完成了，回去交任務", 38, GREEN, 18) });
         }
@@ -1106,7 +1155,7 @@ pub(crate) mod render {
         }
         let start = guide.and_then(|g| g.start.as_ref()).filter(|_| q.kind == FOUND);
         if q.kind == FOUND {
-            v.push(para("這個任務現在不在你的任務清單裡", 26, SUB, 4));
+            v.push(para(super::NOT_MINE, 26, SUB, 4));
             if let Some(s) = start {
                 v.push(head("去哪裡接"));
                 v.push(para(&s.text, 36, TEXT, 6));
@@ -1205,9 +1254,11 @@ pub(crate) mod render {
         v
     }
 
-    /// 同樣的內容給手機排版：h 小標題、o 還沒做、x 做完了、g 可以交了、y 地點、s 次要、t 一般
+    /// 同樣的內容給手機排版：h 小標題、o 還沒做、x 做完了、g 可以交了、y 地點、s 次要、t 一般、m 一定要接、n 建議不接
     pub(super) fn blocks(q: &Quest, guide: Option<&Guide>) -> Vec<(&'static str, String)> {
         let kind = |p: &Para| match (p.mark, p.color) {
+            _ if p.icon == Some(STAR) => "m",
+            _ if p.icon == Some(NO) => "n",
             (Mark::Todo, _) => "o",
             (Mark::Done, _) => "x",
             // 步驟為了和座標同頁也標成 head，看顏色才分得出小標題
@@ -1923,7 +1974,7 @@ mod tests {
         let ok = Settings { host: "192.0.2.31".into(), code: "123456".into(), pos: Some((0, 0, 30)), quests: true, next: true, boss: false };
         let j = v(&ok, On::Quest(101));
         assert_eq!((j["cmd"].as_str(), j["why"].as_str(), j["now"].as_u64()), (Some("quests"), Some(""), Some(101)));
-        assert_eq!(j["l"][1], serde_json::json!([101, rows(2)[1].title, rows(2)[1].zone, true, 1, 1]));
+        assert_eq!(j["l"][1], serde_json::json!([101, rows(2)[1].title, rows(2)[1].zone, true, 1, 1, -1]));
         assert_eq!(v(&ok, On::List)["now"], 0);
         assert!(v(&Settings { host: String::new(), ..ok.clone() }, On::List)["why"].as_str().unwrap().contains("找 S31"));
         assert!(v(&Settings::default(), On::List)["why"].as_str().unwrap().contains("配對碼"));

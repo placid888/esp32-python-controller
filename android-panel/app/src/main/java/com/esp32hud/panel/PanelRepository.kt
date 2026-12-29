@@ -58,6 +58,7 @@ object PanelRepository {
         prefsStore = PrefsStore(app).also { _prefs.value = it.load() }
         SoundBoard.init(app)
         TradeBook.init(app)
+        QuestBook.init(app, _prefs.value.offlineQuests)
         historyStore = HistoryStore(app).also { _history.value = it.load() }
     }
 
@@ -134,6 +135,12 @@ object PanelRepository {
     fun updatePrefs(transform: (Prefs) -> Prefs) {
         _prefs.update(transform)
         prefsStore?.save(_prefs.value)
+    }
+
+    /** 任務攻略要不要存在手機裡；關掉就刪掉已經存的 */
+    fun keepQuests(on: Boolean) {
+        updatePrefs { it.copy(offlineQuests = on) }
+        if (on) QuestBook.start() else QuestBook.delete()
     }
 
     fun regeneratePair() = updatePrefs { it.copy(pair = PrefsStore.newPair()) }

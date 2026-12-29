@@ -60,10 +60,11 @@ flowchart LR
 | `wow-addon/` | 只需要遊戲 | 主控台沒有色塊可讀，不會按鍵 |
 | `esp32-uac-fishing/` | 主控台送指令 | 改用 S31 按鍵 |
 | `esp32-s31-waker/` | 主控台畫頁面、送指令 | 改用 S3 按鍵，沒有觸控控制台與 S31 攻略頁 |
-| `android-panel/` | 主控台要開著，並已配對；練專業與材料連過一次後可離線看 | 不影響其他部分 |
+| `android-panel/` | 主控台要開著，並已配對；練專業連過一次後可離線看，任務攻略、升級路線、技能教學按過「存到手機」後可離線看 | 不影響其他部分 |
 | `esp32-cyd-panel/` | 主控台送狀態 | 不影響其他部分 |
 | `chrome-auto-next/` | 都不需要，獨立的瀏覽器擴充功能 | 不影響其他部分 |
 | `tools/trade_routes.py` | 使用者自己下載的遊戲資料表 | 「練專業」頁沒有內容 |
+| `tools/quest_routes.py` | 使用者自己收集的任務資料與指南 | 「升級路線」頁沒有內容 |
 
 **重要設計**：控制台頁面只在主控台算一次（`rust-app/src/s31_panel*.rs`）。S31 收到的是畫好的圖，手機收到的是 JSON、自己畫。所以加新頁面通常只改 Rust，**韌體和手機 App 都不用更新**。
 
@@ -73,14 +74,14 @@ flowchart LR
 
 | 資料夾 | 是什麼 | 技術 | 版本 | 狀態 |
 | :--- | :--- | :--- | :--- | :--- |
-| [`rust-app/`](rust-app/) | Windows 主控台 | Rust 2021、eframe / egui 0.31、windows 0.58 | 0.1.0 | **主力開發中**。單元測試 425 項通過、43 項要手動執行 |
+| [`rust-app/`](rust-app/) | Windows 主控台 | Rust 2021、eframe / egui 0.31、windows 0.58 | 0.1.0 | **主力開發中**。單元測試 442 項通過、50 項要手動執行 |
 | [`wow-addon/`](wow-addon/) | 遊戲插件 `ESP32AssistBlocks`（`/eab`） | Lua，介面版本 12.1 | 5.9 | **開發中**。5.8 實測過；5.9 的材料記錄還沒實測 |
 | [`esp32-s31-waker/`](esp32-s31-waker/) | S31 7 吋板：觸控控制台、電腦副屏、USB 鍵鼠、釣魚、網路喚醒 | C、ESP-IDF 6.1 | 5.6 | **開發中**。副屏、控制台、遊戲模式實測過；從關機喚醒電腦還沒測 |
-| [`android-panel/`](android-panel/) | 手機「戰術副屏」：看狀態、改設定、遙控 | Kotlin、Jetpack Compose、Material 3，Android 8 以上 | 5.8 | **開發中**。詳見它的 [README](android-panel/README.md) |
+| [`android-panel/`](android-panel/) | 手機「戰術副屏」：看狀態、改設定、遙控 | Kotlin、Jetpack Compose、Material 3，Android 8 以上 | 5.9 | **開發中**。詳見它的 [README](android-panel/README.md) |
 | [`esp32-uac-fishing/`](esp32-uac-fishing/) | S3 按鍵器：USB 鍵鼠、聽水聲釣魚、小螢幕 | C、ESP-IDF 5.5.5 | 無版本號 | **穩定，暫不改動** |
 | [`esp32-cyd-panel/`](esp32-cyd-panel/) | CYD 2.8 吋觸控副螢幕 | C、ESP-IDF 5.5.5 | 1.1 | **暫不改動** |
 | [`chrome-auto-next/`](chrome-auto-next/) | 短影片播完自動下一部，搭配 S31 當副屏看影片 | Chrome 擴充功能 | 見 manifest | 完成 |
-| [`tools/`](tools/) | 把遊戲資料表算成專業升級路線 | Python 3，只用標準函式庫 | － | 完成 |
+| [`tools/`](tools/) | 把遊戲資料算成專業升級路線與解任務路線 | Python 3，只用標準函式庫 | － | 完成 |
 | [`python/`](python/) | 設定、天賦資料與三個產生器 | Python 3 | － | 舊主控台已刪除，只留用得到的 |
 
 ### 現在做得到什麼
@@ -90,22 +91,27 @@ flowchart LR
 - **戰鬥資訊**：即時技能名稱、招式冷卻、戰後報告、倒下原因、戰鬥日記、木樁測試（比較幾種技能順序的傷害）。
 - **新手幫助**：一次一課的教學、技能說明、專精與天賦指引、語音提醒。
 - **任務與副本**：在遊戲點任務，S31 就顯示中文攻略；副本首領攻略；交完任務指路到下一個。
+- **升級路線**：照種族、職業、陣營排好 1 到滿級去哪裡，每個任務寫「一定要接／順路就接／建議不接」和理由。
+- **技能怎麼按**：40 個專精、每個等級先按哪一個、為什麼。
 - **練等**：練等進度、今天的成果、今日目標、每週回顧。
 - **生活技能**：自動釣魚、批量加工、所有角色的材料統計、練專業（幾級到幾級做什麼、要多少材料、還差多少）。
-- **S31 當電腦副屏**：USB 或 Wi-Fi、可觸控、可播聲音、可轉直立。
+- **S31 當電腦副屏**：USB 或 Wi-Fi、可觸控、可播聲音、可轉直立；切進遊戲模式時，留在副屏的視窗會自動搬回主螢幕。
 
 ### 還沒在真機確認的
 
 - [ ] 新手教學、每週回顧、今日目標、設定備份、畫面風格（`35169d8`）。
 - [ ] 所有人物材料、練專業（`772efcd`）：銀行分頁有沒有讀到、專業等級對不對、有沒有推薦學不到的配方。
 - [ ] 手機 5.8 離線看練專業（模擬器測過）、生活技能入門介紹。
+- [ ] 升級路線、技能怎麼按、手機 5.9 離線看任務攻略（模擬器用真的資料測過）。
+- [ ] 切進遊戲模式時，副屏上的視窗搬回主螢幕（用測試視窗在兩個螢幕之間搬過，還沒在遊戲裡試）。
 - [ ] 升級學到新技能後，有沒有自動放進循環。
 - [ ] 語音提醒在遊戲裡會不會太吵；招式冷卻倒數準不準。
 - [ ] S31 用網路線接基座，從關機喚醒電腦。
 
 ### 已知限制
 
-- 主控台要開著，S31 與手機的控制台才有內容；手機離線時只能看練專業、所有人物材料與入門介紹，**不能離線看任務攻略**。
+- 主控台要開著，S31 與手機的控制台才有內容；手機離線時能看練專業、所有人物材料、任務攻略、升級路線與技能教學；離線的攻略不會顯示做到哪裡。
+- 「要不要接」是從任務的前後關係和指南推出來的，不是官方說法。
 - 練專業的升級機率與訓練師教授等級是估計值；成本依物品稀有度估，不是拍賣場價格。
 - 遊戲 12.x 有些數值在戰鬥中讀不到，插件會改成不亮燈或忽略。
 
@@ -149,8 +155,9 @@ flowchart LR
 | 送指令給 ESP32 | `transport.rs`、`board.rs`（選 S3 或 S31） |
 | S31 與手機控制台 | `s31_panel.rs`（頁面清單與動作）、`s31_panel_do.rs`（按了做什麼）、`s31_panel_draw.rs`（畫給 S31）、`s31_panel_phone.rs`（送給手機），其餘 `s31_panel_*.rs` 一檔一頁 |
 | 手機連線 | `phone_panel.rs`、`phone_remote.rs`、`game_video.rs`、`game_audio.rs` |
-| S31 副屏 | `side_screen.rs`、`side_usb.rs`、`side_turn.rs` |
-| 任務與副本攻略 | `quest_guide.rs`、`quest_data.rs`、`boss_data.rs` |
+| S31 副屏 | `side_screen.rs`、`side_usb.rs`、`side_turn.rs`、`window_home.rs`（視窗搬回主螢幕） |
+| 任務與副本攻略 | `quest_guide.rs`、`quest_data.rs`、`boss_data.rs`；`quest_book.rs`（打包存到手機） |
+| 升級路線、技能教學 | `quest_routes.rs`、`lessons.rs`、`s31_panel_way.rs`。手機的 `QuestRoute.kt` 會自己排路線，改算法兩邊都要改（樣本 `route_case.json`） |
 | 材料與練專業 | `goods.rs`、`trades.rs`、`trade_intro.rs`（文字在 `shared/trade_intro.json`，手機共用）、`phone_book.rs`（存到手機）。手機的 `TradeBook.kt` 會自己算材料，改算法兩邊都要改 |
 | 設定檔 | `config.rs`、`full_backup.rs` |
 | 電腦介面 | `ui/` |
@@ -218,7 +225,6 @@ idf.py build
 
 **可以討論的方向**（都還沒決定要做）
 
-- 手機離線看任務攻略，電腦沒開也能查。
 - 把 `python/` 的設定與資料搬到新位置（現在的資料夾名稱容易誤會）。
 - `main.rs`（3600 多行）與 `quest_guide.rs`、`vision.rs`、`ui/settings.rs`（各 2000 多行）要不要再拆。
 

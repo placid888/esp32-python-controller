@@ -191,14 +191,16 @@ class PanelService : Service() {
         }
     }
 
-    /** 連上主控台就把練專業的資料存進手機，電腦關了也能查 */
+    /** 連上主控台就把練專業的資料存進手機，電腦關了也能查；任務攻略要使用者按過才存 */
     private suspend fun watchBook() {
         while (scope.isActive) {
             val now = System.currentTimeMillis()
             if (PanelRepository.state.value.linkAlive(now)) {
                 TradeBook.ask(now)?.let { PanelRepository.quietRemote("book", it) }
+                QuestBook.ask(now)?.let { PanelRepository.quietRemote("book", it) }
             }
-            delay(300)
+            // 任務攻略有好幾千段，這一批到了就接著要下一批
+            delay(if (QuestBook.busy) 15 else 300)
         }
     }
 
@@ -234,7 +236,10 @@ class PanelService : Service() {
                 }
                 is Signal.GameAlert -> onGameAlert(sig)
                 is Signal.AwayStopped -> onAwayStopped(sig.reason)
-                is Signal.Book -> TradeBook.receive(sig.msg)
+                is Signal.Book -> {
+                    TradeBook.receive(sig.msg)
+                    QuestBook.receive(sig.msg, System.currentTimeMillis())
+                }
                 else -> {}
             }
         }

@@ -1,10 +1,12 @@
 //! 把練專業的資料整份送到手機存起來，電腦沒開也能查。
 //!
 //! 兩份：`routes`（攻略資料夾的 `trades.json`）和 `goods`（角色的專業等級與材料）。
+//! 任務攻略很大，手機說要（`quests`）才準備，見 `quest_book`。
 //! 手機先問現在是哪一版，不一樣才一段一段要，掉了哪一段就再要那一段；全部到齊後用版本號核對內容。
 
 use crate::goods::{Data, Goods, Place};
 use crate::profile_admin::sha256_hex;
+use crate::quest_book::{QuestBook, LIST};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -43,7 +45,7 @@ struct Inner {
     /// 檔案什麼時候改的；沒變就不重讀
     file_at: Option<SystemTime>,
     routes: Option<Doc>,
-    goods_at: Option<(u64, String)>,
+    goods_at: Option<(u64, u64, String)>,
     goods: Doc,
 }
 
@@ -51,6 +53,7 @@ struct Inner {
 pub struct PhoneBook {
     file: PathBuf,
     goods: Goods,
+    quests: QuestBook,
     inner: Arc<Mutex<Inner>>,
 }
 
@@ -60,10 +63,11 @@ impl PhoneBook {
     }
 
     fn at(file: PathBuf, goods: Goods) -> Self {
-        Self { file, goods, inner: Default::default() }
+        let quests = QuestBook::new(file.parent().unwrap_or(&file).to_owned());
+        Self { file, goods, quests, inner: Default::default() }
     }
 
-    /// 手機的 `book`：空的＝現在是哪一版；`名稱,版本,第幾段,幾段`＝要內容
+    /// 手機的 `book`：空的＝現在是哪一版；`quests`＝連任務攻略一起問；`名稱,版本,第幾段,幾段`＝要內容
     pub fn answer(&self, arg: &str) -> Vec<String> {
         let Ok(mut i) = self.inner.lock() else { return Vec::new() };
         self.refresh(&mut i);
@@ -75,7 +79,16 @@ impl PhoneBook {
                 return d.parts.iter().enumerate().skip(from).take(n.min(MOST)).map(part).collect();
             }
         }
-        let l: Vec<_> = docs.iter().filter_map(|(n, d)| d.filter(|d| !d.parts.is_empty()).map(|d| json!([n, d.hash, d.parts.len()]))).collect();
+        if let [name, hash, from, n] = arg.split(',').collect::<Vec<_>>()[..] {
+            if let Some(l) = self.quests.pieces(name, hash, from.parse().unwrap_or(0), n.parse().unwrap_or(0)) {
+                return l.into_iter().map(|(k, p)| json!({ "cmd": "book", "b": name, "h": hash, "i": k, "d": p }).to_string()).collect();
+            }
+        }
+        let mut l: Vec<_> = docs.iter().filter_map(|(n, d)| d.filter(|d| !d.parts.is_empty()).map(|d| json!([n, d.hash, d.parts.len()]))).collect();
+        if arg.starts_with('q') {
+            // 第四個是全部的大小，手機先給人看要佔多少空間
+            l.extend(self.quests.head().map(|(hash, n, size)| json!([LIST, hash, n, size])));
+        }
         vec![json!({ "cmd": "book", "l": l }).to_string()]
     }
 
@@ -85,16 +98,23 @@ impl PhoneBook {
             i.routes = std::fs::read_to_string(&self.file).ok().map(|t| Doc::new(t.trim_start_matches('\u{feff}')));
             i.file_at = at;
         }
-        let now = Some((self.goods.version(), self.goods.who()));
+        let way = crate::quest_routes::shared();
+        let now = Some((self.goods.version(), way.version(), self.goods.who()));
         if i.goods_at != now {
-            i.goods = Doc::new(&goods_text(&self.goods.data(), &self.goods.who()));
+            i.goods = Doc::new(&goods_text(&self.goods.data(), &self.goods.who(), way.now_json()));
             i.goods_at = now;
         }
     }
 
     /// 截圖模式：內容是編的
     pub fn sample(goods: Goods, routes: &str) -> Self {
-        let b = Self::at(PathBuf::new(), goods);
+        let mut b = Self::at(PathBuf::new(), goods);
+        // 量真的那麼多要收多久時才用真資料
+        let real = std::env::var_os("PHONE_DEMO_REAL").map(|_| crate::quest_data::dir());
+        if let Some(dir) = real.or_else(crate::quest_book::sample_dir) {
+            b.quests = QuestBook::new(dir);
+            b.quests.wait();
+        }
         if let Ok(mut i) = b.inner.lock() {
             i.routes = Some(Doc::new(routes));
         }
@@ -102,8 +122,8 @@ impl PhoneBook {
     }
 }
 
-/// 角色的等級和材料；材料用名稱，同名不同品質的加在一起
-fn goods_text(d: &Data, who: &str) -> String {
+/// 角色的等級和材料、現在這個角色的升級路線選了什麼；材料用名稱，同名不同品質的加在一起
+fn goods_text(d: &Data, who: &str, me: serde_json::Value) -> String {
     let list = |p: &Place| {
         let mut m: BTreeMap<String, u32> = BTreeMap::new();
         for (id, n) in p.items.iter().filter(|x| *x.1 > 0) {
@@ -120,7 +140,7 @@ fn goods_text(d: &Data, who: &str) -> String {
             json!({ "n": d.short(k), "lv": p.level, "prof": prof, "bag": list(&p.bag), "bank": list(&p.bank) })
         })
         .collect();
-    json!({ "who": if who.is_empty() { "" } else { d.short(who) }, "people": people, "war": list(&d.war) }).to_string()
+    json!({ "who": if who.is_empty() { "" } else { d.short(who) }, "people": people, "war": list(&d.war), "me": me }).to_string()
 }
 
 #[cfg(test)]
@@ -172,6 +192,11 @@ mod tests {
         }
         let hash = one(&b.answer("")[0])["l"][0][1].as_str().unwrap().to_owned();
         assert!(b.answer(&format!("routes,{hash},999,8")).is_empty());
+        // 任務攻略要說要才有
+        let l = one(&b.answer("quests")[0])["l"].clone();
+        assert_eq!((l.as_array().unwrap().len(), l[2][0].as_str()), (3, Some("quests")));
+        let hash = l[2][1].as_str().unwrap();
+        assert_eq!(one(&b.answer(&format!("quests,{hash},0,8"))[0])["b"], "quests");
         // 沒有路線資料，還是能送角色的材料
         let b = PhoneBook::at(PathBuf::from("沒有這個檔案"), Goods::default());
         assert_eq!(one(&b.answer("")[0])["l"].as_array().unwrap().len(), 1);
@@ -181,8 +206,9 @@ mod tests {
     fn goods_use_short_names() {
         let g = Goods::default();
         g.sample();
-        let v = one(&goods_text(&g.data(), &g.who()));
+        let v = one(&goods_text(&g.data(), &g.who(), json!({ "lv": 23 })));
         assert_eq!((v["who"].as_str(), v["people"][1]["n"].as_str().is_some()), (Some("測試角色"), true));
+        assert_eq!(v["me"]["lv"], 23);
         let me = v["people"].as_array().unwrap().iter().find(|p| p["n"] == "測試角色").unwrap();
         assert_eq!((me["prof"]["2540"].as_u64(), me["bag"]["測試亞麻布"].as_u64(), me["bank"]["測試亞麻布"].as_u64(), v["war"]["測試亞麻布"].as_u64()), (Some(45), Some(25), Some(100), Some(200)));
     }

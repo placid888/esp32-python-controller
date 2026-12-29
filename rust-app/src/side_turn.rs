@@ -65,6 +65,12 @@ pub fn standing() -> Option<bool> {
     pick(&platform::screens(), (H, W)).map(|s| s.1)
 }
 
+/// 當成延伸螢幕的 S31，橫的直的都算；它是主螢幕或沒接就沒有
+pub fn extra() -> Option<Rect> {
+    let all = platform::screens();
+    [(W, H), (H, W)].into_iter().find_map(|size| pick(&all, size).filter(|s| !s.1)).map(|s| s.0)
+}
+
 /// 在背景轉，結果用 `take_done` 拿；已經在轉就不理
 pub fn turn(up: bool) {
     if BUSY.swap(true, Ordering::Relaxed) {

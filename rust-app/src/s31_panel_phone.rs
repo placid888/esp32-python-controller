@@ -225,7 +225,7 @@ fn cell_json(b: &Cell) -> Value {
         Some(Act::Step(..)) => "step",
         Some(Act::ShowQuest(_)) => "quest",
         Some(Act::Guide) => "guide",
-        Some(Act::Tab(_) | Act::DungeonTier(_) | Act::Spell(_) | Act::Spec(_) | Act::Lesson(_) | Act::Good(_) | Act::Trade(_) | Act::TradeLine(_) | Act::TradeStep(_) | Act::TradeNeed(_) | Act::TradeAbout(_)) => "open",
+        Some(Act::Tab(_) | Act::DungeonTier(_) | Act::Spell(_) | Act::Spec(_) | Act::Lesson(_) | Act::Good(_) | Act::Trade(_) | Act::TradeLine(_) | Act::TradeStep(_) | Act::TradeNeed(_) | Act::TradeAbout(_) | Act::WayPart(_) | Act::Rota(_) | Act::RotaStage(_)) => "open",
         Some(Act::Back) => "back",
         Some(Act::Seen) => "back",
         Some(_) => "do",
@@ -317,10 +317,11 @@ fn page_json(v: &View, path: &[usize], lost: bool) -> Value {
             p["qr"] = json!(l.rows.iter().map(|r| quality(r.3)).collect::<Vec<_>>());
             p["tips"] = json!([l.tip]);
         }
-        SPELL | SPEC | LEARN => {
+        SPELL | SPEC | LEARN | ROTA => {
             let r = match tab {
                 SPEC => &v.spec,
                 LEARN => &v.learn,
+                ROTA => &v.rota,
                 _ => &v.spell,
             };
             p["head"] = r.head.clone().into();

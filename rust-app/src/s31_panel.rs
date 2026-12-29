@@ -117,10 +117,22 @@ const TRADE_STEP: usize = ROUTE + 1;
 const NEEDS: usize = TRADE_STEP + 1;
 /// 生活技能的入門介紹
 const TRADE_ABOUT: usize = NEEDS + 1;
-const PAGES: usize = TRADE_ABOUT + 1;
+/// 升級路線：首頁、全部路線、某一段的任務、選種族、選資料片、身上的任務
+const WAY: usize = TRADE_ABOUT + 1;
+const WAY_PARTS: usize = WAY + 1;
+const WAY_LIST: usize = WAY_PARTS + 1;
+const WAY_RACE: usize = WAY_LIST + 1;
+const WAY_ERA: usize = WAY_RACE + 1;
+const WAY_BAG: usize = WAY_ERA + 1;
+/// 技能怎麼按：首頁、整頁文字、各個等級、看別的職業
+const ROTA_HOME: usize = WAY_BAG + 1;
+const ROTA: usize = ROTA_HOME + 1;
+const ROTA_LIST: usize = ROTA + 1;
+const ROTA_PICK: usize = ROTA_LIST + 1;
+const PAGES: usize = ROTA_PICK + 1;
 
 fn bare(page: usize) -> bool {
-    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES | LEARN | DRILL)
+    matches!(page, FIGHT | REPORT | HOME | DUMMY | LOST | SPELL | DEATH | SPEC | FISH | CATCH | BOOK | FOES | LEARN | DRILL | ROTA)
 }
 
 /// 從這裡開始是選按鍵的頁：PICK＋第幾個按鍵
@@ -162,6 +174,8 @@ pub enum Act {
     Stand,
     /// 立起來時哪一邊朝下
     StandSide,
+    /// 遊戲模式時副屏上的視窗搬回主螢幕
+    BringBack,
     Quest,
     AutoMode,
     /// 叫 S31 打開任務攻略
@@ -227,6 +241,14 @@ pub enum Act {
     TradeNeed(u16),
     /// 入門介紹：true＝新手先看，false＝現在選的專業
     TradeAbout(bool),
+    /// 升級路線：看第幾段、選第幾個種族、第幾個資料片
+    WayPart(u8),
+    WayRace(u8),
+    WayEra(u8),
+    /// 技能怎麼按：看哪一種、看第幾段等級、看第幾個專精
+    Rota(way::Show),
+    RotaStage(u8),
+    RotaSpec(u8),
     /// 還原哪一份備份
     Restore(u64),
     /// 畫面風格，見 `s31_more`
@@ -372,8 +394,10 @@ fn go(path: &mut Vec<usize>, a: Act) {
         Act::TradeLine(_) => go(path, Act::Tab(ROUTE)),
         Act::TradeStep(_) => go(path, Act::Tab(TRADE_STEP)),
         Act::TradeAbout(_) => go(path, Act::Tab(TRADE_ABOUT)),
+        Act::WayPart(_) => go(path, Act::Tab(WAY_LIST)),
+        Act::Rota(_) | Act::RotaStage(_) => go(path, Act::Tab(ROTA)),
         // 選好按鍵或角色就回上一頁
-        Act::Back | Act::SetKey(..) | Act::Profile(_) | Act::Owner(_) | Act::Dummy("close") if path.len() > 1 => {
+        Act::Back | Act::SetKey(..) | Act::Profile(_) | Act::Owner(_) | Act::WayRace(_) | Act::WayEra(_) | Act::RotaSpec(_) | Act::Dummy("close") if path.len() > 1 => {
             path.pop();
         }
         _ => {}
@@ -403,6 +427,9 @@ pub struct View {
     /// 材料清單、單一材料上面那一行
     goods: (String, String),
     trades: [String; 6],
+    way: [String; way::LINES],
+    /// 技能怎麼按，`tips` 是整頁文字
+    rota: report::ReportTop,
     fish: catch::FishTop,
     catch: catch::CatchTop,
     book: report::ReportTop,
@@ -424,7 +451,7 @@ fn blank() -> [Vec<Cell>; PAGES] {
 
 impl Default for View {
     fn default() -> Self {
-        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), goods: Default::default(), trades: Default::default(), fish: Default::default(), catch: Default::default(), book: Default::default(), foes: Default::default(), learn: Default::default(), drill: Default::default(), drill_line: String::new(), style: Default::default(), remind: String::new(), keys: Vec::new() }
+        Self { line: String::new(), warn: false, pages: blank(), fight: Default::default(), report: Default::default(), dummy: Default::default(), home: Default::default(), check: Default::default(), lost: Default::default(), spell: Default::default(), death: Default::default(), spec: Default::default(), talents: String::new(), goods: Default::default(), trades: Default::default(), way: Default::default(), rota: Default::default(), fish: Default::default(), catch: Default::default(), book: Default::default(), foes: Default::default(), learn: Default::default(), drill: Default::default(), drill_line: String::new(), style: Default::default(), remind: String::new(), keys: Vec::new() }
     }
 }
 
@@ -450,6 +477,8 @@ fn same_page(a: &View, b: &View, tab: usize) -> bool {
         GOODS => a.goods.0 == b.goods.0,
         GOOD => a.goods.1 == b.goods.1,
         TRADES..=TRADE_ABOUT => a.trades[tab - TRADES] == b.trades[tab - TRADES],
+        ROTA => a.rota == b.rota,
+        WAY..=ROTA_PICK => a.way[tab - WAY] == b.way[tab - WAY],
         DRILL => a.drill == b.drill && a.drill_line == b.drill_line,
         _ => true,
     };
@@ -548,6 +577,7 @@ pub struct S31Panel {
     backups_at: usize,
     shelf: goods::Shelf,
     route: trades::Route,
+    way: way::Way,
     told: goals::Told,
     backups: backup::Backups,
     bright: look::Bright,
@@ -581,7 +611,7 @@ impl S31Panel {
             let s = shared.clone();
             let _ = std::thread::Builder::new().name("s31-panel".to_owned()).spawn(move || serve(&s, &tx, &|| ctx.request_repaint(), &title, &live, &reminders));
         }
-        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, index_at: 0, lesson: None, lessons_at: 0, drill: Default::default(), week_at: 0, backups_at: 0, shelf: Default::default(), route: Default::default(), told: Default::default(), backups: Default::default(), bright: Default::default(), cool: Default::default(), voice: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
+        Self { shared, acts, notes: mpsc::channel(), msg: None, ask: None, built: None, pend: None, remind_at: 0, report_at: 0, report_of: 0, dungeon: (0, 0, 0), days_at: 0, catch_at: 0, book_at: 0, foes_at: 0, cool_at: 0, index_at: 0, lesson: None, lessons_at: 0, drill: Default::default(), week_at: 0, backups_at: 0, shelf: Default::default(), route: Default::default(), way: Default::default(), told: Default::default(), backups: Default::default(), bright: Default::default(), cool: Default::default(), voice: Default::default(), book: Default::default(), spells: (0, 1), named: Default::default(), dummy: Default::default(), go: Default::default(), check: Default::default(), fixer: Default::default(), level: Default::default(), spec: Default::default(), feed, phone }
     }
 
     /// 手機上的控制台從這裡問
@@ -860,6 +890,7 @@ impl ControllerApp {
                 self.snapshot_backups();
                 self.snapshot_goods();
                 self.snapshot_trades();
+                self.snapshot_way();
                 self.s31_more.goals = crate::s31_more::Goals { level: 1, fights: 50, minutes: 120, fish: 20, gold: 1 };
                 self.s31_more.learned = ["target", "health", "one"].map(str::to_owned).into();
                 let v = self.panel_view();
@@ -905,6 +936,7 @@ impl ControllerApp {
         self.tick_backups();
         self.tick_goods();
         self.tick_trades();
+        self.tick_way(false);
         self.tick_look();
         self.tick_seen();
         self.tick_names();
@@ -1207,8 +1239,13 @@ impl ControllerApp {
         (pages[GOALS], pages[GOAL_SET]) = self.goal_pages();
         pages[BACKUP] = self.backup_page();
         pages[STYLE] = self.look_page();
+        pages[STYLE].push(switch(1, 3, "視窗搬回主螢幕", self.side_bring_back, Act::BringBack));
         [pages[GOODS], pages[GOOD], pages[OWNERS]] = self.goods_pages();
         for (p, cells) in pages[TRADES..=TRADE_ABOUT].iter_mut().zip(self.trade_pages()) {
+            *p = cells;
+        }
+        let (way, rota) = self.way_pages();
+        for (p, cells) in pages[WAY..=ROTA_PICK].iter_mut().zip(way) {
             *p = cells;
         }
         let book = self.book_pages();
@@ -1220,7 +1257,7 @@ impl ControllerApp {
         quick::fill(&self.s31_quick, self.s31_panel.asked(Act::QuickReset), &mut pages);
         // 快捷頁要複製的是原本那一格，所以目錄最後才放
         pages[INDEX] = self.index_page();
-        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, death, spec, talents, fish: caught.fish.0, catch: caught.list.0, book: book.days.0, foes: book.foes.0, learn, drill, drill_line, style: self.style(), goods: self.goods_lines(), trades: self.trade_lines(), remind, keys }
+        View { line, warn, pages, fight: top, report, dummy, home, check, lost, spell, death, spec, talents, fish: caught.fish.0, catch: caught.list.0, book: book.days.0, foes: book.foes.0, learn, drill, drill_line, style: self.style(), goods: self.goods_lines(), trades: self.trade_lines(), way: self.way_lines(), rota, remind, keys }
     }
 }
 
@@ -1294,6 +1331,9 @@ mod goods;
 
 #[path = "s31_panel_trades.rs"]
 pub(crate) mod trades;
+
+#[path = "s31_panel_way.rs"]
+mod way;
 
 #[path = "s31_panel_look.rs"]
 mod look;

@@ -72,7 +72,7 @@ fn read(data: &Value, id: String, v: &Value, eab: Option<&tg::EabState>) -> Spec
         }
     }
     talents.sort_by_key(|t| t.level);
-    let stages = build["stage_guides"].as_array().into_iter().flatten().map(|s| (s["min_level"].as_i64().unwrap_or(0), text(&s["text"]))).collect();
+    let stages = build["stage_guides"].as_array().into_iter().flatten().map(|s| (s["min_level"].as_i64().unwrap_or(0), crate::lessons::no_keys(&text(&s["text"])))).collect();
     Spec { name: tg::short_title(v["short_name"].as_str().or(v["name"].as_str()).unwrap_or(&id)), best: v["recommended"] == true, how: text(&build["one_liner"]), id, stages, talents }
 }
 

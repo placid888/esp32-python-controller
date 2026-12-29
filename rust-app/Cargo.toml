@@ -9,6 +9,7 @@ eframe = { version = "0.31", default-features = false, features = ["default_font
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
+flate2 = "1"
 png = "0.18"
 jpeg-encoder = { version = "0.6", features = ["simd"] }
 openh264 = "0.9"
@@ -29,9 +30,11 @@ windows = { version = "0.58", features = [
     "Win32_System_LibraryLoader",
     "Win32_Graphics_Direct3D",
     "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dwm",
     "Win32_Graphics_Dxgi",
     "Win32_Graphics_Dxgi_Common",
     "Win32_Graphics_Gdi",
+    "Win32_UI_HiDpi",
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Input_Pointer",

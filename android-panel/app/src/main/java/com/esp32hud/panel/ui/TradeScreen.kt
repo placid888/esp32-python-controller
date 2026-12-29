@@ -135,10 +135,10 @@ private fun best(s: TradeSkill, prof: Map<Int, Int>): String {
 }
 
 /** 橫向時限制寬度，一行才不會太長 */
-private fun wide() = Modifier.widthIn(max = 720.dp).fillMaxSize().padding(horizontal = 16.dp)
+internal fun wide() = Modifier.widthIn(max = 720.dp).fillMaxSize().padding(horizontal = 16.dp)
 
 @Composable
-private fun Quiet(text: String, modifier: Modifier = Modifier) {
+internal fun Quiet(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }
 
@@ -152,14 +152,14 @@ private fun Page(title: String, onBack: () -> Unit, content: LazyListScope.() ->
 }
 
 @Composable
-private fun Top(title: String, onBack: () -> Unit) {
+internal fun Top(title: String, onBack: () -> Unit) {
     // 往左移掉按鈕本身的內距，字才會和內文對齊
     TextButton(onClick = onBack, modifier = Modifier.padding(top = 4.dp).offset(x = (-12).dp).heightIn(min = 48.dp)) { Text("返回") }
     Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
 }
 
 @Composable
-private fun Entry(title: String, note: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant, onClick: () -> Unit) {
+internal fun Entry(title: String, note: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant, onClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -174,32 +174,42 @@ private fun Entry(title: String, note: String, color: Color = MaterialTheme.colo
     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
 }
 
-private fun LazyListScope.tips(l: List<Tip>) = items(l) { (a, b) ->
+internal fun LazyListScope.tips(l: List<Tip>) = items(l) { (a, b) ->
     Text(a, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
     Text(b, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
 }
 
+@Composable
+private fun WhoPicker(goods: Goods, who: String, onPick: (String) -> Unit) = Picker(
+    "看哪個角色的等級和材料",
+    who,
+    goods.people.sortedByDescending { it.level }.map { p -> p.name to if (p.level > 0) "${p.name}　${p.level} 級" else p.name },
+    Modifier.padding(vertical = 12.dp),
+    onPick,
+)
+
+/** 下拉選單；[options] 是（選了什麼, 顯示的字） */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WhoPicker(goods: Goods, who: String, onPick: (String) -> Unit) {
+internal fun <T> Picker(label: String, value: String, options: List<Pair<T, String>>, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = Modifier.padding(vertical = 12.dp)) {
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = modifier) {
         OutlinedTextField(
-            value = who,
+            value = value,
             onValueChange = {},
             readOnly = true,
             singleLine = true,
-            label = { Text("看哪個角色的等級和材料") },
+            label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
             modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
         )
         ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            goods.people.sortedByDescending { it.level }.forEach { p ->
+            options.forEach { (v, name) ->
                 DropdownMenuItem(
-                    text = { Text(if (p.level > 0) "${p.name}　${p.level} 級" else p.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    text = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = {
                         open = false
-                        onPick(p.name)
+                        onPick(v)
                     },
                 )
             }

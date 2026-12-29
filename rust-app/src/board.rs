@@ -133,6 +133,11 @@ impl S31Probe {
         self.state.lock().map(|s| s.clone()).unwrap_or_default()
     }
 
+    /// 給別的執行緒看同一份現況
+    pub fn shared(&self) -> Arc<Mutex<S31State>> {
+        self.state.clone()
+    }
+
     fn set_host(&self, host: &str) {
         if let Ok(mut h) = self.host.lock() {
             if *h != host {
@@ -246,6 +251,10 @@ impl ControllerApp {
     /// 跟著 S31 的現況換喇叭：開始釣魚切到 S31 Speaker，停了切回；S31 上按「切喇叭」也在這裡處理
     pub(crate) fn tick_s31(&mut self) {
         self.s31_probe.set_host(&self.s31_host);
+        let moved = crate::window_home::take_moved();
+        if moved > 0 {
+            self.push_log(format!("[S31] 遊戲模式看不到副屏，已把那邊的 {moved} 個視窗搬回主螢幕。"));
+        }
         let s = self.s31_probe.state();
         if s.alive() {
             let old = std::mem::replace(&mut self.s31_taps, s.taps);

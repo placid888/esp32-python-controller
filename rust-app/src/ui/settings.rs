@@ -1044,6 +1044,14 @@ impl ControllerApp {
                 }
                 self.save_ui_prefs();
             }
+            if ui
+                .checkbox(&mut self.side_bring_back, "切到遊戲模式時，把副屏上的視窗搬回主螢幕")
+                .on_hover_text("遊戲模式看不到副屏，視窗留在那邊會找不到。會排在魔獸後面，不擋遊戲；遊戲模式中才跑過去的也會搬回來")
+                .changed()
+            {
+                crate::window_home::set_on(self.side_bring_back);
+                self.save_ui_prefs();
+            }
             let (mut changed, mut save) = (false, false);
             ui.horizontal(|ui| {
                 let on = ui

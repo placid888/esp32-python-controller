@@ -20,7 +20,9 @@ const fn it(id: &'static str, page: usize, name: &'static str, tip: &'static str
     Item { id, page, name, tip }
 }
 
-const ITEMS: [Item; 25] = [
+const ITEMS: [Item; 27] = [
+    it("way", WAY, "升級路線", "去哪裡、接哪些"),
+    it("rota", ROTA_HOME, "技能怎麼按", "每一級先按哪個"),
     it("learn", LEARN, "新手教學", "一次教你一件事"),
     it("report", REPORT, "戰後報告", "哪招打最多、怎麼改"),
     it("book", BOOK, "戰鬥日記", "每天有沒有變強"),
@@ -131,8 +133,8 @@ mod tests {
         let stars = |seen: &[String]| page(seen, 0).iter().filter(|c| c.icon.is_some()).count();
         let seen = clean(&["book", "沒有這個", "book", "voice"].map(str::to_owned));
         assert_eq!(seen, ["book", "voice"]);
-        assert_eq!((stars(&[]), stars(&seen), fresh(&seen)), (9, 8, 23));
-        assert_eq!(entry(&seen, 0, 0).value, "23 個還沒看過");
+        assert_eq!((stars(&[]), stars(&seen), fresh(&seen)), (9, 8, 25));
+        assert_eq!(entry(&seen, 0, 0).value, "25 個還沒看過");
         let all: Vec<_> = ITEMS.iter().map(|i| i.id.to_owned()).collect();
         assert_eq!(entry(&all, 0, 0).value, "找功能按這裡");
     }

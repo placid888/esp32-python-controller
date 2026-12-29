@@ -52,6 +52,10 @@ data class Prefs(
     val wakerHost: String = "",
     /** S31 主畫面上的 6 位數配對碼（傳攻略用） */
     val guideCode: String = "",
+    /** 任務攻略、升級路線、技能教學存在手機裡 */
+    val offlineQuests: Boolean = false,
+    /** 在手機上自己選的升級路線，見 [RoutePick] */
+    val routePick: String = "",
 ) {
     fun sfxEnabled(e: SfxEvent): Boolean = sfxOverrides[e.id] ?: e.defaultOn
 }
@@ -93,6 +97,8 @@ class PrefsStore(context: Context) {
             espHost = sp.getString("esp_host", "") ?: "",
             wakerHost = sp.getString("waker_host", "") ?: "",
             guideCode = sp.getString("guide_code", "") ?: "",
+            offlineQuests = sp.getBoolean("offline_quests", false),
+            routePick = sp.getString("route_pick", "") ?: "",
         )
     }
 
@@ -125,6 +131,8 @@ class PrefsStore(context: Context) {
             putString("esp_host", p.espHost)
             putString("waker_host", p.wakerHost)
             putString("guide_code", p.guideCode)
+            putBoolean("offline_quests", p.offlineQuests)
+            putString("route_pick", p.routePick)
         }
     }
 

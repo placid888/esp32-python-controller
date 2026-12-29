@@ -128,10 +128,7 @@ fun PanelScreen(now: Long) {
                         QuestReader(reading, alive, showing = reading == state.quests?.now, canShow = alive, onOpen = { reading = it }, onBack = { reading = 0L })
                     } else {
                         BackHandler { quests = false }
-                        Column(Modifier.fillMaxSize()) {
-                            BackRow("任務攻略") { quests = false }
-                            QuestTab(now)
-                        }
+                        QuestTab(now, onLeave = { quests = false })
                     }
                 }
             } else {
@@ -163,10 +160,7 @@ fun PanelScreen(now: Long) {
     }
     if (quests) {
         BackHandler { quests = false }
-        Column(Modifier.fillMaxSize()) {
-            BackRow("任務攻略") { quests = false }
-            QuestTab(now)
-        }
+        QuestTab(now, onLeave = { quests = false })
         return
     }
     if (trades) {
@@ -180,8 +174,12 @@ fun PanelScreen(now: Long) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 RemoteGate(now)
                 if (!alive) {
-                    FilledTonalButton(onClick = { trades = true }, modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp)) {
-                        Text("不用電腦：查練專業和材料")
+                    Text("不用電腦也能看", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 20.dp))
+                    FilledTonalButton(onClick = { quests = true }, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+                        Text("任務攻略、升級路線、技能教學")
+                    }
+                    FilledTonalButton(onClick = { trades = true }, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+                        Text("練專業和材料")
                     }
                 }
             }
@@ -230,14 +228,6 @@ fun PanelScreen(now: Long) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun BackRow(title: String, onBack: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回") }
-        Text(title, style = MaterialTheme.typography.titleLarge)
     }
 }
 

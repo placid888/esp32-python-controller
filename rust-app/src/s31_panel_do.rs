@@ -128,6 +128,10 @@ impl ControllerApp {
                 self.trades_do(a);
                 return None;
             }
+            Act::WayPart(_) | Act::WayRace(_) | Act::WayEra(_) | Act::Rota(_) | Act::RotaStage(_) | Act::RotaSpec(_) | Act::Next("way_home" | "way_every" | "way_parts" | "way_list" | "way_race" | "way_bag" | "rota_more" | "rota_list" | "rota_pick") => {
+                self.way_do(a);
+                return None;
+            }
             Act::Next("backups") => {
                 self.s31_panel.backups_at += 1;
                 return None;
@@ -481,6 +485,12 @@ impl ControllerApp {
                 self.quest_set_at = Instant::now();
                 self.save_ui_prefs();
                 format!("自動跳出提醒{}", onoff(self.s31_remind))
+            }
+            Act::BringBack => {
+                self.side_bring_back ^= true;
+                crate::window_home::set_on(self.side_bring_back);
+                self.save_ui_prefs();
+                format!("遊戲模式時把副屏的視窗搬回主螢幕{}", onoff(self.side_bring_back))
             }
             Act::AutoMode => {
                 self.s31_auto_mode ^= true;

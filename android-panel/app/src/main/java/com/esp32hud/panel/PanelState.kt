@@ -342,8 +342,8 @@ sealed interface Signal {
     data class AwayStopped(val reason: String) : Signal
 }
 
-/** 任務清單的一列；done／total 是完成幾個目標 */
-data class QuestRow(val id: Long, val title: String, val zone: String, val ready: Boolean, val done: Int, val total: Int)
+/** 任務清單的一列；done／total 是完成幾個目標，[QuestRow.take] 是升級路線說要不要接 */
+data class QuestRow(val id: Long, val title: String, val zone: String, val ready: Boolean, val done: Int, val total: Int, val take: Take? = null)
 
 /** 玩家留言與詳細打法，用瀏覽器開 */
 fun questWebUrl(id: Long): String = "https://www.wowhead.com/tw/quest=$id"

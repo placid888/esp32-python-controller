@@ -175,7 +175,7 @@ object Protocol {
 
     private fun quests(o: JSONObject): Quests = Quests(
         rows = arrays(o.optJSONArray("l")).map {
-            QuestRow(it.optLong(0), it.optString(1), it.optString(2), it.optBoolean(3), it.optInt(4), it.optInt(5))
+            QuestRow(it.optLong(0), it.optString(1), it.optString(2), it.optBoolean(3), it.optInt(4), it.optInt(5), Take.of(it.optInt(6, -1)))
         }.filter { it.id > 0 }.distinctBy { it.id },
         now = o.optLong("now"),
         why = o.optString("why"),

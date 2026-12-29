@@ -53,6 +53,7 @@ mod damage_strip;
 mod strip_finder;
 mod locate;
 mod layout_std;
+mod lessons;
 mod config;
 mod cyd_panel;
 mod cast_report;
@@ -72,6 +73,9 @@ mod game_video;
 mod hw_video;
 #[cfg(windows)]
 mod wgc;
+#[cfg(windows)]
+mod window_guard;
+mod window_home;
 mod game_reload;
 mod global_hotkeys;
 mod hardware;
@@ -85,6 +89,7 @@ mod goods;
 mod trades;
 mod trade_intro;
 mod phone_book;
+mod quest_book;
 mod phone_pick;
 mod phone_away;
 mod phone_tactics;
@@ -101,6 +106,7 @@ mod wow_combatlog;
 mod wow_paths;
 mod quest_data;
 mod quest_guide;
+mod quest_routes;
 mod game_status;
 mod s31_panel;
 mod mouse_bridge;
@@ -516,6 +522,7 @@ struct ControllerApp {
     side_screen_volume: u8,
     side_screen_link: side_screen::LinkPref,
     side_screen_right_down: bool,
+    side_bring_back: bool,
     board_s31: bool,
     s31_host: String,
     s31_auto_mode: bool,
@@ -771,7 +778,11 @@ impl ControllerApp {
             audio_prev_default_id: None,
             audio_current_default_id: get_default_playback_id(),
             fish_on: None,
-            s31_probe: board::S31Probe::start(),
+            s31_probe: {
+                let p = board::S31Probe::start();
+                window_home::watch(p.shared());
+                p
+            },
             s31_panel: s31_panel::S31Panel::start(cc.egui_ctx.clone(), window_title(), combat_live, quest_guide.reminders.clone()),
             fight: Default::default(),
             s31_taps: None,
@@ -835,6 +846,10 @@ impl ControllerApp {
             side_screen_right_down: {
                 side_turn::set_right_down(ui_prefs.side_screen_right_down);
                 ui_prefs.side_screen_right_down
+            },
+            side_bring_back: {
+                window_home::set_on(ui_prefs.side_bring_back);
+                ui_prefs.side_bring_back
             },
             board_s31: ui_prefs.board_s31,
             s31_host: ui_prefs.s31_host.clone(),
@@ -2315,6 +2330,7 @@ impl ControllerApp {
             side_screen_volume: self.side_screen_volume,
             side_screen_link: self.side_screen_link.id().to_owned(),
             side_screen_right_down: self.side_screen_right_down,
+            side_bring_back: self.side_bring_back,
             board_s31: self.board_s31,
             s31_host: self.s31_host.clone(),
             s31_auto_mode: self.s31_auto_mode,
@@ -3602,6 +3618,7 @@ fn only_instance(title: &str) -> bool {
                 if IsIconic(h).as_bool() {
                     let _ = ShowWindow(h, SW_RESTORE);
                 }
+                window_guard::rescue(h);
                 let _ = SetForegroundWindow(h);
                 return false;
             }
@@ -3620,6 +3637,8 @@ fn main() -> eframe::Result<()> {
     if ui_snapshot::snapshot_dir().is_none() && !only_instance(&window_title()) {
         return Ok(());
     }
+    #[cfg(windows)]
+    window_guard::watch(window_title());
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(window_title())

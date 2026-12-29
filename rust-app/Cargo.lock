@@ -571,6 +571,7 @@ name = "esp32-rust-controller"
 version = "0.1.0"
 dependencies = [
  "eframe",
+ "flate2",
  "jpeg-encoder",
  "openh264",
  "png",
