@@ -1,5 +1,9 @@
 # ESP32 魔獸主控台
 
+> **ESP32-S3 分支：按鍵器韌體 [`esp32-uac-fishing/`](esp32-uac-fishing/)，穩定，只在有問題時修正。**
+> 現在的主專案是 Rust 主控台加 ESP32-S31，請看 [`main`](https://github.com/placid888/esp32-python-controller/tree/main)。
+> 主控台仍然可以選用 S3 送按鍵，請用 `main` 的主控台。其他資料夾是分出來當時（2026-12-29）的樣子，不會跟著更新。
+
 用 Windows 主控台看遊戲畫面上的色塊，決定要按哪個技能，再請 ESP32 當 USB 鍵盤滑鼠按下去。
 設定、戰鬥資訊、任務攻略可以在 7 吋觸控板（S31）和手機上看與改，不用切出遊戲。
 
