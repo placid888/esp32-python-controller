@@ -30,7 +30,7 @@ flowchart LR
     CFG[("python/config.json<br/>設定與資料")]
   end
   S31["esp32-s31-waker<br/>S31 7 吋觸控板（主硬體）"]
-  S3["esp32-uac-fishing<br/>S3 按鍵器（舊）"]
+  S3["S3 按鍵器（舊）<br/>在 esp32-s3 分支"]
   CYD["esp32-cyd-panel<br/>CYD 2.8 吋副螢幕"]
   PHONE["android-panel<br/>手機 App"]
 
@@ -62,7 +62,7 @@ flowchart LR
 | `rust-app/` | `python/` 裡的設定與天賦資料；編譯時會讀 `wow-addon/` 的一個 Lua 檔 | 整套不能用 |
 | `wow-addon/` | 只需要遊戲 | 主控台沒有色塊可讀，不會按鍵 |
 | `esp32-s31-waker/` | 主控台畫頁面、送指令 | 沒有觸控控制台、攻略頁與副屏；按鍵可以改用 S3 |
-| `esp32-uac-fishing/`（舊） | 主控台送指令 | 不影響，按鍵用 S31 |
+| S3 按鍵器（舊，在 [`esp32-s3`](https://github.com/placid888/esp32-python-controller/tree/esp32-s3) 分支） | 主控台送指令 | 不影響，按鍵用 S31 |
 | `android-panel/` | 主控台要開著，並已配對；練專業連過一次後可離線看，任務攻略、升級路線、技能教學按過「存到手機」後可離線看 | 不影響其他部分 |
 | `esp32-cyd-panel/` | 主控台送狀態 | 不影響其他部分 |
 | `chrome-auto-next/` | 都不需要，獨立的瀏覽器擴充功能 | 不影響其他部分 |
@@ -81,7 +81,6 @@ flowchart LR
 | [`esp32-s31-waker/`](esp32-s31-waker/) | S31 7 吋板：觸控控制台、電腦副屏、USB 鍵鼠、釣魚、網路喚醒 | C、ESP-IDF 6.1 | 5.6 | **開發中**。副屏、控制台、遊戲模式實測過；從關機喚醒電腦還沒測 |
 | [`wow-addon/`](wow-addon/) | 遊戲插件 `ESP32AssistBlocks`（`/eab`） | Lua，介面版本 12.1 | 5.9 | **開發中**。5.8 實測過；5.9 的材料記錄還沒實測 |
 | [`android-panel/`](android-panel/) | 手機「戰術副屏」：看狀態、改設定、遙控 | Kotlin、Jetpack Compose、Material 3，Android 8 以上 | 5.9 | **開發中**。詳見它的 [README](android-panel/README.md) |
-| [`esp32-uac-fishing/`](esp32-uac-fishing/) | S3 按鍵器：USB 鍵鼠、聽水聲釣魚、小螢幕 | C、ESP-IDF 5.5.5 | 無版本號 | **穩定，只修問題**。以 [`esp32-s3`](https://github.com/placid888/esp32-python-controller/tree/esp32-s3) 分支為準 |
 | [`esp32-cyd-panel/`](esp32-cyd-panel/) | CYD 2.8 吋觸控副螢幕 | C、ESP-IDF 5.5.5 | 1.1 | **暫不改動** |
 | [`chrome-auto-next/`](chrome-auto-next/) | 短影片播完自動下一部，搭配 S31 當副屏看影片 | Chrome 擴充功能 | 見 manifest | 完成 |
 | [`tools/`](tools/) | 把遊戲資料算成專業升級路線與解任務路線 | Python 3，只用標準函式庫 | － | 完成 |
@@ -138,7 +137,7 @@ flowchart LR
 | :--- | :--- |
 | `python/tools/macro_data/` | 插件的巨集庫 `ESP32AssistBlocks_MacrosData.lua` |
 | `python/tools/talent_data/` | `python/data/` 的天賦與技能資料 |
-| `python/tools/gen_lcd_zh_phrases.py` | S3 韌體的中文字 `zh_phrases.h` |
+| `python/tools/gen_lcd_zh_phrases.py` | S3 韌體的中文字 `zh_phrases.h`；S3 韌體在 `esp32-s3` 分支，要在那邊執行 |
 
 `rust-app/data/` 的比對資料與職業資料，當初由舊 Python 程式匯出（`rust-app/tools/export_*.py`，已一起刪除）。之後直接改 JSON，或從上面的舊版本找回工具。
 
@@ -200,14 +199,11 @@ cd android-panel
 # S31 韌體（ESP-IDF 6.1，要加 --preview）
 cd esp32-s31-waker
 idf.py --preview build
-
-# S3 韌體（舊的按鍵器，ESP-IDF 5.5.5）
-cd esp32-uac-fishing
-idf.py build
 ```
 
 - 插件：執行 `wow-addon/INSTALL_WOW_ADDON.cmd`，或把 `wow-addon/ESP32AssistBlocks` 複製到 `World of Warcraft\_retail_\Interface\AddOns`。有新增檔案時要完全重開遊戲。
 - S31 第一次燒錄、Wi-Fi 更新與接線，見 [`esp32-s31-waker/README.md`](esp32-s31-waker/README.md)。
+- S3 韌體在 [`esp32-s3`](https://github.com/placid888/esp32-python-controller/tree/esp32-s3) 分支的 `esp32-uac-fishing/`（ESP-IDF 5.5.5），主控台仍可選用 S3 送按鍵。
 - CYD 燒錄，見 [`esp32-cyd-panel/README.md`](esp32-cyd-panel/README.md)。
 - 任務攻略、副本攻略、練專業的資料**不在這個專案裡**。預設放在 `D:\WoW-Quest-Guides`，可用環境變數 `WOW_QUEST_GUIDES` 改。沒有資料時，其他功能照常。
 

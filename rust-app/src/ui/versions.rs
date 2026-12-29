@@ -82,6 +82,7 @@ impl ControllerApp {
         let app = &self.versions.app;
         let esp = &self.versions.esp32;
         let addon = &self.versions.addon;
+        let board = self.s31_probe.state();
 
         card_frame().show(ui, |ui| {
             ui.label(
@@ -120,7 +121,7 @@ impl ControllerApp {
 
         card_frame().show(ui, |ui| {
             ui.label(
-                RichText::new("ESP32 韌體版本（專案建置資訊）")
+                RichText::new("ESP32-S31 韌體版本")
                     .size(14.0)
                     .strong()
                     .color(Palette::FG),
@@ -128,24 +129,19 @@ impl ControllerApp {
             ui.add_space(6.0);
             Self::render_kv_row(
                 ui,
-                "韌體版本",
-                &esp.firmware_version,
-                if esp.built { Palette::GREEN } else { Palette::GOLD },
+                "專案內韌體版本",
+                &format!("v{}", esp.firmware_version),
+                Palette::ACCENT,
                 true,
             );
-            Self::render_kv_row(
-                ui,
-                "目標晶片 / ESP-IDF",
-                &format!("{}  /  {}", esp.target, esp.idf_version),
-                Palette::FG,
-                false,
-            );
-            let lcd_str = esp
-                .lcd_version
-                .map(|v| format!("v{}", v))
-                .unwrap_or_else(|| "未偵測".to_owned());
-            Self::render_kv_row(ui, "LCD 顯示協定版本", &lcd_str, Palette::FG, false);
-            Self::render_kv_row(ui, "韌體編譯時間", &esp.bin_built_at, Palette::FG_MUTED, false);
+            let (text, color) = if !board.alive() {
+                ("S31 沒有回應".to_owned(), Palette::FG_MUTED)
+            } else if board.fw == esp.firmware_version {
+                (format!("v{}（一致）", board.fw), Palette::GREEN)
+            } else {
+                (format!("v{}（和專案內不同）", board.fw), Palette::GOLD)
+            };
+            Self::render_kv_row(ui, "板子上的韌體", &text, color, false);
             if let Some(err) = &esp.error {
                 Self::render_kv_row(ui, "狀態提醒", err, Palette::GOLD, false);
             }

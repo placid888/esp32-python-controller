@@ -1,8 +1,7 @@
 # Private settings
 esp32/src/wifi_secrets.h
-esp32-uac-fishing/main/wifi_secrets.h
-esp32-uac-fishing/build/
-esp32-uac-fishing/managed_components/
+# S3 韌體在 esp32-s3 分支；電腦上留下的設定（含 Wi-Fi 密碼）與編譯檔不要加進來
+esp32-uac-fishing/
 wow-addon/backups/
 python/config.json
 python/custom_spellbook.json

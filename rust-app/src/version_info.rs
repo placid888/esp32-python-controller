@@ -2,11 +2,9 @@
 //! 與 Python 版 `version_info.py` 保持相同欄位語意，方便雙軌對照。
 
 use crate::config::candidate_repo_roots;
-use serde::Deserialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::UNIX_EPOCH;
 
 pub const RUST_APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const PYTHON_BASELINE: &str = "v4.4.0 (58d4200)";
@@ -26,15 +24,10 @@ pub struct AppVersionInfo {
     pub error: Option<String>,
 }
 
+/// 專案裡的 S31 韌體；板子上現在跑的版本由 `S31Probe` 問
 #[derive(Debug, Clone)]
 pub struct Esp32VersionInfo {
-    pub project_name: String,
     pub firmware_version: String,
-    pub target: String,
-    pub idf_version: String,
-    pub lcd_version: Option<u32>,
-    pub bin_built_at: String,
-    pub built: bool,
     pub error: Option<String>,
 }
 
@@ -89,15 +82,10 @@ pub fn parse_toc_text(text: &str) -> TocFields {
     out
 }
 
-/// 從 `wifi_udp.c` 原始碼擷取 `lcd_version` 數值。
-pub fn parse_lcd_version_from_c(source: &str) -> Option<u32> {
-    let marker = "\"lcd_version\"";
-    let idx = source.find(marker)?;
-    let after = &source[idx + marker.len()..];
-    let comma = after.find(',')?;
-    let num_part = after[comma + 1..].trim_start();
-    let digits: String = num_part.chars().take_while(|c| c.is_ascii_digit()).collect();
-    digits.parse::<u32>().ok()
+/// 從 S31 韌體的 `CMakeLists.txt` 讀 `set(PROJECT_VER "5.6")`
+pub fn parse_project_ver(cmake: &str) -> Option<String> {
+    let rest = cmake.split_once("set(PROJECT_VER")?.1.trim_start().strip_prefix('"')?;
+    rest.split_once('"').map(|v| v.0.to_owned()).filter(|v| !v.is_empty())
 }
 
 fn run_git(repo_root: &Path, args: &[&str]) -> Result<String, String> {
@@ -160,127 +148,14 @@ fn collect_app_info(repo_root: &Path) -> AppVersionInfo {
     }
 }
 
-#[derive(Deserialize)]
-struct ProjectDescriptionJson {
-    #[serde(default)]
-    project_name: String,
-    #[serde(default)]
-    project_version: String,
-    #[serde(default)]
-    target: String,
-    #[serde(default)]
-    idf_path: String,
-}
-
-fn format_mtime_local(path: &Path) -> Result<String, String> {
-    let meta = std::fs::metadata(path).map_err(|e| format!("無法讀取檔案時間：{}", e))?;
-    let modified = meta.modified().map_err(|e| format!("無法取得修改時間：{}", e))?;
-    let secs = modified
-        .duration_since(UNIX_EPOCH)
-        .map_err(|e| format!("時間換算失敗：{}", e))?
-        .as_secs();
-    // 簡易 UTC+8（台北時間）格式化，避免額外引入大型時區套件
-    let local_secs = secs + 8 * 3600;
-    let days = local_secs / 86_400;
-    let rem = local_secs % 86_400;
-    let hour = rem / 3600;
-    let min = (rem % 3600) / 60;
-    let sec = rem % 60;
-    let (year, month, day) = civil_from_days(days as i64);
-    Ok(format!(
-        "{:04}-{:02}-{:02} {:02}:{:02}:{:02} (UTC+8)",
-        year, month, day, hour, min, sec
-    ))
-}
-
-/// Howard Hinnant 曆法演算法：將自 1970-01-01 起的天數轉為 (年, 月, 日)。
-fn civil_from_days(days_since_epoch: i64) -> (i64, u32, u32) {
-    let z = days_since_epoch + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = (z - era * 146_097) as u64;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = y + if m <= 2 { 1 } else { 0 };
-    (year, m as u32, d as u32)
-}
-
 pub fn collect_esp32_info_in(roots: &[PathBuf]) -> Esp32VersionInfo {
-    let mut lcd_version = None;
-    let mut desc_path: Option<PathBuf> = None;
-    let mut bin_path: Option<PathBuf> = None;
-
-    for root in roots {
-        let fw = root.join("esp32-uac-fishing");
-        if lcd_version.is_none() {
-            let udp_c = fw.join("main").join("wifi_udp.c");
-            if let Ok(src) = std::fs::read_to_string(&udp_c) {
-                lcd_version = parse_lcd_version_from_c(&src);
-            }
-        }
-        let candidate_desc = fw.join("build").join("project_description.json");
-        if desc_path.is_none() && candidate_desc.is_file() {
-            desc_path = Some(candidate_desc);
-            bin_path = Some(fw.join("build").join("esp32_uac_fishing.bin"));
-        }
+    let found = roots
+        .iter()
+        .find_map(|r| std::fs::read_to_string(r.join("esp32-s31-waker").join("CMakeLists.txt")).ok().and_then(|s| parse_project_ver(&s)));
+    Esp32VersionInfo {
+        error: found.is_none().then(|| "找不到 esp32-s31-waker/CMakeLists.txt 裡的版本".to_owned()),
+        firmware_version: found.unwrap_or_else(|| "未知".to_owned()),
     }
-
-    let mut info = Esp32VersionInfo {
-        project_name: "esp32_uac_fishing".to_owned(),
-        firmware_version: "尚未建置".to_owned(),
-        target: "esp32s3".to_owned(),
-        idf_version: "未知".to_owned(),
-        lcd_version,
-        bin_built_at: "尚未建置".to_owned(),
-        built: false,
-        error: None,
-    };
-
-    let Some(desc) = desc_path else {
-        info.error = Some("找不到 build/project_description.json（本機尚未編譯韌體）".to_owned());
-        return info;
-    };
-
-    match std::fs::read_to_string(&desc)
-        .map_err(|e| format!("讀取失敗：{}", e))
-        .and_then(|s| serde_json::from_str::<ProjectDescriptionJson>(&s).map_err(|e| format!("JSON 格式錯誤：{}", e)))
-    {
-        Ok(parsed) => {
-            if !parsed.project_name.is_empty() {
-                info.project_name = parsed.project_name;
-            }
-            if !parsed.project_version.is_empty() {
-                info.firmware_version = parsed.project_version;
-            }
-            if !parsed.target.is_empty() {
-                info.target = parsed.target;
-            }
-            if !parsed.idf_path.is_empty() {
-                info.idf_version = Path::new(&parsed.idf_path)
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or(parsed.idf_path);
-            }
-            info.built = true;
-        }
-        Err(err) => {
-            info.error = Some(err);
-            return info;
-        }
-    }
-
-    if let Some(bin) = bin_path {
-        if bin.is_file() {
-            match format_mtime_local(&bin) {
-                Ok(ts) => info.bin_built_at = ts,
-                Err(err) => info.error = Some(err),
-            }
-        }
-    }
-    info
 }
 
 pub fn collect_addon_info_in(roots: &[PathBuf], extra_wow_roots: &[PathBuf]) -> AddonVersionInfo {
@@ -398,11 +273,6 @@ pub fn format_version_summary(snap: &VersionSnapshot) -> String {
         Some(false) => " (工作區乾淨)",
         None => "",
     };
-    let lcd_text = snap
-        .esp32
-        .lcd_version
-        .map(|v| format!("v{}", v))
-        .unwrap_or_else(|| "未偵測".to_owned());
 
     let mut lines = vec![
         "=== ESP32 Controller (Rust) 版本摘要 ===".to_owned(),
@@ -414,11 +284,7 @@ pub fn format_version_summary(snap: &VersionSnapshot) -> String {
             snap.app.git_commit,
             dirty_tag
         ),
-        format!(
-            "ESP32 韌體：{} | 晶片: {} | IDF: {} | LCD 協定: {}",
-            snap.esp32.firmware_version, snap.esp32.target, snap.esp32.idf_version, lcd_text
-        ),
-        format!("ESP32 編譯時間：{}", snap.esp32.bin_built_at),
+        format!("S31 韌體（專案內）：{}", snap.esp32.firmware_version),
         format!(
             "遊戲 UI 插件（專案內）：v{} | Interface: {}",
             snap.addon.repo_version, snap.addon.repo_interface
@@ -444,22 +310,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parse_toc_and_lcd_version() {
+    fn parse_toc_and_firmware_version() {
         let toc = "## Interface: 120107, 120105\n## Version: 4.4\n";
         let fields = parse_toc_text(toc);
         assert_eq!(fields.version, "4.4");
         assert_eq!(fields.interface, "120107, 120105");
 
-        let c_code = r#"cJSON_AddNumberToObject(resp, "lcd_version", 3);"#;
-        assert_eq!(parse_lcd_version_from_c(c_code), Some(3));
+        assert_eq!(parse_project_ver("include(x)\nset(PROJECT_VER \"5.6\")\nproject(a)").as_deref(), Some("5.6"));
+        assert_eq!(parse_project_ver("set(PROJECT_VER \"\")"), None);
+        assert_eq!(parse_project_ver("project(a)"), None);
     }
 
     #[test]
     fn collect_esp32_and_addon_from_temp_dir() {
         let base = std::env::temp_dir().join("esp32_rust_ver_test");
         let _ = std::fs::remove_dir_all(&base);
-        let fw_main = base.join("esp32-uac-fishing").join("main");
-        let fw_build = base.join("esp32-uac-fishing").join("build");
+        let fw = base.join("esp32-s31-waker");
         let repo_addon = base.join("wow-addon").join("ESP32AssistBlocks");
         let wow_root = base.join("WoW");
         let inst_addon = wow_root
@@ -468,22 +334,11 @@ mod tests {
             .join("AddOns")
             .join("ESP32AssistBlocks");
 
-        std::fs::create_dir_all(&fw_main).unwrap();
-        std::fs::create_dir_all(&fw_build).unwrap();
+        std::fs::create_dir_all(&fw).unwrap();
         std::fs::create_dir_all(&repo_addon).unwrap();
         std::fs::create_dir_all(&inst_addon).unwrap();
 
-        std::fs::write(
-            fw_main.join("wifi_udp.c"),
-            r#"cJSON_AddNumberToObject(resp, "lcd_version", 3);"#,
-        )
-        .unwrap();
-        std::fs::write(
-            fw_build.join("project_description.json"),
-            r#"{"project_name":"esp32_uac_fishing","project_version":"abc1234","target":"esp32s3","idf_path":"C:/Espressif/frameworks/esp-idf-v5.5.5"}"#,
-        )
-        .unwrap();
-        std::fs::write(fw_build.join("esp32_uac_fishing.bin"), b"bin").unwrap();
+        std::fs::write(fw.join("CMakeLists.txt"), "set(PROJECT_VER \"5.6\")\n").unwrap();
         std::fs::write(
             repo_addon.join("ESP32AssistBlocks.toc"),
             "## Interface: 120107\n## Version: 4.4\n",
@@ -496,10 +351,8 @@ mod tests {
         .unwrap();
 
         let esp = collect_esp32_info_in(&[base.clone()]);
-        assert!(esp.built);
-        assert_eq!(esp.firmware_version, "abc1234");
-        assert_eq!(esp.idf_version, "esp-idf-v5.5.5");
-        assert_eq!(esp.lcd_version, Some(3));
+        assert_eq!((esp.firmware_version.as_str(), esp.error.is_none()), ("5.6", true));
+        assert!(collect_esp32_info_in(&[base.join("wow-addon")]).error.is_some());
 
         let addon = collect_addon_info_in(&[base.clone()], &[wow_root]);
         assert_eq!(addon.repo_version, "4.4");

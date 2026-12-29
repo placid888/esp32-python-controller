@@ -8,7 +8,7 @@
 | `data/*_talents.json` | 13 個職業的天賦資料，主控台會讀 |
 | `tools/macro_data/` | 產生插件的巨集庫 `ESP32AssistBlocks_MacrosData.lua` |
 | `tools/talent_data/` | 產生 `data/` 的天賦資料；用到 `wow_spellbook.py`、`skill_model.py`、`class_registry.py` |
-| `tools/gen_lcd_zh_phrases.py` | 產生 S3 韌體的中文字 `zh_phrases.h`；用到 `lcd_identity.py` |
+| `tools/gen_lcd_zh_phrases.py` | 產生 S3 韌體的中文字 `zh_phrases.h`（S3 韌體在 `esp32-s3` 分支，要在那邊執行）；用到 `lcd_identity.py` |
 | `tests/` | 用 LuaJIT 測遊戲插件，不是測 Python |
 
 主控台自己存的設定、偏好、戰鬥紀錄與備份也放在這裡，都不會上傳。
